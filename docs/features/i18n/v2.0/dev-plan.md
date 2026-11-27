@@ -173,7 +173,7 @@ test).
   this task. Covers FR-003, FR-012, FR-013, NFR-002, NFR-003 (parity), NFR-005, NFR-006.
 - agent: react-vite-developer
 - depends_on: []
-- status: doing
+- status: review
 - size: M
 ```
 
