@@ -9,7 +9,7 @@ export function listsRoutes(api: ApiClient): RouteObject {
   const data = () => import('./lists-data')
   return {
     path: 'lists',
-    handle: { crumb: 'Lists' } satisfies RouteHandle,
+    handle: { crumb: 'common:crumbs.lists' } satisfies RouteHandle,
     children: [
       {
         index: true,
