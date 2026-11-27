@@ -142,8 +142,11 @@ test.describe('sign-in', () => {
     await expect(trigger).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('menu')).toBeVisible()
-    for (let i = 0; i < 4 && !(await page.getByRole('menuitem', { name: 'Sign out' }).evaluate((el) => el === document.activeElement)); i++) {
+    for (let i = 0; i < 6 && !(await page.getByRole('menuitem', { name: 'Sign out' }).evaluate((el) => el === document.activeElement)); i++) {
       await page.keyboard.press('ArrowDown')
+      // Radix moves focus on the next frame; the menu has the two Language items before Sign out now,
+      // so without this wait the loop reads a stale focus and presses once too often (wraps to the top).
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))))
     }
     await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeFocused()
     await page.keyboard.press('Enter')

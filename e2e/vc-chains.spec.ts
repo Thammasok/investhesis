@@ -269,7 +269,8 @@ test.describe('data that changes elsewhere, and the states of the page', () => {
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(toast(page, /updated/i).first()).toBeVisible()
     await page.goto('/chains')
-    expect(await laneTickers(chainCard(page, 'AI & Semis'), 'Midstream')).toEqual(['TSM'])
+    // laneTickers does not auto-wait: poll until the re-opened page has rendered its lanes.
+    await expect.poll(() => laneTickers(chainCard(page, 'AI & Semis'), 'Midstream')).toEqual(['TSM'])
     expect((await laneTickers(chainCard(page, 'AI & Semis'), 'Downstream')).sort()).toEqual(['MSFT', 'NVDA'])
 
     // INTC deleted: the Integrated area goes
