@@ -173,7 +173,7 @@ test).
   this task. Covers FR-003, FR-012, FR-013, NFR-002, NFR-003 (parity), NFR-005, NFR-006.
 - agent: react-vite-developer
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -696,7 +696,7 @@ unit:
   flow, field specs, scenarios, test data). Cover every FR and NFR of requirements.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
