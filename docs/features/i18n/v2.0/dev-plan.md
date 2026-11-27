@@ -70,7 +70,7 @@ task that moves the text; the owner reviews it at each task's review.
   Covers FR-002, NFR-006.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: doing
 - size: S
 ```
 
@@ -173,7 +173,7 @@ test).
   this task. Covers FR-003, FR-012, FR-013, NFR-002, NFR-003 (parity), NFR-005, NFR-006.
 - agent: react-vite-developer
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
