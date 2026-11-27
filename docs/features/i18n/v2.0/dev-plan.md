@@ -696,7 +696,7 @@ unit:
   flow, field specs, scenarios, test data). Cover every FR and NFR of requirements.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: review
 - size: M
 ```
 
