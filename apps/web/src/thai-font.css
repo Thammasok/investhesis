@@ -1,0 +1,10 @@
+/* Thai subset of Noto Sans Thai only (FR-013). The package's index.css would also pull the Latin
+   subsets, which Geist already covers; unicode-range keeps the file from loading until Thai text shows. */
+@font-face {
+  font-family: 'Noto Sans Thai Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/noto-sans-thai/files/noto-sans-thai-thai-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}

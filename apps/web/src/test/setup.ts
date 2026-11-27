@@ -1,8 +1,17 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+import { i18n, initI18n } from '@/i18n/i18n'
 
-afterEach(cleanup)
+// Every test starts in English (ADR-012); a test that wants Thai uses renderInThai or withLanguage.
+await initI18n('en')
+document.documentElement.lang = 'en'
+
+afterEach(async () => {
+  cleanup()
+  await i18n.changeLanguage('en')
+  document.documentElement.lang = 'en'
+})
 
 // jsdom has no matchMedia; the sidebar reads it (hooks/use-mobile.ts). Desktop width by default.
 vi.stubGlobal(
