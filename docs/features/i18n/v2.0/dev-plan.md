@@ -389,7 +389,7 @@ unit:
   nothing sorts by translated text. Covers FR-005, FR-007, FR-008, FR-009, FR-010, FR-011.
 - agent: react-vite-developer
 - depends_on: [T-002]
-- status: doing
+- status: review
 - size: M
 ```
 
