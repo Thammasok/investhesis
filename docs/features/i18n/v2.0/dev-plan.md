@@ -70,7 +70,7 @@ task that moves the text; the owner reviews it at each task's review.
   Covers FR-002, NFR-006.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -389,7 +389,7 @@ unit:
   nothing sorts by translated text. Covers FR-005, FR-007, FR-008, FR-009, FR-010, FR-011.
 - agent: react-vite-developer
 - depends_on: [T-002]
-- status: backlog
+- status: doing
 - size: M
 ```
 
