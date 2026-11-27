@@ -40,3 +40,37 @@ export async function applyLanguage(lng: Language): Promise<void> {
   document.documentElement.lang = lng
   storeLanguage(lng)
 }
+
+const UNSAVED_KEY = 'investhesis.language.unsaved'
+
+/** A language the browser shows but the account does not hold yet, because its save failed. */
+export type UnsavedLanguage = { userId: string; language: Language }
+
+export function readUnsavedLanguage(): UnsavedLanguage | null {
+  try {
+    const raw = localStorage.getItem(UNSAVED_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<UnsavedLanguage> | null
+    return parsed && typeof parsed.userId === 'string' && isLanguage(parsed.language)
+      ? { userId: parsed.userId, language: parsed.language }
+      : null
+  } catch {
+    return null
+  }
+}
+
+export function markLanguageUnsaved(value: UnsavedLanguage): void {
+  try {
+    localStorage.setItem(UNSAVED_KEY, JSON.stringify(value))
+  } catch {
+    // Without storage there is nothing to remember across a reload.
+  }
+}
+
+export function clearLanguageUnsaved(): void {
+  try {
+    localStorage.removeItem(UNSAVED_KEY)
+  } catch {
+    // ignore
+  }
+}

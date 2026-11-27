@@ -351,7 +351,8 @@ describe('concentration page', () => {
     console.info(`TC-C-427 regroup p95 ${p95.toFixed(1)} ms`)
     expect(p95).toBeLessThan(200)
     expect(stub.callsTo('GET /stocks')).toHaveLength(1)
-    expect(stub.callsTo('GET /settings')).toHaveLength(1)
+    // One read for the page and one for the saved language (once per user per tab, i18n T-003).
+    expect(stub.callsTo('GET /settings')).toHaveLength(2)
     // The signed-in area's own read (the account menu) must not repeat on a regroup either.
     expect(stub.callsTo('GET /me').length).toBeLessThanOrEqual(1)
   })
@@ -368,8 +369,9 @@ describe('concentration route', () => {
     })
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     renderApp('/concentration', stub)
-    await waitFor(() => expect(stub.callsTo('GET /settings')).toHaveLength(1))
-    expect(stub.calls.filter((c) => c.path !== '/me').map((c) => c.path).sort()).toEqual(['/lists', '/settings', '/stocks'])
+    // The page's own read and the saved-language read both fail; the second never shows.
+    await waitFor(() => expect(stub.callsTo('GET /settings')).toHaveLength(2))
+    expect(stub.calls.filter((c) => c.path !== '/me').map((c) => c.path).sort()).toEqual(['/lists', '/settings', '/settings', '/stocks'])
     expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     spy.mockRestore()

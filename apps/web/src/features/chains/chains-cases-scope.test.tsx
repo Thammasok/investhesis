@@ -117,7 +117,8 @@ describe('scope, filters and search', () => {
     const stub = apiOf(vcA())
     const { router } = await openChains('/chains', stub)
     const baseline = stub.calls.map((c) => `${c.method} ${c.path}`)
-    expect(baseline.sort()).toEqual(['GET /lists', 'GET /me', 'GET /settings', 'GET /stocks'])
+    // Two /settings reads: the page's, and the saved language's (once per user per tab, i18n T-003).
+    expect(baseline.sort()).toEqual(['GET /lists', 'GET /me', 'GET /settings', 'GET /settings', 'GET /stocks'])
 
     await pickScope(/^Held stocks/)
     await pickScope(/^Core/)
@@ -148,7 +149,7 @@ describe('scope, filters and search', () => {
     await userEvent.clear(input)
     await userEvent.type(input, 'Energy')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rename' }))
-    await waitFor(() => expect(stub.callsTo('GET /settings').length).toBe(2))
+    await waitFor(() => expect(stub.callsTo('GET /settings').length).toBe(3))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     const after = stub.calls.slice(before).map((c) => `${c.method} ${c.path}`)

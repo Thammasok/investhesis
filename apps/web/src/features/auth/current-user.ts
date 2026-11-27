@@ -5,7 +5,7 @@ import type { AuthClient } from './auth-client'
 
 /** What the signed-in area knows about the user: the email, shown in the menu and on /account. */
 export type CurrentUser = { email: string }
-export type AppLoaderData = { user: CurrentUser | null }
+export type AppLoaderData = { user: CurrentUser | null; userId: string | null }
 
 type Me = { id: string; email: string; displayName: string | null }
 
@@ -14,7 +14,7 @@ type Me = { id: string; email: string; displayName: string | null }
  * can't answer it falls back to the session's email instead of failing the whole area. A redirect
  * thrown by the api-client (no session) is not swallowed.
  */
-export async function loadCurrentUser(apiClient: ApiClient, authClient: AuthClient): Promise<AppLoaderData> {
+export async function loadCurrentUser(apiClient: ApiClient, authClient: AuthClient): Promise<Pick<AppLoaderData, 'user'>> {
   try {
     const me = await apiClient.get<Me>('/me')
     if (typeof me?.email === 'string' && me.email) return { user: { email: me.email } }

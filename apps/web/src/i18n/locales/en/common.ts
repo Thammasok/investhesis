@@ -1,9 +1,12 @@
 export default {
   "appName": "Investhesis",
+  "accountMenu": "Account menu",
+  "retry": "Retry",
   "language": {
     "label": "Language",
     "en": "English",
-    "th": "ไทย"
+    "th": "ไทย",
+    "saveFailed": "Couldn't save your language. It applies on this device until you try again."
   },
   "crumbs": {
     "account": "Account",

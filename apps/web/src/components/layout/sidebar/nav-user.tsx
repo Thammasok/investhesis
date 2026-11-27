@@ -1,5 +1,7 @@
 import { ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
+import { LanguageMenuItems } from "@/components/language-switch"
 import { useAuthClient } from "@/features/auth/auth-client-context"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -48,6 +50,7 @@ export function NavUser({ user }: { user: SidebarUser }) {
   const { isMobile } = useSidebar()
   const authClient = useAuthClient()
   const navigate = useNavigate()
+  const { t } = useTranslation('common')
 
   async function signOut() {
     await authClient.signOut()
@@ -61,7 +64,7 @@ export function NavUser({ user }: { user: SidebarUser }) {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              aria-label="Account menu"
+              aria-label={t('accountMenu')}
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <UserSummary user={user} />
@@ -79,6 +82,8 @@ export function NavUser({ user }: { user: SidebarUser }) {
                 <UserSummary user={user} />
               </div>
             </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <LanguageMenuItems />
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>

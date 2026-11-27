@@ -14,6 +14,8 @@ export class StubApi {
 
   constructor(routes: Record<string, unknown> = {}) {
     this.on('GET /me', { id: 'user-1', email: 'investor@example.com', displayName: null })
+    // Like the API: a patch answers the settings with the changed fields laid over the defaults.
+    this.on('PATCH /settings', (request: Request) => ({ ...DEFAULT_SETTINGS, ...(request.body as object) }))
     for (const [key, value] of Object.entries(routes)) this.on(key, value)
   }
 
@@ -51,7 +53,7 @@ export class StubApi {
 }
 
 /** What `GET /settings` answers for a user with no settings row (design.md §Settings). */
-export const DEFAULT_SETTINGS = { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null }
+export const DEFAULT_SETTINGS = { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null }
 
 /** An API where the user has no stocks and no lists: enough for tests that only need a page to land on. */
 export function emptyApi(): StubApi {
