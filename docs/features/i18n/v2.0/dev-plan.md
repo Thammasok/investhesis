@@ -276,7 +276,7 @@ unit:
   FR-003, NFR-001 (no extra requests), NFR-004 (lang on options).
 - agent: react-vite-developer
 - depends_on: [T-001, T-002]
-- status: backlog
+- status: doing
 - size: M
 ```
 
