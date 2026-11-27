@@ -70,7 +70,7 @@ task that moves the text; the owner reviews it at each task's review.
   Covers FR-002, NFR-006.
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: review
 - size: S
 ```
 
