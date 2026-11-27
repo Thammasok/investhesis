@@ -31,7 +31,7 @@ test.describe('the page and its links', () => {
     expect(Date.now() - started).toBeLessThan(2000)
     await settled(page)
 
-    expect(await chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
+    await expect.poll(() => chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
     const ai = chainCard(page, 'AI & Semis')
     await expect(chainSummary(ai)).toHaveText('6 stocks · 4 held · ฿175,200.00')
     await expect(laneIn(ai, 'Upstream')).toContainText('2 stocks · 1 held · ฿62,050.00 · 35.4%')
@@ -148,14 +148,14 @@ test.describe('the page and its links', () => {
     await expect(notes).toContainText(`"XX" isn't a Market value, so that filter was left out.`)
     await expect(notes).not.toContainText('utm_source')
     expect(await notes.locator('p').count()).toBe(2)
-    expect(await chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
+    await expect.poll(() => chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
     expect(page.url().endsWith(address)).toBe(true)
 
     // A list deleted in another tab: reloading its address shows the fallback
     await seed.api.deleteList(seed.core.id)
     await page.goto(`/chains?scope=${seed.core.id}`)
     await expect(page.getByText('That list no longer exists. Showing all stocks.')).toBeVisible()
-    expect(await chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
+    await expect.poll(() => chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
   })
 })
 
@@ -284,14 +284,14 @@ test.describe('data that changes elsewhere, and the states of the page', () => {
     // List Core deleted: the chains stay and a stale scope falls back with a note
     await seed.api.deleteList(seed.core.id)
     await page.goto('/chains')
-    expect(await chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
+    await expect.poll(() => chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
     await page.goto(`/chains?scope=${seed.core.id}`)
     await expect(page.getByText('That list no longer exists. Showing all stocks.')).toBeVisible()
 
     // The last stock of a chain deleted: the chain goes
     for (const t of ['PTTEP', 'PTT', 'BCP']) await seed.api.deleteStock(id(t))
     await page.goto('/chains')
-    expect(await chainTitles(page)).toEqual(['AI & Semis'])
+    await expect.poll(() => chainTitles(page)).toEqual(['AI & Semis'])
   })
 
   test('TC-E-917: the empty states say what to do and lead on', async ({ page }) => {
@@ -324,7 +324,7 @@ test.describe('data that changes elsewhere, and the states of the page', () => {
     expect(await chainTitles(page)).toEqual([])
     await page.getByRole('button', { name: 'Clear all' }).first().click()
     await expect(resultLine(page)).toHaveText('12 stocks')
-    expect(await chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
+    await expect.poll(() => chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
   })
 })
 
