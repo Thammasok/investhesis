@@ -33,9 +33,10 @@ const settingsShape = {
   usdThbRate: decimalText
     .refine((s) => RATE_PATTERN.test(s) && isPositive(s), { error: MESSAGES.usdThbRateFormat })
     .nullish(),
+  language: oneOf(['en', 'th']).nullable().optional(),
 }
 
-/** Absent = unchanged; usdThbRate null clears the rate. */
+/** Absent = unchanged; usdThbRate and language: null clears them. */
 export const SettingsPatch = z.looseObject(settingsShape).superRefine((v, ctx) => {
   rejectUnknownKeys(v, Object.keys(settingsShape), ctx)
 })

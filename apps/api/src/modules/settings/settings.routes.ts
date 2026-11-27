@@ -11,6 +11,7 @@ const SettingsOut = z.object({
   concentrationThreshold: z.number().int(),
   usdThbRate: z.string().nullable(),
   usdThbRateUpdatedAt: z.string().nullable(),
+  language: z.enum(['en', 'th']).nullable(),
 })
 
 const ProblemOut = z.object({

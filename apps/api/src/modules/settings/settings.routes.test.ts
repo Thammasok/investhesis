@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../../app.ts'
 import { loadConfig } from '../../config/env.ts'
 import { baseEnv } from '../../../test/env.ts'
+import { BackupV2 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 
 let t: TestApp
@@ -28,7 +29,7 @@ describe('settings', () => {
     for (let i = 0; i < 3; i++) {
       const res = await get(a)
       expect(res.statusCode).toBe(200)
-      expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null })
+      expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
     }
     expect(await rows(u)).toBe(0)
   })
@@ -58,7 +59,7 @@ describe('settings', () => {
     await patch({ usdThbRate: '36.25' }, a)
     const res = await patch({ usdThbRate: null }, a)
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null })
+    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
   })
 
   it('TC-A-418 the rate date moves on every rate save, not on other changes', async () => {
@@ -126,7 +127,7 @@ describe('settings', () => {
     expect((await patch({ concentrationThreshold: 1 }, a)).json().concentrationThreshold).toBe(1)
     expect((await patch({ concentrationThreshold: 100 }, a)).json().concentrationThreshold).toBe(100)
     expect((await patch({ usdThbRate: '0.000001' }, a)).json().usdThbRate).toBe('0.000001')
-    expect((await patch({ usdThbRate: null }, a)).json()).toMatchObject({ usdThbRate: null, usdThbRateUpdatedAt: null })
+    expect((await patch({ usdThbRate: null }, a)).json()).toMatchObject({ usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
   })
 
   it('accepts the limits, including 1e2', async () => {
@@ -142,7 +143,7 @@ describe('settings', () => {
     const a = await t.appFor(u)
     const res = await patch({}, a)
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null })
+    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
     expect(await rows(u)).toBe(0)
     await patch({ concentrationThreshold: 20 }, a)
     expect((await patch({}, a)).json().concentrationThreshold).toBe(20)
@@ -195,13 +196,13 @@ describe('settings', () => {
     await patch({ concentrationThreshold: 25, usdThbRate: '36.482917' }, aU)
     const uDate = (await get(aU)).json().usdThbRateUpdatedAt
     const v = await t.appFor(V)
-    expect((await get(v)).json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null })
+    expect((await get(v)).json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
     expect(await rows(V)).toBe(0)
     expect((await patch({ concentrationThreshold: 90 }, v)).json()).toMatchObject({ concentrationThreshold: 90, usdThbRate: null })
     const total = Number((await t.handle.pool.query('select count(*) n from app.user_settings where user_id = any($1)', [[U, V]])).rows[0].n)
     expect(total).toBe(2)
-    expect((await get(v)).json()).toEqual({ concentrationThreshold: 90, usdThbRate: null, usdThbRateUpdatedAt: null })
-    expect((await get(aU)).json()).toEqual({ concentrationThreshold: 25, usdThbRate: '36.482917', usdThbRateUpdatedAt: uDate })
+    expect((await get(v)).json()).toEqual({ concentrationThreshold: 90, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
+    expect((await get(aU)).json()).toEqual({ concentrationThreshold: 25, usdThbRate: '36.482917', usdThbRateUpdatedAt: uDate, language: null })
     const sneaky = await patch({ userId: U, concentrationThreshold: 10 }, v)
     expect(sneaky.statusCode).toBe(400)
     expect(sneaky.json().errors.map((e: { path: string }) => e.path)).toContain('userId')
@@ -235,3 +236,72 @@ describe('settings contract', () => {
     await open.close()
   })
 })
+
+describe('settings language', () => {
+  it('TC-U-1002 a user with no row reads language null and no row is created', async () => {
+    const u = newUserId()
+    const a = await t.appFor(u)
+    const res = await get(a)
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
+    expect(await rows(u)).toBe(0)
+  })
+
+  it('TC-U-1003 saving the language keeps the threshold and the rate', async () => {
+    const a = await t.appFor(newUserId())
+    const first = (await patch({ concentrationThreshold: 25, usdThbRate: '35.5' }, a)).json()
+    const res = await patch({ language: 'th' }, a)
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ ...first, language: 'th' })
+    expect((await get(a)).json()).toEqual({
+      concentrationThreshold: 25,
+      usdThbRate: '35.500000',
+      usdThbRateUpdatedAt: first.usdThbRateUpdatedAt,
+      language: 'th',
+    })
+    expect((await patch({ language: 'en' }, a)).json().language).toBe('en')
+  })
+
+  it('TC-U-1004 null clears the language and an invalid value is a 400 that changes nothing', async () => {
+    const u = newUserId()
+    const a = await t.appFor(u)
+    await patch({ language: 'th' }, a)
+    const cleared = await patch({ language: null }, a)
+    expect(cleared.statusCode).toBe(200)
+    expect(cleared.json().language).toBeNull()
+    const bad = await patch({ language: 'jp' }, a)
+    expect(bad.statusCode).toBe(400)
+    expect(bad.json().code).toBe('validation_failed')
+    expect(bad.json().errors[0].path).toBe('language')
+    expect((await get(a)).json().language).toBeNull()
+    expect(await rows(u)).toBe(1)
+    expect((await patch({}, a)).json().language).toBeNull()
+  })
+
+  it('TC-U-1005 one user language is invisible to another', async () => {
+    const a = await t.appFor(newUserId())
+    const b = await t.appFor(newUserId())
+    await patch({ language: 'th' }, a)
+    expect((await get(b)).json().language).toBeNull()
+    expect((await get(a)).json().language).toBe('th')
+  })
+
+  it('TC-U-1006 the backup leaves the language out and still validates as BackupV2', async () => {
+    const a = await t.appFor(newUserId())
+    await patch({ language: 'th', concentrationThreshold: 30 }, a)
+    const res = await a.inject({ method: 'GET', url: '/exports/backup.json' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json()
+    expect(Object.keys(body.settings).sort()).toEqual(['concentrationThreshold', 'usdThbRate', 'usdThbRateUpdatedAt'])
+    expect(BackupV2.safeParse(body).success).toBe(true)
+  })
+
+  it('the OpenAPI settings schemas show language', async () => {
+    const spec = (await app.inject({ method: 'GET', url: '/openapi.json' })).json()
+    const ok = spec.paths['/settings'].get.responses['200'].content['application/json'].schema
+    expect(ok.properties.language).toBeDefined()
+    const body = spec.paths['/settings'].patch.requestBody.content['application/json'].schema
+    expect(JSON.stringify(body)).toContain('"language"')
+  })
+})
+

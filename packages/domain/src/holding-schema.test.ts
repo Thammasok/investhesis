@@ -59,3 +59,19 @@ describe('SettingsPatch', () => {
     expect(SettingsPatch.safeParse({}).success).toBe(true)
   })
 })
+
+describe('SettingsPatch language', () => {
+  it('TC-U-1000 accepts en, th, null and absent, keeping the value', () => {
+    for (const language of ['th', 'en', null]) {
+      expect(SettingsPatch.parse({ language })).toEqual({ language })
+    }
+    const empty = SettingsPatch.parse({})
+    expect(empty.language).toBeUndefined()
+    expect('language' in empty).toBe(false)
+  })
+
+  it.each(['TH', 'th-TH', 'fr', 1])('TC-U-1001 rejects %j on the language path with the oneOf message', (language) => {
+    const issues = SettingsPatch.safeParse({ language }).error?.issues ?? []
+    expect(issues.map((i) => [i.path, i.message])).toEqual([[['language'], 'must be one of: en, th']])
+  })
+})
