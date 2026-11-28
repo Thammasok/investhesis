@@ -2,11 +2,40 @@ export default {
   "appName": "Investhesis",
   "accountMenu": "เมนูบัญชี",
   "retry": "ลองอีกครั้ง",
+  "cancel": "ยกเลิก",
+  "undo": "เลิกทำ",
+  "edit": "แก้ไข",
+  "loading": "กำลังโหลด",
+  "required": "จำเป็น",
+  "mainNav": "เมนูหลัก",
+  "account": "บัญชี",
+  "signOut": "ออกจากระบบ",
+  "ui": {
+    "close": "ปิด",
+    "more": "เพิ่มเติม",
+    "breadcrumb": "เส้นทางหน้า",
+    "toggleSidebar": "สลับแถบด้านข้าง",
+    "sidebar": "แถบด้านข้าง",
+    "sidebarDescription": "แสดงแถบด้านข้างบนมือถือ",
+    "commandTitle": "ค้นหาคำสั่ง",
+    "commandDescription": "ค้นหาคำสั่งที่ต้องการ..."
+  },
   "language": {
     "label": "ภาษา",
     "en": "English",
     "th": "ไทย",
     "saveFailed": "บันทึกภาษาไม่สำเร็จ ภาษานี้จะใช้บนอุปกรณ์นี้จนกว่าจะลองอีกครั้ง"
+  },
+  "sidebar": {
+    "tagline": "รายการหุ้นสหรัฐฯ และไทย",
+    "portfolio": "พอร์ตการลงทุน"
+  },
+  "nav": {
+    "stocks": "หุ้น",
+    "concentration": "การกระจุกตัว",
+    "chains": "ห่วงโซ่คุณค่า",
+    "lists": "รายการ",
+    "importExport": "นำเข้า/ส่งออก"
   },
   "crumbs": {
     "account": "บัญชี",
@@ -19,5 +48,23 @@ export default {
     "import": "นำเข้า",
     "concentration": "ความกระจุกตัว",
     "chains": "ห่วงโซ่คุณค่า"
+  },
+  "notFound": {
+    "title": "ไม่พบหน้านี้",
+    "body": "ไม่มีหน้าที่ที่อยู่นี้",
+    "goToStocks": "ไปที่หุ้น"
+  },
+  "routeError": {
+    "notFoundTitle": "ไม่พบหน้า",
+    "genericTitle": "เกิดข้อผิดพลาด",
+    "notFoundBody": "ไม่พบหน้าหรือรายการนั้น อาจถูกลบไปแล้ว",
+    "loadFailed": "เกิดข้อผิดพลาดขณะโหลดหน้านี้",
+    "reload": "โหลดใหม่",
+    "goToLists": "ไปที่รายการ",
+    "goToStocks": "ไปที่หุ้น"
+  },
+  "placeholder": {
+    "comingSoon": "เร็ว ๆ นี้",
+    "body": "หน้านี้เป็นหน้าชั่วคราวจนกว่าฟีเจอร์จะถูกวางแผนและสร้างขึ้น"
   }
 } as const

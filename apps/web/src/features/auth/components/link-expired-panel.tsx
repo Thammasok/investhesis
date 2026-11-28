@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { CircleAlertIcon, TriangleAlertIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -12,8 +13,6 @@ import type { LinkType } from '../loaders'
 import { AuthHeading } from './auth-heading'
 import { Spinner } from './spinner'
 
-const EXPIRY_NOTE = 'Links work once and expire after 1 hour.'
-
 function StatusIcon() {
   return (
     <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
@@ -24,6 +23,7 @@ function StatusIcon() {
 
 export function LinkExpiredPanel({ type, signedIn }: { type: LinkType; signedIn: boolean }) {
   const authClient = useAuthClient()
+  const { t } = useTranslation('auth')
   const navigate = useNavigate()
   const [error, setError] = useState<AuthErrorCode | null>(null)
   const [sending, setSending] = useState(false)
@@ -32,11 +32,11 @@ export function LinkExpiredPanel({ type, signedIn }: { type: LinkType; signedIn:
     return (
       <div className="flex flex-col gap-6">
         <StatusIcon />
-        <AuthHeading title="You're already signed in." docTitle="Link expired">
-          {EXPIRY_NOTE}
+        <AuthHeading title={t('linkExpired.signedInTitle')} docTitle={t('linkExpired.docTitle')}>
+          {t('linkExpired.expiryNote')}
         </AuthHeading>
         <Button asChild>
-          <Link to="/stocks">Go to Stocks</Link>
+          <Link to="/stocks">{t('linkExpired.goToStocks')}</Link>
         </Button>
       </div>
     )
@@ -71,17 +71,17 @@ export function LinkExpiredPanel({ type, signedIn }: { type: LinkType; signedIn:
     <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
       <StatusIcon />
       <FieldGroup>
-        <AuthHeading title="This link has expired or was already used" docTitle="Link expired">
-          {EXPIRY_NOTE}
+        <AuthHeading title={t('linkExpired.title')} docTitle={t('linkExpired.docTitle')}>
+          {t('linkExpired.expiryNote')}
         </AuthHeading>
         {error ? (
           <Alert variant="destructive">
             <CircleAlertIcon aria-hidden="true" />
-            <AlertDescription className="text-destructive">{authErrorMessage(error)}</AlertDescription>
+            <AlertDescription className="text-destructive">{authErrorMessage(error, t)}</AlertDescription>
           </Alert>
         ) : null}
         <Field>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <FieldLabel htmlFor="email">{t('common.email')}</FieldLabel>
           <Input
             id="email"
             name="email"
@@ -90,7 +90,7 @@ export function LinkExpiredPanel({ type, signedIn }: { type: LinkType; signedIn:
             inputMode="email"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="you@example.com"
+            placeholder={t('common.emailPlaceholder')}
             required
             className="bg-background"
           />
@@ -107,7 +107,7 @@ export function LinkExpiredPanel({ type, signedIn }: { type: LinkType; signedIn:
                   if (form?.reportValidity()) void send('confirmation', emailOf(event.currentTarget))
                 }}
               >
-                Resend confirmation
+                {t('linkExpired.resendConfirmation')}
               </Button>
               <Button
                 type="button"
@@ -118,20 +118,20 @@ export function LinkExpiredPanel({ type, signedIn }: { type: LinkType; signedIn:
                   if (form?.reportValidity()) void send('reset', emailOf(event.currentTarget))
                 }}
               >
-                Reset password
+                {t('linkExpired.resetPassword')}
               </Button>
             </>
           ) : (
             <Button type="submit" disabled={sending} aria-busy={sending}>
               {sending ? <Spinner /> : null}
-              Send a new link
+              {t('linkExpired.sendNew')}
             </Button>
           )}
         </Field>
       </FieldGroup>
       <p className="text-center text-sm">
         <Link to="/auth/sign-in" className="underline underline-offset-4 hover:text-primary">
-          Back to sign in
+          {t('common.backToSignIn')}
         </Link>
       </p>
     </form>

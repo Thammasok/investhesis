@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 /**
  * The centred h1 and lead of every auth page. It sets `document.title` and takes focus on mount,
@@ -14,12 +15,19 @@ export function AuthHeading({
   docTitle?: string
   children?: ReactNode
 }) {
+  const { t, i18n } = useTranslation()
   const ref = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    document.title = `${docTitle} · Investhesis`
-    ref.current?.focus()
-  }, [docTitle])
+    document.title = `${docTitle} · ${t('appName')}`
+  }, [docTitle, t])
+
+  // Focus when the page appears, not when a language switch re-words the heading.
+  const shownIn = useRef(i18n.language)
+  useEffect(() => {
+    if (shownIn.current === i18n.language) ref.current?.focus()
+    shownIn.current = i18n.language
+  }, [docTitle, i18n.language])
 
   return (
     <div className="flex flex-col items-center gap-1 text-center">

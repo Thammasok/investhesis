@@ -2,7 +2,7 @@ import { MESSAGES } from '@investhesis/domain'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { loose, type AnyT } from '@/i18n/loose-t'
-import { resources } from '@/i18n/i18n'
+import { DEFAULT_LANGUAGE, i18n, resources } from '@/i18n/i18n'
 import { ApiError } from '@/lib/api-client'
 
 export type Rule = { rule: string; params: Record<string, string | number> }
@@ -60,6 +60,16 @@ export function ruleOf(message: string): Rule | undefined {
 export function validationText(message: string, t: AnyT): string {
   const found = ruleOf(message)
   return found ? loose(t)(`validation:${found.rule}`, found.params) : loose(t)('validation:invalid')
+}
+
+/**
+ * A rule message that came from the API or from a check the web did not make itself. A known rule is
+ * worded in the language on screen; text no rule matches stays as the API wrote it in English and
+ * is replaced by the generic text in any other language, so a screen never mixes in English.
+ */
+export function serverMessageText(message: string, t: AnyT): string {
+  if (ruleOf(message) || i18n.language !== DEFAULT_LANGUAGE) return validationText(message, t)
+  return message
 }
 
 export function useValidationText(): (message: string) => string {

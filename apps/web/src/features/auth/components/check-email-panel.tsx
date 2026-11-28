@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { CircleAlertIcon, MailIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ type CheckEmailPanelProps = {
 
 export function CheckEmailPanel({ email, justSent }: CheckEmailPanelProps) {
   const authClient = useAuthClient()
+  const { t } = useTranslation('auth')
   const cooldown = useCooldown(justSent ? 60 : 0)
   const [sentAgain, setSentAgain] = useState(false)
   const [error, setError] = useState<AuthErrorCode | null>(null)
@@ -40,7 +42,7 @@ export function CheckEmailPanel({ email, justSent }: CheckEmailPanelProps) {
     }
   }
 
-  const label = cooldown.remaining > 0 ? `Resend in ${cooldown.remaining}s` : 'Resend email'
+  const label = cooldown.remaining > 0 ? t('common.resendIn', { seconds: cooldown.remaining }) : t('common.resendEmail')
 
   function handleFieldSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -52,28 +54,25 @@ export function CheckEmailPanel({ email, justSent }: CheckEmailPanelProps) {
       <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
         <MailIcon aria-hidden="true" className="size-6" />
       </div>
-      <AuthHeading title="Check your email">
+      <AuthHeading title={t('checkEmail.title')}>
         {email ? (
-          <>
-            We sent a confirmation link to {email}. Open it to finish signing up. The link works once and expires in 1
-            hour.
-          </>
+          t('checkEmail.sent', { email })
         ) : (
-          'Enter your email and we will send the confirmation link again.'
+          t('checkEmail.noEmail')
         )}
       </AuthHeading>
       {error ? (
         <Alert variant="destructive">
           <CircleAlertIcon aria-hidden="true" />
-          <AlertDescription className="text-destructive">{authErrorMessage(error)}</AlertDescription>
+          <AlertDescription className="text-destructive">{authErrorMessage(error, t)}</AlertDescription>
         </Alert>
       ) : null}
       <div role="status" className="text-center text-sm text-muted-foreground empty:hidden">
-        {sentAgain ? 'Sent again.' : null}
+        {sentAgain ? t('checkEmail.sentAgain') : null}
       </div>
       {email ? (
         <p className="text-center text-sm text-muted-foreground">
-          Didn&apos;t get it? Check spam, or{' '}
+          {t('checkEmail.checkSpam')}{' '}
           <Button
             type="button"
             variant="link"
@@ -88,7 +87,7 @@ export function CheckEmailPanel({ email, justSent }: CheckEmailPanelProps) {
         <form onSubmit={handleFieldSubmit}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <FieldLabel htmlFor="email">{t('common.email')}</FieldLabel>
               <Input
                 id="email"
                 name="email"
@@ -97,7 +96,7 @@ export function CheckEmailPanel({ email, justSent }: CheckEmailPanelProps) {
                 inputMode="email"
                 autoCapitalize="none"
                 spellCheck={false}
-                placeholder="you@example.com"
+                placeholder={t('common.emailPlaceholder')}
                 required
                 className="bg-background"
               />
@@ -112,7 +111,7 @@ export function CheckEmailPanel({ email, justSent }: CheckEmailPanelProps) {
       )}
       <p className="text-center text-sm">
         <Link to="/auth/sign-in" className="underline underline-offset-4 hover:text-primary">
-          Back to sign in
+          {t('common.backToSignIn')}
         </Link>
       </p>
     </div>

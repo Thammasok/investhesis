@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { i18n } from '@/i18n/i18n'
 import { renderApp } from '@/test/render-app'
@@ -19,8 +19,8 @@ describe('breadcrumb language', () => {
     await act(async () => {
       await i18n.changeLanguage('th')
     })
-    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('รายการDividend')
-    expect(screen.getByRole('link', { name: 'รายการ' })).toHaveAttribute('href', '/lists')
+    expect(nav).toHaveTextContent('รายการDividend')
+    expect(within(nav).getByRole('link', { name: 'รายการ' })).toHaveAttribute('href', '/lists')
     expect(screen.getByText('Dividend', { selector: '[aria-current="page"]' })).toBeInTheDocument()
   })
 

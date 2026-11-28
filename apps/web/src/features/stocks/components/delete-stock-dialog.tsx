@@ -1,5 +1,7 @@
+import type { TFunction } from 'i18next'
 import { Loader2Icon } from 'lucide-react'
 import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useFetcher } from 'react-router'
 import {
   AlertDialog,
@@ -13,7 +15,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { SOLID_DESTRUCTIVE_LIGHT } from '@/lib/solid-destructive'
-import { countLabel } from '../format'
 import type { DetailActionResult } from '../stocks-data'
 import type { Stock } from '../types'
 
@@ -29,6 +30,7 @@ type DeleteStockDialogProps = {
 
 /** Confirms deleting a stock; focus starts on Cancel. Success redirects to /stocks from the action. */
 export function DeleteStockDialog({ stock, thesisCount, open, onOpenChange, returnFocusTo }: DeleteStockDialogProps) {
+  const { t } = useTranslation(['stocks', 'common'])
   const fetcher = useFetcher<DetailActionResult>()
   const submitted = useRef(false)
   const pending = fetcher.state !== 'idle'
@@ -54,10 +56,15 @@ export function DeleteStockDialog({ stock, thesisCount, open, onOpenChange, retu
         }}
       >
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {stock.ticker}?</AlertDialogTitle>
+          <AlertDialogTitle>{t('delete.title', { ticker: stock.ticker })}</AlertDialogTitle>
           <AlertDialogDescription>
-            {lists > 0 ? `It will be removed from ${countLabel(lists, 'list')}. ` : ''}
-            {thesisSentence(thesisCount)}This can&apos;t be undone.
+            {[
+              lists > 0 ? t('delete.fromLists', { count: lists }) : '',
+              thesisSentence(thesisCount, t),
+              t('delete.cantUndo'),
+            ]
+              .filter(Boolean)
+              .join(' ')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {failure ? (
@@ -66,7 +73,7 @@ export function DeleteStockDialog({ stock, thesisCount, open, onOpenChange, retu
           </Alert>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             className={SOLID_DESTRUCTIVE_LIGHT}
@@ -74,7 +81,7 @@ export function DeleteStockDialog({ stock, thesisCount, open, onOpenChange, retu
             onClick={confirm}
           >
             {pending ? <Loader2Icon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-            {pending ? 'Deleting…' : 'Delete'}
+            {pending ? t('delete.deleting') : t('detail.delete')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -83,8 +90,8 @@ export function DeleteStockDialog({ stock, thesisCount, open, onOpenChange, retu
 }
 
 /** The thesis log goes with the stock: say so with the count when it is known, generically when it is not. */
-function thesisSentence(count: number | null): string {
-  if (count === null) return 'Any thesis entries for this stock are deleted too. '
+function thesisSentence(count: number | null, t: TFunction<['stocks', 'common']>): string {
+  if (count === null) return t('delete.thesesUnknown')
   if (count === 0) return ''
-  return `This also deletes its ${count} thesis ${count === 1 ? 'entry' : 'entries'}. `
+  return t('delete.theses', { count })
 }

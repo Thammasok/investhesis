@@ -34,7 +34,7 @@ function UserSummary({ user }: { user: SidebarUser }) {
       <Avatar className="size-8 rounded-full">
         <AvatarFallback className="rounded-full">{initials(user.name)}</AvatarFallback>
       </Avatar>
-      <div className="grid flex-1 text-left text-sm leading-tight">
+      <div className="grid flex-1 text-left text-sm leading-normal">
         <span className="truncate font-medium">{user.name}</span>
         {user.email !== user.name ? <span className="truncate text-xs">{user.email}</span> : null}
       </div>
@@ -89,14 +89,14 @@ export function NavUser({ user }: { user: SidebarUser }) {
               <DropdownMenuItem asChild>
                 <Link to="/account">
                   <UserIcon />
-                  Account
+                  {t('account')}
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => void signOut()}>
               <LogOutIcon />
-              Sign out
+              {t('signOut')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

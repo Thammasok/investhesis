@@ -21,7 +21,8 @@ beforeEach(() => {
   localStorage.clear()
 })
 
-const breadcrumb = () => screen.getByRole('navigation', { name: 'breadcrumb' })
+// Found by its slot: the landmark's own name is translated too.
+const breadcrumb = () => document.querySelector('[data-slot="breadcrumb"]') as HTMLElement
 
 function apiWith(routes: Record<string, unknown> = {}) {
   const api = emptyApi()
@@ -150,7 +151,7 @@ describe('saved language', () => {
     await waitFor(() => expect(breadcrumb()).toHaveTextContent('หุ้น'))
 
     await userEvent.click(screen.getByRole('button', { name: 'เมนูบัญชี' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Sign out/ }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /ออกจากระบบ/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/auth/sign-in'))
 
     current = 'user-2'
@@ -170,7 +171,7 @@ describe('saved language', () => {
     render(<RouterProvider router={router} />)
     await waitFor(() => expect(breadcrumb()).toHaveTextContent('หุ้น'))
     await userEvent.click(screen.getByRole('button', { name: 'เมนูบัญชี' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Sign out/ }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /ออกจากระบบ/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/auth/sign-in'))
 
     current = 'user-2'
@@ -225,7 +226,7 @@ describe('auth page toggle', () => {
     expect(within(group).getByRole('radio', { name: 'ไทย' })).toHaveAttribute('lang', 'th')
     await userEvent.click(within(group).getByRole('radio', { name: 'ไทย' }))
     await waitFor(() => expect(document.documentElement.lang).toBe('th'))
-    expect(screen.getByLabelText('Email')).toHaveValue('a@example.test')
+    expect(screen.getByLabelText('อีเมล')).toHaveValue('a@example.test')
 
     const thGroup = screen.getByRole('radiogroup', { name: 'ภาษา' })
     await userEvent.click(within(thGroup).getByRole('radio', { name: 'ไทย' }))

@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { CircleAlertIcon, MailIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,7 @@ type ForgotPasswordFormProps = {
  */
 export function ForgotPasswordForm({ initialEmail, initiallySent, next }: ForgotPasswordFormProps) {
   const authClient = useAuthClient()
+  const { t } = useTranslation('auth')
   const cooldown = useCooldown(initiallySent && initialEmail ? 60 : 0)
   const [sentTo, setSentTo] = useState<string | null>(initiallySent && initialEmail ? initialEmail : null)
   const [error, setError] = useState<AuthErrorCode | null>(null)
@@ -57,14 +59,14 @@ export function ForgotPasswordForm({ initialEmail, initiallySent, next }: Forgot
   const alert = error ? (
     <Alert variant="destructive">
       <CircleAlertIcon aria-hidden="true" />
-      <AlertDescription className="text-destructive">{authErrorMessage(error)}</AlertDescription>
+      <AlertDescription className="text-destructive">{authErrorMessage(error, t)}</AlertDescription>
     </Alert>
   ) : null
 
   const backToSignIn = (
     <p className="text-center text-sm">
       <Link to={withNext('/auth/sign-in', next)} className="underline underline-offset-4 hover:text-primary">
-        Back to sign in
+        {t('common.backToSignIn')}
       </Link>
     </p>
   )
@@ -75,12 +77,10 @@ export function ForgotPasswordForm({ initialEmail, initiallySent, next }: Forgot
         <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
           <MailIcon aria-hidden="true" className="size-6" />
         </div>
-        <AuthHeading title="Check your email">
-          If an account exists for {sentTo}, we sent a link to reset its password. It expires in 1 hour.
-        </AuthHeading>
+        <AuthHeading title={t('checkEmail.title')}>{t('forgot.sent', { email: sentTo })}</AuthHeading>
         {alert}
         <p className="text-center text-sm text-muted-foreground">
-          Didn&apos;t get it?{' '}
+          {t('common.didntGetIt')}{' '}
           <Button
             type="button"
             variant="link"
@@ -88,7 +88,7 @@ export function ForgotPasswordForm({ initialEmail, initiallySent, next }: Forgot
             disabled={cooldown.remaining > 0 || sending}
             onClick={() => void request(sentTo)}
           >
-            {cooldown.remaining > 0 ? `Resend in ${cooldown.remaining}s` : 'Resend email'}
+            {cooldown.remaining > 0 ? t('common.resendIn', { seconds: cooldown.remaining }) : t('common.resendEmail')}
           </Button>
         </p>
         {backToSignIn}
@@ -99,12 +99,12 @@ export function ForgotPasswordForm({ initialEmail, initiallySent, next }: Forgot
   return (
     <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
       <FieldGroup>
-        <AuthHeading title="Reset your password" docTitle="Forgot password">
-          Enter your account&apos;s email and we&apos;ll send you a reset link.
+        <AuthHeading title={t('forgot.title')} docTitle={t('forgot.docTitle')}>
+          {t('forgot.lead')}
         </AuthHeading>
         {alert}
         <Field>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <FieldLabel htmlFor="email">{t('common.email')}</FieldLabel>
           <Input
             id="email"
             name="email"
@@ -113,7 +113,7 @@ export function ForgotPasswordForm({ initialEmail, initiallySent, next }: Forgot
             inputMode="email"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="you@example.com"
+            placeholder={t('common.emailPlaceholder')}
             defaultValue={initialEmail}
             required
             className="bg-background"
@@ -122,7 +122,7 @@ export function ForgotPasswordForm({ initialEmail, initiallySent, next }: Forgot
         <Field>
           <Button type="submit" disabled={sending} aria-busy={sending}>
             {sending ? <Spinner /> : null}
-            {sending ? 'Sending…' : 'Send reset link'}
+            {sending ? t('forgot.sending') : t('forgot.submit')}
           </Button>
         </Field>
       </FieldGroup>

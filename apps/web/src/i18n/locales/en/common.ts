@@ -2,11 +2,40 @@ export default {
   "appName": "Investhesis",
   "accountMenu": "Account menu",
   "retry": "Retry",
+  "cancel": "Cancel",
+  "undo": "Undo",
+  "edit": "Edit",
+  "loading": "Loading",
+  "required": "required",
+  "mainNav": "Main",
+  "account": "Account",
+  "signOut": "Sign out",
+  "ui": {
+    "close": "Close",
+    "more": "More",
+    "breadcrumb": "breadcrumb",
+    "toggleSidebar": "Toggle Sidebar",
+    "sidebar": "Sidebar",
+    "sidebarDescription": "Displays the mobile sidebar.",
+    "commandTitle": "Command Palette",
+    "commandDescription": "Search for a command to run..."
+  },
   "language": {
     "label": "Language",
     "en": "English",
     "th": "ไทย",
     "saveFailed": "Couldn't save your language. It applies on this device until you try again."
+  },
+  "sidebar": {
+    "tagline": "US & Thai watchlist",
+    "portfolio": "Portfolio"
+  },
+  "nav": {
+    "stocks": "Stocks",
+    "concentration": "Concentration",
+    "chains": "Value chains",
+    "lists": "Lists",
+    "importExport": "Import / export"
   },
   "crumbs": {
     "account": "Account",
@@ -19,5 +48,23 @@ export default {
     "import": "Import",
     "concentration": "Concentration",
     "chains": "Value chains"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "There is no page at this address.",
+    "goToStocks": "Go to stocks"
+  },
+  "routeError": {
+    "notFoundTitle": "Not found",
+    "genericTitle": "Something went wrong",
+    "notFoundBody": "We couldn't find that page or item. It may have been deleted.",
+    "loadFailed": "Something went wrong while loading this page.",
+    "reload": "Reload",
+    "goToLists": "Go to lists",
+    "goToStocks": "Go to stocks"
+  },
+  "placeholder": {
+    "comingSoon": "Coming soon",
+    "body": "This page is a placeholder until its feature is planned and built."
   }
 } as const

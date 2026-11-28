@@ -1,7 +1,9 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { CircleAlertIcon } from 'lucide-react'
 import { flushSync } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { loose } from '@/i18n/loose-t'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,17 +11,16 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { useAuthClient } from '../auth-client-context'
 import type { AuthErrorCode } from '../auth-client'
 import { authErrorMessage } from '../auth-errors'
-import { validateNewPassword, type PasswordErrors } from '../password-rules'
+import { newPasswordKeys, problemKey, type FieldErrorKeys } from '../field-error'
 import { PasswordInput } from './password-input'
 import { Spinner } from './spinner'
-
-type FieldErrors = PasswordErrors & { current?: string }
 
 /** Change password for the signed-in user (FR-013), in a card on the Account page. */
 export function ChangePasswordForm() {
   const authClient = useAuthClient()
+  const { t } = useTranslation('auth')
   const titleId = useId()
-  const [errors, setErrors] = useState<FieldErrors>({})
+  const [errors, setErrors] = useState<FieldErrorKeys>({})
   const [formError, setFormError] = useState<AuthErrorCode | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const busy = useRef(false)
@@ -40,7 +41,7 @@ export function ChangePasswordForm() {
     const confirm = String(data.get('confirm') ?? '')
 
     setFormError(null)
-    const invalid = validateNewPassword(password, confirm)
+    const invalid = newPasswordKeys(password, confirm)
     setErrors(invalid)
     if (invalid.password || invalid.confirm) {
       focusLater(invalid.password ? passwordRef : confirmRef)
@@ -56,16 +57,16 @@ export function ChangePasswordForm() {
 
     if (result.ok) {
       formRef.current?.reset()
-      toast.success('Password changed.')
+      toast.success(t('changePassword.changed'))
       focusLater(currentRef)
       return
     }
     if (result.error === 'wrong_current_password') {
-      setErrors({ current: authErrorMessage(result.error) })
+      setErrors({ current: problemKey(result.error) })
       if (currentRef.current) currentRef.current.value = ''
       focusLater(currentRef)
     } else if (result.error === 'same_password' || result.error === 'weak_password') {
-      setErrors({ password: authErrorMessage(result.error) })
+      setErrors({ password: problemKey(result.error) })
       focusLater(passwordRef)
     } else {
       setFormError(result.error)
@@ -76,19 +77,19 @@ export function ChangePasswordForm() {
     <Card className="max-w-lg">
       <form ref={formRef} aria-labelledby={titleId} onSubmit={handleSubmit}>
         <CardHeader>
-          <CardTitle id={titleId}>Change password</CardTitle>
-          <CardDescription>Use at least 8 characters.</CardDescription>
+          <CardTitle id={titleId}>{t('changePassword.title')}</CardTitle>
+          <CardDescription>{t('changePassword.description')}</CardDescription>
         </CardHeader>
         <CardContent className="mt-6">
           <FieldGroup>
             {formError ? (
               <Alert variant="destructive">
                 <CircleAlertIcon aria-hidden="true" />
-                <AlertDescription className="text-destructive">{authErrorMessage(formError)}</AlertDescription>
+                <AlertDescription className="text-destructive">{authErrorMessage(formError, t)}</AlertDescription>
               </Alert>
             ) : null}
             <Field data-invalid={errors.current ? true : undefined}>
-              <FieldLabel htmlFor="current">Current password</FieldLabel>
+              <FieldLabel htmlFor="current">{t('changePassword.current')}</FieldLabel>
               <PasswordInput
                 id="current"
                 name="current"
@@ -99,10 +100,10 @@ export function ChangePasswordForm() {
                 aria-invalid={errors.current ? true : undefined}
                 aria-describedby={errors.current ? 'current-error' : undefined}
               />
-              {errors.current ? <FieldError id="current-error">{errors.current}</FieldError> : null}
+              {errors.current ? <FieldError id="current-error">{loose(t)(errors.current)}</FieldError> : null}
             </Field>
             <Field data-invalid={errors.password ? true : undefined}>
-              <FieldLabel htmlFor="password">New password</FieldLabel>
+              <FieldLabel htmlFor="password">{t('newPassword.label')}</FieldLabel>
               <PasswordInput
                 id="password"
                 name="password"
@@ -112,10 +113,10 @@ export function ChangePasswordForm() {
                 aria-invalid={errors.password ? true : undefined}
                 aria-describedby={errors.password ? 'password-error' : undefined}
               />
-              {errors.password ? <FieldError id="password-error">{errors.password}</FieldError> : null}
+              {errors.password ? <FieldError id="password-error">{loose(t)(errors.password)}</FieldError> : null}
             </Field>
             <Field data-invalid={errors.confirm ? true : undefined}>
-              <FieldLabel htmlFor="confirm">Confirm new password</FieldLabel>
+              <FieldLabel htmlFor="confirm">{t('newPassword.confirmLabel')}</FieldLabel>
               <PasswordInput
                 id="confirm"
                 name="confirm"
@@ -125,14 +126,14 @@ export function ChangePasswordForm() {
                 aria-invalid={errors.confirm ? true : undefined}
                 aria-describedby={errors.confirm ? 'confirm-error' : undefined}
               />
-              {errors.confirm ? <FieldError id="confirm-error">{errors.confirm}</FieldError> : null}
+              {errors.confirm ? <FieldError id="confirm-error">{loose(t)(errors.confirm)}</FieldError> : null}
             </Field>
           </FieldGroup>
         </CardContent>
         <CardFooter className="mt-6 justify-end">
           <Button type="submit" className="w-full sm:w-auto" disabled={submitting} aria-busy={submitting}>
             {submitting ? <Spinner /> : null}
-            {submitting ? 'Saving…' : 'Change password'}
+            {submitting ? t('changePassword.saving') : t('changePassword.submit')}
           </Button>
         </CardFooter>
       </form>

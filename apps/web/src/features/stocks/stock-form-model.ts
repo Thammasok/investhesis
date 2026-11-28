@@ -1,4 +1,6 @@
 import { CURRENCY_BY_MARKET, HoldingInput, MESSAGES, resolveEconomicCycle, StockInput, type GicsSector } from '@investhesis/domain'
+import { loose, type AnyT } from '@/i18n/loose-t'
+import { serverMessageText } from '@/i18n/messages'
 import { decimalForInput } from '@/lib/number-format'
 import type { Holding, Stock } from './types'
 
@@ -61,30 +63,7 @@ export const FIELD_ORDER: readonly FieldName[] = [
   'holdingAverageCost',
 ]
 
-export const FIELD_LABELS: Record<FieldName, string> = {
-  market: 'Market',
-  ticker: 'Ticker',
-  exchange: 'Exchange',
-  name: 'Company name',
-  indexMembership: 'Index membership',
-  gicsSector: 'Sector',
-  setIndustryGroup: 'SET industry group',
-  economicCycle: 'Economic cycle',
-  size: 'Size',
-  style: 'Style',
-  volatility: 'Volatility',
-  lynchType: 'Peter Lynch type',
-  lifeCycle: 'Life cycle',
-  moat: 'Moat',
-  valueChain: 'Value chain',
-  valueChainPosition: 'Position',
-  customers: 'Customers',
-  revenueTypes: 'Revenue types',
-  themes: 'Themes',
-  holdingShares: 'Shares',
-  holdingAverageCost: 'Average cost',
-}
-
+/** Per field, the domain's own rule message as raised (English); `describeProblem` words it for the screen. */
 export type FieldErrors = Partial<Record<FieldName, string>>
 
 export const emptyValues = (): FormValues => ({
@@ -199,7 +178,9 @@ const HOLDING_FIELD: Record<string, FieldName | undefined> = { shares: 'holdingS
 
 const isField = (key: unknown): key is FieldName => typeof key === 'string' && (FIELD_ORDER as readonly string[]).includes(key)
 
-export const describeProblem = (field: FieldName, message: string) => `${FIELD_LABELS[field]} ${message}`
+/** `Ticker must be 1-12 characters ...` / `ชื่อย่อหุ้น ต้องมี 1-12 ...`: the field's name and the rule, in the language of `t`. */
+export const describeProblem = (field: FieldName, message: string, t: AnyT) =>
+  loose(t)('stocks:form.problem', { field: loose(t)(`stocks:fields.${field}`), message: serverMessageText(message, t) })
 
 /** `holding` is `null` while the box is unticked. */
 export type Checked = { ok: true; input: StockInput; holding: Holding | null } | { ok: false; errors: FieldErrors }
@@ -214,15 +195,15 @@ export function checkValues(values: FormValues): Checked {
   const errors: FieldErrors = {}
   for (const issue of result.error?.issues ?? []) {
     const key = issue.path[0]
-    if (isField(key) && !errors[key]) errors[key] = describeProblem(key, issue.message)
+    if (isField(key) && !errors[key]) errors[key] = issue.message
   }
   for (const issue of held?.error?.issues ?? []) {
     const key = HOLDING_FIELD[String(issue.path[0])]
-    if (key && !errors[key]) errors[key] = describeProblem(key, issue.message)
+    if (key && !errors[key]) errors[key] = issue.message
   }
   // A blank choice reads "is required", not the enum's "must be one of".
   for (const key of ['market', 'exchange'] as const) {
-    if (errors[key] && !values[key]) errors[key] = describeProblem(key, MESSAGES.required)
+    if (errors[key] && !values[key]) errors[key] = MESSAGES.required
   }
   return { ok: false, errors }
 }
@@ -291,15 +272,18 @@ export function patchBody(input: StockInput, values: FormValues, stock: Stock, h
 }
 
 /** Splits a server problem's `errors[]` into field messages and the rest (shown in the form alert). */
-export function splitServerErrors(problems: { path: string; message: string }[]): { fields: FieldErrors; rest: string[] } {
+export function splitServerErrors(problems: { path: string; message: string }[]): {
+  fields: FieldErrors
+  rest: { path: string; message: string }[]
+} {
   const fields: FieldErrors = {}
-  const rest: string[] = []
+  const rest: { path: string; message: string }[] = []
   for (const { path, message } of problems) {
     const [head, part] = path.split('.')
     const key = head === 'holding' ? HOLDING_FIELD[part ?? ''] : head
     if (isField(key)) {
-      if (!fields[key]) fields[key] = describeProblem(key, message)
-    } else rest.push(`${path || 'Request'} ${message}`)
+      if (!fields[key]) fields[key] = message
+    } else rest.push({ path, message })
   }
   return { fields, rest }
 }

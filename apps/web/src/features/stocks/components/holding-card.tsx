@@ -1,11 +1,13 @@
 import { PencilIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useFetcher } from 'react-router'
 import { toast } from 'sonner'
 import { parseDecimal } from '@investhesis/domain'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useLensLabels } from '@/i18n/labels'
 import { formatMoney, formatShares, formatUnitMoney } from '@/lib/number-format'
 import type { HoldingActionResult } from '../stocks-data'
 import type { Holding, Stock } from '../types'
@@ -24,6 +26,8 @@ const UNDO_MS = 5000
 
 /** The Holding card: not held, held without amounts, or held with figures. Edits happen in a dialog. */
 export function HoldingCard({ stock }: { stock: Stock }) {
+  const { t } = useTranslation(['stocks', 'common'])
+  const labels = useLensLabels()
   const undoFetcher = useFetcher<HoldingActionResult>()
   const [open, setOpen] = useState(false)
   const opener = useRef<HTMLButtonElement | null>(null)
@@ -44,8 +48,8 @@ export function HoldingCard({ stock }: { stock: Stock }) {
     const result = undoFetcher.data
     if (!result || handledUndo.current === result) return
     handledUndo.current = result
-    if (!result.ok) toast.error("Couldn't restore the holding. Mark it as held again.")
-  }, [undoFetcher.data])
+    if (!result.ok) toast.error(t('holdingCard.restoreFailed'))
+  }, [undoFetcher.data, t])
 
   const openFrom = (event: React.MouseEvent<HTMLButtonElement>) => {
     opener.current = event.currentTarget
@@ -55,12 +59,12 @@ export function HoldingCard({ stock }: { stock: Stock }) {
 
   const done = (result: Extract<HoldingActionResult, { ok: true }>, previous: Holding | null) => {
     if (result.intent === 'set-holding') {
-      toast.success(previous ? 'Holding saved' : `${result.ticker} marked as held`)
+      toast.success(previous ? t('holdingCard.saved') : t('holdingCard.marked', { ticker: result.ticker }))
     } else {
-      toast(`${result.ticker} no longer held`, {
+      toast(t('holdingCard.stopped', { ticker: result.ticker }), {
         duration: UNDO_MS,
         action: {
-          label: 'Undo',
+          label: t('common:undo'),
           onClick: () =>
             undoFetcher.submit(
               {
@@ -87,13 +91,13 @@ export function HoldingCard({ stock }: { stock: Stock }) {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Holding</h2>
+          <h2>{t('holdingCard.title')}</h2>
         </CardTitle>
         {holding ? (
           <CardAction>
             <Button ref={editRef} type="button" variant="outline" size="sm" onClick={openFrom}>
               <PencilIcon aria-hidden="true" />
-              Edit
+              {t('common:edit')}
             </Button>
           </CardAction>
         ) : null}
@@ -101,27 +105,27 @@ export function HoldingCard({ stock }: { stock: Stock }) {
       <CardContent className="space-y-3 text-sm">
         {holding ? (
           <>
-            <Badge variant="secondary">Held</Badge>
+            <Badge variant="secondary">{labels.holdingState('held')}</Badge>
             {shares !== null || average !== null ? (
               <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-2">
-                {shares !== null ? <Row label="Shares" value={shares} /> : null}
-                {average !== null ? <Row label="Average cost" value={average} /> : null}
-                {cost !== null ? <Row label="Cost" value={cost} /> : null}
+                {shares !== null ? <Row label={t('holdingCard.rows.shares')} value={shares} /> : null}
+                {average !== null ? <Row label={t('holdingCard.rows.averageCost')} value={average} /> : null}
+                {cost !== null ? <Row label={t('holdingCard.rows.cost')} value={cost} /> : null}
               </dl>
             ) : null}
             {cost === null ? (
               <p className="text-muted-foreground">
-                {shares === null && average === null ? <span className="block text-foreground">Amount not entered.</span> : null}
-                Add shares and cost to include it in value weights.
+                {shares === null && average === null ? <span className="block text-foreground">{t('holdingCard.amountNotEntered')}</span> : null}
+                {t('holdingCard.addFigures')}
               </p>
             ) : null}
           </>
         ) : (
           <>
-            <p>Not held</p>
+            <p>{labels.holdingState('notHeld')}</p>
             <Button ref={markRef} type="button" variant="outline" size="sm" onClick={openFrom}>
               <PlusIcon aria-hidden="true" />
-              Mark as held
+              {t('holdingCard.markAsHeld')}
             </Button>
           </>
         )}

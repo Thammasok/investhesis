@@ -1,18 +1,26 @@
+import { resources } from '@/i18n/i18n'
+import { loose, type AnyT } from '@/i18n/loose-t'
 import type { AuthErrorCode } from './auth-client'
 
-/** User-facing copy per code (design.md, Error mapping). */
-export const authErrorMessages: Record<AuthErrorCode, string> = {
-  invalid_credentials: 'Email or password is incorrect.',
-  email_not_confirmed: 'Confirm your email first.',
-  weak_password: 'Use 8 to 72 characters for your password.',
-  same_password: "Choose a password you haven't used here.",
-  wrong_current_password: 'Current password is incorrect.',
-  link_invalid: 'This link has expired or was already used.',
-  rate_limited: 'Too many attempts. Try again in a few minutes.',
-  unavailable: "Can't reach the sign-in service. Try again.",
-  unknown: 'Something went wrong. Try again.',
-}
+/** Every code an auth call can fail with, in the order of `AuthErrorCode`. */
+export const AUTH_ERROR_CODES = [
+  'invalid_credentials',
+  'email_not_confirmed',
+  'weak_password',
+  'same_password',
+  'wrong_current_password',
+  'link_invalid',
+  'rate_limited',
+  'unavailable',
+  'unknown',
+] as const satisfies readonly AuthErrorCode[]
 
-export function authErrorMessage(code: AuthErrorCode): string {
-  return authErrorMessages[code]
+/** The English copy per code, read from the `problems` catalogue (design.md, Error mapping). */
+export const authErrorMessages = Object.fromEntries(
+  AUTH_ERROR_CODES.map((code) => [code, resources.en.problems[code]]),
+) as Record<AuthErrorCode, string>
+
+/** User-facing copy of an auth failure in the language of `t`. */
+export function authErrorMessage(code: AuthErrorCode, t: AnyT): string {
+  return loose(t)(`problems:${code}`)
 }

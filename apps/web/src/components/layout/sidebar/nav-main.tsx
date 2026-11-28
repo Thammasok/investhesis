@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { NavLink, useLocation } from "react-router"
 import {
   SidebarGroup,
@@ -15,19 +16,20 @@ function isActivePath(pathname: string, to: string) {
 
 export function NavMain() {
   const { pathname } = useLocation()
+  const { t } = useTranslation()
   const { isMobile, setOpenMobile } = useSidebar()
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Portfolio</SidebarGroupLabel>
+      <SidebarGroupLabel>{t('sidebar.portfolio')}</SidebarGroupLabel>
       <SidebarMenu>
         {navItems.map(({ to, label, icon: Icon }) => (
           <SidebarMenuItem key={to}>
-            <SidebarMenuButton asChild isActive={isActivePath(pathname, to)} tooltip={label}>
+            <SidebarMenuButton asChild isActive={isActivePath(pathname, to)} tooltip={t(`nav.${label}`)}>
               {/* On a phone the sidebar is a sheet; close it once a page is picked. */}
               <NavLink to={to} onClick={() => isMobile && setOpenMobile(false)}>
                 <Icon />
-                <span>{label}</span>
+                <span>{t(`nav.${label}`)}</span>
               </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>

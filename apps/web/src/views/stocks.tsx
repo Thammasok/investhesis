@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { LineChartIcon, PlusIcon, UploadIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLoaderData } from 'react-router'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
@@ -13,10 +14,10 @@ import { SEARCH_ID } from '@/features/stock-filters/filter-toolbar-model'
 import { NoMatches } from '@/features/stock-filters/no-matches'
 import { useStockFilters } from '@/features/stock-filters/use-stock-filters'
 import { StockTable } from '@/features/stocks/components/stock-table'
-import { countLabel } from '@/features/stocks/format'
 import type { StocksPageData } from '@/features/stocks/stocks-data'
 
 export function Component() {
+  const { t } = useTranslation('stocks')
   const { stocks, lists } = useLoaderData() as StocksPageData
   const filters = useStockFilters(stocks)
   const empty = stocks.length === 0
@@ -31,23 +32,23 @@ export function Component() {
   return (
     <section className="space-y-6">
       {empty ? (
-        <PageHeader title="Stocks" />
+        <PageHeader title={t('title')} />
       ) : (
         <PageHeader
-          title="Stocks"
-          description={countLabel(stocks.length, 'stock')}
+          title={t('title')}
+          description={t('count', { count: stocks.length })}
           actions={
             <>
               <Button variant="outline" className="w-full sm:w-auto" asChild>
                 <Link to="/import-export/import">
                   <UploadIcon aria-hidden="true" />
-                  Import
+                  {t('actions.import')}
                 </Link>
               </Button>
               <Button className="w-full sm:w-auto" asChild>
                 <Link to="/stocks/new">
                   <PlusIcon aria-hidden="true" />
-                  Add stock
+                  {t('actions.add')}
                 </Link>
               </Button>
             </>
@@ -57,19 +58,19 @@ export function Component() {
       {empty ? (
         <Card className="items-center gap-3 py-12 text-center">
           <LineChartIcon className="size-8 text-muted-foreground" aria-hidden="true" />
-          <h2 className="font-heading text-lg font-semibold">No stocks yet</h2>
-          <p className="text-sm text-muted-foreground">Add your first stock, or import a CSV or Excel file.</p>
+          <h2 className="font-heading text-lg font-semibold">{t('empty.title')}</h2>
+          <p className="text-sm text-muted-foreground">{t('empty.body')}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild>
               <Link to="/stocks/new">
                 <PlusIcon aria-hidden="true" />
-                Add stock
+                {t('actions.add')}
               </Link>
             </Button>
             <Button variant="outline" asChild>
               <Link to="/import-export/import">
                 <UploadIcon aria-hidden="true" />
-                Import from file
+                {t('actions.importFromFile')}
               </Link>
             </Button>
           </div>

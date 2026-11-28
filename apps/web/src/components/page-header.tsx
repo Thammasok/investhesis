@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type PageHeaderProps = {
   /** Plain text: the tab title (`<title> · Investhesis`) and, unless `heading` is given, the h1. */
@@ -14,12 +15,19 @@ type PageHeaderProps = {
  * change is announced to screen readers.
  */
 export function PageHeader({ title, heading, description, actions }: PageHeaderProps) {
+  const { t, i18n } = useTranslation()
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    document.title = `${title} · Investhesis`
-    headingRef.current?.focus()
-  }, [title])
+    document.title = `${title} · ${t('appName')}`
+  }, [title, t])
+
+  // The heading takes focus when the page appears, not when a language switch re-words the title.
+  const shownIn = useRef(i18n.language)
+  useEffect(() => {
+    if (shownIn.current === i18n.language) headingRef.current?.focus()
+    shownIn.current = i18n.language
+  }, [title, i18n.language])
 
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">

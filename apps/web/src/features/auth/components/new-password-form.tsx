@@ -1,7 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { CircleAlertIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate } from 'react-router'
 import { toast } from 'sonner'
+import { loose } from '@/i18n/loose-t'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -9,7 +11,7 @@ import { useAuthClient } from '../auth-client-context'
 import type { AuthErrorCode } from '../auth-client'
 import { authErrorMessage } from '../auth-errors'
 import { LINK_EXPIRED_PATH } from '../loaders'
-import { validateNewPassword, type PasswordErrors } from '../password-rules'
+import { newPasswordKeys, problemKey, type FieldErrorKeys } from '../field-error'
 import { AuthHeading } from './auth-heading'
 import { PasswordInput } from './password-input'
 import { Spinner } from './spinner'
@@ -17,8 +19,9 @@ import { Spinner } from './spinner'
 /** Set a new password while holding a recovery session. There is no way back to sign-in: leaving keeps the session. */
 export function NewPasswordForm({ email }: { email: string }) {
   const authClient = useAuthClient()
+  const { t } = useTranslation('auth')
   const navigate = useNavigate()
-  const [errors, setErrors] = useState<PasswordErrors>({})
+  const [errors, setErrors] = useState<FieldErrorKeys>({})
   const [formError, setFormError] = useState<AuthErrorCode | null>(null)
   const [expired, setExpired] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -34,7 +37,7 @@ export function NewPasswordForm({ email }: { email: string }) {
     const confirm = String(data.get('confirm') ?? '')
 
     setFormError(null)
-    const invalid = validateNewPassword(password, confirm)
+    const invalid = newPasswordKeys(password, confirm)
     setErrors(invalid)
     if (invalid.password || invalid.confirm) {
       queueMicrotask(() => (invalid.password ? passwordRef : confirmRef).current?.focus())
@@ -48,7 +51,7 @@ export function NewPasswordForm({ email }: { email: string }) {
     setSubmitting(false)
 
     if (result.ok) {
-      toast.success("Password updated. You're signed in.")
+      toast.success(t('newPassword.updated'))
       void navigate('/stocks', { replace: true })
       return
     }
@@ -57,7 +60,7 @@ export function NewPasswordForm({ email }: { email: string }) {
       return
     }
     if (result.error === 'same_password' || result.error === 'weak_password') {
-      setErrors({ password: authErrorMessage(result.error) })
+      setErrors({ password: problemKey(result.error) })
       queueMicrotask(() => passwordRef.current?.focus())
       return
     }
@@ -69,17 +72,17 @@ export function NewPasswordForm({ email }: { email: string }) {
   return (
     <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
       <FieldGroup>
-        <AuthHeading title="Choose a new password" docTitle="New password">
-          For {email}
+        <AuthHeading title={t('newPassword.title')} docTitle={t('newPassword.docTitle')}>
+          {t('newPassword.for', { email })}
         </AuthHeading>
         {formError ? (
           <Alert variant="destructive">
             <CircleAlertIcon aria-hidden="true" />
-            <AlertDescription className="text-destructive">{authErrorMessage(formError)}</AlertDescription>
+            <AlertDescription className="text-destructive">{authErrorMessage(formError, t)}</AlertDescription>
           </Alert>
         ) : null}
         <Field data-invalid={errors.password ? true : undefined}>
-          <FieldLabel htmlFor="password">New password</FieldLabel>
+          <FieldLabel htmlFor="password">{t('newPassword.label')}</FieldLabel>
           <PasswordInput
             id="password"
             name="password"
@@ -88,11 +91,11 @@ export function NewPasswordForm({ email }: { email: string }) {
             aria-invalid={errors.password ? true : undefined}
             aria-describedby={errors.password ? 'password-error password-hint' : 'password-hint'}
           />
-          <FieldDescription id="password-hint">At least 8 characters.</FieldDescription>
-          {errors.password ? <FieldError id="password-error">{errors.password}</FieldError> : null}
+          <FieldDescription id="password-hint">{t('newPassword.hint')}</FieldDescription>
+          {errors.password ? <FieldError id="password-error">{loose(t)(errors.password)}</FieldError> : null}
         </Field>
         <Field data-invalid={errors.confirm ? true : undefined}>
-          <FieldLabel htmlFor="confirm">Confirm new password</FieldLabel>
+          <FieldLabel htmlFor="confirm">{t('newPassword.confirmLabel')}</FieldLabel>
           <PasswordInput
             id="confirm"
             name="confirm"
@@ -101,12 +104,12 @@ export function NewPasswordForm({ email }: { email: string }) {
             aria-invalid={errors.confirm ? true : undefined}
             aria-describedby={errors.confirm ? 'confirm-error' : undefined}
           />
-          {errors.confirm ? <FieldError id="confirm-error">{errors.confirm}</FieldError> : null}
+          {errors.confirm ? <FieldError id="confirm-error">{loose(t)(errors.confirm)}</FieldError> : null}
         </Field>
         <Field>
           <Button type="submit" disabled={submitting} aria-busy={submitting}>
             {submitting ? <Spinner /> : null}
-            {submitting ? 'Saving…' : 'Save password'}
+            {submitting ? t('newPassword.saving') : t('newPassword.submit')}
           </Button>
         </Field>
       </FieldGroup>
