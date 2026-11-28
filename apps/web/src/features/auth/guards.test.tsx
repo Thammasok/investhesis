@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createRoutes } from '@/routers/router'
 import { FakeAuthClient } from '@/test/fake-auth-client'
 import { emptyApi } from '@/test/stub-api'
-import { watchAuth } from './guards'
+import { sessionEndedHandler, watchAuth } from './guards'
 
 function renderAt(path: string, authClient: FakeAuthClient, extend?: (routes: RouteObject[]) => void) {
   const routes = createRoutes(authClient, { apiClient: emptyApi().client() })
@@ -91,5 +91,17 @@ describe('watchAuth', () => {
     await settled()
 
     expect(router.state.location.pathname).toBe('/stocks')
+  })
+})
+
+describe('sessionEndedHandler', () => {
+  it('TC-U-014c: two failures at once send the visitor to sign-in once, without a nested next', () => {
+    const navigate = vi.fn()
+    const end = sessionEndedHandler({ navigate })
+    end('/lists')
+    // The second failure reads the location after the first redirect.
+    end('/auth/sign-in?next=%2Flists')
+    expect(navigate).toHaveBeenCalledTimes(1)
+    expect(navigate).toHaveBeenCalledWith('/auth/sign-in?next=%2Flists', { replace: true, state: { reason: 'session_ended' } })
   })
 })

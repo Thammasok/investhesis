@@ -35,8 +35,12 @@ export function createGuards(authClient: AuthClient) {
 
 /** Sends the visitor to sign-in, remembering the page they were on, with the session-ended notice. */
 export function sessionEndedHandler(router: Pick<DataRouter, 'navigate'>) {
-  return (currentPath: string) =>
-    router.navigate(signInLocation(currentPath), { replace: true, state: { reason: 'session_ended' } satisfies SignInState })
+  return (currentPath: string) => {
+    // Two requests can fail with a 401 together; the second one finds the visitor already on an auth page
+    // and must not wrap that page in another `next`.
+    if (currentPath === '/auth' || currentPath.startsWith('/auth/') || currentPath.startsWith('/auth?')) return undefined
+    return router.navigate(signInLocation(currentPath), { replace: true, state: { reason: 'session_ended' } satisfies SignInState })
+  }
 }
 
 /**
