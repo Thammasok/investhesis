@@ -21,8 +21,8 @@ export default {
     "edit": "แก้ไข",
     "delete": "ลบ",
     "name": "บันทึก{{type}}วันที่ {{date}}",
-    "editLabel": "แก้ไข{{name}}",
-    "deleteLabel": "ลบ{{name}}"
+    "editLabel": "แก้ไข {{name}}",
+    "deleteLabel": "ลบ {{name}}"
   },
   "fields": {
     "type": "ประเภท",

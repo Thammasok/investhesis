@@ -18,7 +18,7 @@ export default {
   "entry": {
     "held": "ถือ",
     "setPosition": "ตั้งตำแหน่ง",
-    "setPositionOf": "ตั้งตำแหน่งของ {{ticker}}"
+    "setPositionOf": "ตั้งตำแหน่ง {{ticker}}"
   },
   "counts": {
     "noneHeld": "ไม่มีที่ถือ",
