@@ -336,6 +336,8 @@ test.describe('names in Thai, history, exports and loading', () => {
     test.setTimeout(120_000)
     const user = await newUser('e2e-vc-thai')
     const api = await apiAs(user)
+    // The th-TH browser would now open the app in Thai (FR-003); this case is about Thai data in the English UI.
+    await page.addInitScript(() => localStorage.setItem('investhesis.language', 'en'))
     const chain = (name: string) => ({ valueChain: name, valueChainPosition: 'Upstream' })
     await api.stock(th('T1', { name: 'ปตท.', ...chain('น้ำมัน A'), holding: { shares: '1234', averageCost: '1', costCurrency: 'THB' } }))
     await api.stock(th('T2', { name: 'บางจาก', ...chain('น้ำมัน a') }))
