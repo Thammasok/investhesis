@@ -18,7 +18,7 @@ Results of the automated cases of [test-cases.md](test-cases.md): the 87 designe
 | `pnpm lint`, `pnpm typecheck` (includes `e2e/`) | clean |
 | `pnpm test` | domain 221, api 536, web 1,043 passed and 2 expected failures |
 | `pnpm build` | ok |
-| `pnpm test:e2e` | 365 passed in one run (34.7 min, run under `caffeinate`); 8 of them are expected failures (pinned findings, below) |
+| `pnpm test:e2e` | 365 passed in one run (34.7 min, run under `caffeinate`); 16 of them are expected failures (5 pinned by this slice, below, and 11 of earlier slices) |
 | Coverage | web `src/i18n` 93.89 % lines (target 90), `src/features` 97.69 % (70), `src/features/auth` 94.92 % (90); api `src/modules/settings` 100 % lines (85) |
 | `pnpm test:report:i18n` | 138 of 138 ids automated: 132 pass, 6 pass with an expected failure, 0 fail |
 
