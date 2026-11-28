@@ -276,7 +276,7 @@ unit:
   FR-003, NFR-001 (no extra requests), NFR-004 (lang on options).
 - agent: react-vite-developer
 - depends_on: [T-001, T-002]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -389,7 +389,7 @@ unit:
   nothing sorts by translated text. Covers FR-005, FR-007, FR-008, FR-009, FR-010, FR-011.
 - agent: react-vite-developer
 - depends_on: [T-002]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -497,7 +497,7 @@ unit:
   FR-005, FR-007, FR-008, FR-009, FR-010, FR-012 for these screens.
 - agent: react-vite-developer
 - depends_on: [T-004]
-- status: backlog
+- status: doing
 - size: L
 ```
 
