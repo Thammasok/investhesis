@@ -497,7 +497,7 @@ unit:
   FR-005, FR-007, FR-008, FR-009, FR-010, FR-012 for these screens.
 - agent: react-vite-developer
 - depends_on: [T-004]
-- status: doing
+- status: review
 - size: L
 ```
 
