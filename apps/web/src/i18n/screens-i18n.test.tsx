@@ -52,7 +52,8 @@ describe('lists, imports, exports, filters, concentration, chains and theses in 
     await user.click(box)
     await waitFor(() => expect(view.router.state.location.search).toBe('?gicsSector=Energy'))
     expect(screen.getByRole('checkbox', { name: 'สาธารณูปโภค, 1 หุ้น' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { hidden: true, name: new RegExp(`^${th.filters.sheet.filters} 1 ${th.filters.sheet.active}`) })).toBeInTheDocument()
+    // The button follows the address a render later, so wait for it.
+    expect(await screen.findByRole('button', { hidden: true, name: new RegExp(`^${th.filters.sheet.filters} 1 ${th.filters.sheet.active}`) })).toBeInTheDocument()
   })
 
   it('TC-U-1051: the CSV export is byte-identical in English and Thai', async () => {
