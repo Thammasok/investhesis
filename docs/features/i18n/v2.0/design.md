@@ -13,8 +13,9 @@ the account setting, catalogues for every screen, and two lookup layers that tur
 gains one nullable column and one field in `/settings`. The domain is not changed except for the
 `language` field of `SettingsPatch`.
 
-The i18n wiring follows Pacta's web (`~/Workspaces/Github/pacta/apps/web/src/locales/`): JSON
-catalogues per namespace bundled into the entry chunk, keys typed from the English bundles, a
+The i18n wiring follows Pacta's web (`~/Workspaces/Github/pacta/apps/web/src/locales/`): catalogues
+per namespace (`.ts` modules written `as const`, so `t()` can check keys and `{{variables}}`; accepted
+by the owner at T-002 in place of `.json`) bundled into the entry chunk, keys typed from the English bundles, a
 bundle-parity test, `@fontsource-variable/noto-sans-thai`. Two differences: the default and
 fallback language is English ([FR-003](requirements.md#fr-003)), and there is no Zustand store
 (this app has none); the language lives in the i18next instance itself.
@@ -68,8 +69,8 @@ Flow:
 
 | Component | Responsibility |
 |-----------|----------------|
-| `apps/web/src/i18n/i18n.ts` | `LANGUAGES = ['en','th']`, `Language`, `resources` (imports of `locales/{en,th}/<ns>.json`), `initI18n(lng)`, the exported singleton `i18n`. `fallbackLng: 'en'`, `interpolation.escapeValue: false`, `initAsync: false`, `returnNull: false` |
-| `apps/web/src/i18n/locales/{en,th}/<ns>.json` | Catalogues, one namespace per area: `common` (shell, nav, crumbs, generic buttons, errors, not-found, language switch), `auth`, `stocks`, `lists`, `imports`, `exports`, `filters`, `concentration`, `chains`, `theses`, `lenses` (lens names and values), `validation` (one key per domain `MESSAGES` rule), `problems` (one key per API problem code) |
+| `apps/web/src/i18n/i18n.ts` | `LANGUAGES = ['en','th']`, `Language`, `resources` (imports of `locales/{en,th}/<ns>.ts`), `initI18n(lng)`, the exported singleton `i18n`. `fallbackLng: 'en'`, `interpolation.escapeValue: false`, `initAsync: false`, `returnNull: false` |
+| `apps/web/src/i18n/locales/{en,th}/<ns>.ts` | Catalogues, one namespace per area: `common` (shell, nav, crumbs, generic buttons, errors, not-found, language switch), `auth`, `stocks`, `lists`, `imports`, `exports`, `filters`, `concentration`, `chains`, `theses`, `lenses` (lens names and values), `validation` (one key per domain `MESSAGES` rule), `problems` (one key per API problem code) |
 | `apps/web/src/types/i18next.d.ts` | `CustomTypeOptions { defaultNS: 'common'; resources: typeof resources.en }`, so an unknown key or missing variable fails `tsc` ([NFR-005](requirements.md#nfr-005)) |
 | `apps/web/src/i18n/language.ts` | `detectLanguage({ stored, languages })` (pure, [FR-003](requirements.md#fr-003)), `readStoredLanguage` / `storeLanguage` (try/catch around `localStorage`), `applyLanguage(lng)` (i18next `changeLanguage`, `<html lang>`, store) |
 | `apps/web/src/i18n/use-language.ts` | `useLanguage()` hook: current language, `setLanguage(lng)` that applies and, when signed in, saves through the API client with one Retry toast on failure ([FR-002](requirements.md#fr-002)) |
@@ -103,10 +104,10 @@ policy, as for the rest of the table.
 Not in the backup: `buildBackup` keeps the `BackupV2` settings shape (threshold and rate only), so
 backups are unchanged and still validate (ADR-007).
 
-Web-side catalogue shape (examples, English):
+Web-side catalogue shape (examples, English; each file is `export default { ... } as const`, shown here as plain objects):
 
-```json
-// lenses.json
+```ts
+// lenses.ts
 {
   "names": { "gicsSector": "Sector (GICS)", "moat": "Moat", "...": "..." },
   "values": {
@@ -115,11 +116,11 @@ Web-side catalogue shape (examples, English):
   },
   "notSet": "Not set"
 }
-// validation.json — keys are the MESSAGES keys of packages/domain/src/messages.ts
+// validation.ts — keys are the MESSAGES keys of packages/domain/src/messages.ts
 { "required": "is required", "oneOf": "must be one of: {{values}}", "...": "..." }
-// problems.json — keys are API problem codes
+// problems.ts — keys are API problem codes
 { "list_name_taken": "A list with this name already exists.", "generic": "Something went wrong. Try again." }
-// stocks.json — plurals use i18next suffixes; Thai has only _other
+// stocks.ts — plurals use i18next suffixes; Thai has only _other
 { "count_one": "{{count}} stock", "count_other": "{{count}} stocks" }
 ```
 
@@ -161,8 +162,8 @@ in Thai ([FR-009](requirements.md#fr-009)).
 
 | Decision | Options Considered | Chosen | Rationale |
 |----------|-------------------|--------|-----------|
-| ADR-001: Library and loading | react-i18next + i18next (bundled JSON); lazy-loaded catalogues via `i18next-http-backend`; Lingui | react-i18next ^17 / i18next ^26, both languages bundled in the entry chunk, `initAsync: false` | Owner asked for react-i18next. Bundling removes a loading state and a request ([NFR-001](requirements.md#nfr-001)); the catalogues are small ([NFR-002](requirements.md#nfr-002), checked by a size test). Same setup as Pacta |
-| ADR-002: Key typing | Typed from `en` JSON via `CustomTypeOptions`; i18next-cli `types` generation; untyped | `CustomTypeOptions.resources = typeof resources.en`, string keys `t('stocks:title')` | Gives [NFR-005](requirements.md#nfr-005) without a codegen step; string keys keep the literal scan and grep simple. Thai JSON is checked by the parity test rather than by types |
+| ADR-001: Library and loading | react-i18next + i18next (bundled catalogues, `.ts` modules); lazy-loaded catalogues via `i18next-http-backend`; Lingui | react-i18next ^17 / i18next ^26, both languages bundled in the entry chunk, `initAsync: false` | Owner asked for react-i18next. Bundling removes a loading state and a request ([NFR-001](requirements.md#nfr-001)); the catalogues are small ([NFR-002](requirements.md#nfr-002), checked by a size test). Same setup as Pacta |
+| ADR-002: Key typing | Typed from the `en` modules via `CustomTypeOptions`; i18next-cli `types` generation; untyped | `CustomTypeOptions.resources = typeof resources.en`, string keys `t('stocks:title')` | Gives [NFR-005](requirements.md#nfr-005) without a codegen step; string keys keep the literal scan and grep simple. The Thai catalogue is checked by the parity test rather than by types |
 | ADR-003: Where the language lives | Zustand store (Pacta); React context; the i18next instance | The i18next instance plus `localStorage['investhesis.language']`; `useTranslation` re-renders on `languageChanged` | The app has no Zustand and needs no second source of truth. Non-React code (route actions raising toasts, loaders) uses the exported `i18n.t` |
 | ADR-004: Applying the account setting | Add `language` to `GET /me`; read `/settings` in the `app` loader on every revalidation; read `/settings` once per user per tab | Once per signed-in user id per tab, in parallel with `/me` in the `app` route's loader (`syncAccountLanguage`, memoised by user id, reset on sign-out) | Requirements keep the API change to `/settings`. Once-only keeps query-only changes and form submits from sending an extra request (TC-E-406, TC-E-507 stay valid). A failed read keeps the current language silently and is retried on the next sign-in |
 | ADR-005: Translating domain validation messages | Domain emits rule ids (changes domain and API, rejected by scope); per-parse Zod error map (schema-level errors take precedence, so it cannot override); reverse map from the domain's own `MESSAGES` | `ruleOf(message)`: a `Map` from each static `MESSAGES` string to its key, plus one regex per function message built by calling it with sentinel arguments (`oneOf`, `exchangeForMarket`, `indexForMarket`, `chainExists`) that captures the parameters. A test runs every `MESSAGES` entry through `ruleOf` and fails on a miss | Rules are identified by the domain's constants, not by English text copied into the web, so a wording change in the domain cannot silently drift. Works for both client-side issues and API `errors[].message` (the API validates with the same schemas). An unmatched message shows the generic `validation:invalid` text, never English in Thai |
