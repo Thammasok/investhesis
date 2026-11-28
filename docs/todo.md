@@ -7,7 +7,7 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
 | Faster Test Suite (gate under 10 min) | v1.0 | [dev-plan.md](features/test-speed/v1.0/dev-plan.md) | todo | Dev plan approved | 2026-11-27 |
-| Thai and English UI (react-i18next) | v2.0 | [dev-plan.md](features/i18n/v2.0/dev-plan.md) | todo | Dev plan approved; v1.0 reverted in 613aaec | 2026-11-27 |
+| Thai and English UI (react-i18next) | v2.0 | [dev-plan.md](features/i18n/v2.0/dev-plan.md) | done | Released as v0.8.0 | 2026-11-28 |
 | Value Chains — Graph view (React Flow) | v1.1 | [dev-plan.md](features/value-chains/v1.1/dev-plan.md) | todo | Dev plan approved | 2026-11-27 |
 | Value Chains | v1.0 | [dev-plan.md](features/value-chains/v1.0/dev-plan.md) | done | Released as v0.7.0 | 2026-11-26 |
 | Thesis Log | v1.0 | [dev-plan.md](features/thesis-log/v1.0/dev-plan.md) | done | Released as v0.6.0 | 2026-11-25 |
@@ -30,3 +30,4 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 | Rewrite or delete the Pacta rule files in `.claude/rules/` | Stock Lists v1.0 | Still open from CLAUDE.md |
 | Thesis Log findings: destructive confirm contrast on the entry delete (same as F-2, F-3) and its faint focus ring (F-6); dialog held open until the entries re-read; focus lost after a failed save; query-only change re-sends the entries request; double Undo error toast; advice note hidden while loading. Decide which to fix and which to pin with `test.fail` | Thesis Log v1.0 | Listed in `docs/features/thesis-log/v1.0/test-report.md`; nothing was pinned |
 | TC-C-734 (axe in jsdom) needs `vitest-axe`; decide to add it or accept TC-E-712 as the cover | Thesis Log v1.0 | The one case id without a test |
+| Thai and English UI findings F-I18N-1..5, pinned with `test.fail` in `docs/features/i18n/v2.0/test-report.md`: `--font-sans` names `Geist` but the family is `Geist Variable` (F-1); i18next types accept a plural key without `count` (F-2); a fresh auth page focuses its h1 so the first Tab skips the language toggle (F-3); the `ไทย` toggle label loads the Thai font on every auth page (F-4); avatar initials in the open account menu fail contrast in both languages (F-5) | Thai and English UI v2.0 | Remove each `test.fail` when its finding is fixed |
