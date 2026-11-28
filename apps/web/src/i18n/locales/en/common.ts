@@ -18,6 +18,7 @@ export default {
     "sidebar": "Sidebar",
     "sidebarDescription": "Displays the mobile sidebar.",
     "commandTitle": "Command Palette",
+    "notifications": "Notifications",
     "commandDescription": "Search for a command to run..."
   },
   "language": {

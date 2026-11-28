@@ -18,6 +18,7 @@ export default {
     "sidebar": "แถบด้านข้าง",
     "sidebarDescription": "แสดงแถบด้านข้างบนมือถือ",
     "commandTitle": "ค้นหาคำสั่ง",
+    "notifications": "การแจ้งเตือน",
     "commandDescription": "ค้นหาคำสั่งที่ต้องการ..."
   },
   "language": {

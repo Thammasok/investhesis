@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { DataRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import type { AuthClient } from '@/features/auth/auth-client'
@@ -21,12 +22,14 @@ function routerFor(authClient: AuthClient): DataRouter {
 
 export function App({ authClient }: { authClient: AuthClient }) {
   const router = routerFor(authClient)
+  const { t } = useTranslation('common')
   // A sign-out in another tab or a failed refresh sends this tab to sign-in.
   useEffect(() => watchAuth(router, authClient), [router, authClient])
   return (
     <>
       <RouterProvider router={router} />
-      <Toaster />
+      {/* The toast region's own label is English by default ("Notifications alt+T"); name it in the language on screen. */}
+      <Toaster customAriaLabel={t('ui.notifications')} />
     </>
   )
 }
