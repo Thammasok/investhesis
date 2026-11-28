@@ -497,7 +497,7 @@ unit:
   FR-005, FR-007, FR-008, FR-009, FR-010, FR-012 for these screens.
 - agent: react-vite-developer
 - depends_on: [T-004]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -597,7 +597,7 @@ unit:
   Covers FR-004..FR-011 for these screens, FR-006, NFR-003.
 - agent: react-vite-developer
 - depends_on: [T-005]
-- status: backlog
+- status: doing
 - size: L
 ```
 
