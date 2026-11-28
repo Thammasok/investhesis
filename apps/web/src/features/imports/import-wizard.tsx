@@ -1,13 +1,14 @@
 import { InfoIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useRevalidator } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { checkListName } from '@/features/lists/list-name'
-import { countLabel } from '@/features/stocks/format'
 import type { ListSummary } from '@/features/stocks/types'
+import { i18n } from '@/i18n/i18n'
 import { ApiError, type ApiClient } from '@/lib/api-client'
 import { DropZone } from './components/drop-zone'
 import { PreviewTable } from './components/preview-table'
@@ -18,9 +19,17 @@ import { TemplateLinks } from './components/template-links'
 import { importProblemMessage } from './problem-message'
 import type { DuplicateMode, ImportSummary, PreviewResponse } from './types'
 
-const STEP_HEADINGS: Record<WizardStep, string> = { file: 'Choose file', review: 'Review', done: 'Done' }
-const NAME_TAKEN = 'A list with this name already exists.'
-const LIST_GONE = 'That list no longer exists. Choose another list.'
+/** A problem kept as data, so the text on screen follows a language switch. */
+type Problem = { kind: 'list-gone' } | { kind: 'call'; error: unknown }
+
+/** `POST /imports/preview` header warnings are the API's English text; known shapes are worded here. */
+function warningText(warning: string, t: ReturnType<typeof useTranslation<'imports'>>['t']): string {
+  const unknown = /^Unknown column "(.*)" ignored$/s.exec(warning)
+  if (unknown) return t('warnings.unknownColumn', { name: unknown[1] ?? '' })
+  const duplicate = /^Duplicate column "(.*)" ignored$/s.exec(warning)
+  if (duplicate) return t('warnings.duplicateColumn', { name: duplicate[1] ?? '' })
+  return i18n.language === 'en' ? warning : t('warnings.other')
+}
 
 type ImportWizardProps = {
   api: ApiClient
@@ -36,14 +45,15 @@ type ImportWizardProps = {
  * (design.md §Web); the calls go through the api client rather than a route action.
  */
 export function ImportWizard({ api, lists, initialListId, inDialog = false }: ImportWizardProps) {
+  const { t } = useTranslation(['imports', 'common', 'problems'])
   const revalidator = useRevalidator()
   const [step, setStep] = useState<WizardStep>('file')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<PreviewResponse | null>(null)
   const [summary, setSummary] = useState<ImportSummary | null>(null)
   const [busy, setBusy] = useState<'checking' | 'importing' | null>(null)
-  const [fileError, setFileError] = useState<string | null>(null)
-  const [confirmError, setConfirmError] = useState<string | null>(null)
+  const [fileError, setFileError] = useState<Problem | null>(null)
+  const [confirmError, setConfirmError] = useState<Problem | null>(null)
   const [target, setTarget] = useState(() => (lists.some((l) => l.id === initialListId) ? (initialListId ?? '') : ''))
   const [newName, setNewName] = useState('')
   const [nameError, setNameError] = useState<string | undefined>()
@@ -88,7 +98,7 @@ export function ImportWizard({ api, lists, initialListId, inDialog = false }: Im
       setConfirmError(null)
       setStep('review')
     } catch (error) {
-      setFileError(importProblemMessage(error))
+      setFileError({ kind: 'call', error })
     } finally {
       sending.current = false
       setBusy(null)
@@ -130,14 +140,14 @@ export function ImportWizard({ api, lists, initialListId, inDialog = false }: Im
       void revalidator.revalidate()
     } catch (error) {
       if (error instanceof ApiError && error.status === 409 && error.code === 'list_name_taken') {
-        setNameError(NAME_TAKEN)
+        setNameError(t('problems:list_name_taken'))
         document.getElementById('import-new-list')?.focus()
       } else if (error instanceof ApiError && error.status === 404) {
-        setConfirmError(LIST_GONE)
+        setConfirmError({ kind: 'list-gone' })
         setTarget('')
         void revalidator.revalidate()
       } else {
-        setConfirmError(importProblemMessage(error))
+        setConfirmError({ kind: 'call', error })
       }
     } finally {
       sending.current = false
@@ -145,14 +155,17 @@ export function ImportWizard({ api, lists, initialListId, inDialog = false }: Im
     }
   }
 
+  const problemLine = (problem: Problem) =>
+    problem.kind === 'list-gone' ? t('imports:listGone') : importProblemMessage(problem.error, t)
+
   const content = (
     <>
       {/* Announced politely: "Checking file…" and "Importing…". */}
       <div aria-live="polite" className="sr-only">
-        {busy === 'checking' ? 'Checking file…' : busy === 'importing' ? 'Importing…' : ''}
+        {busy === 'checking' ? t('imports:busy.checking') : busy === 'importing' ? t('imports:busy.importing') : ''}
       </div>
       <h2 ref={headingRef} tabIndex={-1} className="font-heading text-lg font-semibold outline-none">
-        {STEP_HEADINGS[step]}
+        {t(`imports:headings.${step}`)}
       </h2>
 
       {step === 'file' ? (
@@ -162,7 +175,7 @@ export function ImportWizard({ api, lists, initialListId, inDialog = false }: Im
           {fileError ? (
             <Alert variant="destructive">
               <TriangleAlertIcon aria-hidden="true" />
-              <AlertDescription>{fileError}</AlertDescription>
+              <AlertDescription>{problemLine(fileError)}</AlertDescription>
             </Alert>
           ) : null}
         </div>
@@ -171,22 +184,22 @@ export function ImportWizard({ api, lists, initialListId, inDialog = false }: Im
       {step === 'review' && preview ? (
         <form onSubmit={confirm} noValidate className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="break-all font-medium">{`${preview.fileName} · ${countLabel(preview.rows.length, 'row')}`}</p>
+            <p className="break-all font-medium">{`${preview.fileName} · ${t('imports:rows', { count: preview.rows.length })}`}</p>
             <Button type="button" variant="outline" size="sm" onClick={restart}>
-              Choose another
+              {t('imports:chooseAnother')}
             </Button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary" className="tabular-nums">{`${preview.counts.new} new`}</Badge>
-            <Badge variant="outline" className="tabular-nums">{`${preview.counts.duplicate} duplicate`}</Badge>
-            <Badge variant="destructive" className="tabular-nums text-foreground">{`${preview.counts.error} error`}</Badge>
+            <Badge variant="secondary" className="tabular-nums">{t('imports:counts.new', { n: preview.counts.new })}</Badge>
+            <Badge variant="outline" className="tabular-nums">{t('imports:counts.duplicate', { n: preview.counts.duplicate })}</Badge>
+            <Badge variant="destructive" className="tabular-nums text-foreground">{t('imports:counts.error', { n: preview.counts.error })}</Badge>
           </div>
           {preview.headerWarnings.length > 0 ? (
             <Alert role="status">
               <TriangleAlertIcon aria-hidden="true" />
               <AlertDescription>
                 {preview.headerWarnings.map((w) => (
-                  <p key={w}>{w}</p>
+                  <p key={w}>{warningText(w, t)}</p>
                 ))}
               </AlertDescription>
             </Alert>
@@ -196,7 +209,7 @@ export function ImportWizard({ api, lists, initialListId, inDialog = false }: Im
               <InfoIcon aria-hidden="true" />
               <AlertDescription>
                 <p>
-                  Lists and holdings columns are not imported:{' '}
+                  {t('imports:ignored.lead')}{' '}
                   {preview.ignoredColumns.flatMap((name, i) => [
                     i > 0 ? ', ' : '',
                     <span key={name} className="font-mono">
@@ -205,7 +218,7 @@ export function ImportWizard({ api, lists, initialListId, inDialog = false }: Im
                   ])}
                   .
                 </p>
-                <p>Add the stocks to lists and mark holdings in the app after the import.</p>
+                <p>{t('imports:ignored.after')}</p>
               </AlertDescription>
             </Alert>
           ) : null}
@@ -227,27 +240,27 @@ export function ImportWizard({ api, lists, initialListId, inDialog = false }: Im
             />
             {preview.counts.duplicate > 0 ? <DuplicateModeGroup value={duplicateMode} onChange={setDuplicateMode} /> : null}
             <p className="text-sm">
-              {importable === 0 ? 'Nothing to import — fix the file and choose it again' : 'Error rows are not imported.'}
+              {importable === 0 ? t('problems:nothing_to_import') : t('imports:errorRowsNotImported')}
             </p>
           </div>
           {confirmError ? (
             <Alert variant="destructive">
               <TriangleAlertIcon aria-hidden="true" />
-              <AlertDescription>{confirmError}</AlertDescription>
+              <AlertDescription>{problemLine(confirmError)}</AlertDescription>
             </Alert>
           ) : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={restart}>
-              Cancel
+              {t('common:cancel')}
             </Button>
             <Button type="submit" disabled={!canSubmit}>
               {busy === 'importing' ? (
                 <>
                   <Loader2Icon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                  Importing…
+                  {t('imports:busy.importing')}
                 </>
               ) : (
-                `Import ${countLabel(importable, 'stock')}`
+                t('imports:importStocks', { count: importable })
               )}
             </Button>
           </div>
@@ -269,7 +282,7 @@ export function ImportWizard({ api, lists, initialListId, inDialog = false }: Im
   return (
     <Card className="max-w-5xl">
       <CardHeader className="space-y-3">
-        <CardTitle>Import stocks</CardTitle>
+        <CardTitle>{t('imports:title')}</CardTitle>
         <StepIndicator current={step} />
       </CardHeader>
       <CardContent className="space-y-4">{content}</CardContent>

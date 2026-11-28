@@ -1,5 +1,6 @@
 import { ChartPieIcon, PlusIcon, SlidersHorizontalIcon, UploadIcon } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLoaderData, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
@@ -18,18 +19,20 @@ import { SEARCH_ID } from '@/features/stock-filters/filter-toolbar-model'
 import { NoMatches } from '@/features/stock-filters/no-matches'
 import { useStockFilters } from '@/features/stock-filters/use-stock-filters'
 
-const DESCRIPTION = 'How your stocks are spread across each lens.'
 /** Parameters of this page that the filters leave alone. */
 const KEEP = ['scope', 'lens', 'measure'] as const
 
 export function Component() {
+  const { t, i18n } = useTranslation('concentration')
   const { stocks, lists, settings } = useLoaderData() as ConcentrationData
   const [params] = useSearchParams()
   const [settingsFocus, setSettingsFocus] = useState<'threshold' | 'rate' | null>(null)
   const settingsButton = useRef<HTMLButtonElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
 
-  const view = useMemo(() => readView(params, lists), [params, lists])
+  // Notes are worded when read, so a language switch reads again.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  const view = useMemo(() => readView(params, lists), [params, lists, i18n.language])
   const scoped = useMemo(() => stocksInScope(stocks, view.scope), [stocks, view.scope])
   // Search and filters work inside the scope: the options count over it, and the grouping uses what passes.
   const filters = useStockFilters(scoped, { keep: KEEP, sort: false })
@@ -57,22 +60,22 @@ export function Component() {
   if (stocks.length === 0) {
     return (
       <section className="space-y-6">
-        <PageHeader title="Concentration" description={DESCRIPTION} />
+        <PageHeader title={t('title')} description={t('description')} />
         <Card className="items-center gap-3 py-12 text-center">
           <ChartPieIcon className="size-8 text-muted-foreground" aria-hidden="true" />
-          <h2 className="font-heading text-lg font-semibold">Nothing to group yet</h2>
-          <p className="text-sm text-muted-foreground">Add stocks to see how they are spread across each lens.</p>
+          <h2 className="font-heading text-lg font-semibold">{t('empty.title')}</h2>
+          <p className="text-sm text-muted-foreground">{t('empty.body')}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild>
               <Link to="/stocks/new">
                 <PlusIcon aria-hidden="true" />
-                Add stock
+                {t('empty.add')}
               </Link>
             </Button>
             <Button variant="outline" asChild>
               <Link to="/import-export">
                 <UploadIcon aria-hidden="true" />
-                Import
+                {t('empty.import')}
               </Link>
             </Button>
           </div>
@@ -88,8 +91,8 @@ export function Component() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Concentration"
-        description={DESCRIPTION}
+        title={t('title')}
+        description={t('description')}
         actions={
           <Button
             ref={settingsButton}
@@ -99,7 +102,7 @@ export function Component() {
             onClick={(e) => openSettings('threshold', e.currentTarget)}
           >
             <SlidersHorizontalIcon aria-hidden="true" />
-            Settings
+            {t('settings')}
           </Button>
         }
       />
@@ -108,23 +111,23 @@ export function Component() {
       {emptyScope ? null : (
         <div className="space-y-3">
           <AddressNotes notes={filters.notes} />
-          <FilterToolbar filters={filters} countSuffix=" in scope" />
+          <FilterToolbar filters={filters} countSuffix={t('inScope')} />
         </div>
       )}
 
       {emptyScope && view.list ? (
         <Card className="items-center gap-3 py-10 text-center">
-          <h2 className="font-heading text-lg font-semibold">{`${view.list.name} has no stocks yet.`}</h2>
+          <h2 className="font-heading text-lg font-semibold">{t('empty.listEmpty', { name: view.list.name })}</h2>
           <Button variant="outline" asChild>
-            <Link to={`/lists/${view.list.id}`}>{`Open ${view.list.name}`}</Link>
+            <Link to={`/lists/${view.list.id}`}>{t('empty.openList', { name: view.list.name })}</Link>
           </Button>
         </Card>
       ) : emptyScope ? (
         <Card className="items-center gap-3 py-10 text-center">
           <p className="text-sm">
-            No stock is marked as held yet.{' '}
+            {t('empty.noneHeld')}{' '}
             <Link to="/stocks" className="underline underline-offset-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              Mark holdings on a stock's page.
+              {t('empty.markHoldings')}
             </Link>
           </p>
         </Card>
@@ -137,9 +140,9 @@ export function Component() {
         />
       ) : (
         <>
-          <FlagSummary plan={plan} settings={settings} />
+          <FlagSummary plan={plan} settings={settings} lensKey={view.lens.key} />
           {plan.measure === 'value' && plan.value.available && plan.value.zeroTotal ? (
-            <p className="text-sm text-muted-foreground">Every valued stock has a cost of 0, so there are no shares.</p>
+            <p className="text-sm text-muted-foreground">{t('summary.zeroCost')}</p>
           ) : null}
           <GroupTable plan={plan} view={view} stocks={stocks} settings={settings} />
           {plan.result.multiValue ? <MultiValueNote lensKey={view.lens.key} /> : null}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,17 +21,18 @@ type TargetListProps = {
 
 /** "Add to list": an existing list or "New list…" with a name input below. */
 export function TargetList({ lists, value, onChange, newName, onNewName, nameError }: TargetListProps) {
+  const { t } = useTranslation(['imports', 'common'])
   return (
     <div className="space-y-3">
       <Field>
         <FieldLabel htmlFor="import-target">
-          Add to list
+          {t('imports:target.addToList')}
           <span aria-hidden="true">*</span>
-          <span className="sr-only">required</span>
+          <span className="sr-only">{t('common:required')}</span>
         </FieldLabel>
         <Select value={value} onValueChange={onChange}>
           <SelectTrigger id="import-target" aria-required="true" className="w-full sm:w-72">
-            <SelectValue placeholder="Choose a list" />
+            <SelectValue placeholder={t('imports:target.chooseList')} />
           </SelectTrigger>
           <SelectContent>
             {lists.map((list) => (
@@ -39,16 +41,16 @@ export function TargetList({ lists, value, onChange, newName, onNewName, nameErr
               </SelectItem>
             ))}
             {lists.length > 0 ? <SelectSeparator /> : null}
-            <SelectItem value={NEW_LIST}>New list…</SelectItem>
+            <SelectItem value={NEW_LIST}>{t('imports:target.newList')}</SelectItem>
           </SelectContent>
         </Select>
       </Field>
       {value === NEW_LIST ? (
         <Field data-invalid={nameError ? true : undefined}>
           <FieldLabel htmlFor="import-new-list">
-            New list name
+            {t('imports:target.newListName')}
             <span aria-hidden="true">*</span>
-            <span className="sr-only">required</span>
+            <span className="sr-only">{t('common:required')}</span>
           </FieldLabel>
           <Input
             id="import-new-list"
@@ -68,24 +70,20 @@ export function TargetList({ lists, value, onChange, newName, onNewName, nameErr
 
 /** Skip or update, for all duplicate rows. Only rendered when the file has duplicates. */
 export function DuplicateModeGroup({ value, onChange }: { value: DuplicateMode; onChange: (value: DuplicateMode) => void }) {
+  const { t } = useTranslation('imports')
   return (
     <FieldSet>
       <FieldLegend variant="label" id="import-duplicates-legend">
-        Duplicates
+        {t('target.duplicates')}
         <span aria-hidden="true">*</span>
       </FieldLegend>
       <RadioGroup aria-labelledby="import-duplicates-legend" value={value} onValueChange={(v) => onChange(v as DuplicateMode)}>
-        {(
-          [
-            ['skip', 'Skip', 'Keep saved stocks as they are'],
-            ['update', 'Update', "Overwrite with this file's non-empty values"],
-          ] as const
-        ).map(([mode, label, description]) => (
+        {(['skip', 'update'] as const).map((mode) => (
           <div key={mode} className="flex items-start gap-2">
             <RadioGroupItem id={`import-dup-${mode}`} value={mode} aria-describedby={`import-dup-${mode}-hint`} className="mt-0.5" />
             <div className="space-y-0.5">
-              <Label htmlFor={`import-dup-${mode}`}>{label}</Label>
-              <FieldDescription id={`import-dup-${mode}-hint`}>{description}</FieldDescription>
+              <Label htmlFor={`import-dup-${mode}`}>{t(`target.${mode}`)}</Label>
+              <FieldDescription id={`import-dup-${mode}-hint`}>{t(`target.${mode}Hint`)}</FieldDescription>
             </div>
           </div>
         ))}

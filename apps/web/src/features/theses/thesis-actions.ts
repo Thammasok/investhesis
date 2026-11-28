@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/i18n'
+import { serverMessageText } from '@/i18n/messages'
 import { ApiError, type ApiClient } from '@/lib/api-client'
 import type { Thesis } from './types'
 
@@ -20,20 +22,9 @@ export type ThesisActionResult =
 export const isThesisIntent = (value: string): value is ThesisIntent =>
   value === 'add-thesis' || value === 'edit-thesis' || value === 'delete-thesis' || value === 'restore-thesis'
 
-const FIELD_LABEL: Record<ThesisField, string> = {
-  type: 'Type',
-  date: 'The date',
-  note: 'Thesis',
-  targetPrice: 'Target price',
-  invalidation: 'Invalidation conditions',
-}
-const FIELDS = Object.keys(FIELD_LABEL) as ThesisField[]
+const FIELDS: readonly ThesisField[] = ['type', 'date', 'note', 'targetPrice', 'invalidation']
 
-export const SAVE_FAILED = "Couldn't save the entry. Try again."
-export const DELETE_FAILED = "Couldn't delete the entry."
-export const RESTORE_FAILED = "Couldn't restore the entry."
-export const STOCK_GONE = 'This stock no longer exists.'
-export const ENTRY_GONE = 'This entry or stock no longer exists.'
+const fieldLabel = (field: ThesisField) => i18n.t(field === 'date' ? 'theses:fields.dateServer' : `theses:fields.${field}`)
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '')
 
@@ -43,7 +34,9 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? '')
  */
 export async function changeThesis(api: ApiClient, stockId: string, intent: ThesisIntent, form: FormData): Promise<ThesisActionResult> {
   const base = `/stocks/${encodeURIComponent(stockId)}/theses`
-  const failed = intent === 'delete-thesis' ? DELETE_FAILED : intent === 'restore-thesis' ? RESTORE_FAILED : SAVE_FAILED
+  const failed = i18n.t(
+    intent === 'delete-thesis' ? 'theses:results.deleteFailed' : intent === 'restore-thesis' ? 'theses:results.restoreFailed' : 'theses:results.saveFailed',
+  )
   let body: unknown
   if (intent !== 'delete-thesis') {
     try {
@@ -66,11 +59,11 @@ export async function changeThesis(api: ApiClient, stockId: string, intent: Thes
   } catch (error) {
     if (!(error instanceof ApiError) || error.status === 401) throw error
     // Adding can only miss the stock; the other intents cannot tell the entry from the stock (the API says not_found for both).
-    if (error.status === 404) return { intent, ok: false, gone: true, message: intent === 'add-thesis' ? STOCK_GONE : ENTRY_GONE }
+    if (error.status === 404) return { intent, ok: false, gone: true, message: i18n.t(intent === 'add-thesis' ? 'theses:stockGone' : 'theses:entryGone') }
     if (error.status === 400 && (intent === 'add-thesis' || intent === 'edit-thesis')) {
       const errors = error.errors.flatMap((e) => {
         const field = FIELDS.find((f) => f === e.path)
-        return field ? [{ field, message: `${FIELD_LABEL[field]} ${e.message}` }] : []
+        return field ? [{ field, message: i18n.t('stocks:form.problem', { field: fieldLabel(field), message: serverMessageText(e.message, i18n.t) }) }] : []
       })
       if (errors.length > 0) return { intent, ok: false, errors, message: failed }
     }

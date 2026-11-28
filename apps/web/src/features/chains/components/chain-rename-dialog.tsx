@@ -1,5 +1,6 @@
 import { Loader2Icon, TriangleAlertIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useFetcher } from 'react-router'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -7,9 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { countLabel } from '@/features/stocks/format'
+import { i18n } from '@/i18n/i18n'
+import { serverMessageText } from '@/i18n/messages'
 import type { ChainsActionResult } from '../chains-data'
-import { decideRename, RENAME_NAME_ERROR, type RenameTarget } from '../chains-model'
+import { decideRename, type RenameTarget } from '../chains-model'
 
 export const CHAIN_NAME_MAX = 60
 
@@ -28,7 +30,8 @@ type Props = {
 }
 
 type Step = { kind: 'name' } | { kind: 'merge'; to: string; other: RenameTarget } | { kind: 'gone' }
-type Problem = { message: string; field: boolean }
+/** The text is kept as data so it follows a language switch: the form's own check, the API's rule message, or the action's wording. */
+type Problem = { text: { own: 'nameError' } | { server: string } | { literal: string }; field: boolean }
 
 /** Rename chain, with the merge confirmation as a second step. The form mounts with the dialog, so every opening starts clean. */
 export function ChainRenameDialog({ open, onOpenChange, chain, all, returnFocusTo, onSaved }: Props) {
@@ -73,6 +76,8 @@ function RenameForm({
   onClose: () => void
   onSaved: (result: RenameSaved) => void
 }) {
+  const { t } = useTranslation(['chains', 'stocks'])
+  const stocks = (count: number) => t('stocks:count', { count })
   const fetcher = useFetcher<ChainsActionResult>()
   const inputRef = useRef<HTMLInputElement>(null)
   const mergeTitleRef = useRef<HTMLHeadingElement>(null)
@@ -111,7 +116,7 @@ function RenameForm({
         setStep({ kind: 'gone' })
       } else {
         const toError = result.errors?.find((e) => e.path === 'to')
-        setProblem({ message: toError?.message ?? result.message, field: toError !== undefined })
+        setProblem({ text: toError ? { server: toError.message } : { literal: result.message }, field: toError !== undefined })
       }
     }
   }
@@ -138,11 +143,11 @@ function RenameForm({
     if (step.kind === 'merge') return send(step.to, true, chain.count + step.other.count)
     const decision = decideRename(to, chain, all)
     if (decision.kind === 'invalid') {
-      setProblem({ message: RENAME_NAME_ERROR, field: true })
+      setProblem({ text: { own: 'nameError' }, field: true })
       return inputRef.current?.focus()
     }
     if (decision.kind === 'unchanged') {
-      toast('No changes to save')
+      toast(i18n.t('stocks:form.noChanges'))
       return onClose()
     }
     if (decision.kind === 'merge') {
@@ -164,24 +169,26 @@ function RenameForm({
     return (
       <div className="grid gap-4">
         <DialogHeader>
-          <DialogTitle>Rename chain</DialogTitle>
-          <DialogDescription className="sr-only">This chain was changed elsewhere.</DialogDescription>
+          <DialogTitle>{t('chains:dialog.title')}</DialogTitle>
+          <DialogDescription className="sr-only">{t('chains:dialog.goneHidden')}</DialogDescription>
         </DialogHeader>
         <Alert variant="destructive">
           <TriangleAlertIcon className="text-destructive" aria-hidden="true" />
-          <AlertTitle className="text-foreground">This chain no longer exists.</AlertTitle>
-          <AlertDescription className="text-foreground">It may have been renamed elsewhere.</AlertDescription>
+          <AlertTitle className="text-foreground">{t('chains:dialog.goneTitle')}</AlertTitle>
+          <AlertDescription className="text-foreground">{t('chains:dialog.goneBody')}</AlertDescription>
         </Alert>
         <DialogFooter>
           <Button type="button" onClick={onClose} autoFocus>
-            Close
+            {t('chains:dialog.close')}
           </Button>
         </DialogFooter>
       </div>
     )
 
-  const formAlert = problem && !problem.field ? problem.message : null
-  const fieldError = problem?.field ? problem.message : null
+  const problemText = (p: Problem) =>
+    'own' in p.text ? t(`chains:dialog.${p.text.own}`) : 'server' in p.text ? serverMessageText(p.text.server, t) : p.text.literal
+  const formAlert = problem && !problem.field ? problemText(problem) : null
+  const fieldError = problem?.field ? problemText(problem) : null
   const alert = formAlert ? (
     <Alert variant="destructive">
       <TriangleAlertIcon className="text-destructive" aria-hidden="true" />
@@ -194,20 +201,26 @@ function RenameForm({
       <form onSubmit={onSubmit} noValidate className="grid gap-4">
         <DialogHeader>
           <DialogTitle ref={mergeTitleRef} tabIndex={-1} className="outline-none">
-            {`Merge into "${step.other.title}"?`}
+            {t('chains:dialog.mergeTitle', { name: step.other.title })}
           </DialogTitle>
           <DialogDescription>
-            {`"${chain.title}" (${countLabel(chain.count, 'stock')}) and "${step.other.title}" (${countLabel(step.other.count, 'stock')}) will become one chain named "${step.to}". This can't be split again automatically.`}
+            {t('chains:dialog.mergeBody', {
+              from: chain.title,
+              fromStocks: stocks(chain.count),
+              other: step.other.title,
+              otherStocks: stocks(step.other.count),
+              to: step.to,
+            })}
           </DialogDescription>
         </DialogHeader>
         {alert}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={back} disabled={pending}>
-            Back
+            {t('chains:dialog.back')}
           </Button>
           <Button type="submit" disabled={pending}>
             {spinner}
-            {`Merge ${countLabel(chain.count + step.other.count, 'stock')}`}
+            {t('chains:dialog.merge', { stocks: stocks(chain.count + step.other.count) })}
           </Button>
         </DialogFooter>
       </form>
@@ -216,14 +229,12 @@ function RenameForm({
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       <DialogHeader>
-        <DialogTitle>Rename chain</DialogTitle>
-        <DialogDescription>
-          {`Changes the name on ${countLabel(chain.count, 'stock')}, including any outside this view.`}
-        </DialogDescription>
+        <DialogTitle>{t('chains:dialog.title')}</DialogTitle>
+        <DialogDescription>{t('chains:dialog.description', { stocks: stocks(chain.count) })}</DialogDescription>
       </DialogHeader>
       {alert}
       <Field data-invalid={fieldError ? true : undefined}>
-        <FieldLabel htmlFor="chain-name">Chain name</FieldLabel>
+        <FieldLabel htmlFor="chain-name">{t('chains:dialog.name')}</FieldLabel>
         <Input
           id="chain-name"
           ref={inputRef}
@@ -242,11 +253,11 @@ function RenameForm({
       </Field>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
-          Cancel
+          {t('chains:dialog.cancel')}
         </Button>
         <Button type="submit" disabled={pending}>
           {spinner}
-          Rename
+          {t('chains:dialog.rename')}
         </Button>
       </DialogFooter>
     </form>

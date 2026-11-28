@@ -1,4 +1,5 @@
 import { ChevronDownIcon, CopyIcon, DatabaseIcon, DownloadIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -10,13 +11,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { countLabel } from '@/features/stocks/format'
 import type { ListSummary, Stock } from '@/features/stocks/types'
 import { saveFile } from '@/lib/save-file'
 import { exportFileName } from './export-file-name'
 import { csvOfRows, listNameMap, tableOfRows } from './export-rows'
-
-const COPY_REFUSED = "Couldn't copy: your browser blocked the clipboard. Use Download CSV instead."
 
 type ExportMenuProps = {
   /** The rows on screen, in the order on screen (filtered and sorted). */
@@ -29,6 +27,7 @@ type ExportMenuProps = {
 
 /** Export of the rows shown: Download CSV, Copy as table, and a way to the full backup (ux-design.md: Stocks). */
 export function ExportMenu({ stocks, lists, listName = null }: ExportMenuProps) {
+  const { t } = useTranslation('exports')
   const none = stocks.length === 0
 
   const download = () => {
@@ -40,8 +39,8 @@ export function ExportMenu({ stocks, lists, listName = null }: ExportMenuProps) 
   // refuse the clipboard once the user gesture is over.
   const copy = () => {
     const text = tableOfRows(stocks, listNameMap(lists))
-    const done = () => toast.success(`Copied ${countLabel(stocks.length, 'row')}`)
-    const refused = () => toast.error(COPY_REFUSED)
+    const done = () => toast.success(t('menu.copied', { count: stocks.length }))
+    const refused = () => toast.error(t('menu.copyRefused'))
     try {
       const write = navigator.clipboard?.writeText(text)
       if (!write) refused()
@@ -56,27 +55,27 @@ export function ExportMenu({ stocks, lists, listName = null }: ExportMenuProps) 
       <DropdownMenuTrigger asChild>
         <Button variant="outline">
           <DownloadIcon aria-hidden="true" />
-          Export
+          {t('menu.export')}
           <ChevronDownIcon aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {none ? <DropdownMenuLabel>No stocks to export</DropdownMenuLabel> : null}
+        {none ? <DropdownMenuLabel>{t('menu.none')}</DropdownMenuLabel> : null}
         <DropdownMenuItem disabled={none} onSelect={download}>
           <DownloadIcon aria-hidden="true" />
-          Download CSV
-          <span className="text-muted-foreground">({countLabel(stocks.length, 'stock')})</span>
+          {t('menu.downloadCsv')}
+          <span className="text-muted-foreground">{t('menu.stocks', { count: stocks.length })}</span>
         </DropdownMenuItem>
         <DropdownMenuItem disabled={none} onSelect={copy}>
           <CopyIcon aria-hidden="true" />
-          Copy as table
-          <span className="text-muted-foreground">({countLabel(stocks.length, 'row')})</span>
+          {t('menu.copyTable')}
+          <span className="text-muted-foreground">{t('menu.rows', { count: stocks.length })}</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to="/import-export">
             <DatabaseIcon aria-hidden="true" />
-            Back up all data…
+            {t('menu.backUp')}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

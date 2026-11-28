@@ -1,5 +1,6 @@
 import { DownloadIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -8,8 +9,8 @@ import { saveFile } from '@/lib/save-file'
 import { backupFileName } from './export-file-name'
 
 const FILES = [
-  { ext: 'json', label: 'Download JSON', variant: 'default' },
-  { ext: 'csv', label: 'Download CSV', variant: 'outline' },
+  { ext: 'json', variant: 'default' },
+  { ext: 'csv', variant: 'outline' },
 ] as const
 
 /**
@@ -17,6 +18,7 @@ const FILES = [
  * bearer token, so each button fetches through the api client and saves the blob under the local date.
  */
 export function BackupCard({ api }: { api: ApiClient }) {
+  const { t } = useTranslation('exports')
   const [busy, setBusy] = useState<'json' | 'csv' | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -37,14 +39,12 @@ export function BackupCard({ api }: { api: ApiClient }) {
   return (
     <Card className="max-w-5xl">
       <CardHeader>
-        <CardTitle>Export</CardTitle>
-        <CardDescription>
-          Download everything: each stock with its lenses and holding, your lists, and your concentration settings.
-        </CardDescription>
+        <CardTitle>{t('backup.title')}</CardTitle>
+        <CardDescription>{t('backup.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap gap-2">
-          {FILES.map(({ ext, label, variant }) => (
+          {FILES.map(({ ext, variant }) => (
             <Button
               key={ext}
               variant={variant}
@@ -57,8 +57,8 @@ export function BackupCard({ api }: { api: ApiClient }) {
               ) : (
                 <DownloadIcon aria-hidden="true" />
               )}
-              {label}
-              {busy === ext ? <span aria-hidden="true">Preparing…</span> : null}
+              {ext === 'json' ? t('backup.downloadJson') : t('backup.downloadCsv')}
+              {busy === ext ? <span aria-hidden="true">{t('backup.preparing')}</span> : null}
             </Button>
           ))}
         </div>
@@ -66,14 +66,14 @@ export function BackupCard({ api }: { api: ApiClient }) {
           <Alert role="alert">
             <TriangleAlertIcon className="text-destructive" aria-hidden="true" />
             <AlertDescription className="text-foreground">
-              Couldn't download the backup. Check your connection and try again.
+              {t('backup.failed')}
             </AlertDescription>
           </Alert>
         ) : null}
         <div className="space-y-1 text-sm text-muted-foreground">
-          <p>JSON is the complete backup. CSV has one row per stock with its lists and holding, and can be imported again here.</p>
-          <p>These files include your shares and costs. Keep them private.</p>
-          <p>To export only some stocks, filter the Stocks page and use Export there.</p>
+          <p>{t('backup.formats')}</p>
+          <p>{t('backup.private')}</p>
+          <p>{t('backup.onlySome')}</p>
         </div>
       </CardContent>
     </Card>

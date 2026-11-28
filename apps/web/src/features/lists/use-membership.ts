@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useFetcher } from 'react-router'
 import { toast } from 'sonner'
 import type { Stock } from '@/features/stocks/types'
@@ -9,6 +10,7 @@ import type { ListActionResult } from './lists-data'
  * with Undo after a removal. The router revalidates the loader, so the table and count follow.
  */
 export function useMembership(listName: string) {
+  const { t } = useTranslation(['lists', 'common'])
   const fetcher = useFetcher<ListActionResult>()
   const handled = useRef<unknown>(null)
 
@@ -22,9 +24,9 @@ export function useMembership(listName: string) {
     handled.current = result
     if (!result.ok) toast.error(result.message)
     else if (result.intent === 'remove-stock')
-      toast(`Removed ${result.ticker} from ${listName}`, {
+      toast(t('lists:results.removed', { ticker: result.ticker, name: listName }), {
         action: {
-          label: 'Undo',
+          label: t('common:undo'),
           onClick: () =>
             fetcher.submit(
               { intent: 'undo-remove', stockId: result.stockId, ticker: result.ticker, listName },
@@ -32,8 +34,8 @@ export function useMembership(listName: string) {
             ),
         },
       })
-    else if (result.intent === 'add-stock') toast.success(`Added ${result.ticker} to ${listName}`)
-  }, [fetcher, listName])
+    else if (result.intent === 'add-stock') toast.success(t('lists:results.added', { ticker: result.ticker, name: listName }))
+  }, [fetcher, listName, t])
 
   return {
     busy: fetcher.state !== 'idle',

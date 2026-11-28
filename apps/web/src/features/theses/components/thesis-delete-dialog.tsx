@@ -1,7 +1,7 @@
 import { Loader2Icon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useFetcher } from 'react-router'
-import { THESIS_TYPE_LABELS } from '@investhesis/domain'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -13,6 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { isLanguage } from '@/i18n/i18n'
+import { useLensLabels } from '@/i18n/labels'
 import { SOLID_DESTRUCTIVE_LIGHT } from '@/lib/solid-destructive'
 import { formatEntryDate } from '../format'
 import type { ThesisActionResult } from '../thesis-actions'
@@ -39,6 +41,8 @@ export function ThesisDeleteDialog({ entry, open, onOpenChange, onDeleted, onClo
 }
 
 function DeleteForm({ entry, onDeleted }: { entry: Thesis; onDeleted: (deleted: Thesis) => void }) {
+  const { t, i18n } = useTranslation('theses')
+  const labels = useLensLabels()
   const fetcher = useFetcher<ThesisActionResult>()
   const sending = useRef(false)
   const handled = useRef<unknown>(null)
@@ -66,9 +70,12 @@ function DeleteForm({ entry, onDeleted }: { entry: Thesis; onDeleted: (deleted: 
   return (
     <>
       <AlertDialogHeader>
-        <AlertDialogTitle>Delete this entry?</AlertDialogTitle>
+        <AlertDialogTitle>{t('delete.title')}</AlertDialogTitle>
         <AlertDialogDescription>
-          The {THESIS_TYPE_LABELS[entry.type]} entry of {formatEntryDate(entry.date)} will be deleted.
+          {t('delete.body', {
+            type: labels.thesisType(entry.type),
+            date: formatEntryDate(entry.date, isLanguage(i18n.language) ? i18n.language : 'en'),
+          })}
         </AlertDialogDescription>
       </AlertDialogHeader>
       {failure ? (
@@ -77,10 +84,10 @@ function DeleteForm({ entry, onDeleted }: { entry: Thesis; onDeleted: (deleted: 
         </Alert>
       ) : null}
       <AlertDialogFooter>
-        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogCancel>{t('delete.cancel')}</AlertDialogCancel>
         <AlertDialogAction variant="destructive" className={SOLID_DESTRUCTIVE_LIGHT} aria-disabled={pending} onClick={confirm}>
           {pending ? <Loader2Icon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-          {pending ? 'Deleting…' : 'Delete'}
+          {pending ? t('delete.deleting') : t('delete.delete')}
         </AlertDialogAction>
       </AlertDialogFooter>
     </>

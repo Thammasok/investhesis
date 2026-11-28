@@ -1,6 +1,7 @@
 import { ChartPieIcon } from 'lucide-react'
 import { chainKey, groupChains } from '@investhesis/domain'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useFetchers, useLoaderData, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
@@ -16,7 +17,6 @@ import { ScopeSelect } from '@/features/stock-filters/scope-select'
 import { stocksInScope } from '@/features/stock-filters/scope'
 import { useStockFilters } from '@/features/stock-filters/use-stock-filters'
 
-const DESCRIPTION = 'Your stocks along each chain, from upstream to downstream.'
 /** Parameters of this page that the filters leave alone. */
 const KEEP = ['scope'] as const
 
@@ -27,9 +27,12 @@ const renameButtonOf = (key: string) =>
   Array.from(document.querySelectorAll<HTMLElement>('[data-chain-rename]')).find((b) => b.dataset.chainRename === key)
 
 export function Component() {
+  const { t, i18n } = useTranslation('chains')
   const { stocks, lists, settings } = useLoaderData() as ChainsData
   const [params] = useSearchParams()
-  const view = useMemo(() => readChainsView(params, lists), [params, lists])
+  // Notes are worded when read, so a language switch reads again.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  const view = useMemo(() => readChainsView(params, lists), [params, lists, i18n.language])
   const scoped = useMemo(() => stocksInScope(stocks, view.scope), [stocks, view.scope])
   // Search and filters work inside the scope: the options count over it, and the grouping uses what passes.
   const filters = useStockFilters(scoped, { keep: KEEP, sort: false })
@@ -82,13 +85,13 @@ export function Component() {
 
   const header = (
     <PageHeader
-      title="Value chains"
-      description={DESCRIPTION}
+      title={t('title')}
+      description={t('description')}
       actions={
         <Button variant="outline" className="w-full sm:w-auto" asChild>
           <Link to={concentrationHref(view.scope, filters.state, 'valueChain')}>
             <ChartPieIcon aria-hidden="true" />
-            See concentration
+            {t('seeConcentration')}
           </Link>
         </Button>
       }

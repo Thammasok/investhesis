@@ -1,5 +1,6 @@
 import { Loader2Icon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useFetcher } from 'react-router'
 import { toast } from 'sonner'
 import { parseDecimal, SettingsPatch } from '@investhesis/domain'
@@ -8,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { i18n, isLanguage } from '@/i18n/i18n'
+import { serverMessageText } from '@/i18n/messages'
 import type { ConcentrationActionResult, SettingsChange } from '../concentration-data'
 import { formatRate, formatSavedDate, type Settings } from '../concentration-model'
 
@@ -21,11 +24,12 @@ export type SettingsDialogProps = {
   returnFocusTo?: React.RefObject<HTMLElement | null>
 }
 
-type Errors = { threshold?: string; rate?: string }
+/** A problem kept as data, so it follows a language switch: one of this form's own checks, or the API's rule message. */
+type ErrorText = { own: 'thresholdError' | 'rateError' } | { server: string }
+type Errors = { threshold?: ErrorText; rate?: ErrorText }
 
-const THRESHOLD_ERROR = 'Warning threshold must be a whole number from 1 to 100.'
-const RATE_ERROR = 'Exchange rate must be greater than 0, with up to 12 digits before the point and up to 6 decimal places.'
-const NO_RATE_HELP = 'No rate saved. USD holdings are left out of value weights until you add one.'
+const THRESHOLD_ERROR: ErrorText = { own: 'thresholdError' }
+const RATE_ERROR: ErrorText = { own: 'rateError' }
 
 const sameRate = (a: string, b: string) => {
   const x = parseDecimal(a, 6)
@@ -75,6 +79,7 @@ function SettingsForm({
   onDone: () => void
   onCancel: () => void
 }) {
+  const { t } = useTranslation('concentration')
   const ids = useId()
   const fetcher = useFetcher<ConcentrationActionResult>()
   const sending = useRef(false)
@@ -89,8 +94,8 @@ function SettingsForm({
   const failed = result && !result.ok ? result : null
   const serverErrors: Errors = {}
   for (const e of failed?.errors ?? []) {
-    if (e.path === 'concentrationThreshold') serverErrors.threshold ??= e.message
-    else if (e.path === 'usdThbRate') serverErrors.rate ??= e.message
+    if (e.path === 'concentrationThreshold') serverErrors.threshold ??= { server: e.message }
+    else if (e.path === 'usdThbRate') serverErrors.rate ??= { server: e.message }
   }
   const errors: Errors = { ...serverErrors, ...clientErrors }
   const alert = failed && !failed.errors?.length ? failed.message : null
@@ -137,7 +142,7 @@ function SettingsForm({
       patch.usdThbRate = typedRate
     }
     if (Object.keys(patch).length === 0) {
-      toast('No changes to save')
+      toast(i18n.t('stocks:form.noChanges'))
       onDone()
       return
     }
@@ -150,17 +155,21 @@ function SettingsForm({
   }
 
   const clear = (key: keyof Errors) => setClientErrors(({ [key]: _gone, ...rest }) => rest)
+  const lng = isLanguage(i18n.language) ? i18n.language : 'en'
   const rateHelp =
     saved.usdThbRate !== null && rate.trim() !== ''
-      ? `Used to add USD costs to THB values.${saved.usdThbRateUpdatedAt ? ` Saved ${formatSavedDate(saved.usdThbRateUpdatedAt)}.` : ''}`
-      : NO_RATE_HELP
+      ? saved.usdThbRateUpdatedAt
+        ? t('dialog.rateHelpSaved', { date: formatSavedDate(saved.usdThbRateUpdatedAt, lng) })
+        : t('dialog.rateHelp')
+      : t('dialog.noRateHelp')
+  const errorText = (error: ErrorText) => ('own' in error ? t(`dialog.${error.own}`) : serverMessageText(error.server, t))
   const rateErrorId = `${ids}-rate-error`
   const rateHelpId = `${ids}-rate-help`
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <DialogHeader>
-        <DialogTitle>Concentration settings</DialogTitle>
+        <DialogTitle>{t('dialog.title')}</DialogTitle>
       </DialogHeader>
       {alert ? (
         <Alert variant="destructive">
@@ -168,7 +177,7 @@ function SettingsForm({
         </Alert>
       ) : null}
       <Field data-invalid={errors.threshold ? true : undefined}>
-        <FieldLabel htmlFor={`${ids}-threshold`}>Warning threshold</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-threshold`}>{t('dialog.threshold')}</FieldLabel>
         <InputGroup className="w-28">
           <InputGroupInput
             id={`${ids}-threshold`}
@@ -190,13 +199,13 @@ function SettingsForm({
             <span aria-hidden="true">%</span>
           </InputGroupAddon>
         </InputGroup>
-        <FieldDescription id={`${ids}-threshold-help`}>Flag any group at this share or more (1–100).</FieldDescription>
-        {errors.threshold ? <FieldError id={`${ids}-threshold-error`}>{errors.threshold}</FieldError> : null}
+        <FieldDescription id={`${ids}-threshold-help`}>{t('dialog.thresholdHelp')}</FieldDescription>
+        {errors.threshold ? <FieldError id={`${ids}-threshold-error`}>{errorText(errors.threshold)}</FieldError> : null}
       </Field>
       <Field data-invalid={errors.rate ? true : undefined}>
         <div className="flex items-center gap-2">
           <span id={`${ids}-rate-prefix`} className="text-sm">
-            1 USD =
+            {t('dialog.rateLabel')}
           </span>
           <InputGroup className="w-40">
             <InputGroupInput
@@ -205,7 +214,7 @@ function SettingsForm({
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              aria-label="Exchange rate, THB per 1 USD"
+              aria-label={t('dialog.rateAria')}
               value={rate}
               disabled={pending}
               onChange={(e) => {
@@ -222,7 +231,7 @@ function SettingsForm({
           </InputGroup>
         </div>
         <FieldDescription id={rateHelpId}>{rateHelp}</FieldDescription>
-        {errors.rate ? <FieldError id={rateErrorId}>{errors.rate}</FieldError> : null}
+        {errors.rate ? <FieldError id={rateErrorId}>{errorText(errors.rate)}</FieldError> : null}
         <div>
           <Button
             type="button"
@@ -235,17 +244,17 @@ function SettingsForm({
               rateRef.current?.focus()
             }}
           >
-            Clear rate
+            {t('dialog.clearRate')}
           </Button>
         </div>
       </Field>
       <DialogFooter className="gap-2">
         <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
-          Cancel
+          {t('dialog.cancel')}
         </Button>
         <Button type="submit" disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-          Save
+          {t('dialog.save')}
         </Button>
       </DialogFooter>
     </form>

@@ -1,5 +1,6 @@
 import type { ActionFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
+import { i18n } from '@/i18n/i18n'
 import { ApiError, type ApiClient } from '@/lib/api-client'
 import { readPortfolio, type Portfolio } from '@/features/stock-filters/portfolio'
 
@@ -25,16 +26,16 @@ export const createConcentrationAction =
   async ({ request }: ActionFunctionArgs): Promise<ConcentrationActionResult> => {
     const body: unknown = await request.json().catch(() => null)
     const intent = typeof body === 'object' && body !== null && 'intent' in body ? String(body.intent) : ''
-    if (intent !== 'save-settings') return { intent, ok: false, message: 'Unknown action.' }
+    if (intent !== 'save-settings') return { intent, ok: false, message: i18n.t('concentration:results.unknownAction') }
     const patch = (body as { patch?: SettingsChange }).patch ?? {}
     try {
       await api.patch('/settings', { body: patch })
-      toast.success('Settings saved')
+      toast.success(i18n.t('concentration:results.saved'))
       return { intent, ok: true }
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       if (error.status === 400 && error.errors.length > 0)
-        return { intent, ok: false, message: "Some values aren't valid.", errors: error.errors }
-      return { intent, ok: false, message: "Couldn't save the settings. Try again." }
+        return { intent, ok: false, message: i18n.t('concentration:results.invalid'), errors: error.errors }
+      return { intent, ok: false, message: i18n.t('concentration:results.saveFailed') }
     }
   }

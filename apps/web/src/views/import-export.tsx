@@ -1,4 +1,5 @@
 import { UploadIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link, Outlet } from 'react-router'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
@@ -9,19 +10,20 @@ import type { ApiClient } from '@/lib/api-client'
 /** `/import-export`: where Import (a dialog, in the outlet) starts and where the full backup is downloaded. */
 export function createImportExportPage(api: ApiClient) {
   return function ImportExportPage() {
+    const { t } = useTranslation('imports')
     return (
       <section className="space-y-6">
-        <PageHeader title="Import / export" description="Import stocks from CSV or Excel, or download all your data." />
+        <PageHeader title={t('page.title')} description={t('page.description')} />
         <Card className="max-w-5xl">
           <CardHeader>
-            <CardTitle>Import</CardTitle>
-            <CardDescription>Add many stocks at once from a CSV or Excel file.</CardDescription>
+            <CardTitle>{t('page.importTitle')}</CardTitle>
+            <CardDescription>{t('page.importDescription')}</CardDescription>
           </CardHeader>
           <div className="px-4">
             <Button asChild>
               <Link to="/import-export/import">
                 <UploadIcon aria-hidden="true" />
-                Import stocks
+                {t('page.importButton')}
               </Link>
             </Button>
           </div>

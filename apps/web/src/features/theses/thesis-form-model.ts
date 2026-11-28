@@ -1,4 +1,6 @@
 import { MESSAGES, THESIS_TYPES, parseDecimal, thesisInput, type ThesisInput } from '@investhesis/domain'
+import { i18n } from '@/i18n/i18n'
+import { validationText } from '@/i18n/messages'
 import { decimalForInput } from '@/lib/number-format'
 import type { ThesisField } from './thesis-actions'
 import type { Thesis } from './types'
@@ -30,13 +32,9 @@ export const valuesOf = (entry: Thesis): FormValues => ({
   invalidation: entry.invalidation ?? '',
 })
 
-const LABEL: Record<ThesisField, string> = {
-  type: 'Type',
-  date: 'Date',
-  note: 'Thesis',
-  targetPrice: 'Target price',
-  invalidation: 'Invalidation conditions',
-}
+const label = (field: ThesisField) => i18n.t(`theses:fields.${field}`)
+const problem = (field: ThesisField, message: string) =>
+  i18n.t('stocks:form.problem', { field: label(field), message: validationText(message, i18n.t) })
 
 const isField = (key: unknown): key is ThesisField => FIELD_ORDER.includes(key as ThesisField)
 
@@ -58,12 +56,12 @@ export function checkValues(values: FormValues, today: string): Checked {
     if (!isField(key) || errors[key]) continue
     errors[key] =
       key === 'date' && issue.message === MESSAGES.thesisDateFuture
-        ? "The date can't be in the future."
-        : `${LABEL[key]} ${issue.message}`
+        ? i18n.t('theses:dialog.dateFuture')
+        : problem(key, issue.message)
   }
   // A blank choice reads "is required", not the enum's "must be one of".
-  if (errors.type && values.type === '') errors.type = `${LABEL.type} ${MESSAGES.required}`
-  if (errors.date && values.date === '') errors.date = `${LABEL.date} ${MESSAGES.required}`
+  if (errors.type && values.type === '') errors.type = problem('type', MESSAGES.required)
+  if (errors.date && values.date === '') errors.date = problem('date', MESSAGES.required)
   return { ok: false, errors }
 }
 

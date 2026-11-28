@@ -9,6 +9,10 @@ import {
   type ConcentrationResult,
   type FilterState,
 } from '@investhesis/domain'
+import { i18n, isLanguage, type Language } from '@/i18n/i18n'
+import { lensLabels } from '@/i18n/labels'
+import { loose, type AnyT } from '@/i18n/loose-t'
+import { formatInstantDay } from '@/lib/format-date'
 import { filterPairs } from '@/features/stock-filters/filter-address'
 import { readScope, stocksInScope } from '@/features/stock-filters/scope'
 import type { Settings } from '@/features/stock-filters/portfolio'
@@ -46,14 +50,14 @@ export function readView(params: URLSearchParams, lists: readonly ListSummary[])
   if (rawLens !== undefined) {
     const found = rawLens === null ? undefined : CONCENTRATION_LENSES.find((l) => l.key === rawLens)
     if (found) lens = found
-    else notes.push(`That grouping isn't available. Showing ${DEFAULT_LENS.label}.`)
+    else notes.push(i18n.t('concentration:notes.badLens', { lens: lensLabels(i18n.t).lensName(DEFAULT_LENS.key as never) }))
   }
 
   let measure = DEFAULT_MEASURE
   const rawMeasure = one('measure')
   if (rawMeasure !== undefined) {
     if (rawMeasure === 'count' || rawMeasure === 'value') measure = rawMeasure
-    else notes.push("That measure isn't available. Showing Count.")
+    else notes.push(i18n.t('concentration:notes.badMeasure'))
   }
   return { scope, list, lens, measure, notes }
 }
@@ -139,16 +143,22 @@ export function formatRate(text: string): string {
   return f
 }
 
-/** `23 Nov 2026`, in the browser's time zone (G-9). */
-export function formatSavedDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+/** `23 Nov 2026` / `23 พ.ย. 2026`, in the browser's time zone (G-9). */
+export function formatSavedDate(iso: string, lng: Language = isLanguage(i18n.language) ? i18n.language : 'en'): string {
+  return formatInstantDay(iso, lng)
 }
 
 /** `Threshold 40% · 1 USD = 36.25 THB, saved 23 Nov 2026` (G-16 for no rate). */
-export function settingsLine(settings: Settings): string {
+export function settingsLine(settings: Settings, t: AnyT = i18n.t): string {
+  const call = loose(t)
   const rate =
     settings.usdThbRate === null
-      ? 'No exchange rate saved'
-      : `1 USD = ${formatRate(settings.usdThbRate)} THB${settings.usdThbRateUpdatedAt ? `, saved ${formatSavedDate(settings.usdThbRateUpdatedAt)}` : ''}`
-  return `Threshold ${settings.concentrationThreshold}% · ${rate}`
+      ? call('concentration:summary.noRate')
+      : settings.usdThbRateUpdatedAt
+        ? call('concentration:summary.rateSaved', {
+            rate: formatRate(settings.usdThbRate),
+            date: formatSavedDate(settings.usdThbRateUpdatedAt, isLanguage(i18n.language) ? i18n.language : 'en'),
+          })
+        : call('concentration:summary.rate', { rate: formatRate(settings.usdThbRate) })
+  return call('concentration:summary.line', { threshold: settings.concentrationThreshold, rate })
 }

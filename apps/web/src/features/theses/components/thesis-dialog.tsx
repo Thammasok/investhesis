@@ -1,7 +1,8 @@
 import { Loader2Icon, TriangleAlertIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useFetcher } from 'react-router'
-import { THESIS_NOTE_MAX, THESIS_INVALIDATION_MAX, THESIS_TYPES, THESIS_TYPE_LABELS } from '@investhesis/domain'
+import { THESIS_NOTE_MAX, THESIS_INVALIDATION_MAX, THESIS_TYPES } from '@investhesis/domain'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -10,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
+import { useLensLabels } from '@/i18n/labels'
 import { cn } from '@/lib/utils'
 import type { ThesisActionResult, ThesisField } from '../thesis-actions'
 import {
@@ -69,6 +71,8 @@ function ThesisForm({
   onSaved,
   onCancel,
 }: Pick<ThesisDialogProps, 'mode' | 'stock' | 'entry' | 'onSaved'> & { onCancel: () => void }) {
+  const { t } = useTranslation('theses')
+  const labels = useLensLabels()
   const fetcher = useFetcher<ThesisActionResult>()
   const formRef = useRef<HTMLFormElement>(null)
   const sending = useRef(false)
@@ -155,7 +159,7 @@ function ThesisForm({
     }
   }
 
-  const label = mode === 'add' ? 'Add thesis entry' : 'Edit thesis entry'
+  const label = mode === 'add' ? t('dialog.addTitle') : t('dialog.editTitle')
   const prefix = stock.currency === 'THB' ? '฿' : '$'
   const checkedType = values.type || undefined
 
@@ -163,9 +167,9 @@ function ThesisForm({
     <form ref={formRef} onSubmit={onSubmit} onKeyDown={onKeyDown} noValidate className="space-y-4">
       <DialogHeader>
         <DialogTitle>
-          {label} · {stock.ticker}
+          {t('dialog.heading', { label, ticker: stock.ticker })}
         </DialogTitle>
-        <DialogDescription className="sr-only">Fields marked optional can be left empty.</DialogDescription>
+        <DialogDescription className="sr-only">{t('dialog.description')}</DialogDescription>
       </DialogHeader>
       {alert ? (
         <Alert variant="destructive">
@@ -174,7 +178,7 @@ function ThesisForm({
             <span>{alert}</span>
             {gone ? (
               <Link to="/stocks" className="underline underline-offset-4">
-                Back to stocks
+                {t('dialog.backToStocks')}
               </Link>
             ) : null}
           </AlertDescription>
@@ -183,7 +187,7 @@ function ThesisForm({
 
       <FieldSet data-invalid={errors.type ? true : undefined}>
         <FieldLegend variant="label" id="thesis-type-legend">
-          Type
+          {t('fields.type')}
         </FieldLegend>
         <RadioGroup
           value={values.type}
@@ -194,15 +198,15 @@ function ThesisForm({
           disabled={pending}
           className="flex flex-wrap gap-x-4 gap-y-2"
         >
-          {THESIS_TYPES.map((t: ThesisType, i) => (
-            <Field key={t} orientation="horizontal" className="w-auto">
+          {THESIS_TYPES.map((type: ThesisType, i) => (
+            <Field key={type} orientation="horizontal" className="w-auto">
               <RadioGroupItem
-                value={t}
-                id={`thesis-type-${t}`}
-                autoFocus={checkedType ? checkedType === t : i === 0}
+                value={type}
+                id={`thesis-type-${type}`}
+                autoFocus={checkedType ? checkedType === type : i === 0}
               />
-              <FieldLabel htmlFor={`thesis-type-${t}`} className="font-normal">
-                {THESIS_TYPE_LABELS[t]}
+              <FieldLabel htmlFor={`thesis-type-${type}`} className="font-normal">
+                {labels.thesisType(type)}
               </FieldLabel>
             </Field>
           ))}
@@ -211,7 +215,7 @@ function ThesisForm({
       </FieldSet>
 
       <Field data-invalid={errors.date ? true : undefined}>
-        <FieldLabel htmlFor="thesis-date">Date</FieldLabel>
+        <FieldLabel htmlFor="thesis-date">{t('fields.date')}</FieldLabel>
         <Input
           id="thesis-date"
           ref={dateRef}
@@ -228,7 +232,7 @@ function ThesisForm({
       </Field>
 
       <Field data-invalid={errors.note ? true : undefined}>
-        <FieldLabel htmlFor="thesis-note">Thesis</FieldLabel>
+        <FieldLabel htmlFor="thesis-note">{t('fields.note')}</FieldLabel>
         <Textarea
           id="thesis-note"
           ref={noteRef}
@@ -244,7 +248,7 @@ function ThesisForm({
       </Field>
 
       <Field data-invalid={errors.targetPrice ? true : undefined}>
-        <FieldLabel htmlFor="thesis-target-price">Target price (optional)</FieldLabel>
+        <FieldLabel htmlFor="thesis-target-price">{t('dialog.targetPrice')}</FieldLabel>
         <InputGroup className="w-48">
           <InputGroupAddon>
             <span aria-hidden="true">{prefix}</span>
@@ -267,13 +271,13 @@ function ThesisForm({
       </Field>
 
       <Field data-invalid={errors.invalidation ? true : undefined}>
-        <FieldLabel htmlFor="thesis-invalidation">Invalidation conditions (optional)</FieldLabel>
+        <FieldLabel htmlFor="thesis-invalidation">{t('dialog.invalidation')}</FieldLabel>
         <Textarea
           id="thesis-invalidation"
           ref={invalidationRef}
           value={values.invalidation}
           disabled={pending}
-          placeholder="What would prove this thesis wrong?"
+          placeholder={t('dialog.invalidationPlaceholder')}
           onChange={(e) => set('invalidation', e.target.value)}
           className="min-h-24"
           aria-invalid={errors.invalidation ? true : undefined}
@@ -285,11 +289,11 @@ function ThesisForm({
 
       <DialogFooter className="gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {t('dialog.cancel')}
         </Button>
         <Button type="submit" aria-disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-          {mode === 'add' ? 'Add entry' : 'Save'}
+          {mode === 'add' ? t('dialog.addEntry') : t('dialog.save')}
         </Button>
       </DialogFooter>
     </form>
