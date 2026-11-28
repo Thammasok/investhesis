@@ -23,13 +23,13 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     // `pnpm test:coverage`: the auth feature must stay at or above 90 % of lines (user-auth T-008) and
-    // the features as a whole at or above 70 % (stock-lists T-013).
+    // the features as a whole at or above 70 % (stock-lists T-013) and the i18n layer at or above 90 % (i18n T-008).
     coverage: {
       provider: 'v8',
-      include: ['src/features/**'],
+      include: ['src/features/**', 'src/i18n/**'],
       exclude: ['src/**/*.test.{ts,tsx}'],
       reporter: ['text'],
-      thresholds: { 'src/features/auth/**': { lines: 90 }, 'src/features/**': { lines: 70 } },
+      thresholds: { 'src/features/auth/**': { lines: 90 }, 'src/features/**': { lines: 70 }, 'src/i18n/**': { lines: 90 } },
     },
   },
 })
