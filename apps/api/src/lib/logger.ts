@@ -9,6 +9,7 @@ const SECRET_KEYS = ['password', 'token', 'accessToken', 'refreshToken', 'shares
 export const REDACT_PATHS: readonly string[] = [
   'req.headers.authorization',
   'req.headers.cookie',
+  'req.headers.referer', // the page address (chain name, search text, filters) rides along on same-origin calls
   'res.headers["set-cookie"]',
   ...SECRET_KEYS.flatMap((k) => [k, `*.${k}`, `*.*.${k}`]),
 ]
