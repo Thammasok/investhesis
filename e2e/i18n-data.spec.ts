@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { inflateRawSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { csv, manyRows, HEADERS } from '../apps/api/test/fixtures/imports/build.ts'
 import enLenses from '../apps/web/src/i18n/locales/en/lenses.ts'
@@ -15,6 +16,38 @@ import { ZONE } from './lib/vc.ts'
 // i18n v2.0 T-008: data, files, order and dates are the same in both languages; every screen is Thai when the account says so.
 // A wrong locator should fail in seconds, not wait out the test timeout.
 test.use({ locale: 'en-US', actionTimeout: 15_000 })
+
+/**
+ * The entries of a zip (read from its central directory) by name, inflated. An .xlsx stamps `docProps/core.xml` with the
+ * second it was made, which changes the compressed size, so two templates are compared by their content, not their bytes.
+ */
+function zipEntries(zip: Buffer): Map<string, Buffer> {
+  let end = zip.length - 22
+  while (end >= 0 && zip.readUInt32LE(end) !== 0x06054b50) end--
+  if (end < 0) throw new Error('not a zip file')
+  const entries = new Map<string, Buffer>()
+  let at = zip.readUInt32LE(end + 16)
+  for (let i = 0, n = zip.readUInt16LE(end + 10); i < n; i++) {
+    if (zip.readUInt32LE(at) !== 0x02014b50) throw new Error('bad zip directory')
+    const method = zip.readUInt16LE(at + 10)
+    const size = zip.readUInt32LE(at + 20)
+    const nameLength = zip.readUInt16LE(at + 28)
+    const extraLength = zip.readUInt16LE(at + 30)
+    const commentLength = zip.readUInt16LE(at + 32)
+    const local = zip.readUInt32LE(at + 42)
+    const name = zip.subarray(at + 46, at + 46 + nameLength).toString('utf8')
+    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28)
+    const data = zip.subarray(start, start + size)
+    entries.set(name, method === 8 ? inflateRawSync(data) : Buffer.from(data))
+    at += 46 + nameLength + extraLength + commentLength
+  }
+  return entries
+}
+
+/** The parts of an .xlsx that carry content: everything but the creation stamp. */
+function xlsxContent(file: Buffer): [string, string][] {
+  return [...zipEntries(file)].filter(([name]) => name !== 'docProps/core.xml').map(([name, data]) => [name, data.toString('base64')])
+}
 
 // A row error reads `<column of the file>: <Thai rule>`; the column name and the canonical values a cell must hold stay as the file has them.
 const FILE_COLUMN_TEXT: (string | RegExp)[] = [/ต้องเป็นหนึ่งใน:[^\n]*/, /\b[a-zA-Z_]+(?=: )/]
@@ -174,7 +207,7 @@ test.describe('files and the clipboard', () => {
       if (key === 'template.xlsx' || key.startsWith('backup')) continue
       expect(out.th.files[key]!.equals(out.en.files[key]!), key).toBe(true)
     }
-    expect(out.th.files['template.xlsx']!.length).toBe(out.en.files['template.xlsx']!.length)
+    expect(xlsxContent(out.th.files['template.xlsx']!)).toEqual(xlsxContent(out.en.files['template.xlsx']!))
     expect(out.th.names).toEqual(out.en.names)
     for (const name of out.en.names) expect(name).toMatch(/\d{4}-\d{2}-\d{2}\.(csv|json)$|template|errors/)
     expect(out.th.clip).toBe(out.en.clip)
