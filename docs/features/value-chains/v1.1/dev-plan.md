@@ -135,9 +135,10 @@ design.md (a prop name, say), follow the docs and note it. Moving to 13.x is out
   lanes plus a note; chain is the raw param, never validated here). Add selectChain(chains, key)
   → { chain: Chain | null, notInView: boolean }: an absent key is the first chain; a key not
   among chains is the first chain with notInView true; an empty list is null. Add
-  chainGraphSearch(params, change) where change is { view?: 'lanes' | 'graph', chain?: string |
-  null }. It keeps every other param, removes view for lanes, removes chain when it is the first
-  chain's key or null, and writes chain keys URL-encoded. Pure functions in
+  chainGraphSearch(params, change, firstKey?) (firstKey is the first chain's key, passed by the
+  caller, owner decision 2026-11-29; without it a chain pick is always written) where change is { view?: 'lanes' | 'graph', chain?: string |
+  null }. It keeps every other param, removes view for lanes, removes chain when it equals firstKey or is
+  null, and writes chain keys URL-encoded. Pure functions in
   features/chains/chains-model.ts with unit tests. No UI. Covers FR-101, FR-103, OQ-101.
 - agent: react-vite-developer
 - depends_on: []
@@ -214,7 +215,7 @@ unit:
   - id: TC-U-1111
     scenario: chainGraphSearch keeps other params and leaves defaults out
     given: params "scope=held&market=TH&view=graph&chain=ev", first chain key "ai & semis"
-    when: chainGraphSearch(params, { view: 'lanes' }); then chainGraphSearch(params, { chain: 'ai & semis' }); then chainGraphSearch(params, { chain: 'oil & gas' })
+    when: chainGraphSearch(params, { view: 'lanes' }, first); then chainGraphSearch(params, { chain: 'ai & semis' }, first); then chainGraphSearch(params, { chain: 'oil & gas' }, first), with first = 'ai & semis'
     then: view removed (chain kept); chain removed (first chain); chain=oil%20%26%20gas; scope and market kept every time
     test_data:
       input: as given
@@ -469,7 +470,7 @@ arguments, not the visual pan. Real panning is checked in E2E (T-007).
   Per ux-design.md §View switch, §Graph view, the state wireframes, and design.md §Components
   (views/chains.tsx, chain-list.tsx, chain-graph-view.tsx, view-switch.tsx), ADR-102, ADR-108,
   ADR-109. In views/chains.tsx: add view and chain to KEEP; render ViewSwitch (ToggleGroup,
-  writes chainGraphSearch with replace); when view is graph and !useIsMobile(), render
+  writes chainGraphSearch with replace, passing the first chain's key as its third argument); when view is graph and !useIsMobile(), render
   ChainGraphView, else the v1.0 Lanes (with the phone note when graph was asked for).
   ChainGraphView has:
   - ChainList (nav "Chains", Link replace per chain, aria-current, counts, scroll current into
