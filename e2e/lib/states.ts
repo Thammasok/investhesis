@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { F, csv } from '../../apps/api/test/fixtures/imports/build.ts'
 import { seedHoldingsDataset, type HcSeed } from './hc.ts'
 import { seedChainsDataset, type VcSeed } from './vc.ts'
+import { seedVcgD } from './vcg.ts'
 import { apiAs, chooseTarget, fillStockForm, newUser, openSignedIn, pickFile, saveStock, settled, th, us, type Api, type TestUser } from './sl.ts'
 
 /** A user with data every screen needs: stocks (one with a sector and no cycle, so a Default badge), lists. */
@@ -502,3 +503,64 @@ export async function enterVc(page: Page, state: VcState, ctx: VcCtx) {
   await state.run(page, ctx)
   await settled(page)
 }
+
+// ---- value chains, Graph view (value-chains v1.1 T-007) ----------------------------------------
+
+/** The VC-A user also holds dataset VCG-D (chains Wide, Unplaced and Solo), plus the no-rate, plain and empty users of VC. */
+export type VcgCtx = VcCtx
+export async function seedForGraph(): Promise<VcgCtx> {
+  const ctx = await seedForChains()
+  await seedVcgD(ctx.user)
+  return ctx
+}
+
+/** The canvas chunk in the dev server: the module, its stylesheet, the nodes and React Flow itself (not chain-graph-view, which the page imports at once). */
+const CHUNK = /graph\/(chain-graph\.(tsx|css)|stage-group-node|stock-node)|xyflow/i
+const graphOpen = (query: string) => async (page: Page) => {
+  await page.goto(`/chains?view=graph${query}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Value chains' })).toBeVisible()
+}
+const graphDrawn = async (page: Page) => {
+  await expect(page.getByRole('region', { name: /^Graph of / })).toBeVisible()
+  await expect(page.locator('.react-flow__node').first()).toBeVisible()
+  await page.waitForTimeout(450) // the fit animation is 200 ms
+}
+
+async function openGraphRename(page: Page, title = 'Oil & Gas') {
+  await graphOpen(`&chain=${encodeURIComponent(title.toLowerCase())}`)(page)
+  await graphDrawn(page)
+  await page.getByRole('region', { name: title, exact: true }).getByRole('button', { name: 'Rename' }).click()
+  await expect(chainsDialog(page)).toBeVisible()
+}
+
+export const VCG_STATES: VcState[] = [
+  { name: 'graph-ai-semis', run: async (page) => { await graphOpen('')(page); await graphDrawn(page) } },
+  { name: 'graph-oil-gas-empty-stage', run: async (page) => { await graphOpen('&chain=oil%20%26%20gas')(page); await graphDrawn(page) } },
+  { name: 'graph-wide-integrated-and-no-position', run: async (page) => { await graphOpen('&chain=wide')(page); await graphDrawn(page) } },
+  { name: 'graph-unplaced', run: async (page) => { await graphOpen('&chain=unplaced')(page); await graphDrawn(page) } },
+  { name: 'graph-rate-and-left-out-notes', who: 'noRate', run: async (page) => { await graphOpen('')(page); await graphDrawn(page) } },
+  { name: 'graph-chain-not-in-view-note', run: async (page) => { await graphOpen('&chain=ev')(page); await graphDrawn(page) } },
+  { name: 'lanes-bad-view-note', run: async (page) => open('/chains?view=tree')(page) },
+  { name: 'graph-phone-note-360', run: async (page) => { await page.setViewportSize({ width: 360, height: 740 }); await open('/chains?view=graph')(page) } },
+  {
+    name: 'graph-load-failure-alert',
+    run: async (page) => {
+      await page.route(CHUNK, (route) => route.abort())
+      await graphOpen('')(page)
+      await expect(page.getByText('The graph could not load. Check your connection and try again, or use the Lanes view.')).toBeVisible()
+    },
+  },
+  { name: 'graph-empty-no-stocks', who: 'empty', run: async (page) => open('/chains?view=graph')(page) },
+  { name: 'graph-empty-no-chains-in-view', who: 'plain', run: async (page) => open('/chains?view=graph')(page) },
+  { name: 'graph-filtered-to-none', run: async (page) => open('/chains?view=graph&q=zzzz')(page) },
+  { name: 'graph-rename-dialog', run: async (page) => openGraphRename(page) },
+  {
+    name: 'graph-rename-merge-confirm',
+    run: async (page) => {
+      await openGraphRename(page, 'AI & Semis')
+      await chainsDialog(page).getByRole('textbox', { name: 'Chain name' }).fill('Oil & Gas')
+      await chainsDialog(page).getByRole('button', { name: 'Rename' }).click()
+      await expect(page.getByRole('dialog').getByRole('heading', { name: /^Merge into/ })).toBeVisible()
+    },
+  },
+]

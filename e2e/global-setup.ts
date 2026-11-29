@@ -42,6 +42,13 @@ async function warmUpVite() {
       await page.goto(`${origin}${path}`)
       await page.waitForLoadState('networkidle')
     }
+    // The graph canvas is its own lazy chunk (React Flow), reached only with chain data on screen: import it directly so
+    // Vite optimises @xyflow/react now and not under the first graph test.
+    await page.goto(`${origin}/chains`)
+    await page.waitForLoadState('networkidle')
+    const canvasModule = '/src/features/chains/graph/chain-graph.tsx'
+    await page.evaluate((url) => import(/* @vite-ignore */ url).then(() => undefined), canvasModule).catch(() => undefined)
+    await page.waitForLoadState('networkidle')
     await page.goto(`${origin}/stocks/new`)
     await page.locator('#stock-exchange').waitFor()
     await page.getByRole('radio', { name: 'US', exact: true }).click()
