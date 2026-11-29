@@ -60,9 +60,10 @@ describe('width rules', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Lanes' }))
     await waitFor(() => expect(router.state.location.search).toBe('?chain=oil%20%26%20gas'), { timeout: 8000 })
-    expect(screen.queryByText(note)).toBeNull()
+    // the address changes before the page is rendered from it, so wait for the note too
+    await waitFor(() => expect(screen.queryByText(note)).toBeNull(), { timeout: 8000 })
     await userEvent.click(screen.getByRole('button', { name: 'Graph' }))
     await waitFor(() => expect(router.state.location.search).toBe('?chain=oil%20%26%20gas&view=graph'), { timeout: 8000 })
-    expect(screen.getByText(note)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText(note)).toBeInTheDocument(), { timeout: 8000 })
   }, 30_000)
 })
