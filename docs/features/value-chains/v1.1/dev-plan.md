@@ -34,7 +34,7 @@ picks them up.
 
 ## Summary
 
-- **Total tasks**: 8 (6 engineering, 1 test design, 1 test automation)
+- **Total tasks**: 9 (7 engineering, 1 test design, 1 test automation)
 - **Estimated effort**: about 4 days of agent work (S ≈ 0.4 day, M ≈ 0.75 day, L ≈ 1.5 days);
   about 3 days elapsed with the lanes in parallel
 - **Critical path**: [T-001](#t-001--foundation-react-flow-dependency-jsdom-shims-and-import-fence) →
@@ -723,6 +723,34 @@ design, not on code.
 **Notes**: report "T-007 done" with the full test report when all TCs pass. Any contrast or axe
 failure found here goes back to [T-004](#t-004--chaingraph-canvas-lazy-chunk) or
 [T-005](#t-005--graph-view-on-chains) as a fix.
+
+### T-009 — Fix graph view findings F-3, F-4, F-6, F-7 and F-8
+
+```yaml
+- title: Fix graph view findings F-3, F-4, F-6, F-7, F-8 and the TC-E-1010 flake
+- description: >
+  Owner decision 2026-11-30 ("fix first"): fix the findings of test-report.md that the owner
+  chose before the release. F-6 (a merge or case-only rename from the Graph header leaves stale
+  data on screen because the address write cancels the in-flight revalidation), F-7 (stock node
+  links draw no focus ring: add focus-visible:outline-solid), F-3 (a rename that leaves a chain
+  must not write chain=<key> for the first chain; owner decision 2), F-4 (rename under a filter
+  on the old name with nothing left in view keeps the old chain key), F-8 (TC-U-1140 intermittent,
+  same cause as F-6). Put back the withheld test steps and TC-C-1133 so each fix is proved by a
+  test that fails first. Fix the TC-E-1010 flake test-only: at the end of applyScheme await
+  document.getAnimations() finished, then two frames. F-1, F-2, F-5 and F-9 are not part of this
+  task; leave them listed in the report as known.
+- agent: software-engineer-frontend
+- depends_on: [T-007]
+- status: doing
+- size: M
+```
+
+#### Acceptance criteria
+
+- [ ] Each fixed finding has a test that failed before the fix and passes after
+- [ ] Withheld steps and TC-C-1133 are back in the suite, none pinned with test.fail
+- [ ] test-report.md updates the findings (fixed, with commits) and the TC-E-1010 section
+- [ ] The full Investhesis gate is green on a clean tree, E2E included
 
 ## Status Legend
 
