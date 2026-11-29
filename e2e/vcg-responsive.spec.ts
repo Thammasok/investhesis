@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { apiAs, newUser, noHorizontalScroll, openSignedIn, settled, us } from './lib/sl.ts'
-import { ZONE } from './lib/vc.ts'
+import { seedBigChains, ZONE } from './lib/vc.ts'
 import { box, CHUNK_URL, frame, gnav, gpick, gview, openGraph, seedChainsDataset, seedVcgD, seedVcgE, viewMode, waitFit } from './lib/vcg.ts'
 
 test.use({ timezoneId: ZONE, actionTimeout: 15_000 })
@@ -203,4 +203,44 @@ test('TC-E-1129: node text stays in its box at 1 and 1.5, controls stay in the p
   await sizeTo(page, 320, 256)
   await expect(page.getByText(NOTE)).toBeVisible()
   expect(await noHorizontalScroll(page)).toBe(true)
+})
+
+test('TC-E-1120: the current chain of a long list is scrolled into view, a pick keeps focus and the list scroll, a middle click opens a tab', async ({ page, context }) => {
+  test.setTimeout(240_000)
+  const user = await newUser('e2e-vcg-list')
+  await seedBigChains(user)
+  await sizeTo(page, 1280, 800)
+  await openSignedIn(page, user, '/chains?view=graph&chain=chain%2017')
+  await expect(gview(page)).toHaveAccessibleName('Graph of Chain 17')
+  await settled(page)
+  const nav = gnav(page)
+  const visibleInNav = async (title: string) => {
+    const n = await box(nav)
+    const l = await box(gpick(page, title))
+    return l.y >= n.y - 1 && l.y + l.height <= n.y + n.height + 1
+  }
+  expect(await nav.evaluate((el) => el.scrollHeight > el.clientHeight), 'the list is longer than its box').toBe(true)
+  expect(await visibleInNav('Chain 17')).toBe(true)
+  const pageScroll = await page.evaluate(() => window.scrollY)
+  console.log('TC-E-1120 page scrollY after load', pageScroll)
+  // Finding F-9: the mount effect's scrollIntoView also scrolls the window (256 px here); the withheld check is `pageScroll === 0`.
+  const top = await nav.evaluate((el) => el.scrollTop)
+  expect(top).toBeGreaterThan(0)
+
+  await gpick(page, 'Chain 03').scrollIntoViewIfNeeded()
+  await gpick(page, 'Chain 03').click()
+  await expect(gview(page)).toHaveAccessibleName('Graph of Chain 03')
+  await expect(gpick(page, 'Chain 03')).toHaveAttribute('aria-current', 'true')
+  await expect(gpick(page, 'Chain 03')).toBeFocused()
+  await waitFit(page)
+  const scrolled = await nav.evaluate((el) => el.scrollTop)
+  await gpick(page, 'Chain 04').click()
+  await expect(gview(page)).toHaveAccessibleName('Graph of Chain 04')
+  expect(Math.abs((await nav.evaluate((el) => el.scrollTop)) - scrolled)).toBeLessThan(80)
+
+  const [tab] = await Promise.all([context.waitForEvent('page'), gpick(page, 'Chain 05').click({ button: 'middle' })])
+  await tab.waitForLoadState()
+  expect(new URL(tab.url()).searchParams.get('chain')).toBe('chain 05')
+  await expect(gview(page)).toHaveAccessibleName('Graph of Chain 04')
+  await tab.close()
 })

@@ -19,7 +19,7 @@ for (const [file, re] of [
 // listed with its finding instead of a plain pass. Evidence is in test-report.md.
 const FINDINGS = {
   'TC-C-1101': 'F-1', 'TC-C-1102': 'F-2', 'TC-C-1131': 'F-3, F-6', 'TC-C-1133': 'F-4', 'TC-C-1142': 'F-5',
-  'TC-E-1107': 'F-7', 'TC-E-1110': 'F-6', 'TC-E-1112': 'F-7',
+  'TC-E-1107': 'F-7', 'TC-E-1110': 'F-6', 'TC-E-1112': 'F-7', 'TC-E-1120': 'F-9', 'TC-U-1140': 'F-8 (intermittent under coverage)',
 }
 
 // The 1100 range belongs to this slice alone (test-cases.md ID scheme), so every file counts.
