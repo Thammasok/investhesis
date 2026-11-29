@@ -30,6 +30,12 @@ API call. Every v1.0 requirement still holds unless this file changes it.
 - **Read-only canvas** (owner, 2026-11-27). The investor can pan, zoom and fit the view, and a
   node opens its stock page. The layout is computed, not saved. Nodes cannot be dragged to another
   place or stage.
+- **Review decisions on the test design** (owner, 2026-11-29, from T-006 findings). (1) A very
+  large stage may not fit the view: fit-to-view stays at `minZoom` 0.2, and a chain of about 48
+  stocks or more in one stage is shown partly cut off, reachable by pan and by the Lanes view.
+  (2) The first chain is the default, so picking it removes `chain` from the address, and a
+  bookmark without `chain` follows whichever chain is first. (3) The API log must not keep the
+  page address: `referer` is redacted in `lib/logger.ts` (a small API change, task T-008).
 
 ## Actors
 
@@ -78,9 +84,9 @@ chain is marked as the current one with text or an icon as well as colour.
 
 The system SHALL keep the selected chain in the address as `chain=<chain key>` (the domain's
 `chainKey`). When the parameter is absent, the first chain in the list is selected and nothing is
-written. When the parameter names a chain that is not in view (renamed, filtered out, or out of
+written. Picking the first chain removes `chain` from the address (the default is not written). When the parameter names a chain that is not in view (renamed, filtered out, or out of
 scope), the first chain is selected and a note says the chosen chain is not in the current view
-([OQ-101](#oq-101)). Picking a chain writes `chain` with `replace`. Changing the scope, search or
+([OQ-101](#oq-101)). Picking any other chain writes `chain` with `replace`. Changing the scope, search or
 filters keeps `chain` when that chain is still in view.
 
 ### FR-104
@@ -121,7 +127,8 @@ The system SHALL lay out the canvas automatically from the grouping: fixed colum
 three stages, group heights that grow with the number of nodes, and Integrated and No position
 placed below. Positions are computed again on every change of chain, scope, search or filters,
 and are never saved. The canvas SHALL fit the chain into view when it first draws and each time
-the selected chain changes.
+the selected chain changes. A stage too tall to fit at the minimum zoom (about 48 stocks in one
+stage) is shown partly cut off and is reached by panning (owner decision, 2026-11-29).
 
 ### FR-108
 

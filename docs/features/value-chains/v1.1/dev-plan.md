@@ -16,8 +16,10 @@ Investhesis gate), run from the repo root: `pnpm db:start && pnpm db:reset`,
 (with `E2E_WEB_PORT` when 5173 is taken). `.claude/rules/test-gate.md` still lists Pacta's
 commands (carried work in `docs/todo.md`).
 
-**Web only.** No task touches `apps/api`, `packages/domain` or `supabase/migrations/`
-([design.md](design.md#api-contracts)). The v1.0 tests of `/chains` must stay green as they
+**Web only, with one exception.** No task touches `packages/domain` or `supabase/migrations/`, and
+only [T-008](#t-008--redact-the-referer-header-in-the-api-log) touches `apps/api` (a log
+redaction, owner decision 2026-11-29; the API contracts of
+[design.md](design.md#api-contracts) are unchanged). The v1.0 tests of `/chains` must stay green as they
 are: the Lanes view is unchanged apart from the view switch.
 
 **Test ids.** This slice uses the 1100 range (900 to 946 are Value Chains v1.0, 1000 to 1099 are
@@ -32,7 +34,7 @@ picks them up.
 
 ## Summary
 
-- **Total tasks**: 7 (5 engineering, 1 test design, 1 test automation)
+- **Total tasks**: 8 (6 engineering, 1 test design, 1 test automation)
 - **Estimated effort**: about 4 days of agent work (S ≈ 0.4 day, M ≈ 0.75 day, L ≈ 1.5 days);
   about 3 days elapsed with the lanes in parallel
 - **Critical path**: [T-001](#t-001--foundation-react-flow-dependency-jsdom-shims-and-import-fence) →
@@ -601,6 +603,43 @@ unit:
 page tests stay fast. One test (TC-U-1133 or its own) renders the real component to prove the
 wiring. The no-request assertions use the `StubApi` call log, as in v1.0 (TC-U-930).
 
+### T-008 — Redact the Referer header in the API log
+
+```yaml
+- title: Redact the referer request header in the API logger
+- description: >
+  Owner decision 2026-11-29 on T-006 finding 10. Same-origin API calls carry the full page address
+  as the Referer header, and lib/logger.ts serialises request headers redacting only
+  authorization and cookie, so the chain name, search text and filters in the address reach the
+  log. Add referer to the redacted request headers in apps/api/src/lib/logger.ts (the header
+  name only; no other log field changes). Add the API test TC-A-1104 from test-cases.md as a
+  plain assertion. No web change and no other API behaviour change.
+- agent: software-engineer-backend
+- depends_on: []
+- status: backlog
+- size: XS
+```
+
+#### Acceptance criteria
+
+- [ ] A request with `Referer: http://localhost:5173/chains?view=graph&chain=ai%20%26%20semis&q=nvda` leaves no part of that address in the log line, and the other headers still log as before
+- [ ] TC-A-1104 passes as a plain assertion (no `it.fails`)
+- [ ] The full Investhesis gate is green
+
+#### Test cases (TDD contract)
+
+```yaml
+unit:
+  - id: TC-A-1104
+    scenario: the referer header is redacted in the API log
+    given: the API logger as built, a quiet logStream capture
+    when: GET /stocks with the header Referer set to a /chains graph address with chain and q
+    then: the log line holds no chain name, no q text and no address; authorization and cookie stay redacted
+    test_data:
+      input: Referer http://localhost:5173/chains?view=graph&chain=ai%20%26%20semis&q=nvda
+      expected: no occurrence of "ai", "nvda" or "chain=" from that address in the log
+```
+
 ### T-006 — Design test cases — value chains graph view
 
 ```yaml
@@ -668,7 +707,7 @@ design, not on code.
   (Value chains bullet: view and chain params, features/chains/graph/, the React Flow import
   fence, the jsdom shims, the new test files).
 - agent: software-tester-automation
-- depends_on: [T-001, T-002, T-003, T-004, T-005, T-006]
+- depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-008]
 - status: backlog
 - size: L
 ```

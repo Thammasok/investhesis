@@ -163,10 +163,9 @@ one (`*_user_language.sql`); the drift test passes unchanged. **Mock** none.
 `authorization` and `cookie`). **Input** `GET /stocks` with the header `Referer:
 http://localhost:5173/chains?view=graph&chain=ai%20%26%20semis&q=nvda` (the browser sends the full
 page address on same-origin `/api` calls); read the log line. **Expected** the address of the page
-is not written to the log, or the finding is recorded: today the `referer` header is logged in
-full, so the chain name, search text and filters in the address reach the log (proposed finding,
-section 9, item 10). Pinned with `it.fails` and a finding id if confirmed. **Mock** quiet
-`logStream` capture.
+is not written to the log: the `referer` header is redacted (owner decision 2026-11-29, fixed in
+T-008; before the fix the full address reached the log, section 9, item 10). A plain assertion, no
+`it.fails`. **Mock** quiet `logStream` capture.
 
 ## 5. Component, static and build cases (TC-C-11xx)
 
@@ -936,9 +935,8 @@ overlap the focused node after a pan-on-focus (the node is centred, not under th
 the page's own request listener. **Input** open `/chains?view=graph&chain=ai%20%26%20semis&q=nvda`,
 pick a chain, rename it, then read every request URL and the API log. **Expected** no request URL
 to the API contains `view`, `chain` or the chain name as a query (the address is client state);
-the finding of TC-A-1104 (the `Referer` header is logged in full) is checked here with the real
-browser header and is pinned with `test.fail` and a finding id when the API log shows the page
-address; shares, cost and the rate never appear in the log (as v1.0).
+the fix of TC-A-1104 (the `Referer` header is redacted, T-008) is checked here with the real
+browser header: the API log does not show the page address; shares, cost and the rate never appear in the log (as v1.0).
 
 ## 7. Traceability
 
@@ -1051,6 +1049,7 @@ Counts: existing `TC-U-1100..1142` 43; new `TC-A` 5 (`1100..1104`); new `TC-C` 4
     already today) reach the API log. NFR-105 says no new data leaves the browser, which is true
     of the network, but the log is a destination. TC-A-1104 and TC-E-1130 pin it. Fix: redact
     `req.headers.referer` or set `Referrer-Policy: same-origin`/`no-referrer` on the page.
+    **Decided 2026-11-29: redact `referer` in `lib/logger.ts` (T-008).**
 11. **Phone state mismatch.** At phone width the switch shows Graph pressed while Lanes is
     displayed (FR-113, ux-design). The note explains it, but `aria-pressed="true"` on Graph still
     asserts a view that is not shown. TC-C-1137 pins the note as the mitigation; the alternative
