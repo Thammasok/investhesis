@@ -96,9 +96,9 @@ export async function applyScheme(page: Page, scheme: Scheme) {
         tick()
       }),
   )
-  // The body has no transition but controls do (150 ms): wait for every running animation, then two frames.
+  // The body has no transition but controls do (150 ms): wait for every running animation that ends (an infinite spinner or pulse never finishes), then two frames.
   await page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))
+    await Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime ?? 0)).map((a) => a.finished.catch(() => undefined)))
     await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
   })
 }

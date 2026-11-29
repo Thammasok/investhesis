@@ -185,7 +185,7 @@ export async function applyTheme(page: Page, scheme: 'light' | 'dark') {
   const { applyScheme } = await import('./hc.ts')
   await applyScheme(page, scheme)
   await page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))
+    await Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime ?? 0)).map((a) => a.finished.catch(() => undefined)))
     await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
   })
 }
