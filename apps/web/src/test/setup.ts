@@ -28,16 +28,52 @@ vi.stubGlobal(
   }),
 )
 
-// jsdom has no ResizeObserver; Radix poppers (tooltip, dropdown) use it, and which test renders one
-// under load is timing dependent, so a missing stub made the suite flaky.
+// jsdom has no ResizeObserver; Radix poppers (tooltip, dropdown) and React Flow use it. React Flow
+// measures its nodes from the callback, so observe() calls back once, in a timer, as its testing
+// guide does; Radix ignores the entries. The shims below are the guide's (reactflow.dev, testing).
 vi.stubGlobal(
   'ResizeObserver',
   class {
-    observe() {}
+    callback: ResizeObserverCallback
+    constructor(callback: ResizeObserverCallback) {
+      this.callback = callback
+    }
+    observe(target: Element) {
+      setTimeout(() => this.callback([{ target } as ResizeObserverEntry], this), 0)
+    }
     unobserve() {}
     disconnect() {}
   },
 )
+
+// React Flow reads the zoom from a DOMMatrixReadOnly built from the viewport's transform.
+vi.stubGlobal(
+  'DOMMatrixReadOnly',
+  class {
+    m22: number
+    constructor(transform?: string) {
+      const scale = transform?.match(/scale\(([0-9.]+)\)/)?.[1]
+      this.m22 = scale !== undefined ? Number(scale) : 1
+    }
+  },
+)
+
+// jsdom has no layout: take a node's size from its inline style (1 when unset), and give SVG a bbox.
+Object.defineProperties(HTMLElement.prototype, {
+  offsetHeight: {
+    configurable: true,
+    get(this: HTMLElement) {
+      return parseFloat(this.style.height) || 1
+    },
+  },
+  offsetWidth: {
+    configurable: true,
+    get(this: HTMLElement) {
+      return parseFloat(this.style.width) || 1
+    },
+  },
+})
+;(SVGElement.prototype as unknown as { getBBox: () => object }).getBBox = () => ({ x: 0, y: 0, width: 0, height: 0 })
 
 // jsdom has no scrollIntoView; cmdk (the add-to-list picker) scrolls the highlighted option into view.
 Element.prototype.scrollIntoView = () => {}

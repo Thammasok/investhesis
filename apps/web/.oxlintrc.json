@@ -20,6 +20,26 @@
           {
             "name": "@supabase/supabase-js",
             "message": "Import the AuthClient port instead; only features/auth/supabase-auth-client.ts may use supabase-js."
+          },
+          {
+            "name": "@xyflow/react",
+            "allowTypeImports": true,
+            "message": "React Flow is imported (as a value) only by features/chains/graph/{chain-graph,stage-group-node,stock-node}.tsx; the model may use `import type`."
+          },
+          {
+            "name": "@xyflow/system",
+            "allowTypeImports": true,
+            "message": "Use @xyflow/react from the graph files; the model may use `import type`."
+          }
+        ],
+        "patterns": [
+          {
+            "group": [
+              "@xyflow/react/*",
+              "@xyflow/system/*"
+            ],
+            "allowTypeImports": true,
+            "message": "React Flow is imported only by the graph files under features/chains/graph/."
           }
         ]
       }
@@ -37,6 +57,17 @@
     {
       "files": [
         "src/features/auth/supabase-auth-client.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "src/features/chains/graph/chain-graph.tsx",
+        "src/features/chains/graph/stage-group-node.tsx",
+        "src/features/chains/graph/stock-node.tsx",
+        "src/test/react-flow-shims.test.tsx"
       ],
       "rules": {
         "no-restricted-imports": "off"
