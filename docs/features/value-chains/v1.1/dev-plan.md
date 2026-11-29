@@ -616,7 +616,7 @@ wiring. The no-request assertions use the `StubApi` call log, as in v1.0 (TC-U-9
   plain assertion. No web change and no other API behaviour change.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: XS
 ```
 
