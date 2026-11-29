@@ -2,15 +2,18 @@ import { ChartPieIcon } from 'lucide-react'
 import { chainKey, groupChains } from '@investhesis/domain'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useFetchers, useLoaderData, useSearchParams } from 'react-router'
+import { Link, useFetchers, useLoaderData, useNavigate, useSearchParams } from 'react-router'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import type { ChainsData } from '@/features/chains/chains-data'
 import { ChainRenameDialog, type RenameSaved } from '@/features/chains/components/chain-rename-dialog'
-import { chainStocksHref, concentrationHref, planChains, readChainsView, type RenameTarget } from '@/features/chains/chains-model'
+import { chainGraphSearch, chainStocksHref, concentrationHref, planChains, readChainsView, selectChain, type RenameTarget } from '@/features/chains/chains-model'
 import { ChainSection } from '@/features/chains/components/chain-section'
 import { AdviceNote, NoChainNote, RateNote } from '@/features/chains/components/chain-notes'
 import { NoChainsCard, NoStocksCard } from '@/features/chains/components/chains-empty'
+import { ViewSwitch } from '@/features/chains/components/view-switch'
+import { ChainGraphView } from '@/features/chains/graph/chain-graph-view'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
 import { FilterToolbar } from '@/features/stock-filters/filter-toolbar'
 import { ScopeSelect } from '@/features/stock-filters/scope-select'
@@ -18,7 +21,7 @@ import { stocksInScope } from '@/features/stock-filters/scope'
 import { useStockFilters } from '@/features/stock-filters/use-stock-filters'
 
 /** Parameters of this page that the filters leave alone. */
-const KEEP = ['scope'] as const
+const KEEP = ['scope', 'view', 'chain'] as const
 
 /** Where focus goes once a save has re-read the page: the chain's Rename button, or its heading after a merge. */
 type FocusRequest = { key: string; on: 'rename-button' | 'heading' }
@@ -46,6 +49,23 @@ export function Component() {
 
   const { chains, noChainIds, needsRate } = plan.result
 
+  // Below `md` the graph is not drawn (and its chunk not fetched): Lanes show with a note, the address keeps `view=graph` (FR-113).
+  const isMobile = useIsMobile()
+  const graphAsked = view.view === 'graph'
+  // After a rename or merge the renamed chain is the one to draw as soon as the re-read has it, so the page never
+  // flashes the first chain; the address follows once the re-read is in (FR-110).
+  const [pendingChain, setPendingChain] = useState<string | null>(null)
+  const wantedChain = pendingChain !== null && chains.some((c) => c.key === pendingChain) ? pendingChain : view.chain
+  const selection = useMemo(() => selectChain(chains, wantedChain), [chains, wantedChain])
+  const graphChain = graphAsked && !isMobile ? selection.chain : null
+  // `view` and `chain` are written with `replace`, every other parameter as it is (chainGraphSearch).
+  const navigate = useNavigate()
+  const writeAddress = (change: Parameters<typeof chainGraphSearch>[1]) => {
+    const search = chainGraphSearch(params, change)
+    void navigate({ search: search ? `?${search}` : '' }, { replace: true })
+  }
+  const changeView = (next: 'lanes' | 'graph') => writeAddress({ view: next })
+
   // Rename counts every stock of a chain, in view or not, so a merge is known before anything is sent (FR-009, FR-010).
   const allChains = useMemo(() => {
     const map = new Map<string, RenameTarget>()
@@ -67,8 +87,18 @@ export function Component() {
   const saved = (result: RenameSaved) => {
     // The section is re-read under its new key, so focus waits for it (below) instead of returning to the old button.
     returnFocusTo.current = null
-    setFocusRequest({ key: chainKey(result.name), on: result.merged ? 'heading' : 'rename-button' })
+    const key = chainKey(result.name)
+    setFocusRequest({ key, on: result.merged ? 'heading' : 'rename-button' })
+    if (graphChain) setPendingChain(key)
   }
+  // Write `chain` once the re-read has the renamed chain, or is in and a filter hides it (then the not-in-view note says so).
+  useEffect(() => {
+    if (pendingChain === null) return
+    if (busy && !chains.some((c) => c.key === pendingChain)) return
+    setPendingChain(null)
+    if (view.chain !== pendingChain) writeAddress({ chain: pendingChain })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingChain, chains, busy])
   useEffect(() => {
     if (!focusRequest || focusDone.current === focusRequest) return
     const target = focusRequest.on === 'heading' ? headings.current.get(focusRequest.key) : renameButtonOf(focusRequest.key)
@@ -82,6 +112,17 @@ export function Component() {
     }
   }, [focusRequest, chains, busy])
   const noChainHref = chainStocksHref(view.scope, filters.state, null)
+
+  const headingRefOf = (key: string) => (el: HTMLHeadingElement | null) => {
+    if (el) headings.current.set(key, el)
+    else headings.current.delete(key)
+  }
+  const renameOf = (chain: { key: string; title: string; count: number }) => (button: HTMLButtonElement) =>
+    openRename({ key: chain.key, title: chain.title, count: allChains.get(chain.key)?.count ?? chain.count }, button)
+  const switchView = <ViewSwitch view={view.view} onChange={changeView} />
+  const notes = [...view.notes, ...filters.notes]
+  if (graphAsked && isMobile && chains.length > 0) notes.push(t('notes.phone'))
+  if (graphChain && selection.notInView && pendingChain === null) notes.push(t('notes.notInView', { title: graphChain.title }))
 
   const header = (
     <PageHeader
@@ -102,6 +143,7 @@ export function Component() {
     return (
       <section className="space-y-6">
         {header}
+        {switchView}
         <NoStocksCard />
       </section>
     )
@@ -111,7 +153,7 @@ export function Component() {
   return (
     <section className="space-y-6">
       {header}
-      <AddressNotes notes={[...view.notes, ...filters.notes]} />
+      <AddressNotes notes={notes} />
       <div className="flex flex-wrap items-end gap-4">
         <ScopeSelect scope={view.scope} stocks={stocks} lists={lists} onChange={changeScope} id="chains-scope" />
         {plan.scopeCount > 0 ? (
@@ -120,24 +162,35 @@ export function Component() {
           </div>
         ) : null}
       </div>
+      {switchView}
       {chains.length > 0 && noChainIds.length > 0 ? <NoChainNote count={noChainIds.length} href={noChainHref} /> : null}
       {needsRate ? <RateNote /> : null}
       {chains.length > 0 ? (
-        <div className="space-y-6">
-          {chains.map((chain) => (
-            <ChainSection
-              key={chain.key}
-              chain={chain}
-              stocksById={stocksById}
-              stocksHref={chainStocksHref(view.scope, filters.state, chain.title)}
-              onRename={(button) => openRename({ key: chain.key, title: chain.title, count: allChains.get(chain.key)?.count ?? chain.count }, button)}
-              headingRef={(el) => {
-                if (el) headings.current.set(chain.key, el)
-                else headings.current.delete(chain.key)
-              }}
-            />
-          ))}
-        </div>
+        graphChain ? (
+          <ChainGraphView
+            chains={chains}
+            chain={graphChain}
+            params={params}
+            stocksById={stocksById}
+            stocksHref={chainStocksHref(view.scope, filters.state, graphChain.title)}
+            onRename={renameOf(graphChain)}
+            headingRef={headingRefOf(graphChain.key)}
+            onShowLanes={() => changeView('lanes')}
+          />
+        ) : (
+          <div className="space-y-6">
+            {chains.map((chain) => (
+              <ChainSection
+                key={chain.key}
+                chain={chain}
+                stocksById={stocksById}
+                stocksHref={chainStocksHref(view.scope, filters.state, chain.title)}
+                onRename={renameOf(chain)}
+                headingRef={headingRefOf(chain.key)}
+              />
+            ))}
+          </div>
+        )
       ) : inViewEmpty ? null : (
         <NoChainsCard noChainCount={noChainIds.length} href={noChainHref} />
       )}

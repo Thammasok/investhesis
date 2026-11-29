@@ -20,7 +20,19 @@ export default {
     "setPosition": "Set position",
     "setPositionOf": "Set position of {{ticker}}"
   },
+  "view": {
+    "label": "View",
+    "lanes": "Lanes",
+    "graph": "Graph"
+  },
+  "list": {
+    "label": "Chains"
+  },
   "graph": {
+    "loading": "Loading the graph",
+    "loadFailed": "The graph could not load. Check your connection and try again, or use the Lanes view.",
+    "tryAgain": "Try again",
+    "showLanes": "Show lanes",
     "label": "Graph of {{title}}",
     "description": "Stages from upstream to downstream. Each stock is a link to its page. The Lanes view shows the same stocks as a list.",
     "inStage": ", {{stage}}",
@@ -48,6 +60,8 @@ export default {
     "noChain_one": "{{stocks}} in view has no value chain.",
     "noChain_other": "{{stocks}} in view have no value chain.",
     "showThem": "Show them",
+    "notInView": "The chosen chain is not in this view. Showing {{title}}.",
+    "phone": "The graph needs a wider screen. Showing lanes.",
     "unknownView": "Unknown view \"{{view}}\", showing lanes.",
     "rate": "USD holdings are left out of values until you save a rate.",
     "setRate": "Set rate on Concentration",
