@@ -42,8 +42,9 @@ describe('size', () => {
 })
 
 describe('network and privacy', () => {
-  const HOSTS = ['www.w3.org', 'react.dev', 'reactrouter.com', 'react.i18next.com', 'tailwindcss.com', 'json-schema.org', 'github.com', 'localhost', '127.0.0.1', 'probe.invalid', 'reactjs.org', 'developer.mozilla.org', 'bugs.webkit.org']
+  const HOSTS = ['www.w3.org', 'react.dev', 'reactrouter.com', 'react.i18next.com', 'tailwindcss.com', 'json-schema.org', 'github.com', 'localhost', '127.0.0.1', 'probe.invalid', 'reactjs.org', 'developer.mozilla.org', 'bugs.webkit.org', 'reactflow.dev']
   // The documentation hosts above appear only in library error messages and comments; none is ever requested.
+  // reactflow.dev is the href of React Flow's attribution link in the lazy graph chunk (value-chains v1.1 OQ-104): a link, never fetched.
   const FORBIDDEN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.', 'unpkg.com', 'jsdelivr', 'cloudflare', 'translat', 'crowdin', 'lokalise', 'googleapis']
 
   it('TC-C-1042 the build holds no URL to a font host, a CDN or a translation service; every URL is a known library constant or the local origin', () => {
