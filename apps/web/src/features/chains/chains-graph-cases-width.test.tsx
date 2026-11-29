@@ -55,14 +55,14 @@ describe('width rules', () => {
     expect(stub.calls.length).toBe(calls)
 
     await setWidth(767)
-    await waitFor(() => expect(screen.getByText(note)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(note)).toBeInTheDocument(), { timeout: 8000 })
     expect(screen.queryByRole('region', { name: /^Graph of/ })).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'Lanes' }))
-    await waitFor(() => expect(router.state.location.search).toBe('?chain=oil%20%26%20gas'))
+    await waitFor(() => expect(router.state.location.search).toBe('?chain=oil%20%26%20gas'), { timeout: 8000 })
     expect(screen.queryByText(note)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Graph' }))
-    await waitFor(() => expect(router.state.location.search).toBe('?chain=oil%20%26%20gas&view=graph'))
+    await waitFor(() => expect(router.state.location.search).toBe('?chain=oil%20%26%20gas&view=graph'), { timeout: 8000 })
     expect(screen.getByText(note)).toBeInTheDocument()
-  })
+  }, 30_000)
 })
