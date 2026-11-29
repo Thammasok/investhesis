@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api-client'
 import { DEFAULT_SETTINGS } from '@/test/stub-api'
-import { apiOf, held, inChain, openChains, openRenameOf, renameButtonOf, serverApi, stockOf, TH, typeName, vcA, LISTS } from './cases-helpers'
+import { apiOf, held, inChain, openChains, openRenameOf, renameButtonOf, serverApi, slowReads, stockOf, TH, typeName, vcA, LISTS } from './cases-helpers'
 import { canvas, chainNav, linkIn, pressedNow } from './graph-cases-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
@@ -96,6 +96,7 @@ describe('rename from the graph header', () => {
     const stub = SERVER()
     const { router } = await openChains('/chains?view=graph&chain=oil%20%26%20gas', stub)
     await canvas('Oil & Gas')
+    slowReads(stub, 120)
     let dialog = await openRenameOf('Oil & Gas')
     await typeName(dialog, 'Energy')
     await submit(dialog)
@@ -112,6 +113,7 @@ describe('rename from the graph header', () => {
     await submit(dialog)
     await waitFor(() => expect(posts(stub)).toHaveLength(2))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'ENERGY' })).toBeInTheDocument())
     expect(router.state.location.search).toBe(before)
     await waitFor(() => expect(screen.getAllByRole('button', { name: /Rename/ }).some((b) => b.dataset.chainRename === 'energy' && b === document.activeElement)).toBe(true))
 
@@ -120,10 +122,54 @@ describe('rename from the graph header', () => {
     await typeName(dialog, 'AI & Semis')
     await submit(dialog)
     await userEvent.click(await within(dialog).findByRole('button', { name: /^Merge \d+ stocks$/ }))
-    await waitFor(() => expect(['?view=graph&chain=ai%20%26%20semis', '?view=graph']).toContain(router.state.location.search))
-    await canvas(/^Graph of /)
+    // The merged chain is the first one now: nothing is written for it, and the re-read (slow here) has landed (F-6).
+    await waitFor(() => expect(router.state.location.search).toBe('?view=graph'))
+    await canvas('AI & Semis')
     await waitFor(() => expect(screen.getByRole('heading', { level: 2 })).toHaveFocus())
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^[Aa][Ii] & [Ss]emis$/)
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('AI & Semis')
+    expect(within(chainNav()).getAllByRole('link')).toHaveLength(1)
+    expect(within(chainNav()).getByRole('link')).toHaveTextContent('9 stocks')
+  })
+
+  it('TC-C-1131: a case-only rename of the first chain leaves the address alone and shows the new spelling', async () => {
+    const stub = SERVER()
+    const { router } = await openChains('/chains?view=graph', stub)
+    await canvas('AI & Semis')
+    slowReads(stub, 120)
+    const dialog = await openRenameOf('AI & Semis')
+    await typeName(dialog, 'ai & semis')
+    await submit(dialog)
+    await waitFor(() => expect(posts(stub)).toHaveLength(1))
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'ai & semis' })).toBeInTheDocument())
+    await waitFor(() => expect(renameButtonOf('ai & semis')).toHaveFocus())
+    expect(router.state.location.search).toBe('?view=graph')
+    expect(screen.queryByText('Also spelled: ai & semis')).toBeNull()
+  })
+
+  it('TC-C-1131: a rename that leaves the first chain first writes no chain, and one that was picked by address drops it', async () => {
+    const stub = SERVER()
+    const { router } = await openChains('/chains?view=graph&chain=ai%20%26%20semis', stub)
+    await canvas('AI & Semis')
+    const dialog = await openRenameOf('AI & Semis')
+    await typeName(dialog, 'AI and Semis')
+    await submit(dialog)
+    await canvas('AI and Semis')
+    await waitFor(() => expect(router.state.location.search).toBe('?view=graph'))
+    await waitFor(() => expect(renameButtonOf('AI and Semis')).toHaveFocus())
+  })
+
+  it('TC-C-1133: a rename that a filter on the old name hides writes the new key and keeps the filter', async () => {
+    const stub = SERVER()
+    const { router } = await openChains('/chains?view=graph&chain=ai%20%26%20semis&valueChain=AI%20%26%20Semis', stub)
+    await canvas('AI & Semis')
+    const dialog = await openRenameOf('AI & Semis')
+    await typeName(dialog, 'AI and Semis')
+    await submit(dialog)
+    await waitFor(() => expect(posts(stub)).toHaveLength(1))
+    await waitFor(() => expect(router.state.location.search).toBe('?view=graph&chain=ai%20and%20semis&valueChain=AI%20%26%20Semis'))
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Value chains' })).toHaveFocus())
+    expect(screen.queryByRole('region', { name: /^Graph of / })).toBeNull()
+    expect(document.activeElement).not.toBe(document.body)
   })
 
   it('TC-C-1132: the POST body has only from, to and merge and no amount reaches a request, toast or dialog', async () => {

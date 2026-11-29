@@ -53,7 +53,7 @@ export function Component() {
   const isMobile = useIsMobile()
   const graphAsked = view.view === 'graph'
   // After a rename or merge the renamed chain is the one to draw as soon as the re-read has it, so the page never
-  // flashes the first chain; the address follows once the re-read is in (FR-110).
+  // flashes the first chain; the address follows once the re-read is in and says the same (FR-110).
   const [pendingChain, setPendingChain] = useState<string | null>(null)
   const wantedChain = pendingChain !== null && chains.some((c) => c.key === pendingChain) ? pendingChain : view.chain
   const selection = useMemo(() => selectChain(chains, wantedChain), [chains, wantedChain])
@@ -89,16 +89,20 @@ export function Component() {
     returnFocusTo.current = null
     const key = chainKey(result.name)
     setFocusRequest({ key, on: result.merged ? 'heading' : 'rename-button' })
-    if (graphChain) setPendingChain(key)
+    // Asked for, not drawn: a filter may hide every chain after the re-read, and the address still has to follow.
+    if (graphAsked && !isMobile) setPendingChain(key)
   }
-  // Write `chain` once the re-read has the renamed chain, or is in and a filter hides it (then the not-in-view note says so).
+  // Write `chain` only when the re-read is in: a navigation, even one that changes only the query, cancels the
+  // revalidation still running, and the page would keep the data from before the save (F-6, F-8). The first chain is
+  // the default and is never written (F-3); a chain a filter hides is written, and the not-in-view note says so.
+  // `pendingChain` is kept until the address says the same, so the note never flashes in between.
   useEffect(() => {
-    if (pendingChain === null) return
-    if (busy && !chains.some((c) => c.key === pendingChain)) return
-    setPendingChain(null)
-    if (view.chain !== pendingChain) writeAddress({ chain: pendingChain })
+    if (pendingChain === null || busy) return
+    const search = chainGraphSearch(params, { chain: pendingChain }, chains[0]?.key ?? null)
+    if (search === chainGraphSearch(params, {})) setPendingChain(null)
+    else void navigate({ search: search ? `?${search}` : '' }, { replace: true })
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingChain, chains, busy])
+  }, [pendingChain, chains, busy, params])
   useEffect(() => {
     if (!focusRequest || focusDone.current === focusRequest) return
     const target = focusRequest.on === 'heading' ? headings.current.get(focusRequest.key) : renameButtonOf(focusRequest.key)

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { emptyApi } from '@/test/stub-api'
-import { apiOf, inChain, openChains, openRenameOf, renameButtonOf, serverApi, stockOf, typeName, vcA } from './cases-helpers'
+import { apiOf, inChain, openChains, openRenameOf, renameButtonOf, serverApi, slowReads, stockOf, typeName, vcA } from './cases-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -112,29 +112,43 @@ describe('graph view on /chains', () => {
     const stub = serverApi([...inChain('AI semis', 'A', 3), ...inChain('Oil & Gas', 'O', 2)])
     const { router } = await openChains('/chains?view=graph&chain=ai%20semis', stub)
     await canvas('AI semis')
+    slowReads(stub, 120)
     const dialog = await openRenameOf('AI semis')
     await typeName(dialog, 'AI & Semis')
+    // No flash of the not-in-view note on the way (F-8): watch every change of the page from the click on.
+    let flashed = false
+    const watch = new MutationObserver(() => {
+      if (screen.queryByText(/The chosen chain is not in this view/)) flashed = true
+    })
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rename' }))
-    await waitFor(() => expect(router.state.location.search).toBe('?view=graph&chain=ai%20%26%20semis'))
     await canvas('AI & Semis')
-    expect(screen.getByRole('heading', { level: 2, name: 'AI & Semis' })).toBeInTheDocument()
+    // The renamed chain is still the first, so nothing is written for it (F-3, owner decision 2).
     await waitFor(() => expect(renameButtonOf('AI & Semis')).toHaveFocus())
+    expect(router.state.location.search).toBe('?view=graph')
+    expect(screen.getByRole('heading', { level: 2, name: 'AI & Semis' })).toBeInTheDocument()
     expect(renameButtonOf('AI & Semis')).toHaveAttribute('data-chain-rename', 'ai & semis')
-    // No flash of the not-in-view note on the way.
+    watch.disconnect()
+    expect(flashed).toBe(false)
     expect(screen.queryByText(/The chosen chain is not in this view/)).toBeNull()
   })
 
-  it('TC-U-1141: a merge selects the merged chain and focuses its heading', async () => {
+  it('TC-U-1141: a merge selects the merged chain and focuses its heading, with a slow re-read', async () => {
     const stub = serverApi([...inChain('Semis', 'S', 2), ...inChain('AI & Semis', 'A', 3)])
     const { router } = await openChains('/chains?view=graph&chain=semis', stub)
     await canvas('Semis')
+    slowReads(stub, 120)
     const dialog = await openRenameOf('Semis')
     await typeName(dialog, 'AI & Semis')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rename' }))
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Merge 5 stocks' }))
-    await waitFor(() => expect(router.state.location.search).toBe('?view=graph&chain=ai%20%26%20semis'))
+    // The re-read must land (F-6): the list holds one chain with five stocks, not the two of before the merge.
+    await waitFor(() => expect(within(chainNav()).getAllByRole('link')).toHaveLength(1))
     await canvas('AI & Semis')
+    expect(within(chainNav()).getByRole('link')).toHaveTextContent('5 stocks')
     await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'AI & Semis' })).toHaveFocus())
+    // The merged chain is now the first one, so the address names no chain.
+    await waitFor(() => expect(router.state.location.search).toBe('?view=graph'))
   })
 
   it('TC-U-1142: empty states keep the switch', async () => {

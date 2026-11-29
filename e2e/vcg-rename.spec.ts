@@ -15,7 +15,7 @@ const params = (page: Page) => new URL(page.url()).searchParams
 const label = (r: Request) => `${r.method()} ${new URL(r.url()).pathname.replace('/api', '')}`
 const card = (page: Page, title: string) => page.getByRole('region', { name: title, exact: true })
 
-test('TC-E-1110: rename from the graph header keeps the chain selected, with the v1.0 toasts and recovery (its merge and case-only steps are finding F-6)', async ({ page, browser }) => {
+test('TC-E-1110: rename from the graph header keeps the chain selected, with the v1.0 toasts and recovery', async ({ page, browser }) => {
   test.setTimeout(300_000)
   const seed = await seedChainsDataset()
   await openGraph(page, seed.user)
@@ -72,6 +72,31 @@ test('TC-E-1110: rename from the graph header keeps the chain selected, with the
   await expect(gview(page)).toBeVisible()
   await expect(gview(page)).not.toHaveAccessibleName(/ai and semis/i)
   await expect(gnav(page).getByRole('link', { name: /^ai and semis/i })).toHaveCount(0)
+
+  // 6. merge Target into Oil & Gas from the Graph header: the re-read must land (F-6)
+  await gpick(page, 'Target').click()
+  await expect(gview(page)).toHaveAccessibleName('Graph of Target')
+  await renameButton(page, 'Target').click()
+  await nameBox(page).fill('Oil & Gas')
+  await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+  await expect(mergeDialog(page)).toBeVisible()
+  await mergeDialog(page).getByRole('button', { name: /^Merge \d+ stocks$/ }).click()
+  await expect(gview(page)).toHaveAccessibleName('Graph of Oil & Gas')
+  await expect(page.getByRole('heading', { level: 2, name: 'Oil & Gas' })).toBeFocused()
+  await expect(chainSummary(card(page, 'Oil & Gas'))).toContainText('4 stocks')
+  await expect(gnav(page).getByRole('link', { name: /^Target/ })).toHaveCount(0)
+  // Oil & Gas is the only chain left, so it is the first and the address names no chain (F-3)
+  expect(params(page).get('chain')).toBeNull()
+
+  // 7. a case-only rename keeps the key, shows the new spelling and returns focus to Rename (F-6, F-3)
+  const search = new URL(page.url()).search
+  await renameButton(page, 'Oil & Gas').click()
+  await nameBox(page).fill('OIL & GAS')
+  await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+  await expect(renameDialog(page)).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 2, name: 'OIL & GAS' })).toBeVisible()
+  await expect(renameButton(page, 'OIL & GAS')).toBeFocused()
+  expect(new URL(page.url()).search).toBe(search)
   void browser
 })
 

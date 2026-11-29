@@ -84,6 +84,14 @@ export function serverApi(initial: Stock[], settings: unknown = RATE_SETTINGS, l
   return Object.assign(stub, { rows: () => rows, setRows: (next: Stock[]) => (rows = next) })
 }
 
+/** From now on a read of the stocks takes `ms`, like a real network, so a write that cancels the re-read after a save shows. */
+export function slowReads(stub: ReturnType<typeof serverApi>, ms: number) {
+  stub.on('GET /stocks', async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms))
+    return { items: stub.rows().map((s) => ({ ...s })) }
+  })
+}
+
 /** Stocks of one chain, all Upstream, with tickers `<prefix>1..n`. */
 export const inChain = (name: string, prefix: string, n: number, extra: Partial<Stock> = {}) =>
   Array.from({ length: n }, (_, i) => stockOf(`${prefix}${i + 1}`, { valueChain: name, valueChainPosition: 'Upstream', ...extra }))
