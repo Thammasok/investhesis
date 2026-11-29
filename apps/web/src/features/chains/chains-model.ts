@@ -1,4 +1,4 @@
-import { applyStockFilters, chainKey, ChainRename, groupChains, type ChainsResult, type FilterState } from '@investhesis/domain'
+import { applyStockFilters, chainKey, ChainRename, groupChains, type Chain, type ChainsResult, type FilterState } from '@investhesis/domain'
 import { filterSearch } from '@/features/stock-filters/filter-address'
 import { readScope, stocksInScope, type ScopeRead } from '@/features/stock-filters/scope'
 import { thb } from '@/features/concentration/concentration-model'
@@ -7,12 +7,64 @@ import type { ListSummary, Stock } from '@/features/stocks/types'
 
 export { concentrationHref } from '@/features/concentration/concentration-model'
 
-/** What the address asks for, after the fallback: `/chains` has only the scope of its own (FR-007). */
-export type ChainsView = ScopeRead
+export type ChainsViewMode = 'lanes' | 'graph'
 
-/** Reads `?scope=`: absent is `all` without a note, present but wrong is `all` with one. */
-export const readChainsView = (params: URLSearchParams, lists: readonly ListSummary[]): ChainsView =>
-  readScope(params, lists)
+/** What the address asks for, after the fallback: the scope, the view, and the raw `chain` key (FR-101, FR-103). */
+export type ChainsView = ScopeRead & {
+  view: ChainsViewMode
+  /** The decoded `chain` param, never validated here: `selectChain` decides what it means. */
+  chain: string | null
+}
+
+/** Reads `?scope=`, `?view=` (`graph`, else lanes with a note when present but wrong) and `?chain=`. */
+export const readChainsView = (params: URLSearchParams, lists: readonly ListSummary[]): ChainsView => {
+  const read = readScope(params, lists)
+  const notes = [...read.notes]
+  let view: ChainsViewMode = 'lanes'
+  const views = params.getAll('view')
+  if (views.length > 0) {
+    if (views.length === 1 && views[0] === 'graph') view = 'graph'
+    else notes.push(i18n.t('chains:notes.unknownView', { view: views.join(', ') }))
+  }
+  return { ...read, notes, view, chain: params.get('chain') }
+}
+
+/** The chain to draw: the keyed one, else the first (`notInView` when a key was given but is not among `chains`). */
+export function selectChain(chains: readonly Chain[], key: string | null): { chain: Chain | null; notInView: boolean } {
+  const first = chains[0] ?? null
+  if (first === null || key === null) return { chain: first, notInView: false }
+  const found = chains.find((c) => c.key === key)
+  return found ? { chain: found, notInView: false } : { chain: first, notInView: true }
+}
+
+/**
+ * The query string after changing the view or the chain: every other param kept, `view` written only
+ * for the graph, `chain` left out for `null` and for the first chain's key (FR-101, OQ-101).
+ */
+export function chainGraphSearch(
+  params: URLSearchParams,
+  change: { view?: ChainsViewMode; chain?: string | null },
+  firstKey: string | null = null,
+): string {
+  const parts: string[] = []
+  let viewDone = false
+  let chainDone = false
+  const view = 'view' in change ? change.view : undefined
+  const chain = 'chain' in change ? change.chain : undefined
+  const enc = encodeURIComponent
+  for (const [k, v] of params) {
+    if (k === 'view' && 'view' in change) {
+      if (view === 'graph' && !viewDone) parts.push('view=graph')
+      viewDone = true
+    } else if (k === 'chain' && 'chain' in change) {
+      if (chain != null && chain !== firstKey && !chainDone) parts.push(`chain=${enc(chain)}`)
+      chainDone = true
+    } else parts.push(`${enc(k)}=${enc(v)}`)
+  }
+  if (view === 'graph' && !viewDone) parts.push('view=graph')
+  if (chain != null && chain !== firstKey && !chainDone) parts.push(`chain=${enc(chain)}`)
+  return parts.join('&')
+}
 
 export type ChainsPlan = {
   /** How many stocks the scope has before the search and filters. */

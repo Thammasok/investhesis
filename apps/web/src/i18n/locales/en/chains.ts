@@ -39,6 +39,7 @@ export default {
     "noChain_one": "{{stocks}} in view has no value chain.",
     "noChain_other": "{{stocks}} in view have no value chain.",
     "showThem": "Show them",
+    "unknownView": "Unknown view \"{{view}}\", showing lanes.",
     "rate": "USD holdings are left out of values until you save a rate.",
     "setRate": "Set rate on Concentration",
     "advice": "These chains and costs are your own classifications, not advice."
