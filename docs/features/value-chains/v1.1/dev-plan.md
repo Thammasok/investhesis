@@ -142,7 +142,7 @@ design.md (a prop name, say), follow the docs and note it. Moving to 13.x is out
   features/chains/chains-model.ts with unit tests. No UI. Covers FR-101, FR-103, OQ-101.
 - agent: react-vite-developer
 - depends_on: []
-- status: doing
+- status: review
 - size: S
 ```
 
@@ -242,7 +242,7 @@ unit:
   stocksById is skipped. Covers FR-104..FR-107, NFR-101 (model part), NFR-104.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: doing
+- status: review
 - size: M
 ```
 
