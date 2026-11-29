@@ -70,7 +70,7 @@ picks them up.
   No UI change.
 - agent: react-vite-developer
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -241,7 +241,7 @@ unit:
   stocksById is skipped. Covers FR-104..FR-107, NFR-101 (model part), NFR-104.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: doing
 - size: M
 ```
 
