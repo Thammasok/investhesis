@@ -1,0 +1,96 @@
+/* React Flow's layout rules only (base.css). Its palette is replaced by the app's theme tokens, which .dark switches. */
+@import '@xyflow/react/dist/base.css';
+
+.react-flow.chain-graph {
+  --xy-background-color: transparent;
+  --xy-background-pattern-dots-color: var(--border);
+  --xy-edge-stroke: var(--foreground);
+  --xy-edge-stroke-width: 2;
+  --xy-attribution-background-color: var(--card);
+  --xy-handle-background-color: transparent;
+  --xy-node-border: none;
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--accent);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  font-family: inherit;
+}
+
+.chain-graph .react-flow__arrowhead polyline {
+  stroke: var(--foreground);
+  fill: var(--foreground);
+}
+
+.chain-graph .react-flow__handle {
+  opacity: 0;
+  border: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chain-graph .react-flow__attribution {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm, 4px);
+}
+
+.chain-graph .react-flow__attribution a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chain-graph .react-flow__controls {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 4px);
+  overflow: hidden;
+}
+
+.chain-graph .react-flow__controls-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--xy-controls-button-background-color);
+  color: var(--xy-controls-button-color);
+  cursor: pointer;
+}
+
+.chain-graph .react-flow__controls-button:last-child {
+  border-bottom: 0;
+}
+
+.chain-graph .react-flow__controls-button:hover {
+  background: var(--xy-controls-button-background-color-hover);
+}
+
+.chain-graph .react-flow__controls-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.chain-graph .react-flow__controls-button:focus-visible,
+.chain-graph .react-flow__attribution a:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}
+
+/* The pane is only moved by the visitor's own input; nothing else animates. */
+@media (prefers-reduced-motion: reduce) {
+  .chain-graph,
+  .chain-graph * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -20,6 +20,15 @@ export default {
     "setPosition": "Set position",
     "setPositionOf": "Set position of {{ticker}}"
   },
+  "graph": {
+    "label": "Graph of {{title}}",
+    "description": "Stages from upstream to downstream. Each stock is a link to its page. The Lanes view shows the same stocks as a list.",
+    "inStage": ", {{stage}}",
+    "controls": "Graph controls",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fitView": "Fit to view"
+  },
   "counts": {
     "noneHeld": "none held",
     "held": "{{count}} held"
