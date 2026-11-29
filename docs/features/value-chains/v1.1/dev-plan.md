@@ -628,7 +628,7 @@ wiring. The no-request assertions use the `StubApi` call log, as in v1.0 (TC-U-9
   Save as docs/features/value-chains/v1.1/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: doing
+- status: review
 - size: M
 ```
 
