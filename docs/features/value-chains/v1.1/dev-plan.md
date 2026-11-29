@@ -485,7 +485,7 @@ arguments, not the visual pan. Real panning is checked in E2E (T-007).
   sends no request. Covers FR-101..FR-103, FR-110..FR-113, NFR-101, NFR-102, NFR-103.
 - agent: react-vite-developer
 - depends_on: [T-002, T-004]
-- status: doing
+- status: review
 - size: L
 ```
 
