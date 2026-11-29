@@ -15,7 +15,7 @@ export function ViewSwitch({ view, onChange }: { view: ChainsViewMode; onChange:
   const { t } = useTranslation('chains')
   const labelId = useId()
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span id={labelId} className="text-sm font-medium">
         {t('view.label')}
       </span>
@@ -25,6 +25,7 @@ export function ViewSwitch({ view, onChange }: { view: ChainsViewMode; onChange:
         variant="outline"
         size="sm"
         aria-labelledby={labelId}
+        className="max-w-full flex-wrap"
         value={[view]}
         onValueChange={(next) => {
           const picked = next.find((v) => v !== view)
