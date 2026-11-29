@@ -70,7 +70,7 @@ picks them up.
   No UI change.
 - agent: react-vite-developer
 - depends_on: []
-- status: doing
+- status: review
 - size: S
 ```
 
@@ -141,7 +141,7 @@ design.md (a prop name, say), follow the docs and note it. Moving to 13.x is out
   features/chains/chains-model.ts with unit tests. No UI. Covers FR-101, FR-103, OQ-101.
 - agent: react-vite-developer
 - depends_on: []
-- status: backlog
+- status: doing
 - size: S
 ```
 
@@ -616,7 +616,7 @@ wiring. The no-request assertions use the `StubApi` call log, as in v1.0 (TC-U-9
   plain assertion. No web change and no other API behaviour change.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: doing
 - size: XS
 ```
 
