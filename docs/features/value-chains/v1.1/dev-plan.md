@@ -709,7 +709,7 @@ design, not on code.
   fence, the jsdom shims, the new test files).
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-008]
-- status: doing
+- status: review
 - size: L
 ```
 
