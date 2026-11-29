@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { thb } from '@/features/concentration/concentration-model'
 import type { StockNode as StockNodeType } from './chain-graph-model'
 
-const FOCUS = 'rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
+const FOCUS = 'rounded-md outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
 
 /**
  * One stock as a link. Lines are blocks so the accessible name reads in words: ticker, Held, name, market, value, then the

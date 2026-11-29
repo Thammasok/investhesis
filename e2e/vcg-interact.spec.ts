@@ -55,9 +55,8 @@ test('TC-E-1107: the graph works with the keyboard alone and every focused link 
   }
   expect(sampled, 'focused links outside the canvas box').toEqual([])
 
-  // Finding F-7: the outline's width and offset are set but its style is `none` (outline-none beats outline-2 in Tailwind 4), so
-  // nothing is drawn. The withheld check is `outline.style !== 'none'`; see test-report.md.
   const outline = await focusVisibleOutline(page.getByRole('link', { name: /^BUP / }))
+  expect(outline.style).not.toBe('none')
   expect(outline.width).toBeGreaterThanOrEqual(2)
   expect(outline.offset).toBeGreaterThanOrEqual(2)
 

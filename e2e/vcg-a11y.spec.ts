@@ -94,11 +94,11 @@ test.describe('measured contrast of the Graph view', () => {
       // keyboard focus indicators
       await page.keyboard.press('Tab')
       const rings: Record<string, string> = {}
-      // Finding F-7: the stock link draws no focus indicator (outline-style none), so it is withheld from this loop.
       for (const [label, target] of [
         ['control button', gview(page).getByRole('button', { name: 'Zoom out' })],
         ['attribution link', page.getByRole('link', { name: 'React Flow attribution' })],
         ['chain list link', gpick(page, 'Solo')],
+        ['stock link', page.locator('.react-flow__node-stock a').first()],
       ] as const) {
         await target.focus()
         await page.waitForTimeout(250)

@@ -70,7 +70,7 @@ describe('static scans of the graph sources', () => {
     const importers = walk(SRC).filter((f) => /\.(ts|tsx)$/.test(f) && /chain-graph\.css/.test(text(f)) && !/\.test\./.test(f)).map((f) => relative(GRAPH, f))
     expect(importers).toEqual(['chain-graph.tsx'])
     // the stock node uses the same foreground outline
-    expect(text(join(GRAPH, 'stock-node.tsx'))).toMatch(/focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/)
+    expect(text(join(GRAPH, 'stock-node.tsx'))).toMatch(/focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/)
   })
 })
 
