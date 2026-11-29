@@ -114,7 +114,12 @@ test('TC-E-1116: the journey makes no request outside the web server, the API an
   await expect(link).toBeVisible()
   expect(await link.getAttribute('href')).toMatch(/^https:\/\/reactflow\.dev(\/|$)/)
   expect(await link.getAttribute('rel')).toMatch(/noopener/)
-  const stored = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))
+  // The Supabase session (`sb-*-auth-token`) holds a random JWT that can contain "850" by chance (flake seen once in 8 runs);
+  // it is not app data, so it is left out and everything else the page stores is still searched.
+  const stored = await page.evaluate(() => {
+    const own = (area: Storage) => Object.fromEntries(Object.entries(area).filter(([k]) => !/^sb-.*-auth-token/.test(k)))
+    return JSON.stringify([own(localStorage), own(sessionStorage)])
+  })
   for (const s of ['AI & Semis', 'Oil & Gas', '850', '36.5']) expect(stored).not.toContain(s)
 })
 
