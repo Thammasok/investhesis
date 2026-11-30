@@ -22,7 +22,21 @@ Results of the automated cases of [test-cases.md](test-cases.md): the 43 `TC-U-1
 | `vcg-*` specs, run six times | 34 of 34 three times, then 35 of 35 twice (with TC-E-1120), no failure |
 | Coverage (`pnpm --filter @investhesis/web test:coverage`) | `src/features` 97.81 % lines (gate 70 %); `features/chains/graph/` 100 % lines, 99.32 % statements (gate 90 %); see the warning below |
 
-**Coverage warning.** `pnpm test:coverage` failed in two of three full runs on `TC-U-1140` (finding F-8, not a case of this task); the numbers above come from a run that excluded that one test. Without coverage `pnpm test` passed on the final commit.
+**Coverage warning (resolved in T-009, F-8).** `pnpm test:coverage` failed in two of three full runs on `TC-U-1140` (finding F-8, not a case of this task); the numbers above come from a run that excluded that one test. Without coverage `pnpm test` passed on the final commit.
+
+## Gate of T-009 (2026-11-30, local Supabase, after the fixes)
+
+| Step | Result |
+|---|---|
+| `pnpm db:start && pnpm db:reset`, `pnpm test:supabase` | ok, 78 passed |
+| `pnpm lint`, `pnpm typecheck` | clean |
+| `pnpm test` | api 541, web 1160 (+2 expected failures of earlier reports), domain unchanged |
+| `pnpm --filter @investhesis/web test:coverage` | passed (thresholds met), no TC-U-1140 failure |
+| `pnpm build` | ok |
+| `vcg-*` and `i18n-a11y` specs, three times | 51 of 51 each time |
+| `pnpm test:e2e` (full) | 400 passed (expected failures with finding ids in the title excluded), 40.0 min |
+
+Two test-only changes were needed on the way: `applyScheme` waits only for animations that end (an endless pulse or spinner hung the thesis log states of TC-E-1009), and TC-E-1116 leaves the Supabase session token (`sb-*-auth-token`) out of its storage scan, because a random JWT contained "850" in one of eight runs.
 
 ## Cases per level
 
@@ -113,9 +127,9 @@ Root cause found; fixed in T-009 (commit `033d610`, test-only: `applyScheme` now
 | TC-C-1128 | 2 | pass | src/features/chains/chains-graph-cases-canvas.test.tsx |
 | TC-C-1129 | 3 | pass | src/features/chains/chains-graph-cases-page.test.tsx |
 | TC-C-1130 | 1 | pass | src/features/chains/chains-graph-cases-page.test.tsx |
-| TC-C-1131 | 1 | pass (withheld part: F-3, F-6) | src/features/chains/chains-graph-cases-page.test.tsx |
+| TC-C-1131 | 3 | pass | src/features/chains/chains-graph-cases-page.test.tsx |
 | TC-C-1132 | 1 | pass | src/features/chains/chains-graph-cases-page.test.tsx |
-| TC-C-1133 | 0 | FINDING F-4 (case withheld) |  |
+| TC-C-1133 | 1 | pass | src/features/chains/chains-graph-cases-page.test.tsx |
 | TC-C-1134 | 4 | pass | src/features/chains/chains-graph-cases-page.test.tsx |
 | TC-C-1135 | 2 | pass | src/features/chains/chains-graph-cases-nochunk.test.tsx |
 | TC-C-1136 | 1 | pass | src/features/chains/chains-graph-cases-width.test.tsx |
@@ -136,12 +150,12 @@ Root cause found; fixed in T-009 (commit `033d610`, test-only: `applyScheme` now
 | TC-E-1104 | 1 | pass | e2e/vcg-draw.spec.ts |
 | TC-E-1105 | 1 | pass | e2e/vcg-draw.spec.ts |
 | TC-E-1106 | 1 | pass | e2e/vcg-draw.spec.ts |
-| TC-E-1107 | 1 | pass (withheld part: F-7) | e2e/vcg-interact.spec.ts |
+| TC-E-1107 | 1 | pass | e2e/vcg-interact.spec.ts |
 | TC-E-1108 | 1 | pass | e2e/vcg-interact.spec.ts |
 | TC-E-1109 | 1 | pass | e2e/vcg-interact.spec.ts |
-| TC-E-1110 | 1 | pass (withheld part: F-6) | e2e/vcg-rename.spec.ts |
+| TC-E-1110 | 1 | pass | e2e/vcg-rename.spec.ts |
 | TC-E-1111 | 2 | pass | e2e/vcg-a11y.spec.ts |
-| TC-E-1112 | 2 | pass (withheld part: F-7) | e2e/vcg-a11y.spec.ts |
+| TC-E-1112 | 2 | pass | e2e/vcg-a11y.spec.ts |
 | TC-E-1113 | 1 | pass | e2e/vcg-a11y.spec.ts |
 | TC-E-1114 | 2 | pass | e2e/vcg-interact.spec.ts |
 | TC-E-1115 | 1 | pass | e2e/vcg-network.spec.ts |
@@ -200,6 +214,6 @@ Root cause found; fixed in T-009 (commit `033d610`, test-only: `applyScheme` now
 | TC-U-1137 | 1 | pass | src/features/chains/chains-graph-phone.test.tsx |
 | TC-U-1138 | 1 | pass | src/features/chains/chains-graph-load.test.tsx |
 | TC-U-1139 | 1 | pass | src/features/chains/chains-graph-load-lanes.test.tsx |
-| TC-U-1140 | 1 | pass (withheld part: F-8 (intermittent under coverage)) | src/features/chains/chains-graph-page.test.tsx |
+| TC-U-1140 | 1 | pass | src/features/chains/chains-graph-page.test.tsx |
 | TC-U-1141 | 1 | pass | src/features/chains/chains-graph-page.test.tsx |
 | TC-U-1142 | 1 | pass | src/features/chains/chains-graph-page.test.tsx |
