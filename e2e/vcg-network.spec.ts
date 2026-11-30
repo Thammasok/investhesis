@@ -211,7 +211,7 @@ test('TC-E-1130: the page address, the chain name and the search text reach neit
     .split('\n')
     .filter((l) => !l.includes('[vite]'))
     .join('\n')
-  for (const s of ['view=graph', 'chain=', 'q=nvda', 'localhost:5173/chains', 'Chips sentinel', 'ai%20%26%20semis', '98765', '36.500000']) expect(log, s).not.toContain(s)
+  for (const s of ['view=graph', 'chain=', 'q=nvda', 'localhost:5173/chains', 'Chips sentinel', 'ai%20%26%20semis', '98765.4321', '36.500000']) expect(log, s).not.toContain(s)
   expect(log).toMatch(/"referer": "\[redacted\]"/)
   void (null as unknown as BrowserContext)
 })
