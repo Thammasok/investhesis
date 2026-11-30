@@ -741,7 +741,7 @@ failure found here goes back to [T-004](#t-004--chaingraph-canvas-lazy-chunk) or
   task; leave them listed in the report as known.
 - agent: software-engineer-frontend
 - depends_on: [T-007]
-- status: review
+- status: done
 - size: M
 ```
 
