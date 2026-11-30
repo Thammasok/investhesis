@@ -73,9 +73,10 @@ Skip Phase 2.5 for monoliths, single-domain services, or frontend-only work.
 
 Phases 6a and 6b run **in parallel** when both frontend and backend are in scope.
 
-**Test gate (Phases 6–8, every task):** per `.claude/rules/test-gate.md` — the full suite must be
-green before development starts (fix every failure first), and green again when the task is
-done; then the task goes to human review with the gate report.
+**Test gate (Phases 6–8, every task):** per `.claude/rules/test-gate.md` — no full-suite run before a task
+starts; the full suite must be green when the task is done (fix every failure, old ones too); then the task moves to `review` and the next one starts. The human reviews the code once,
+when every task is in `review` and the full suite is green, or at once on a blocker
+(`orchestrator` skill, Feature Review Gate).
 Each phase produces a **deliverable** reviewed by the human before the next phase begins.
 
 ---

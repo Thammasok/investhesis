@@ -8,13 +8,13 @@ How the Orchestrator resolves task dependencies and detects problems.
 
 ### Ready-to-assign criteria (ALL must be true):
 1. Task status is `backlog`
-2. Every task ID in `depends_on` has status `done`
+2. Every task ID in `depends_on` has status `review` (final gate green, committed) or `done`
 3. No circular dependency exists involving this task
 
 ### Blocked propagation:
 - When T-003 becomes `blocked`, any task that `depends_on: [T-003]` cannot start
 - Display these as "waiting on T-003" in the dashboard — do NOT mark them `blocked`
-- They remain `backlog` until T-003 is `done`
+- They remain `backlog` until T-003 reaches `review` or `done`
 
 ---
 

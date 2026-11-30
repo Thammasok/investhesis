@@ -29,12 +29,15 @@ loading states aren't polish, they're the product.
 ## Test gate — every development task (Pacta)
 
 Follow `.claude/rules/test-gate.md`; it overrides this skill's workflow where they differ:
-1. **Before writing code:** run the full suite. If anything fails, fix all of it (root cause, no
-   skips or loosened assertions), commit those fixes separately, re-run until green.
-2. **Develop** only on a green baseline.
-3. **When done:** run the full suite again, not only the tests you touched. Fix and re-run until
-   all green.
-4. **Hand to human review** with the gate report, then stop. Only the owner marks a task done.
+1. **Before writing code:** no full-suite run (owner decision, 2026-11-30); start the task on a
+   clean `main`.
+2. **Develop.**
+3. **When done:** run the full suite, not only the tests you touched. Fix every failure, including
+   ones that were already there (root cause, no skips or loosened assertions; unrelated fixes in
+   their own commits), and re-run until all green.
+4. **Report back** the gate result and move the task to `review`, then carry on; the owner
+   reviews once per feature, when every task is in `review` and the full suite is green. Stop and
+   ask at once only on a blocker. Only the owner marks a task done.
 
 ---
 
@@ -179,8 +182,6 @@ moves faster than a frozen reference can track — the package name alone change
 
 ## Workflow for a feature request
 
-0. **Baseline gate** — full suite green first (`.claude/rules/test-gate.md`); fix any failure before
-   starting.
 1. **Clarify the shape** — what data, what routes, what the user can do. One or two questions
    maximum; don't interrogate.
 2. **Place it in the structure** — new feature folder under `src/features/`, following
@@ -193,8 +194,8 @@ moves faster than a frozen reference can track — the package name alone change
 8. **E2E the critical journey** — if the feature adds or changes a critical journey (auth,
    upload → review → export), add or update its Playwright spec in `apps/web/e2e/` per
    `references/e2e-playwright.md`. Everything else stays in Vitest.
-9. **Final gate** — run the full suite again, fix until all green, then hand to human review with
-   the gate report.
+9. **Final gate** — run the full suite again, fix until all green, then move the task to `review`
+   with the gate result (human review happens once per feature, or at once on a blocker).
 
 ## Debugging checklist
 
