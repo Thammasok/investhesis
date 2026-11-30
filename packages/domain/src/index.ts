@@ -26,7 +26,7 @@ export type {
   LensFilterKey,
   StockFilter,
 } from './filters.ts'
-export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
+export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
 export type { ExportableStock } from './export.ts'
 export {
   THESIS_INVALIDATION_MAX,
@@ -38,5 +38,34 @@ export {
   thesisPatch,
 } from './theses.ts'
 export type { Thesis, ThesisInput, ThesisPatch, ThesisSchemaArgs, ThesisType } from './theses.ts'
-export { CHAIN_AREAS, ChainRename, chainKey, groupChains } from './chains.ts'
-export type { Chain, ChainArea, ChainAreaGroup, ChainAreaStock, ChainStockInput, ChainsResult } from './chains.ts'
+export {
+  CHAIN_AREAS,
+  CHAIN_LIMITS,
+  CHAIN_POSITIONS,
+  ChainAddStocks,
+  ChainDescription,
+  ChainInput,
+  ChainMove,
+  ChainName,
+  ChainPatch,
+  ChainRemoveStocks,
+  ChainRename,
+  ChainRestore,
+  MembershipPatch,
+  StockChainRef,
+  StockChains,
+  chainKey,
+  decideEdit,
+  formatChainCell,
+  groupChains,
+  parseChainCell,
+} from './chains.ts'
+export type {
+  Chain,
+  ChainArea,
+  ChainCellRef,
+  ChainEditDecision,
+  ChainEditSubject,
+  ChainEditTarget,
+  Position,
+  StockChain, ChainAreaGroup, ChainAreaStock, ChainStockInput, ChainsResult } from './chains.ts'

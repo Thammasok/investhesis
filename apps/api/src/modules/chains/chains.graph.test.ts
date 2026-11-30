@@ -61,9 +61,11 @@ describe('graph view needs no API change', () => {
   })
 
   it('TC-A-1103: since the slice began only the logger changed under api, domain and supabase, and no migration was added', () => {
-    const files = execFileSync('git', ['diff', '--name-only', 'd8f3805^..HEAD', '--', 'apps/api', 'packages/domain', 'supabase'], { cwd: REPO, encoding: 'utf8' })
+    const files = execFileSync('git', ['diff', '--name-only', 'd8f3805^..4b45008^', '--', 'apps/api', 'packages/domain', 'supabase'], { cwd: REPO, encoding: 'utf8' })
       .split('\n')
       .filter((f) => f && !f.endsWith('chains.graph.test.ts'))
+    // The slice ends before the v0.9.0 release commit (4b45008): it bumped package versions, and later
+    // features change api and domain.
     // T-008 (redact the referer header) is the one approved API change of the slice
     expect(files.sort()).toEqual(['apps/api/src/lib/logger.test.ts', 'apps/api/src/lib/logger.ts'])
     const migrations = readdirSync(join(REPO, 'supabase/migrations')).sort()

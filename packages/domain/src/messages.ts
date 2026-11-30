@@ -30,6 +30,13 @@ export const MESSAGES = {
   chainNotFound: 'This value chain no longer exists.',
   chainExists: (name: string, count: number) =>
     `A chain named "${name}" already exists with ${count} ${count === 1 ? 'stock' : 'stocks'}.`,
+  chainLimit: 'You can have at most 200 chains.',
+  stockChainLimit: 'A stock can be in at most 20 chains.',
+  chainDescriptionLength: 'must be at most 500 characters',
+  chainDuplicateRef: 'names a chain that is already listed',
+  chainUnknownPosition: (text: string) =>
+    `"${text}" is not a position (use Upstream, Midstream, Downstream, Integrated or None)`,
+  chainPositionConflict: (name: string) => `"${name}" has two different positions; the value chains column was used`,
   usdThbRateFormat: 'must be greater than 0, with at most 12 digits before and 6 after the decimal point',
 } as const
 

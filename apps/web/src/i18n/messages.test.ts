@@ -11,6 +11,8 @@ const SAMPLES: Record<keyof typeof MESSAGES, string> = Object.fromEntries(
     if (key === 'exchangeForMarket') return [key, MESSAGES.exchangeForMarket('TH', ['SET', 'mai'])]
     if (key === 'indexForMarket') return [key, MESSAGES.indexForMarket('TH', ['SET', 'mai'])]
     if (key === 'chainExists') return [key, MESSAGES.chainExists('AI & Semis', 3)]
+    if (key === 'chainUnknownPosition') return [key, MESSAGES.chainUnknownPosition('Sideways')]
+    if (key === 'chainPositionConflict') return [key, MESSAGES.chainPositionConflict('AI')]
     throw new Error(`no sample for MESSAGES.${key}`)
   }),
 ) as Record<keyof typeof MESSAGES, string>

@@ -43,6 +43,16 @@ const FUNCTION_RULES: { rule: string; regex: RegExp; read: (m: RegExpExecArray) 
     regex: pattern(MESSAGES.chainExists(S1, 22), { [S1]: '(?<name>.*)', '22 stocks': '(?<count>\\d+) stocks?' }),
     read: (m) => ({ name: m.groups?.name ?? '', count: Number(m.groups?.count ?? 0) }),
   },
+  {
+    rule: 'chainUnknownPosition',
+    regex: pattern(MESSAGES.chainUnknownPosition(S1), { [S1]: '(?<text>.*)' }),
+    read: (m) => ({ text: m.groups?.text ?? '' }),
+  },
+  {
+    rule: 'chainPositionConflict',
+    regex: pattern(MESSAGES.chainPositionConflict(S1), { [S1]: '(?<name>.*)' }),
+    read: (m) => ({ name: m.groups?.name ?? '' }),
+  },
 ]
 
 /** The rule a domain validation message belongs to, with its parameters; `undefined` for unknown text. */

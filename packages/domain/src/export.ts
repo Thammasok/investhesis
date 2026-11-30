@@ -153,3 +153,41 @@ export type BackupV2 = z.output<typeof BackupV2>
 /** The current backup version. */
 export const Backup = BackupV2
 export type Backup = BackupV2
+
+// Value Chains v2.0 (FR-216): chains are rows of their own and each stock lists its memberships.
+const { valueChain: _chain, valueChainPosition: _position, ...backupStockShapeV3 } = backupStockShape
+const BackupStockV3Shape = {
+  ...backupStockShapeV3,
+  chains: z.array(
+    z.strictObject({
+      chainId: z.uuid(),
+      position: z.enum(['Upstream', 'Midstream', 'Downstream', 'Integrated']).nullable(),
+      addedAt: iso,
+    }),
+  ),
+}
+const BackupStockV3 = z.looseObject(BackupStockV3Shape).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(BackupStockV3Shape), ctx)
+})
+
+/** Format version 3: version 2 plus the managed chains; stocks carry `chains`, not the two old fields. */
+export const BackupV3 = z.strictObject({
+  format: z.literal(BACKUP_FORMAT),
+  formatVersion: z.literal(3),
+  exportedAt: iso,
+  chains: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      name: z.string(),
+      description: text,
+      order: z.number().int().min(0),
+      createdAt: iso,
+      updatedAt: iso,
+    }),
+  ),
+  stocks: z.array(BackupStockV3),
+  lists: backupLists,
+  settings: backupSettings,
+  theses: z.array(BackupThesis),
+})
+export type BackupV3 = z.output<typeof BackupV3>
