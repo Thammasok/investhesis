@@ -4,7 +4,7 @@ import type { Config } from '../config/env.ts'
 
 // Thesis text and target prices are private too (thesis-log NFR-004).
 // Holdings are private (brief: shares and cost basis never leave the app), so keep them out of logs too.
-const SECRET_KEYS = ['password', 'token', 'accessToken', 'refreshToken', 'shares', 'averageCost', 'usdThbRate', 'holding', 'note', 'invalidation', 'targetPrice']
+const SECRET_KEYS = ['description', 'password', 'token', 'accessToken', 'refreshToken', 'shares', 'averageCost', 'usdThbRate', 'holding', 'note', 'invalidation', 'targetPrice']
 
 export const REDACT_PATHS: readonly string[] = [
   'req.headers.authorization',
@@ -12,6 +12,10 @@ export const REDACT_PATHS: readonly string[] = [
   'req.headers.referer', // the page address (chain name, search text, filters) rides along on same-origin calls
   'res.headers["set-cookie"]',
   ...SECRET_KEYS.flatMap((k) => [k, `*.${k}`, `*.*.${k}`]),
+  // Chain names (value-chains NFR-206): a stock carries its chains, so cover the nesting depths the others use.
+  'chains[*].name',
+  '*.chains[*].name',
+  '*.*.chains[*].name',
 ]
 
 /**

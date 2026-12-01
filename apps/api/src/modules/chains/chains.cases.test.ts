@@ -22,7 +22,8 @@ describe('chains rename contract', () => {
   it('TC-A-900 the OpenAPI document describes POST /chains/rename and no other chains path', async () => {
     const spec = (await t.app.inject({ url: '/openapi.json' })).json()
     const paths = Object.keys(spec.paths).filter((p) => p.startsWith('/chains'))
-    expect(paths).toEqual(['/chains/rename'])
+    // v2.0 T-003 added the managed-chain routes beside the rename (T-004 turns the rename into an adapter, T-010 drops it).
+    expect(paths).toContain('/chains/rename')
     expect(Object.keys(spec.paths['/chains/rename'])).toEqual(['post'])
     const op = spec.paths['/chains/rename'].post
     expect(op.security).toEqual([{ bearerAuth: [] }])
@@ -395,12 +396,10 @@ describe('chains rename over HTTP', () => {
 
   it('TC-A-926 no other method or path under /chains answers', async () => {
     const calls: [string, string][] = [
-      ['GET', '/chains'],
+      // v2.0 T-003: GET /chains and the verbs on /chains/{id} now exist (a non-uuid id there is a 400), so only these stay unrouted.
       ['GET', '/chains/rename'],
       ['PUT', '/chains/rename'],
-      ['PATCH', '/chains/rename'],
-      ['DELETE', '/chains/rename'],
-      ['POST', '/chains/Banks'],
+      ['GET', '/chains/Banks/stocks'],
     ]
     for (const [method, url] of calls) {
       const res = await t.app.inject({ method: method as 'GET', url, payload: method === 'GET' ? undefined : {} })

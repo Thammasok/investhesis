@@ -17,7 +17,7 @@ const REPO = join(import.meta.dirname, '../../../../..')
 describe('graph view needs no API change', () => {
   it('TC-A-1100: the OpenAPI document still has /chains/rename (post, bearerAuth, strict body) and no graph path', async () => {
     const spec = (await t.app.inject({ url: '/openapi.json' })).json()
-    expect(Object.keys(spec.paths).filter((p) => p.startsWith('/chains'))).toEqual(['/chains/rename'])
+    expect(Object.keys(spec.paths).filter((p) => p.startsWith('/chains'))).toContain('/chains/rename')
     expect(Object.keys(spec.paths['/chains/rename'])).toEqual(['post'])
     const op = spec.paths['/chains/rename'].post
     expect(op.security).toEqual([{ bearerAuth: [] }])
@@ -26,7 +26,7 @@ describe('graph view needs no API change', () => {
     expect(body.required ?? []).not.toContain('merge')
     expect(JSON.stringify(Object.keys(spec.paths))).not.toMatch(/graph|chain-list|\/views?(\/|"|$)/i)
     const files = readdirSync(join(import.meta.dirname)).filter((f) => !f.endsWith('.test.ts')).sort()
-    expect(files).toEqual(['chains.repository.ts', 'chains.routes.ts', 'chains.service.ts'])
+    expect(files).toEqual(['chain-lock.ts', 'chain-refs.ts', 'chains.repository.ts', 'chains.routes.ts', 'chains.service.ts'])
   })
 
   it('TC-A-1101: GET /stocks, /lists and /settings already carry every field the graph reads', async () => {

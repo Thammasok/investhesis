@@ -180,7 +180,8 @@ describe('language setting', () => {
     expect(JSON.stringify(ok.properties.language)).toContain('"th"')
     for (const op of [spec.paths['/settings'].get, patchOp]) expect(JSON.stringify(op.security ?? spec.security)).toContain('bearerAuth')
     expect(Object.keys(spec.paths).sort()).toEqual([
-      '/chains/rename', '/exports/backup.csv', '/exports/backup.json', '/health', '/imports', '/imports/preview',
+      '/chains', '/chains/rename', '/chains/restore', '/chains/{id}', '/chains/{id}/move', '/chains/{id}/stocks',
+      '/chains/{id}/stocks/remove', '/chains/{id}/stocks/{stockId}', '/exports/backup.csv', '/exports/backup.json', '/health', '/imports', '/imports/preview',
       '/imports/template.csv', '/imports/template.xlsx', '/lists', '/lists/{id}', '/lists/{id}/stocks',
       '/lists/{id}/stocks/{stockId}', '/me', '/ready', '/settings', '/stocks', '/stocks/{id}', '/stocks/{stockId}/theses',
       '/stocks/{stockId}/theses/restore', '/stocks/{stockId}/theses/{thesisId}',
