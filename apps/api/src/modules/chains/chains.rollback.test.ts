@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, type TestApp } from '../../../test/db.ts'
+import { joinChain } from '../../../test/chains.ts'
 import { seedStock } from '../../../test/seed.ts'
 import * as real from './chains.repository.ts'
 
@@ -22,6 +23,7 @@ describe('chain rename atomicity', () => {
     for (const tk of ['A922', 'B922', 'C922']) {
       const id = await seedStock(t.handle, t.userId, tk)
       await t.handle.pool.query("update app.stocks set value_chain = 'AI semis', updated_at = '2020-01-01' where id = $1", [id])
+      await joinChain(t.handle, t.userId, id, 'AI semis', null)
       ids.push(id)
     }
     const res = await t.app.inject({ method: 'POST', url: '/chains/rename', payload: { from: 'AI semis', to: 'AI & Semis' } })

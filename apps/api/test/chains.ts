@@ -1,5 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import type { DbHandle } from '../src/db/client.ts'
+import { chainKey } from '@investhesis/domain'
+import { mirrorLegacyColumns } from '../src/modules/chains/chains.repository.ts'
+import { uuidv7 } from '../src/lib/ids.ts'
 import { seedStock } from './seed.ts'
 
 export type ChainRow = {
@@ -23,6 +26,26 @@ export type SeedOptions = {
 
 let tick = 0
 
+/**
+ * Puts a stock in the chain with that name (created at the end of the order if the user has none with its key, so the
+ * first spelling seeded is the title, as in the conversion) and mirrors the old columns, as every v2.0 write does.
+ */
+export async function joinChain(handle: DbHandle, userId: string, stockId: string, name: string, position: string | null): Promise<string> {
+  const key = chainKey(name)
+  const found = (await handle.pool.query<{ id: string }>('select id from app.chains where user_id = $1 and name_key = $2', [userId, key])).rows[0]
+  const chainId = found?.id ?? uuidv7()
+  if (!found) {
+    await handle.pool.query(
+      'insert into app.chains (id, user_id, name, name_key, sort_order) select $1, $2, $3, $4, count(*) from app.chains where user_id = $2',
+      [chainId, userId, name.trim(), key],
+    )
+  }
+  const pos = position === 'None' ? null : position
+  await handle.pool.query('insert into app.chain_stocks (chain_id, stock_id, user_id, position) values ($1,$2,$3,$4)', [chainId, stockId, userId, pos])
+  await mirrorLegacyColumns(handle.db, userId, [stockId])
+  return chainId
+}
+
 /** A stock with a chain name, `updated_at` pinned to 2020 so a rewrite is visible. Later stocks are created later by default. */
 export async function seedChain(handle: DbHandle, userId: string, ticker: string, chain: string | null, o: SeedOptions = {}): Promise<string> {
   const id = await seedStock(handle, userId, ticker)
@@ -31,6 +54,7 @@ export async function seedChain(handle: DbHandle, userId: string, ticker: string
     "update app.stocks set value_chain = $2, value_chain_position = $3, lens_sources = $4, updated_at = '2020-01-01', created_at = $5 where id = $1",
     [id, chain, o.position ?? null, JSON.stringify(o.sources ?? {}), created],
   )
+  if (chain !== null) await joinChain(handle, userId, id, chain, o.position ?? null)
   if (o.market === 'TH') await handle.pool.query("update app.stocks set market = 'TH', exchange = 'SET', currency = 'THB' where id = $1", [id])
   if (o.holding) {
     await handle.pool.query('insert into app.holdings (stock_id, user_id, shares, average_cost, cost_currency) values ($1,$2,$3,$4,$5)', [

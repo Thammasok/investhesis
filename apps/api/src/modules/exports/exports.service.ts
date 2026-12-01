@@ -59,7 +59,7 @@ export async function buildBackup(db: Db, userId: string, now: Date): Promise<Ba
     format: BACKUP_FORMAT,
     formatVersion: 2,
     exportedAt: now.toISOString(),
-    stocks: stocks.map(({ listIds: _listIds, ...stock }) => stock),
+    stocks: stocks.map(({ listIds: _listIds, chains: _chains, ...stock }) => stock),
     lists,
     settings,
     // Spread: the schema's loose entry type has an index signature that the Thesis interface lacks.

@@ -37,7 +37,7 @@ test('TC-E-1110: rename from the graph header keeps the chain selected, with the
   expect(seen.filter((r) => r.method() === 'POST').map(label)).toEqual(['POST /chains/rename'])
   const names = (await seed.api.stocks()).filter((s) => ['ASML', 'AMAT', 'TSM', 'NVDA', 'MSFT', 'INTC'].includes(s.ticker)).map((s) => s.valueChain)
   expect(new Set(names)).toEqual(new Set(['AI and Semis']))
-  expect((await seed.api.stocks()).find((s) => s.ticker === 'BCP')?.valueChainPosition).toBe('None')
+  expect((await seed.api.stocks()).find((s) => s.ticker === 'BCP')?.valueChainPosition).toBeNull() // v2.0: a position of None is stored as no position
   expect((await seed.api.stocks()).find((s) => s.ticker === 'ASML')?.holding).toMatchObject({ shares: '2.0000' })
 
   // picks and switches send nothing
@@ -63,6 +63,8 @@ test('TC-E-1110: rename from the graph header keeps the chain selected, with the
 
   // 5. the chain's stocks vanish elsewhere: 404, Close, the graph recovers
   for (const s of (await seed.api.stocks()).filter((s) => String(s.valueChain ?? '').toLowerCase() === 'ai and semis')) await seed.api.deleteStock(s.id)
+  // v2.0: an emptied chain still exists; it is gone once it is deleted.
+  await seed.api.deleteChain(((await seed.api.chains()).find((c) => c.name === 'AI and Semis'))?.id as string)
   await renameButton(page, 'AI and Semis').click()
   await nameBox(page).fill('Chips')
   await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
@@ -105,6 +107,9 @@ test('TC-E-1128: a chain deleted in another tab gives the 404, then the first re
   const seed = await seedChainsDataset()
   await openGraph(page, seed.user, '&chain=oil%20%26%20gas')
   for (const s of (await seed.api.stocks()).filter((s) => s.valueChain === 'Oil & Gas')) await seed.api.deleteStock(s.id)
+  // v2.0: an emptied chain still exists; it is gone once it is deleted.
+  const oilChain = (await seed.api.chains()).find((c) => c.name === 'Oil & Gas')
+  await seed.api.deleteChain(oilChain?.id as string)
   await renameButton(page, 'Oil & Gas').click()
   await nameBox(page).fill('Energy')
   await renameDialog(page).getByRole('button', { name: 'Rename' }).click()

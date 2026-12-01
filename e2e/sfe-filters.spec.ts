@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { closeSheet, filtersButton, heldOf, openAs, openSheet, pick, resultLine, searchBox, section, seedFilterDataset, sheet, sorted, stocksOf, tableTickers, unpick } from './lib/sfe.ts'
+import { closeSheet, filtersButton, heldOf, openAs, openSheet, pick, resultLine, searchBox, section, seedFilterDataset, sheet, sorted, stocksOf, tableTickers } from './lib/sfe.ts'
 import { h1 } from './lib/sl.ts'
 
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
@@ -107,15 +107,12 @@ test.describe('search, filters and sort in the address', () => {
     const rows = stocksOf(seed)
     const none = rows.filter((s) => s['valueChainPosition'] === 'None').map((s) => s.ticker)
     const unset = rows.filter((s) => s['valueChainPosition'] === null).map((s) => s.ticker)
-    expect(none.length).toBe(2)
+    // v2.0: a stock keeps no position outside a chain and None is stored as no position, so no stock reads None now
+    // and the "None" option is gone; "Not set" is the one filter for a stock with no position.
+    expect(none.length).toBe(0)
 
     await openSheet(page)
-    await pick(page, 'Value chain position', /^None, /)
-    await expect(page).toHaveURL(/valueChainPosition=None$/)
-    await expect.poll(() => tableTickers(page)).toEqual([...none].sort(byTicker))
-    await expect(page.getByText('Value chain position: None')).toBeVisible()
-
-    await unpick(page, 'Value chain position', /^None, /)
+    await expect(page.getByRole('checkbox', { name: /^None, / })).toHaveCount(0)
     await pick(page, 'Value chain position', /^Not set, /)
     await expect(page).toHaveURL(/valueChainPosition=$/)
     await expect.poll(() => tableTickers(page)).toEqual([...unset].sort(byTicker))

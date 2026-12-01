@@ -70,7 +70,6 @@ const PROBES: Probe[] = [
   { label: 'Held badge', state: 'page-filled', min: 4.5, find: (p) => card(p).locator('[data-slot="badge"]', { hasText: /^Held$/ }).first() },
   { label: 'lane counts line', state: 'page-filled', min: 4.5, find: (p) => laneIn(card(p), 'Upstream').locator('p').first() },
   { label: 'chain summary', state: 'page-filled', min: 4.5, find: (p) => chainSummary(card(p)) },
-  { label: 'Also spelled', state: 'page-filled', min: 4.5, find: (p) => card(p).getByText('Also spelled: ai & semis') },
   { label: 'entry value text', state: 'page-filled', min: 4.5, find: (p) => laneIn(card(p), 'Upstream').getByRole('link', { name: /^ASML/ }).locator('span.tabular-nums') },
   { label: 'No stocks', state: 'page-filled', min: 4.5, find: (p) => laneIn(oil(p), 'Downstream').getByText('No stocks') },
   { label: 'entry name and market', state: 'page-filled', min: 4.5, find: (p) => laneIn(card(p), 'Upstream').getByRole('link', { name: /^ASML/ }).locator('span.text-muted-foreground') },

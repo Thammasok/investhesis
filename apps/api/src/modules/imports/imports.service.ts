@@ -1,9 +1,11 @@
 import {
   canonicaliseRow,
+  chainKey,
   EXPORT_ONLY_HEADERS,
   resolveEconomicCycle,
   TEMPLATE_COLUMNS,
   type FieldError,
+  type StockChainRef,
   type StockInput,
 } from '@investhesis/domain'
 import type { Db } from '../../db/client.ts'
@@ -11,7 +13,9 @@ import { AppError } from '../../lib/app-error.ts'
 import { uuidv7 } from '../../lib/ids.ts'
 import * as listRepo from '../lists/lists.repository.ts'
 import * as stocks from '../stocks/stocks.repository.ts'
-import { sourcesFor, toNewStock } from '../stocks/stocks.service.ts'
+import { chainsRepo } from '../chains/chain-refs.ts'
+import { resolveChains } from '../chains/chain-refs.ts'
+import { legacyRefs, setStockChains, sourcesFor, toNewStock } from '../stocks/stocks.service.ts'
 import { readImportFile, type FileRow } from './file-reader.ts'
 
 const REQUIRED = ['ticker', 'market', 'exchange', 'name']
@@ -151,7 +155,7 @@ export type ImportRepo = {
 export const importRepo: ImportRepo = { insertMany: stocks.insertMany, updateStock: stocks.updateStock, addMemberships: listRepo.addMemberships }
 
 const BATCH = 200
-const SCALARS = ['exchange', 'name', 'gicsSector', 'setIndustryGroup', 'valueChain', 'valueChainPosition', 'size', 'style', 'lynchType', 'lifeCycle', 'moat', 'volatility'] as const
+const SCALARS = ['exchange', 'name', 'gicsSector', 'setIndustryGroup', 'size', 'style', 'lynchType', 'lifeCycle', 'moat', 'volatility'] as const
 const MULTI = ['indexMembership', 'customers', 'revenueTypes', 'themes'] as const
 const isSet = (v: unknown) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined)
 
@@ -185,6 +189,32 @@ function mergeUpdate(saved: stocks.StockRow, input: StockInput): stocks.StockCha
     if (JSON.stringify(merged[key]) !== JSON.stringify(saved[key])) changed = true
   }
   return changed ? changes : undefined
+}
+
+type ChainRef = StockChainRef
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+
+/** The chains a row names (its legacy pair for now), or undefined when its chain cell is empty. */
+const chainRefsOf = (input: StockInput): StockChainRef[] | undefined => {
+  const refs = input.chains ?? legacyRefs(input.valueChain, input.valueChainPosition)
+  return refs.length > 0 ? refs : undefined
+}
+
+/** New stocks start with no memberships: resolve every name once (file order), then insert per chain and mirror once. */
+async function writeNewMemberships(tx: Tx, userId: string, rows: readonly { stockId: string; ref: ChainRef }[]): Promise<void> {
+  if (rows.length === 0) return
+  const refKey = (ref: ChainRef): string => ('chainId' in ref ? `id:${String(ref.chainId)}` : `n:${chainKey(String(ref.name))}`)
+  const distinct = new Map<string, ChainRef>()
+  for (const { ref } of rows) if (!distinct.has(refKey(ref))) distinct.set(refKey(ref), ref)
+  const ids = await resolveChains(tx, userId, [...distinct.values()])
+  const idOf = new Map([...distinct.keys()].map((k, i) => [k, ids[i] as string]))
+  const byChain = new Map<string, { stockId: string; position: ChainRef['position'] }[]>()
+  for (const { stockId, ref } of rows) {
+    const id = idOf.get(refKey(ref)) as string
+    byChain.set(id, [...(byChain.get(id) ?? []), { stockId, position: ref.position }])
+  }
+  for (const [chainId, members] of byChain) await chainsRepo.insertMembers(tx, userId, chainId, members)
+  await chainsRepo.mirrorLegacyColumns(tx, userId, rows.map((r) => r.stockId))
 }
 
 const chunks = <T>(xs: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, (i + 1) * n))
@@ -226,12 +256,17 @@ export async function confirmImport(
     const fresh = valid.filter((v) => !saved.has(key(v)))
     const created = new Set<string>()
     const memberIds: string[] = []
+    const newChainRows: { stockId: string; ref: ChainRef }[] = []
+    const inputByKey = new Map(fresh.map((v) => [key(v), v]))
     for (const batch of chunks(fresh, BATCH)) {
       for (const row of await repo.insertMany(tx, userId, batch.map(toNewStock))) {
         created.add(key(row))
         memberIds.push(row.id)
+        const input = inputByKey.get(key(row))
+        for (const ref of (input && chainRefsOf(input)) ?? []) newChainRows.push({ stockId: row.id, ref })
       }
     }
+    await writeNewMemberships(tx, userId, newChainRows)
     // Saved between preview and confirm: the insert skipped them, so they are duplicates now.
     const late = fresh.filter((v) => !created.has(key(v)))
     for (const s of await stocks.findByMarketTickers(tx, userId, late, { lock: true })) saved.set(key(s), s)
@@ -248,6 +283,9 @@ export async function confirmImport(
       }
       const changes = mergeUpdate(existing, input)
       if (changes && !(await repo.updateStock(tx, userId, existing.id, changes))) throw new Error('stock vanished under lock')
+      // A non-empty chain cell replaces the stock's whole set of chains.
+      const refs = chainRefsOf(input)
+      if (refs && (await setStockChains(tx, userId, existing.id, refs)) && !changes) await stocks.touchStock(tx, userId, existing.id)
       updated++
     }
 

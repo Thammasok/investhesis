@@ -39,7 +39,8 @@ test.describe('the page and its links', () => {
     await expect(laneIn(ai, 'Downstream')).toContainText('1 stock · 1 held · ฿54,750.00 · 31.3%')
     await expect(laneIn(ai, /^Integrated/)).toContainText('1 stock · none held')
     await expect(page.locator('[data-slot="badge"]', { hasText: /^Held$/ })).toHaveCount(6)
-    await expect(ai.getByText('Also spelled: ai & semis')).toBeVisible()
+    // v2.0: spellings are one chain, so there is no "Also spelled" note any more.
+    await expect(ai.getByText(/Also spelled/)).toHaveCount(0)
     const oil = chainCard(page, 'Oil & Gas')
     await expect(oil.getByText('1 held stock has no shares or cost and is left out of the value.')).toBeVisible()
     await expect(page.getByText('These chains and costs are your own classifications, not advice.')).toBeVisible()
@@ -346,7 +347,7 @@ test.describe('names in Thai, history, exports and loading', () => {
     await openChains(page, user)
 
     expect(await chainTitles(page)).toEqual(['น้ำมัน A', 'น้ำมันและก๊าซ'])
-    await expect(chainCard(page, 'น้ำมัน A').getByText('Also spelled: น้ำมัน a')).toBeVisible()
+    await expect(chainCard(page, 'น้ำมัน A').getByText(/Also spelled/)).toHaveCount(0)
     await expect(chainCard(page, 'น้ำมัน A')).toContainText('฿1,234.00')
     await chainCard(page, 'น้ำมัน A').getByRole('link', { name: /^Stocks/ }).click()
     await expect(page).toHaveURL(/\/stocks\?valueChain=/)

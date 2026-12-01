@@ -5,7 +5,8 @@ import { holdings, stocks, type CostCurrency, type LensSource } from '../../db/s
 export const STOCK_UNIQUE = 'stocks_user_market_ticker'
 
 export type HoldingRow = { shares: string | null; averageCost: string | null; costCurrency: CostCurrency }
-export type StockRow = Omit<typeof stocks.$inferSelect, 'userId'> & { listIds: string[]; holding: HoldingRow | null }
+export type StockChainRow = { chainId: string; name: string; order: number; position: 'Upstream' | 'Midstream' | 'Downstream' | 'Integrated' | null }
+export type StockRow = Omit<typeof stocks.$inferSelect, 'userId'> & { listIds: string[]; holding: HoldingRow | null; chains: StockChainRow[] }
 export type NewStock = Omit<typeof stocks.$inferInsert, 'userId' | 'createdAt' | 'updatedAt'>
 export type StockChanges = Partial<Omit<typeof stocks.$inferInsert, 'id' | 'userId' | 'market' | 'ticker' | 'currency' | 'createdAt'>> & {
   lensSources?: Record<string, LensSource>
@@ -16,14 +17,24 @@ const listIds = sql<string[]>`coalesce((select array_agg(ls.list_id::text order 
 // numeric goes through ::text so the JSON carries exact decimal strings, never a float.
 const holding = sql<HoldingRow | null>`(select json_build_object('shares', h.shares::text, 'averageCost', h.average_cost::text, 'costCurrency', h.cost_currency) from app.holdings h where h.stock_id = ${stocks.id} and h.user_id = ${stocks.userId})`
 
+// One aggregate per stock, in chain order (value-chains ADR-206).
+const chains = sql<StockChainRow[]>`coalesce((select json_agg(json_build_object('chainId', cs.chain_id, 'name', c.name, 'order', c.sort_order, 'position', cs.position) order by c.sort_order) from app.chain_stocks cs join app.chains c on c.id = cs.chain_id and c.user_id = cs.user_id where cs.stock_id = "stocks"."id"), '[]'::json)`
+
 const { userId: _userId, ...stockColumns } = getTableColumns(stocks)
-const columns = { ...stockColumns, listIds, holding }
+const columns = { ...stockColumns, listIds, holding, chains }
+
+/** The legacy `valueChain` / `valueChainPosition` come from the first membership, never from the old columns (removed in T-010). */
+const withLegacy = <T extends { chains: StockChainRow[]; valueChain: string | null; valueChainPosition: string | null }>(row: T): T => ({
+  ...row,
+  valueChain: row.chains[0]?.name ?? null,
+  valueChainPosition: row.chains[0]?.position ?? null,
+})
 
 const byTicker = sql`${stocks.ticker} collate "C"`
 
 export async function findOwnedStock(db: DbOrTx, userId: string, id: string): Promise<StockRow | undefined> {
   const [row] = await db.select(columns).from(stocks).where(and(eq(stocks.id, id), eq(stocks.userId, userId)))
-  return row
+  return row && withLegacy(row)
 }
 
 export async function listOwnedStocks(db: DbOrTx, userId: string, listId?: string): Promise<StockRow[]> {
@@ -34,7 +45,7 @@ export async function listOwnedStocks(db: DbOrTx, userId: string, listId?: strin
     )
   }
   const rows = await db.select(columns).from(stocks).where(and(...where)).orderBy(byTicker, stocks.market)
-  return rows
+  return rows.map(withLegacy)
 }
 
 /** Inserts one stock; a duplicate (market, ticker) surfaces as a pg error on STOCK_UNIQUE. */
@@ -51,10 +62,11 @@ export async function insertMany(db: DbOrTx, userId: string, rows: readonly NewS
     .onConflictDoNothing({ target: [stocks.userId, stocks.market, stocks.ticker] })
     .returning({ id: stocks.id })
   if (inserted.length === 0) return []
-  return await db
+  const found = await db
     .select(columns)
     .from(stocks)
     .where(and(eq(stocks.userId, userId), inArray(stocks.id, inserted.map((r) => r.id))))
+  return found.map(withLegacy)
 }
 
 export async function findByMarketTickers(
@@ -66,7 +78,7 @@ export async function findByMarketTickers(
   if (pairs.length === 0) return []
   const match = or(...pairs.map((p) => and(eq(stocks.market, p.market), eq(stocks.ticker, p.ticker))))
   const query = db.select(columns).from(stocks).where(and(eq(stocks.userId, userId), match))
-  return await (opts.lock ? query.for('update') : query)
+  return (await (opts.lock ? query.for('update') : query)).map(withLegacy)
 }
 
 export async function findIdByMarketTicker(db: DbOrTx, userId: string, market: string, ticker: string): Promise<string | undefined> {
@@ -85,6 +97,11 @@ export async function updateStock(db: DbOrTx, userId: string, id: string, change
     .where(and(eq(stocks.id, id), eq(stocks.userId, userId)))
     .returning({ id: stocks.id })
   return rows.length === 0 ? undefined : findOwnedStock(db, userId, id)
+}
+
+/** Moves `updated_at` only (a membership change counts as a stock write). */
+export async function touchStock(db: DbOrTx, userId: string, id: string): Promise<void> {
+  await db.update(stocks).set({ updatedAt: new Date() }).where(and(eq(stocks.id, id), eq(stocks.userId, userId)))
 }
 
 /** Memberships go with the stock (cascade); lists are never touched. */

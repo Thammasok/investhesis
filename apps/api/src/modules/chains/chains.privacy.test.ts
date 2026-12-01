@@ -39,6 +39,7 @@ beforeAll(async () => {
   headers = bearer(await signTestToken(keys, { sub: SUB }))
 })
 afterAll(async () => {
+  await handle.pool.query('delete from app.chains where user_id = $1', [SUB])
   await handle.pool.query('delete from app.stocks where user_id = $1', [SUB])
   await handle.pool.query('delete from app.user_settings where user_id = $1', [SUB])
   await app.close()
@@ -48,6 +49,7 @@ afterAll(async () => {
 const AMOUNTS = ['98765.4321', '12345.6789', '36.123456']
 
 async function seedPrivate() {
+  await handle.pool.query('delete from app.chains where user_id = $1', [SUB])
   await handle.pool.query('delete from app.stocks where user_id = $1', [SUB])
   await seedChain(handle, SUB, 'P1', 'SENTINEL-FROM-9x', { holding: { shares: '98765.4321', cost: '12345.6789' }, position: 'Upstream' })
   await seedChain(handle, SUB, 'P2', 'SENTINEL-TO-9x', { holding: { shares: '98765.4321', cost: '12345.6789' } })

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
+import { joinChain } from '../../../test/chains.ts'
 import { seedStock } from '../../../test/seed.ts'
 
 const logs: string[] = []
@@ -17,6 +18,7 @@ async function seedChain(userId: string, ticker: string, chain: string | null, p
     "update app.stocks set value_chain = $2, value_chain_position = $3, lens_sources = $4, updated_at = '2020-01-01', created_at = now() + ($5 || ' ms')::interval where id = $1",
     [id, chain, position, JSON.stringify(sources), String(Math.floor(Math.random() * 1000))],
   )
+  if (chain !== null) await joinChain(t.handle, userId, id, chain, position)
   return id
 }
 const read = async (ids: string[]): Promise<Row[]> =>
@@ -37,8 +39,9 @@ describe('POST /chains/rename', () => {
     const [ra, rb, rc] = await read([a, b, c])
     expect([ra?.value_chain, rb?.value_chain]).toEqual(['AI & Semis', 'AI & Semis'])
     expect([ra?.value_chain_position, rb?.value_chain_position]).toEqual(['Upstream', 'Midstream'])
-    expect(ra?.lens_sources).toEqual({ moat: 'manual', valueChain: 'manual' })
-    expect(rb?.lens_sources).toEqual({ moat: 'manual', valueChain: 'manual' })
+    // v2.0: lens_sources is no longer touched by a rename (memberships are always the investor's own).
+    expect(ra?.lens_sources).toEqual({ moat: 'manual' })
+    expect(rb?.lens_sources).toEqual({ moat: 'manual' })
     expect(moved(ra) && moved(rb)).toBe(true)
     expect(rc?.value_chain).toBe('Banks')
     expect(moved(rc)).toBe(false)
@@ -56,10 +59,11 @@ describe('POST /chains/rename', () => {
     const a = await seedChain(u, 'A915', 'AI & Semis')
     const b = await seedChain(u, 'B915', 'AI & Semis')
     const c = await seedChain(u, 'C915', 'ai & semis')
+    // v2.0: spellings are one chain titled by the first one seeded, so the case-only rename changes no stock.
     const res = await rename({ from: 'ai & semis', to: 'AI & Semis' }, await t.appFor(u))
-    expect(res.json()).toEqual({ name: 'AI & Semis', changed: 1, merged: false })
+    expect(res.json()).toEqual({ name: 'AI & Semis', changed: 0, merged: false })
     const [ra, rb, rc] = await read([a, b, c])
-    expect([moved(ra), moved(rb), moved(rc)]).toEqual([false, false, true])
+    expect([moved(ra), moved(rb), moved(rc)]).toEqual([false, false, false])
   })
 
   it('TC-U-916 renaming onto another chain without merge is refused and writes nothing', async () => {

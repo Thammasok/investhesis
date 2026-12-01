@@ -53,20 +53,13 @@ describe('chains rename behaviour', () => {
     const res = await renameVia(app, { from: 'ai & semis', to: 'AI & Semis' })
 
     expect(res.statusCode).toBe(200)
-    expect(res.json().changed).toBe(1)
+    // v2.0: the stray spelling is one chain titled by the first spelling, so a case-only rename changes no stock.
+    expect(res.json().changed).toBe(0)
     const after = await stocksOf(app)
     expect(after).toHaveLength(before.length)
-    const untouched = (rows: Record<string, unknown>[]) => rows.filter((s) => s.id !== ids.AMAT)
-    expect(untouched(after)).toEqual(untouched(before))
-    const amat = after.find((s) => s.id === ids.AMAT) as Record<string, unknown>
-    const amatWas = before.find((s) => s.id === ids.AMAT) as Record<string, unknown>
-    expect({ ...amat, valueChain: null, updatedAt: null, lensSources: null }).toEqual({ ...amatWas, valueChain: null, updatedAt: null, lensSources: null })
-    expect(amat.valueChain).toBe('AI & Semis')
-    expect(amat.updatedAt).not.toBe(amatWas.updatedAt)
-    // Direct rows: creation time, positions and the other stocks' updated_at are unchanged.
-    const rowsAfter = await snapshotOf(t.handle, userId)
-    expect(rowsAfter.filter((r) => r.id !== ids.AMAT)).toEqual(rowsBefore.filter((r) => r.id !== ids.AMAT))
-    expect(rowsAfter.find((r) => r.id === ids.AMAT).created_at).toEqual(rowsBefore.find((r) => r.id === ids.AMAT).created_at)
+    expect(after).toEqual(before)
+    expect((after.find((s) => s.id === ids.AMAT) as Record<string, unknown>).valueChain).toBe('AI & Semis')
+    expect(await snapshotOf(t.handle, userId)).toEqual(rowsBefore)
     expect((await t.handle.pool.query('select count(*)::int as n from app.list_stocks where user_id = $1', [userId])).rows[0].n).toBe(3)
   })
 
@@ -241,7 +234,7 @@ describe('chains rename behaviour', () => {
     expect((await readRows(t.handle, ids)).some(movedAfter2020)).toBe(false)
   })
 
-  it('TC-A-911 a confirmed merge rewrites both chains, marks the lens manual and keeps positions and holdings', async () => {
+  it('TC-A-911 a confirmed merge rewrites both chains (v2.0: lens_sources is no longer marked) and keeps positions and holdings', async () => {
     const { userId, app } = await fresh()
     const ids = await seedMerge(userId)
     const holdingsBefore = (await t.handle.pool.query('select * from app.holdings where user_id = $1 order by stock_id', [userId])).rows
@@ -251,7 +244,7 @@ describe('chains rename behaviour', () => {
 
     expect(res.json()).toEqual({ name: 'AI & SEMIS', changed: 11, merged: true })
     const rows = await readRows(t.handle, ids)
-    expect(rows.every((r) => r.value_chain === 'AI & SEMIS' && r.lens_sources.valueChain === 'manual' && movedAfter2020(r))).toBe(true)
+    expect(rows.every((r) => r.value_chain === 'AI & SEMIS' && movedAfter2020(r))).toBe(true)
     expect(rows.map((r) => r.value_chain_position)).toEqual(positionsBefore)
     expect((await t.handle.pool.query('select * from app.holdings where user_id = $1 order by stock_id', [userId])).rows).toEqual(holdingsBefore)
   })
@@ -264,9 +257,10 @@ describe('chains rename behaviour', () => {
 
     const res = await renameVia(app, { from: 'ai & semis', to: 'AI & Semis' })
 
-    expect(res.json()).toEqual({ name: 'AI & Semis', changed: 2, merged: false })
+    // v2.0: the four stocks share one chain titled by the first spelling, so nothing changes.
+    expect(res.json()).toEqual({ name: 'AI & Semis', changed: 0, merged: false })
     expect((await readRows(t.handle, exact)).some(movedAfter2020)).toBe(false)
-    expect((await readRows(t.handle, odd)).every((r) => r.value_chain === 'AI & Semis' && movedAfter2020(r))).toBe(true)
+    expect((await readRows(t.handle, odd)).every((r) => r.value_chain === 'AI & Semis' && !movedAfter2020(r))).toBe(true)
     expect(movedAfter2020((await readRows(t.handle, [banks]))[0])).toBe(false)
   })
 
@@ -334,12 +328,15 @@ describe('chains rename behaviour', () => {
     expect(res.json().changed).toBe(3)
     expect((await readRows(t.handle, [s1, s2, s3])).map((r) => r.value_chain)).toEqual(['AI & Semis', 'AI & Semis', 'Other'])
     for (const id of [s1, s2, added.json().id]) await app.inject({ method: 'PATCH', url: `/stocks/${id}`, payload: { valueChain: 'Elsewhere' } })
+    // v2.0: an emptied chain still exists; it is gone once it is deleted.
+    const chains = (await app.inject({ method: 'GET', url: '/chains' })).json().chains as { id: string; name: string }[]
+    await app.inject({ method: 'DELETE', url: `/chains/${chains.find((c) => c.name === 'AI & Semis')?.id}` })
     const gone = await renameVia(app, { from: 'AI & Semis', to: 'Whatever' })
     expect(gone.statusCode).toBe(404)
     expect(gone.json().code).toBe('chain_not_found')
   })
 
-  it('TC-A-919 lens_sources keeps every other key and gains valueChain manual', async () => {
+  it('TC-A-919 lens_sources keeps every key (v2.0: a rename no longer adds valueChain manual)', async () => {
     const { userId, app } = await fresh()
     const sources: object[] = [{}, { valueChain: 'manual' }, { economicCycle: 'default', valueChain: 'manual' }, { economicCycle: 'manual', size: 'manual' }]
     const ids: string[] = []
@@ -349,7 +346,7 @@ describe('chains rename behaviour', () => {
 
     expect(res.json().changed).toBe(4)
     const rows = await readRows(t.handle, ids)
-    expect(rows.map((r) => r.lens_sources)).toEqual(sources.map((s) => ({ ...s, valueChain: 'manual' })))
+    expect(rows.map((r) => r.lens_sources)).toEqual(sources)
   })
 
   it('TC-A-920 renamed stocks still satisfy the stock rules and a later PATCH keeps the name', async () => {

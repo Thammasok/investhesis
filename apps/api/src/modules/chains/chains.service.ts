@@ -5,45 +5,8 @@ import { uuidv7 } from '../../lib/ids.ts'
 import { lockChains } from './chain-lock.ts'
 import { chainLimitError, chainsRepo, type ChainsRepo } from './chain-refs.ts'
 import type { ChainRecord, Position } from './chains.repository.ts'
-import * as repo from './chains.repository.ts'
 
 export { chainsRepo, type ChainsRepo }
-
-// ---- v1.0 rename on the old columns (T-004 turns it into an adapter on the tables) ----
-
-export type RenameResult = { name: string; changed: number; merged: boolean }
-
-const earliest = (rows: repo.ChainRow[]) =>
-  rows.reduce((a, b) => (b.createdAt < a.createdAt || (+b.createdAt === +a.createdAt && b.id < a.id) ? b : a))
-
-export async function renameChain(
-  db: Db,
-  userId: string,
-  input: { from: string; to: string; merge: boolean },
-  r: ChainsRepo = chainsRepo,
-): Promise<RenameResult> {
-  const { from, to, merge } = input
-  return await db.transaction(async (tx) => {
-    const rows = await r.lockChainRows(tx, userId)
-    const fromKey = chainKey(from)
-    const toKey = chainKey(to)
-    const members = rows.filter((x) => chainKey(x.valueChain) === fromKey)
-    if (members.length === 0) throw new AppError({ status: 404, code: 'chain_not_found', detail: MESSAGES.chainNotFound })
-    const others = toKey === fromKey ? [] : rows.filter((x) => chainKey(x.valueChain) === toKey)
-    if (others.length > 0 && !merge) {
-      const existingName = earliest(others).valueChain
-      throw new AppError({
-        status: 409,
-        code: 'chain_exists',
-        detail: MESSAGES.chainExists(existingName, others.length),
-        extensions: { existingName, existingCount: others.length },
-      })
-    }
-    const ids = [...members, ...others].filter((x) => x.valueChain !== to).map((x) => x.id)
-    await r.renameRows(tx, userId, ids, to)
-    return { name: to, changed: ids.length, merged: others.length > 0 }
-  })
-}
 
 // ---- Managed chains ----
 
@@ -94,14 +57,15 @@ const chainExists = (existing: ChainRecord, overlap: number) =>
     extensions: { existingId: existing.id, existingName: existing.name, existingCount: existing.stockCount, overlap },
   })
 
-export async function editChain(
-  db: Db,
-  userId: string,
-  id: string,
-  patch: ChainPatch,
-  r: ChainsRepo = chainsRepo,
-): Promise<{ chain: ChainOut; merged: { fromId: string; moved: number; overlap: number } | null }> {
-  return await db.transaction(async (tx) => {
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+type EditResult = { chain: ChainOut; merged: { fromId: string; moved: number; overlap: number } | null }
+
+export async function editChain(db: Db, userId: string, id: string, patch: ChainPatch, r: ChainsRepo = chainsRepo): Promise<EditResult> {
+  return await db.transaction((tx) => editChainTx(tx, userId, id, patch, r))
+}
+
+async function editChainTx(tx: Tx, userId: string, id: string, patch: ChainPatch, r: ChainsRepo): Promise<EditResult> {
+  {
     await lockChains(tx, userId)
     const chain = await mustFind(tx, r, userId, id)
     const name = patch.name
@@ -131,6 +95,36 @@ export async function editChain(
     await r.closeOrderGap(tx, userId, chain.order)
     await r.mirrorLegacyColumns(tx, userId, [...fromMembers, ...(await r.listMembers(tx, userId, target.id)).map((m) => m.stockId)])
     return { chain: toOut(await mustFind(tx, r, userId, target.id)), merged: { fromId: id, moved, overlap } }
+  }
+}
+
+// ---- POST /chains/rename: the v1.0 contract as an adapter on the tables (removed in T-010) ----
+
+export type RenameResult = { name: string; changed: number; merged: boolean }
+
+export async function renameChain(db: Db, userId: string, input: { from: string; to: string; merge: boolean }, r: ChainsRepo = chainsRepo): Promise<RenameResult> {
+  const { from, to, merge } = input
+  return await db.transaction(async (tx) => {
+    await lockChains(tx, userId)
+    const all = await r.listChains(tx, userId)
+    const source = all.find((c) => c.nameKey === chainKey(from))
+    if (!source) throw new AppError({ status: 404, code: 'chain_not_found', detail: MESSAGES.chainNotFound })
+    const target = chainKey(to) === source.nameKey ? undefined : all.find((c) => c.nameKey === chainKey(to))
+    // Stocks whose chain name changes: those of the source (unless already spelled `to`) and of the folded-in target.
+    const touched = new Set<string>()
+    if (source.name !== to) for (const m of await r.listMembers(tx, userId, source.id)) touched.add(m.stockId)
+    if (target && target.name !== to) for (const m of await r.listMembers(tx, userId, target.id)) touched.add(m.stockId)
+    if (target && merge !== true) {
+      throw new AppError({
+        status: 409,
+        code: 'chain_exists',
+        detail: MESSAGES.chainExists(target.name, target.stockCount),
+        extensions: { existingName: target.name, existingCount: target.stockCount },
+      })
+    }
+    const edited = await editChainTx(tx, userId, source.id, { name: to, ...(merge ? { merge: true } : {}) }, r)
+    await r.renameRows(tx, userId, [...touched], to)
+    return { name: to, changed: touched.size, merged: edited.merged !== null }
   })
 }
 

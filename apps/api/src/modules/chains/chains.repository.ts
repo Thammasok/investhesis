@@ -1,32 +1,11 @@
-import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { DbOrTx } from '../../db/client.ts'
 import { stocks } from '../../db/schema/index.ts'
 
-// ---- v1.0 rename (old columns; T-004 turns POST /chains/rename into an adapter on the tables) ----
-
-export type ChainRow = { id: string; valueChain: string; createdAt: Date }
-
-/** Locks every chain-named row of the user, in id order so two opposite merges cannot deadlock. */
-export async function lockChainRows(db: DbOrTx, userId: string): Promise<ChainRow[]> {
-  const rows = await db
-    .select({ id: stocks.id, valueChain: stocks.valueChain, createdAt: stocks.createdAt })
-    .from(stocks)
-    .where(and(eq(stocks.userId, userId), isNotNull(stocks.valueChain)))
-    .orderBy(asc(stocks.id))
-    .for('update')
-  return rows.flatMap((r) => (r.valueChain === null ? [] : [{ ...r, valueChain: r.valueChain }]))
-}
-
-export async function renameRows(db: DbOrTx, userId: string, ids: readonly string[], to: string): Promise<void> {
+/** A rename moves `updated_at` of the stocks whose chain name changed (the v1.0 contract). The chains are already renamed. */
+export async function renameRows(db: DbOrTx, userId: string, ids: readonly string[], _to: string): Promise<void> {
   if (ids.length === 0) return
-  await db
-    .update(stocks)
-    .set({
-      valueChain: to,
-      lensSources: sql`${stocks.lensSources} || '{"valueChain":"manual"}'::jsonb`,
-      updatedAt: sql`now()`,
-    })
-    .where(and(eq(stocks.userId, userId), inArray(stocks.id, [...ids])))
+  await db.update(stocks).set({ updatedAt: sql`now()` }).where(and(eq(stocks.userId, userId), inArray(stocks.id, [...ids])))
 }
 
 // ---- Managed chains (value-chains v2.0). Every function is scoped by `userId`; callers hold `lockChains`. ----

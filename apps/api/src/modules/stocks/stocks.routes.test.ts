@@ -64,6 +64,7 @@ describe('POST /stocks', () => {
       moat: null,
       themes: [],
       volatility: null,
+      chains: [],
       lensSources: {},
       listIds: [],
       holding: null,

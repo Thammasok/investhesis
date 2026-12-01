@@ -34,6 +34,7 @@ beforeAll(async () => {
   handle = createDb(config())
 })
 afterAll(async () => {
+  await handle.pool.query('delete from app.chains where user_id = $1', [USER_U])
   await handle.pool.query('delete from app.stocks where user_id = $1', [USER_U])
   for (const a of apps) await a.close()
   await handle.close()
@@ -84,6 +85,7 @@ describe('POST /chains/rename authentication', () => {
 
   it('TC-A-901 a valid token renames only the rows of its own subject', async () => {
     const app = await start(keys.keys)
+    await handle.pool.query('delete from app.chains where user_id = $1', [USER_U])
     const mine = await seedChain(handle, USER_U, 'AU902', 'Valid')
     const res = await app.inject({ method: 'POST', url: '/chains/rename', headers: bearer(await signTestToken(keys)), payload: { from: 'Valid', to: 'Renamed' } })
     expect(res.statusCode).toBe(200)

@@ -80,3 +80,34 @@ describe('NFR-002 holding writes against local Supabase', () => {
     }
   }, 60_000)
 })
+
+describe('NFR-001 reading stocks with their chains', () => {
+  it('TC-U-1430 p95 of GET /stocks over 500 stocks in 2,000 memberships is under 500 ms', async () => {
+    const { newUserId } = await import('../../../test/db.ts')
+    const userId = newUserId()
+    const app = await t.appFor(userId)
+    const q = (text: string, params: unknown[] = []) => t.handle.pool.query(text, params)
+    await q(
+      `insert into app.stocks (id, user_id, market, exchange, currency, ticker, name)
+       select gen_random_uuid(), $1, 'US', 'NASDAQ', 'USD', 'GC' || g, 'Stock ' || g from generate_series(1, 500) g`,
+      [userId],
+    )
+    await q(`insert into app.chains (id, user_id, name, name_key, sort_order) select gen_random_uuid(), $1, 'Chain ' || g, 'chain ' || g, g - 1 from generate_series(1, 20) g`, [userId])
+    // Four chains per stock: 2,000 memberships.
+    await q(
+      `insert into app.chain_stocks (chain_id, stock_id, user_id, position)
+       select c.id, s.id, $1, 'Midstream' from (select id, row_number() over (order by ticker) as n from app.stocks where user_id = $1) s
+       join (select id, sort_order from app.chains where user_id = $1) c on c.sort_order % 20 in (s.n % 20, (s.n + 5) % 20, (s.n + 10) % 20, (s.n + 15) % 20)`,
+      [userId],
+    )
+    expect((await q('select count(*)::int as n from app.chain_stocks where user_id = $1', [userId])).rows[0]?.n).toBe(2000)
+    await app.inject({ method: 'GET', url: '/stocks' })
+    const times = await series(30, async () => {
+      const res = await app.inject({ method: 'GET', url: '/stocks' })
+      expect(res.json().items).toHaveLength(500)
+      return res.statusCode
+    })
+    console.log(`NFR-001 GET /stocks (500 stocks, 2,000 memberships): median ${percentile(times, 50).toFixed(1)} ms, p95 ${percentile(times, 95).toFixed(1)} ms`)
+    expect(percentile(times, 95)).toBeLessThan(500)
+  }, 60_000)
+})

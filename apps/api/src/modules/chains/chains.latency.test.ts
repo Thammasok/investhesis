@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, type TestApp } from '../../../test/db.ts'
+import { joinChain } from '../../../test/chains.ts'
 import { seedStock } from '../../../test/seed.ts'
 
 let t: TestApp
@@ -14,7 +15,7 @@ describe('NFR-002 chain rename latency against local Supabase', () => {
   it('TC-U-923 (NFR-002) p95 of a rename over 200 stocks is under 500 ms', async () => {
     for (let i = 0; i < 200; i++) {
       const id = await seedStock(t.handle, t.userId, `CL${i}`)
-      await t.handle.pool.query('update app.stocks set value_chain = $2 where id = $1', [id, i % 2 ? 'Chain A' : 'chain a'])
+      await joinChain(t.handle, t.userId, id, i % 2 ? 'Chain A' : 'chain a', null)
     }
     const times: number[] = []
     for (let i = 0; i < 30; i++) {
@@ -34,7 +35,7 @@ describe('NFR-002 chain rename latency against local Supabase', () => {
     const app = await t.appFor(userId)
     for (let i = 0; i < 200; i++) {
       const id = await seedStock(t.handle, userId, `TL${i}`)
-      await t.handle.pool.query('update app.stocks set value_chain = $2 where id = $1', [id, ['AI & Semis', 'ai & semis', 'Ai & Semis'][i % 3]])
+      await joinChain(t.handle, userId, id, ['AI & Semis', 'ai & semis', 'Ai & Semis'][i % 3] as string, null)
     }
     const send = async (payload: object) => {
       const start = performance.now()
@@ -55,8 +56,13 @@ describe('NFR-002 chain rename latency against local Supabase', () => {
     // Merges: split the 200 stocks into two chains of 100, then merge them back, twenty times.
     const merges: number[] = []
     for (let i = 0; i < 20; i++) {
+      // Two chains of 100 stocks each (set-based, so the timing is the rename's alone).
+      await t.handle.pool.query('delete from app.chains where user_id = $1', [userId])
+      await t.handle.pool.query("insert into app.chains (id, user_id, name, name_key, sort_order) values (gen_random_uuid(), $1, 'Left', 'left', 0), (gen_random_uuid(), $1, 'Right', 'right', 1)", [userId])
       await t.handle.pool.query(
-        "update app.stocks set value_chain = case when (substring(ticker from 3))::int < 100 then 'Left' else 'Right' end where user_id = $1",
+        `insert into app.chain_stocks (chain_id, stock_id, user_id)
+         select c.id, s.id, s.user_id from app.stocks s join app.chains c on c.user_id = s.user_id
+         and c.name = case when (substring(s.ticker from 3))::int < 100 then 'Left' else 'Right' end where s.user_id = $1`,
         [userId],
       )
       const { ms, body } = await send({ from: 'Left', to: 'Right', merge: true })

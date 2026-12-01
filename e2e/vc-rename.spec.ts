@@ -54,7 +54,7 @@ test.describe('rename and merge', () => {
     const others = (await seed.api.stocks()).filter((s) => s.valueChain !== 'AI & Semis' && s.valueChain !== 'ai & semis').map((s) => [s.id, s.updatedAt])
 
     await renameTo(page, 'AI & Semis', 'ai & semis')
-    await expect(toast(page, 'Renamed to ai & semis · 5 stocks changed')).toBeVisible()
+    await expect(toast(page, 'Renamed to ai & semis · 6 stocks changed')).toBeVisible()
     await expect(page.getByRole('heading', { name: /^Merge into/ })).toHaveCount(0)
     await expect(chainCard(page, 'ai & semis')).toBeVisible()
     await expect(chainCard(page, 'ai & semis').getByText(/Also spelled/)).toHaveCount(0)
