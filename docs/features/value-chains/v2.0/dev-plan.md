@@ -87,7 +87,7 @@ unchanged.
   (backup shape).
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -1063,7 +1063,7 @@ unit:
   performance of NFR-201 and NFR-202. Save as docs/features/value-chains/v2.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
