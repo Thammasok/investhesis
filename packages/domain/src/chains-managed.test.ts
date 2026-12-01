@@ -85,7 +85,7 @@ describe('managed chain schemas', () => {
     expect(StockChains.parse([])).toEqual([])
   })
 
-  it('TC-U-1310 the small request schemas are strict', () => {
+  it('TC-U-1410 the small request schemas are strict', () => {
     expect(ChainMove.safeParse({ direction: 'up' }).success).toBe(true)
     expect(ChainMove.safeParse({ direction: 'left' }).success).toBe(false)
     expect(issuesOf(ChainMove.safeParse({ direction: 'up', x: 1 }))[0]?.path).toEqual(['x'])
@@ -136,7 +136,7 @@ describe('chain cell format', () => {
   })
 })
 
-it('TC-U-1312 chain messages carry their arguments', () => {
+it('TC-U-1412 chain messages carry their arguments', () => {
   expect(MESSAGES.chainPositionConflict('AI')).toContain('"AI"')
   expect(MESSAGES.chainUnknownPosition('x')).toContain('"x"')
 })
@@ -164,7 +164,7 @@ describe('decideEdit', () => {
     expect(decideEdit({ chain: a, name: 'X', description: 'd'.repeat(501), chains })).toEqual({ kind: 'invalid' })
   })
 
-  it('TC-U-1311 merge overlap is 0 when member ids are not known', () => {
+  it('TC-U-1411 merge overlap is 0 when member ids are not known', () => {
     const bare = { id: 'b', name: 'Other', description: null, stockCount: 4 }
     const r = decideEdit({ chain: { id: 'a', name: 'A', description: null }, name: 'other', description: null, chains: [bare] })
     expect(r).toEqual({ kind: 'merge', target: bare, targetCount: 4, overlap: 0 })

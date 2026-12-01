@@ -87,7 +87,7 @@ unchanged.
   (backup shape).
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: review
 - size: M
 ```
 
@@ -205,7 +205,7 @@ when known); the web passes `GET /chains` plus the loaded stocks, the API passes
   migration and compare. Covers FR-201, FR-202, FR-203, NFR-204, NFR-205 (database part).
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -1063,7 +1063,7 @@ unit:
   performance of NFR-201 and NFR-202. Save as docs/features/value-chains/v2.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: review
 - size: M
 ```
 
