@@ -205,7 +205,7 @@ when known); the web passes `GET /chains` plus the loaded stocks, the API passes
   migration and compare. Covers FR-201, FR-202, FR-203, NFR-204, NFR-205 (database part).
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: done
 - size: M
 ```
 
@@ -312,7 +312,7 @@ file header.
   NFR-205, NFR-206.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: backlog
+- status: doing
 - size: L
 ```
 
