@@ -449,7 +449,7 @@ unit:
   Covers FR-202, FR-212 (API), NFR-203, NFR-205.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002, T-003]
-- status: doing
+- status: review
 - size: L
 ```
 
@@ -634,7 +634,7 @@ unit:
   (filters), NFR-202.
 - agent: react-vite-developer
 - depends_on: [T-004]
-- status: backlog
+- status: doing
 - size: M
 ```
 
