@@ -5,7 +5,7 @@ import { formatDecimal, percentOneDecimal } from './decimal.ts'
 import { fields, oneOf } from './fields.ts'
 import { foldText } from './filters.ts'
 import { MESSAGES } from './messages.ts'
-import { rejectUnknownKeys } from './stock-schema.ts'
+import { rejectUnknownKeys } from './reject-unknown.ts'
 import { charLength } from './vocabulary.ts'
 
 /** Chain names match when they differ only in case or surrounding spaces. */

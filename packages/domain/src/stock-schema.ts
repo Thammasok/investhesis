@@ -1,4 +1,7 @@
 import { z } from 'zod'
+import { StockChains } from './chains.ts'
+import { rejectUnknownKeys } from './reject-unknown.ts'
+export { rejectUnknownKeys }
 import { fields } from './fields.ts'
 import { MESSAGES } from './messages.ts'
 import { CURRENCY_BY_MARKET, EXCHANGES_BY_MARKET, INDEXES_BY_MARKET } from './vocabulary.ts'
@@ -25,6 +28,7 @@ const inputShape = {
   moat: nullable(fields.moat),
   themes: fields.themes.default([]),
   volatility: nullable(fields.volatility),
+  chains: StockChains.optional(),
 }
 
 const patchShape = {
@@ -45,13 +49,7 @@ const patchShape = {
   moat: fields.moat.nullish(),
   themes: fields.themes.optional(),
   volatility: fields.volatility.nullish(),
-}
-
-/** Rejects any key outside the shape; the issue path is the key itself. */
-export function rejectUnknownKeys(value: Record<string, unknown>, known: readonly string[], ctx: z.RefinementCtx) {
-  for (const key of Object.keys(value)) {
-    if (!known.includes(key)) ctx.addIssue({ code: 'custom', path: [key], message: MESSAGES.unknownField })
-  }
+  chains: StockChains.optional(),
 }
 
 export const StockInput = z
@@ -109,6 +107,7 @@ export const StockInput = z
     moat: v.moat,
     themes: v.themes,
     volatility: v.volatility,
+    ...(v.chains !== undefined && { chains: v.chains }),
   }))
 export type StockInput = z.output<typeof StockInput>
 
