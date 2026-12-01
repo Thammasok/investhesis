@@ -12,6 +12,7 @@ const base = (over: Partial<ExportableStock>): ExportableStock => ({
   name: 'NVIDIA',
   gicsSector: null,
   setIndustryGroup: null,
+  chains: [],
   valueChain: null,
   valueChainPosition: null,
   size: null,
@@ -123,7 +124,7 @@ describe('EXPORT_COLUMNS and exportRow', () => {
       const result = canonicaliseRow(cells)
       expect(result.ok).toBe(true)
       if (!result.ok) return
-      const { id: _i, createdAt: _c, holding: _h, listIds: _l, ...expected } = stock
+      const { id: _i, createdAt: _c, holding: _h, listIds: _l, chains: _ch, ...expected } = stock
       expect(result.input).toEqual(StockInput.parse(expected))
     }
   })

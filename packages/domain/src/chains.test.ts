@@ -19,6 +19,7 @@ const stock = (over: Partial<ChainStock> & { ticker?: string } = {}): ChainStock
     market: 'US',
     gicsSector: null,
     setIndustryGroup: null,
+    chains: [],
     valueChain: null,
     valueChainPosition: null,
     size: null,

@@ -18,6 +18,7 @@ const stock = (over: Partial<FilterableStock> & { ticker: string }): FilterableS
   name: over.ticker,
   gicsSector: null,
   setIndustryGroup: null,
+  chains: [],
   valueChain: null,
   valueChainPosition: null,
   size: null,
@@ -73,14 +74,14 @@ describe('applyStockFilters', () => {
     expect(tickers(out)).toEqual(['A', 'B'])
   })
 
-  it('TC-U-503: Not set on a single-value field, and None is an ordinary value', () => {
+  it('TC-U-503: Not set on the position field, and a membership with no position is an ordinary value', () => {
     const stocks = [
-      stock({ ticker: 'A', valueChainPosition: null }),
-      stock({ ticker: 'B', valueChainPosition: 'None' }),
-      stock({ ticker: 'C', valueChainPosition: 'Upstream' }),
+      stock({ ticker: 'A', chains: [] }),
+      stock({ ticker: 'B', chains: [{ chainId: 'c1', name: 'Chips', order: 0, position: null }] }),
+      stock({ ticker: 'C', chains: [{ chainId: 'c1', name: 'Chips', order: 0, position: 'Upstream' }] }),
     ]
     expect(tickers(applyStockFilters(stocks, state('', { valueChainPosition: [null] })))).toEqual(['A'])
-    expect(tickers(applyStockFilters(stocks, state('', { valueChainPosition: ['None'] })))).toEqual(['B'])
+    expect(tickers(applyStockFilters(stocks, state('', { valueChainPosition: ['c1:'] })))).toEqual(['B'])
   })
 
   it('TC-U-504: multi-value fields match any picked value, Not set matches an empty list', () => {
@@ -114,15 +115,15 @@ describe('applyStockFilters', () => {
     expect(tickers(stocks)).toEqual(['C', 'A', 'B'])
   })
 
-  it('TC-U-510: exchange, index membership and free-text value chain filters', () => {
+  it('TC-U-510: exchange, index membership and value chain (by id, matched exactly) filters', () => {
     const stocks = [
-      stock({ ticker: 'A', exchange: 'SET', indexMembership: ['SET50'], valueChain: 'Oil and gas' }),
-      stock({ ticker: 'B', exchange: 'mai', indexMembership: [], valueChain: 'oil AND gas' }),
+      stock({ ticker: 'A', exchange: 'SET', indexMembership: ['SET50'], chains: [{ chainId: 'oil', name: 'Oil and gas', order: 0, position: null }] }),
+      stock({ ticker: 'B', exchange: 'mai', indexMembership: [], chains: [{ chainId: 'oil', name: 'Oil and gas', order: 0, position: null }] }),
       stock({ ticker: 'C', market: 'US', exchange: 'NYSE', indexMembership: ['S&P 500'] }),
     ]
     expect(tickers(applyStockFilters(stocks, state('', { exchange: ['mai'] })))).toEqual(['B'])
     expect(tickers(applyStockFilters(stocks, state('', { indexMembership: ['SET50', null] })))).toEqual(['A', 'B'])
-    expect(tickers(applyStockFilters(stocks, state('', { valueChain: ['OIL AND GAS'] })))).toEqual(['A', 'B'])
+    expect(tickers(applyStockFilters(stocks, state('', { valueChain: ['oil'] })))).toEqual(['A', 'B'])
     expect(tickers(applyStockFilters(stocks, state('', { valueChain: [null] })))).toEqual(['C'])
   })
 

@@ -1,5 +1,5 @@
 import { atLeastPercent, formatDecimal, parseDecimal, percentOneDecimal } from './decimal.ts'
-import { foldText } from './fold-text.ts'
+import type { StockChain } from './chains.ts'
 import { LENS_LABELS, NOT_SET_LABEL } from './messages.ts'
 
 /** The part of a stock that grouping reads. Structural, so API rows and web rows both fit. */
@@ -9,8 +9,11 @@ export interface GroupableStock {
   market: string
   gicsSector: string | null
   setIndustryGroup: string | null
-  valueChain: string | null
-  valueChainPosition: string | null
+  /** The stock's chains in chain order (v2.0). */
+  chains: readonly StockChain[]
+  /** Legacy single chain (first membership), optional until the web stops reading it. */
+  valueChain?: string | null
+  valueChainPosition?: string | null
   size: string | null
   style: string | null
   economicCycle: string | null
@@ -31,10 +34,38 @@ export interface ConcentrationLens {
   key: keyof typeof LENS_LABELS
   label: string
   kind: 'single' | 'multi'
-  /** Spellings that differ only in case or surrounding spaces form one group (ADR-006). */
-  foldCase?: boolean
   get: (stock: GroupableStock) => Pick
+  /** What a group value is called, read from the stocks (the chain lenses show chain names). */
+  valueLabel?: (value: string, stocks: readonly GroupableStock[]) => string
+  /** Display order of the values, read from the stocks (the chain lenses follow the chain order). */
+  valueOrder?: (values: readonly string[], stocks: readonly GroupableStock[]) => string[]
 }
+
+const chainEntries = (stocks: readonly GroupableStock[]): Map<string, StockChain> => {
+  const byId = new Map<string, StockChain>()
+  for (const stock of stocks) for (const c of stock.chains) if (!byId.has(c.chainId)) byId.set(c.chainId, c)
+  return byId
+}
+const POSITION_ORDER = ['Upstream', 'Midstream', 'Downstream', 'Integrated', '']
+const splitPositionValue = (value: string): [string, string] => {
+  const at = value.lastIndexOf(':')
+  return at < 0 ? [value, ''] : [value.slice(0, at), value.slice(at + 1)]
+}
+/** Sorts values by their chain's order, then chain id, then `sub` (the position rank for the position lens). */
+const byChainOrder =
+  (stocks: readonly GroupableStock[], split: (value: string) => [string, number]) =>
+  (values: readonly string[]): string[] => {
+    const entries = chainEntries(stocks)
+    const key = (v: string) => {
+      const [id, sub] = split(v)
+      return { order: entries.get(id)?.order ?? Number.MAX_SAFE_INTEGER, id, sub }
+    }
+    return [...values].sort((a, b) => {
+      const x = key(a)
+      const y = key(b)
+      return x.order - y.order || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0) || x.sub - y.sub
+    })
+  }
 
 const single = (key: ConcentrationLens['key'], get: (s: GroupableStock) => Pick): ConcentrationLens => ({
   key,
@@ -53,8 +84,25 @@ const multi = (key: ConcentrationLens['key'], get: (s: GroupableStock) => Pick):
 export const CONCENTRATION_LENSES: readonly ConcentrationLens[] = [
   single('gicsSector', (s) => s.gicsSector),
   single('setIndustryGroup', (s) => s.setIndustryGroup),
-  single('valueChainPosition', (s) => s.valueChainPosition),
-  { ...single('valueChain', (s) => s.valueChain), foldCase: true },
+  {
+    ...multi('valueChainPosition', (s) => s.chains.map((c) => `${c.chainId}:${c.position ?? ''}`)),
+    valueLabel: (value, stocks) => {
+      const [id, position] = splitPositionValue(value)
+      const name = chainEntries(stocks).get(id)?.name ?? id
+      return `${name} › ${position === '' ? 'No position' : position}`
+    },
+    valueOrder: (values, stocks) =>
+      byChainOrder(stocks, (v) => {
+        const [id, position] = splitPositionValue(v)
+        const rank = POSITION_ORDER.indexOf(position)
+        return [id, rank < 0 ? POSITION_ORDER.length : rank]
+      })(values),
+  },
+  {
+    ...multi('valueChain', (s) => s.chains.map((c) => c.chainId)),
+    valueLabel: (value, stocks) => chainEntries(stocks).get(value)?.name ?? value,
+    valueOrder: (values, stocks) => byChainOrder(stocks, (v) => [v, 0])(values),
+  },
   single('size', (s) => s.size),
   single('style', (s) => s.style),
   single('economicCycle', (s) => s.economicCycle),
@@ -70,6 +118,8 @@ export const CONCENTRATION_LENSES: readonly ConcentrationLens[] = [
 ]
 
 export interface ConcentrationGroup {
+  /** The lens value the group holds (a chain id for the chain lenses); `null` for Not set. */
+  key: string | null
   label: string
   notSet: boolean
   count: number
@@ -141,10 +191,9 @@ export function groupConcentration(args: GroupConcentrationArgs): ConcentrationR
   interface Bucket {
     label: string
     notSet: boolean
+    raw: string | null
     ids: string[]
     value: bigint
-    /** Oldest stock seen, whose spelling titles a folded group. */
-    oldest?: { createdAt: string; id: string }
   }
   const buckets = new Map<string, Bucket>()
   let notSet: Bucket | undefined
@@ -153,23 +202,14 @@ export function groupConcentration(args: GroupConcentrationArgs): ConcentrationR
     const labels = picked === null ? [] : typeof picked === 'string' ? [picked] : [...new Set(picked)]
     const targets: Bucket[] = []
     if (labels.length === 0) {
-      notSet ??= { label: NOT_SET_LABEL, notSet: true, ids: [], value: 0n }
+      notSet ??= { label: NOT_SET_LABEL, notSet: true, raw: null, ids: [], value: 0n }
       targets.push(notSet)
     } else {
       for (const raw of labels) {
-        const label = lens.foldCase ? raw.trim() : raw
-        const key = lens.foldCase ? foldText(label) : label
-        let bucket = buckets.get(key)
+        let bucket = buckets.get(raw)
         if (!bucket) {
-          bucket = { label, notSet: false, ids: [], value: 0n }
-          buckets.set(key, bucket)
-        }
-        if (lens.foldCase) {
-          const o = bucket.oldest
-          if (!o || stock.createdAt < o.createdAt || (stock.createdAt === o.createdAt && stock.id < o.id)) {
-            bucket.oldest = { createdAt: stock.createdAt, id: stock.id }
-            bucket.label = label
-          }
+          bucket = { label: lens.valueLabel ? lens.valueLabel(raw, args.stocks) : raw, notSet: false, raw, ids: [], value: 0n }
+          buckets.set(raw, bucket)
         }
         targets.push(bucket)
       }
@@ -181,8 +221,13 @@ export function groupConcentration(args: GroupConcentrationArgs): ConcentrationR
     }
   }
 
+  const rank = new Map((lens.valueOrder?.([...buckets.keys()], args.stocks) ?? []).map((v, i) => [v, i]))
   const ordered = [...buckets.values()].sort(
-    (a, b) => b.ids.length - a.ids.length || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0),
+    (a, b) =>
+      b.ids.length - a.ids.length ||
+      (lens.valueOrder
+        ? (rank.get(a.raw as string) ?? 0) - (rank.get(b.raw as string) ?? 0)
+        : a.label < b.label ? -1 : a.label > b.label ? 1 : 0),
   )
   if (notSet) ordered.push(notSet)
 
@@ -190,6 +235,7 @@ export function groupConcentration(args: GroupConcentrationArgs): ConcentrationR
   const groups = ordered.map((b): ConcentrationGroup => {
     const count = BigInt(b.ids.length)
     return {
+      key: b.raw,
       label: b.label,
       notSet: b.notSet,
       count: b.ids.length,

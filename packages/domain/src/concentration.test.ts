@@ -10,6 +10,7 @@ const stock = (id: string, over: Partial<GroupableStock> = {}): GroupableStock =
   market: 'US',
   gicsSector: null,
   setIndustryGroup: null,
+  chains: [],
   valueChain: null,
   valueChainPosition: null,
   size: null,
@@ -42,20 +43,21 @@ describe('CONCENTRATION_LENSES', () => {
     ])
     expect(CONCENTRATION_LENSES[0]?.label).toBe('Sector (GICS)')
     expect(CONCENTRATION_LENSES.filter((l) => l.kind === 'multi').map((l) => l.key)).toEqual([
-      'customers', 'revenueTypes', 'themes', 'indexMembership',
+      'valueChainPosition', 'valueChain', 'customers', 'revenueTypes', 'themes', 'indexMembership',
     ])
   })
 
   it('TC-U-420: every getter reads its own field', () => {
     const s = stock('a', {
-      gicsSector: 'Energy', setIndustryGroup: 'sig', valueChain: 'vc', valueChainPosition: 'Upstream',
+      gicsSector: 'Energy', setIndustryGroup: 'sig',
+      chains: [{ chainId: 'c1', name: 'vc', order: 0, position: 'Upstream' }],
       size: 'Large', style: 'Growth', economicCycle: 'Cyclical', lynchType: 'Stalwart', lifeCycle: 'Mature',
       customers: ['B2B'], revenueTypes: ['Recurring'], moat: 'Wide', themes: ['AI'], volatility: 'Low',
       market: 'TH', indexMembership: ['SET50'],
     })
     const got = CONCENTRATION_LENSES.map((l) => l.get(s))
     expect(got).toEqual([
-      'Energy', 'sig', 'Upstream', 'vc', 'Large', 'Growth', 'Cyclical', 'Stalwart', 'Mature',
+      'Energy', 'sig', ['c1:Upstream'], ['c1'], 'Large', 'Growth', 'Cyclical', 'Stalwart', 'Mature',
       ['B2B'], ['Recurring'], 'Wide', ['AI'], 'Low', 'TH', ['SET50'],
     ])
   })
@@ -219,33 +221,34 @@ describe('groupConcentration', () => {
   })
 })
 
-describe('valueChain lens folds case (ADR-006)', () => {
-  it('TC-U-911: valueChain groups fold case and use the earliest spelling', () => {
+describe('valueChain lens groups by chain id', () => {
+  const chip = (order = 0) => ({ chainId: 'c1', name: 'AI & Semis', order, position: null })
+  it('TC-U-911: valueChain groups by id and is named by the stocks\' chain entries', () => {
     const r = groupConcentration({
       stocks: [
-        stock('a', { valueChain: 'ai & semis', createdAt: '2026-01-01T00:00:00.000Z' }),
-        stock('b', { valueChain: 'AI & Semis', createdAt: '2026-02-01T00:00:00.000Z' }),
-        stock('c', { valueChain: 'AI & Semis ', createdAt: '2026-03-01T00:00:00.000Z' }),
-        stock('d', { valueChain: 'Banks' }),
+        stock('a', { chains: [chip()] }),
+        stock('b', { chains: [chip()] }),
+        stock('c', { chains: [chip()] }),
+        stock('d', { chains: [{ chainId: 'c2', name: 'Banks', order: 1, position: null }] }),
       ],
       lens: 'valueChain',
       usdThbRate: null,
       threshold: 40,
     })
     expect(r.groups.map((g) => [g.label, g.count, g.countShare, g.countFlag])).toEqual([
-      ['ai & semis', 3, '75.0', true],
+      ['AI & Semis', 3, '75.0', true],
       ['Banks', 1, '25.0', false],
     ])
   })
 
-  it('TC-U-911: the title ties on createdAt break by id, whatever the row order', () => {
+  it('TC-U-911: equal counts follow the chain order, whatever the row order', () => {
     const rows = [
-      stock('b', { valueChain: 'Chips', createdAt: '2026-01-01T00:00:00.000Z' }),
-      stock('a', { valueChain: 'chips', createdAt: '2026-01-01T00:00:00.000Z' }),
+      stock('b', { chains: [{ chainId: 'z', name: 'Zed', order: 0, position: null }] }),
+      stock('a', { chains: [{ chainId: 'y', name: 'Why', order: 1, position: null }] }),
     ]
     for (const stocks of [rows, [...rows].reverse()]) {
       const r = groupConcentration({ stocks, lens: 'valueChain', usdThbRate: null, threshold: 40 })
-      expect(r.groups.map((g) => g.label)).toEqual(['chips'])
+      expect(r.groups.map((g) => g.label)).toEqual(['Zed', 'Why'])
     }
   })
 

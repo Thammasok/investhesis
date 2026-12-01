@@ -21,6 +21,8 @@ export interface StockFilter {
   /** False when every stock always has a value (market, exchange, held). */
   allowNotSet: boolean
   get: (stock: FilterableStock) => string | readonly string[] | null
+  /** Display order of the values, read from the stocks; set for the chain filters, whose values are ids matched exactly. */
+  order?: (values: readonly string[], stocks: readonly GroupableStock[]) => string[]
 }
 
 export interface FilterState {
@@ -40,12 +42,20 @@ const lensFilter = (key: LensFilterKey): StockFilter => {
   const lens = CONCENTRATION_LENSES.find((l) => l.key === key)
   if (!lens) throw new RangeError(`unknown lens ${key}`)
   const vocabulary =
-    key === 'valueChain' || key === 'themes'
+    key === 'valueChain' || key === 'valueChainPosition' || key === 'themes'
       ? 'fromData'
       : key === 'indexMembership'
         ? ALL_INDEXES
         : LENS_VALUES[key as keyof typeof LENS_VALUES]
-  return { key, label: lens.label, kind: lens.kind, vocabulary, allowNotSet: true, get: lens.get }
+  return {
+    key,
+    label: lens.label,
+    kind: lens.kind,
+    vocabulary,
+    allowNotSet: true,
+    get: lens.get,
+    ...(lens.valueOrder && { order: lens.valueOrder }),
+  }
 }
 
 /** The filters of FR-002, in the order of the filter sheet. */
@@ -98,7 +108,7 @@ export function applyStockFilters<T extends FilterableStock>(stocks: readonly T[
   for (const filter of STOCK_FILTERS) {
     const picked = state.picks.get(filter.key)
     if (!picked || picked.size === 0) continue
-    const fold = filter.vocabulary === 'fromData'
+    const fold = filter.vocabulary === 'fromData' && !filter.order
     const wanted = new Set<string | null>([...picked].map((v) => (fold && v !== null ? lower(v) : v)))
     active.push({ filter, wanted, fold })
   }
@@ -133,7 +143,7 @@ const collator = new Intl.Collator('en')
 export function filterOptions(stocks: readonly FilterableStock[]): Record<FilterKey, FilterOption[]> {
   const result = {} as Record<FilterKey, FilterOption[]>
   for (const filter of STOCK_FILTERS) {
-    const fromData = filter.vocabulary === 'fromData'
+    const fromData = filter.vocabulary === 'fromData' && !filter.order
     const counts = new Map<string, number>()
     const spelling = new Map<string, string>()
     let notSet = 0
@@ -148,7 +158,9 @@ export function filterOptions(stocks: readonly FilterableStock[]): Record<Filter
         if (fromData && !spelling.has(key)) spelling.set(key, values.find((v) => lower(v) === key) ?? key)
       }
     }
-    const options: FilterOption[] = fromData
+    const options: FilterOption[] = filter.order
+      ? filter.order([...counts.keys()], stocks).map((value) => ({ value, count: counts.get(value) ?? 0 }))
+      : fromData
       ? [...counts]
           .map(([key, count]) => ({ value: spelling.get(key) ?? key, count }))
           .sort((a, b) => collator.compare(a.value as string, b.value as string))

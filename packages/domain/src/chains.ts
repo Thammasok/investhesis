@@ -94,7 +94,7 @@ export function groupChains(args: { stocks: readonly ChainStockInput[]; usdThbRa
     const chainValue = entries.reduce((sum, e) => sum + (e.value ?? 0n), 0n)
 
     const lanes: Record<ChainArea, Entry[]> = { Upstream: [], Midstream: [], Downstream: [], Integrated: [], NoPosition: [] }
-    for (const e of entries) lanes[areaOf(e.stock.valueChainPosition)].push(e)
+    for (const e of entries) lanes[areaOf(e.stock.valueChainPosition ?? null)].push(e)
 
     const areas = CHAIN_AREAS.filter(
       (a) => a === 'Upstream' || a === 'Midstream' || a === 'Downstream' || lanes[a].length > 0,
