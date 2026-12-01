@@ -37,7 +37,23 @@ const stock = (over: Partial<ChainStock> & { ticker?: string } = {}): ChainStock
     ...over,
   }
 }
-const inChain = (name: string, over: Partial<ChainStock> = {}) => stock({ valueChain: name, ...over })
+const idOf = (name: string) => `c-${chainKey(name)}`
+/** A stock in the chain `name` (position from `valueChainPosition`, the old way of writing a test). */
+const inChain = (name: string, over: Partial<ChainStock> & { valueChainPosition?: string | null } = {}) => {
+  const { valueChainPosition, ...rest } = over
+  const position = (['Upstream', 'Midstream', 'Downstream', 'Integrated'] as const).find((p) => p === valueChainPosition) ?? null
+  return stock({ chains: [{ chainId: idOf(name), name, order: 0, position }], ...rest })
+}
+/** The list of chains for the names, in the order of first use. */
+const listOf = (...names: string[]) =>
+  [...new Map(names.map((n) => [chainKey(n), n])).values()].map((name, order) => ({ id: idOf(name), name, description: null, order }))
+const group = (stocks: ChainStock[], usdThbRate: string | null = null, names?: string[], narrowed = false) =>
+  groupChains({
+    chains: listOf(...(names ?? stocks.flatMap((s) => s.chains.map((c) => c.name)))),
+    stocks,
+    usdThbRate,
+    narrowed,
+  })
 
 describe('chains', () => {
   it('TC-U-900 chainKey folds case and surrounding spaces only', () => {
@@ -58,35 +74,27 @@ describe('chains', () => {
     expect(valueAtCost(null, null)).toEqual({ reason: 'not-held' })
   })
 
-  it('TC-U-902 stocks group into chains ignoring case, ordered by size then title', () => {
-    const stocks = [
-      inChain('Oil & Gas'),
-      inChain('AI & Semis'),
-      inChain('ai & semis'),
-      inChain('AI & Semis'),
-      inChain('Banks'),
-    ]
-    const { chains } = groupChains({ stocks, usdThbRate: null })
-    expect(chains.map((c) => [c.title, c.count])).toEqual([
-      ['AI & Semis', 3],
-      ['Banks', 1],
-      ['Oil & Gas', 1],
+  it('TC-U-902 chains follow the saved list order, not size; a name differing in case is one chain', () => {
+    const stocks = [inChain('Oil & Gas'), inChain('AI & Semis'), inChain('ai & semis'), inChain('AI & Semis'), inChain('Banks')]
+    const { chains } = group(stocks, null, ['Oil & Gas', 'AI & Semis', 'Banks'])
+    expect(chains.map((c) => [c.title, c.count, c.order])).toEqual([
+      ['Oil & Gas', 1, 0],
+      ['AI & Semis', 3, 1],
+      ['Banks', 1, 2],
     ])
-    expect(chains[0]?.key).toBe('ai & semis')
+    expect(chains[1]?.key).toBe('ai & semis')
+    expect(chains[1]?.id).toBe(idOf('AI & Semis'))
   })
 
-  it('TC-U-903 the earliest-created stock spelling titles the chain; ties break by id', () => {
-    const stocks = [
-      inChain('AI & Semis', { id: 'b', createdAt: '2026-02-01T00:00:00.000Z' }),
-      inChain('ai & semis', { id: 'c', createdAt: '2026-01-01T00:00:00.000Z' }),
-      inChain('X Chain', { id: 'b2', createdAt: '2026-03-01T00:00:00.000Z' }),
-      inChain('x chain', { id: 'a1', createdAt: '2026-03-01T00:00:00.000Z' }),
-    ]
-    const { chains } = groupChains({ stocks, usdThbRate: null })
-    expect(chains.map((c) => [c.title, c.spellings])).toEqual([
-      ['ai & semis', ['ai & semis', 'AI & Semis']],
-      ['x chain', ['x chain', 'X Chain']],
-    ])
+  it('TC-U-903 the title is the chain name and carries its description; there are no spellings', () => {
+    const { chains } = groupChains({
+      chains: [{ id: 'x', name: 'X Chain', description: 'About X', order: 0 }],
+      stocks: [],
+      usdThbRate: null,
+      narrowed: false,
+    })
+    expect(chains[0]).toMatchObject({ id: 'x', title: 'X Chain', description: 'About X', order: 0, count: 0 })
+    expect('spellings' in (chains[0] ?? {})).toBe(false)
   })
 
   it('TC-U-904 areas follow the position; lanes always present, extra areas only when used', () => {
@@ -95,7 +103,7 @@ describe('chains', () => {
       ...positions.map((p) => inChain('Big', { valueChainPosition: p })),
       inChain('Small', { valueChainPosition: 'Midstream' }),
     ]
-    const { chains } = groupChains({ stocks, usdThbRate: null })
+    const { chains } = group(stocks)
     expect(chains[0]?.areas.map((a) => [a.position, a.count])).toEqual([
       ['Upstream', 1],
       ['Midstream', 0],
@@ -118,7 +126,7 @@ describe('chains', () => {
       inChain('C', { ...lane, ticker: 'AAPL', holding: thb('1', '300') }),
     ]
     const byId = new Map(stocks.map((s) => [s.id, s.ticker]))
-    const area = groupChains({ stocks, usdThbRate: null }).chains[0]?.areas[1]
+    const area = group(stocks).chains[0]?.areas[1]
     expect(area?.stocks.map((s) => byId.get(s.id))).toEqual(['AAPL', 'MSFT', 'AMD', 'NVDA', 'ARM', 'INTC'])
     expect(area?.stocks.map((s) => [s.held, s.value])).toEqual([
       [true, '300.00'],
@@ -137,7 +145,7 @@ describe('chains', () => {
       inChain('C', { valueChainPosition: 'Midstream' }),
       inChain('C', { valueChainPosition: 'Downstream', holding: usd('1', '0.01') }),
     ]
-    const chain = groupChains({ stocks, usdThbRate: '36.123456' }).chains[0]
+    const chain = group(stocks, '36.123456').chains[0]
     expect(chain).toMatchObject({ value: '300.36', held: 3, count: 4 })
     const [up, mid, down] = chain?.areas ?? []
     expect(up).toMatchObject({ value: '100.00', valueShare: '33.3', count: 1, held: 1 })
@@ -150,7 +158,7 @@ describe('chains', () => {
       inChain('C', { valueChainPosition: 'Upstream', holding: thb(null, '5') }),
       inChain('C', { valueChainPosition: 'Upstream', holding: usd('1', '5') }),
     ]
-    const result = groupChains({ stocks, usdThbRate: null })
+    const result = group(stocks)
     const chain = result.chains[0]
     expect(result.needsRate).toBe(true)
     expect(chain).toMatchObject({ leftOut: { noAmount: 1, needsRate: 1 }, value: '0.00', held: 2 })
@@ -159,7 +167,7 @@ describe('chains', () => {
 
   it('TC-U-908 stocks with no chain name are reported, not grouped', () => {
     const none = [stock(), stock(), stock()]
-    const result = groupChains({ stocks: [...none, inChain('Banks')], usdThbRate: null })
+    const result = group([...none, inChain('Banks')])
     expect(result.chains).toHaveLength(1)
     expect(result.noChainIds).toEqual(none.map((s) => s.id))
     expect(result.needsRate).toBe(false)
@@ -188,5 +196,37 @@ describe('chains', () => {
     expect(paths({ to: 'X' })).toEqual(['from'])
     expect(paths({ from: 'A', to: 'X', merge: 'yes' })).toEqual(['merge'])
     expect(paths({ from: 'A', to: 'X', userId: 'u' })).toEqual(['userId'])
+  })
+
+  it('TC-U-1370 groupChains follows the list order and shows empty chains when not narrowed', () => {
+    const chains = [
+      { id: 'x', name: 'x', description: null, order: 0 },
+      { id: 'y', name: 'y', description: null, order: 1 },
+    ]
+    const s1 = stock({ chains: [{ chainId: 'y', name: 'y', order: 1, position: 'Upstream' }] })
+    const all = groupChains({ chains, stocks: [s1], usdThbRate: null, narrowed: false })
+    expect(all.chains.map((c) => [c.id, c.count])).toEqual([['x', 0], ['y', 1]])
+    expect(all.chains[0]?.areas.map((a) => a.position)).toEqual(['Upstream', 'Midstream', 'Downstream'])
+    expect(all.hiddenEmpty).toBe(0)
+    const narrowed = groupChains({ chains, stocks: [s1], usdThbRate: null, narrowed: true })
+    expect(narrowed.chains.map((c) => c.id)).toEqual(['y'])
+    expect(narrowed.hiddenEmpty).toBe(1)
+  })
+
+  it('TC-U-1371 a stock in two chains counts in each', () => {
+    const chains = [
+      { id: 'a', name: 'a', description: null, order: 0 },
+      { id: 'b', name: 'b', description: null, order: 1 },
+    ]
+    const s1 = stock({
+      holding: thb('10', '10'),
+      chains: [
+        { chainId: 'a', name: 'a', order: 0, position: 'Upstream' },
+        { chainId: 'b', name: 'b', order: 1, position: 'Downstream' },
+      ],
+    })
+    const r = groupChains({ chains, stocks: [s1], usdThbRate: null, narrowed: false })
+    expect(r.chains.map((c) => [c.id, c.count, c.held, c.value])).toEqual([['a', 1, 1, '100.00'], ['b', 1, 1, '100.00']])
+    expect(r.noChainIds).toEqual([])
   })
 })

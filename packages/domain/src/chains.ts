@@ -34,9 +34,11 @@ export interface ChainAreaGroup {
 }
 
 export interface Chain {
+  id: string
   key: string
   title: string
-  spellings: string[]
+  description: string | null
+  order: number
   count: number
   held: number
   value: string
@@ -48,6 +50,16 @@ export interface ChainsResult {
   chains: Chain[]
   noChainIds: string[]
   needsRate: boolean
+  /** Chains with no stock in view that are left out because the view is narrowed (0 when not narrowed). */
+  hiddenEmpty: number
+}
+
+/** A chain of the investor's list, in order. */
+export interface ChainListItem {
+  id: string
+  name: string
+  description: string | null
+  order: number
 }
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
@@ -59,42 +71,59 @@ const areaOf = (position: string | null): ChainArea =>
 
 interface Entry {
   stock: ChainStockInput
+  position: string | null
   value: bigint | null
   reason: 'not-held' | 'no-amount' | 'needs-rate' | null
 }
 
-export function groupChains(args: { stocks: readonly ChainStockInput[]; usdThbRate: string | null }): ChainsResult {
+/**
+ * Groups the stocks in view by the investor's chains (a stock in two chains counts in each). The result
+ * follows the list order. A chain with no stock in view is returned with empty areas, or, when `narrowed`,
+ * left out and counted in `hiddenEmpty`.
+ */
+export function groupChains(args: {
+  chains: readonly ChainListItem[]
+  stocks: readonly ChainStockInput[]
+  usdThbRate: string | null
+  narrowed: boolean
+}): ChainsResult {
   const noChainIds: string[] = []
-  const byKey = new Map<string, Entry[]>()
+  const byId = new Map<string, Entry[]>()
   let needsRate = false
+  const known = new Set(args.chains.map((c) => c.id))
 
   for (const stock of args.stocks) {
-    const name = stock.valueChain?.trim()
-    if (!name) {
+    const memberships = stock.chains.filter((m) => known.has(m.chainId))
+    if (memberships.length === 0) {
       noChainIds.push(stock.id)
       continue
     }
     const result = valueAtCost(stock.holding, args.usdThbRate)
     if ('reason' in result && result.reason === 'needs-rate') needsRate = true
-    const key = chainKey(name)
-    const entries = byKey.get(key) ?? []
-    entries.push({
-      stock,
-      value: 'value' in result ? result.value : null,
-      reason: 'reason' in result ? result.reason : null,
-    })
-    byKey.set(key, entries)
+    for (const m of memberships) {
+      const entries = byId.get(m.chainId) ?? []
+      entries.push({
+        stock,
+        position: m.position,
+        value: 'value' in result ? result.value : null,
+        reason: 'reason' in result ? result.reason : null,
+      })
+      byId.set(m.chainId, entries)
+    }
   }
 
-  const chains = [...byKey].map(([key, entries]): Chain => {
-    const oldest = [...entries].sort(
-      (a, b) => compare(a.stock.createdAt, b.stock.createdAt) || compare(a.stock.id, b.stock.id),
-    )
-    const spellings = [...new Set(oldest.map((e) => (e.stock.valueChain ?? '').trim()))]
+  let hiddenEmpty = 0
+  const chains: Chain[] = []
+  for (const item of args.chains) {
+    const entries = byId.get(item.id) ?? []
+    if (entries.length === 0 && args.narrowed) {
+      hiddenEmpty += 1
+      continue
+    }
     const chainValue = entries.reduce((sum, e) => sum + (e.value ?? 0n), 0n)
 
     const lanes: Record<ChainArea, Entry[]> = { Upstream: [], Midstream: [], Downstream: [], Integrated: [], NoPosition: [] }
-    for (const e of entries) lanes[areaOf(e.stock.valueChainPosition ?? null)].push(e)
+    for (const e of entries) lanes[areaOf(e.position)].push(e)
 
     const areas = CHAIN_AREAS.filter(
       (a) => a === 'Upstream' || a === 'Midstream' || a === 'Downstream' || lanes[a].length > 0,
@@ -125,20 +154,20 @@ export function groupChains(args: { stocks: readonly ChainStockInput[]; usdThbRa
     const heldCount = entries.filter((e) => e.stock.holding !== null).length
     const missing = (reason: Entry['reason']) => entries.filter((e) => e.reason === reason).length
 
-    return {
-      key,
-      title: spellings[0] ?? key,
-      spellings,
+    chains.push({
+      id: item.id,
+      key: chainKey(item.name),
+      title: item.name,
+      description: item.description,
+      order: item.order,
       count: entries.length,
       held: heldCount,
       value: formatDecimal(chainValue, VALUE_SCALE, 2),
       leftOut: { noAmount: missing('no-amount'), needsRate: missing('needs-rate') },
       areas,
-    }
-  })
-
-  chains.sort((a, b) => b.count - a.count || compare(a.title, b.title))
-  return { chains, noChainIds, needsRate }
+    })
+  }
+  return { chains, noChainIds, needsRate, hiddenEmpty }
 }
 
 const renameShape = {

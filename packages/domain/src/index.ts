@@ -68,4 +68,4 @@ export type {
   ChainEditSubject,
   ChainEditTarget,
   Position,
-  StockChain, ChainAreaGroup, ChainAreaStock, ChainStockInput, ChainsResult } from './chains.ts'
+  StockChain, ChainAreaGroup, ChainAreaStock, ChainStockInput, ChainsResult, ChainListItem } from './chains.ts'

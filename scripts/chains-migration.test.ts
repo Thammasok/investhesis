@@ -119,30 +119,39 @@ describe('value chains T-002: conversion of populated data', () => {
     names.forEach((n, i) => expect(sql[i], n).toBe(chainKey(n)))
   })
 
-  it('TC-A-1300 groupChains over the old columns and over the new tables gives the same chains', () => {
+  it('TC-A-1300 groupChains over the new tables gives the chains the old columns held (counts, areas, order)', () => {
     const base = { market: 'US', gicsSector: null, setIndustryGroup: null, size: null, style: null, economicCycle: null, lynchType: null, lifeCycle: null, customers: [], revenueTypes: [], moat: null, themes: [], volatility: null, indexMembership: [], holding: null, name: '' }
-    const byUser = (user: string): { old: ChainStockInput[]; fresh: ChainStockInput[] } => {
-      const mine = seeds.filter((s) => s.user === user)
-      const mk = (s: Seed, chain: string | null, pos: string | null): ChainStockInput => ({ ...base, id: s.id, ticker: s.ticker, createdAt: s.at, valueChain: chain, valueChainPosition: pos })
-      const old = mine.map((s) => mk(s, s.chain, s.pos))
-      const fresh = mine.map((s) => {
-        const m = replay.members.find((x) => x.user === user && x.stock === s.ticker)
-        return mk(s, m ? m.chain : null, m ? m.pos : null)
-      })
-      return { old, fresh }
-    }
+    const areaOf = (p: string | null) => (p === 'Upstream' || p === 'Midstream' || p === 'Downstream' || p === 'Integrated' ? p : 'NoPosition')
     for (const user of [A, B, C]) {
-      const { old, fresh } = byUser(user)
-      const a = groupChains({ stocks: old, usdThbRate: null })
-      const b = groupChains({ stocks: fresh, usdThbRate: null })
-      expect(b.chains.map((c) => [c.key, c.count, c.areas.map((x) => [x.position, x.count])])).toEqual(
-        a.chains.map((c) => [c.key, c.count, c.areas.map((x) => [x.position, x.count])]),
-      )
-      // titles: the old view takes the earliest spelling; the table holds that same spelling
-      const titleOf = (n: string) => of(user).find((c) => c.key === chainKey(n))?.name
-      for (const chain of a.chains) expect(titleOf(chain.title), chain.title).toBe(chain.title)
-      // order: the stored order equals the v1.0 all-stocks order
-      expect(of(user).map((c) => c.key)).toEqual(a.chains.map((c) => c.key))
+      const mine = seeds.filter((s) => s.user === user)
+      // what the v1.0 page showed: chains by key, largest first, then title in code-unit order, with the earliest spelling as title
+      const legacy = new Map<string, { title: string; at: string; count: number; areas: Map<string, number> }>()
+      for (const s of mine) {
+        if (!s.chain?.trim()) continue
+        const key = chainKey(s.chain)
+        const entry = legacy.get(key) ?? { title: s.chain.trim(), at: s.at, count: 0, areas: new Map() }
+        if (s.at < entry.at) Object.assign(entry, { title: s.chain.trim(), at: s.at })
+        entry.count += 1
+        entry.areas.set(areaOf(s.pos), (entry.areas.get(areaOf(s.pos)) ?? 0) + 1)
+        legacy.set(key, entry)
+      }
+      const expected = [...legacy].sort(([, a], [, b]) => b.count - a.count || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0))
+      const list = of(user).map((c) => ({ id: c.key, name: c.name, description: c.description, order: c.order }))
+      const fresh: ChainStockInput[] = mine.map((s) => ({
+        ...base,
+        id: s.id,
+        ticker: s.ticker,
+        createdAt: s.at,
+        chains: replay.members
+          .filter((x) => x.user === user && x.stock === s.ticker)
+          .map((m) => ({ chainId: chainKey(m.chain), name: m.chain, order: 0, position: m.pos as 'Upstream' | null })),
+      }))
+      const b = groupChains({ chains: list, stocks: fresh, usdThbRate: null, narrowed: false })
+      expect(b.chains.map((c) => [c.key, c.count, c.title])).toEqual(expected.map(([k, e]) => [k, e.count, e.title]))
+      for (const [key, e] of expected) {
+        const chain = b.chains.find((c) => c.key === key)
+        for (const area of chain?.areas ?? []) expect(area.count, `${key} ${area.position}`).toBe(e.areas.get(area.position) ?? 0)
+      }
     }
   })
 
