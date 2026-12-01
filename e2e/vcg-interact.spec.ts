@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { trackPointer, pointerUsed, focusVisibleOutline } from './lib/vcg-keys.ts'
 import { openSignedIn, settled } from './lib/sl.ts'
-import { ZONE } from './lib/vc.ts'
+import { chainIdOf, ZONE } from './lib/vc.ts'
 import { box, frame, gnav, gpick, gview, inside, openGraph, scaleOf, seedChainsDataset, seedVcgE, stage, transformOf, viewMode, waitFit } from './lib/vcg.ts'
 
 test.use({ timezoneId: ZONE, actionTimeout: 15_000, viewport: { width: 1280, height: 800 } })
@@ -226,7 +226,7 @@ test('TC-E-1121: Stocks leaves the graph without view or chain, Back returns, th
   await openGraph(page, seed.user)
   await page.getByRole('region', { name: 'AI & Semis', exact: true }).getByRole('link', { name: /^Stocks/ }).click()
   await expect(page).toHaveURL(/\/stocks\?/)
-  expect(new URL(page.url()).searchParams.get('valueChain')).toBe('AI & Semis')
+  expect(new URL(page.url()).searchParams.get('valueChain')).toBe(await chainIdOf(seed.api, 'AI & Semis'))
   expect(page.url()).not.toMatch(/view=|chain=/)
   await page.goBack()
   await expect(gview(page)).toBeVisible()

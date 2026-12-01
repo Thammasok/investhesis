@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import type { ChainsData } from '@/features/chains/chains-data'
 import { ChainRenameDialog, type RenameSaved } from '@/features/chains/components/chain-rename-dialog'
+import { chainIdByName, chainRefsOf } from '@/features/stock-filters/chain-names'
 import { chainGraphSearch, chainStocksHref, concentrationHref, planChains, readChainsView, selectChain, type RenameTarget } from '@/features/chains/chains-model'
 import { ChainSection } from '@/features/chains/components/chain-section'
 import { AdviceNote, NoChainNote, RateNote } from '@/features/chains/components/chain-notes'
@@ -115,6 +116,9 @@ export function Component() {
       focusDone.current = focusRequest
     }
   }, [focusRequest, chains, busy])
+  // Chain links filter by id; until /chains reads chain ids itself the page finds the id from the stocks' memberships.
+  const chainRefs = useMemo(() => chainRefsOf(stocks), [stocks])
+  const idOf = (title: string) => chainIdByName(chainRefs, title) ?? title
   const noChainHref = chainStocksHref(view.scope, filters.state, null)
 
   const headingRefOf = (key: string) => (el: HTMLHeadingElement | null) => {
@@ -176,7 +180,7 @@ export function Component() {
             chain={graphChain}
             params={params}
             stocksById={stocksById}
-            stocksHref={chainStocksHref(view.scope, filters.state, graphChain.title)}
+            stocksHref={chainStocksHref(view.scope, filters.state, idOf(graphChain.title))}
             onRename={renameOf(graphChain)}
             headingRef={headingRefOf(graphChain.key)}
             onShowLanes={() => changeView('lanes')}
@@ -188,7 +192,7 @@ export function Component() {
                 key={chain.key}
                 chain={chain}
                 stocksById={stocksById}
-                stocksHref={chainStocksHref(view.scope, filters.state, chain.title)}
+                stocksHref={chainStocksHref(view.scope, filters.state, idOf(chain.title))}
                 onRename={renameOf(chain)}
                 headingRef={headingRefOf(chain.key)}
               />

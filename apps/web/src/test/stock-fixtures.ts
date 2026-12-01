@@ -1,11 +1,29 @@
+import { chainKey, type StockChain } from '@investhesis/domain'
 import type { ListSummary, Stock } from '@/features/stocks/types'
 import type { Thesis } from '@/features/theses/types'
 
 const stamp = '2026-11-21T10:00:00.000Z'
 
+/** A UUID-shaped chain id made from a chain's key, so equal names (ignoring case) share an id. */
+export function chainIdFor(name: string): string {
+  let hash = 2166136261
+  for (const ch of chainKey(name)) hash = Math.imul(hash ^ (ch.codePointAt(0) ?? 0), 16777619) >>> 0
+  return `00000000-0000-4000-8000-${hash.toString(16).padStart(12, '0')}`
+}
+
+const legacyPosition = (position: string | null | undefined): StockChain['position'] =>
+  position === 'Upstream' || position === 'Midstream' || position === 'Downstream' || position === 'Integrated' ? position : null
+
 /** A stock with no lenses set; override what a test needs. */
 export function makeStock(overrides: Partial<Stock> = {}): Stock {
   const ticker = overrides.ticker ?? 'AAPL'
+  // A test that sets only the legacy first chain also gets the matching membership, with an id made from the chain key.
+  const legacy = overrides.valueChain?.trim()
+  const chains =
+    overrides.chains ??
+    (legacy
+      ? [{ chainId: chainIdFor(legacy), name: legacy, order: 0, position: legacyPosition(overrides.valueChainPosition) }]
+      : [])
   return {
     id: `s-${ticker}`,
     market: 'US',
@@ -34,6 +52,7 @@ export function makeStock(overrides: Partial<Stock> = {}): Stock {
     createdAt: stamp,
     updatedAt: stamp,
     ...overrides,
+    chains,
   }
 }
 

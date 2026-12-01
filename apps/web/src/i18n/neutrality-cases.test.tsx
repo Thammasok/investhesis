@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { buildErrorCsv } from '@/features/imports/error-csv'
 import { withLanguage } from '@/test/i18n'
 import { renderApp } from '@/test/render-app'
-import { makeList, makeStock, makeThesis } from '@/test/stock-fixtures'
+import { chainIdFor, makeList, makeStock, makeThesis } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 import { i18n, resources } from './i18n'
 import { useLanguage } from './use-language'
@@ -83,7 +83,7 @@ describe('data stays as stored', () => {
 
   it('TC-C-1031 the address never holds Thai text, and the English render of the same address shows the same rows and ticks', async () => {
     const stocks = [ptt, aapl, quasar]
-    const path = '/stocks?market=TH&valueChainPosition=Upstream&valueChainPosition=&q=PT&sort=sector&dir=desc'
+    const path = `/stocks?market=TH&valueChainPosition=${chainIdFor('AI & Semis')}%3AUpstream&valueChainPosition=&q=PT&sort=sector&dir=desc`
     const view = await open('th', path, apiFor(stocks))
     await screen.findByRole('table')
     const rowsTh = tickers()

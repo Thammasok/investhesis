@@ -9,8 +9,8 @@ import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
-const MULTI = ['customers', 'revenueTypes', 'themes', 'indexMembership']
-const MANY: Record<string, string> = { customers: 'customers', revenueTypes: 'revenue types', themes: 'themes', indexMembership: 'index memberships' }
+const MULTI = ['valueChain', 'valueChainPosition', 'customers', 'revenueTypes', 'themes', 'indexMembership']
+const MANY: Record<string, string> = { valueChain: 'value chains', valueChainPosition: 'chain positions', customers: 'customers', revenueTypes: 'revenue types', themes: 'themes', indexMembership: 'index memberships' }
 
 /** Dataset HC-H of test-cases.md §5.2: themes [AI, EV], [AI], [] and two values on the other multi lenses. */
 function hcH(): Stock[] {

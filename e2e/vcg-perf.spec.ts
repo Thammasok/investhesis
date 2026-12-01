@@ -85,10 +85,10 @@ test('TC-E-1117: redraws of a 200-stock portfolio stay under 300 ms with no requ
     const upstream = inChain('Chain 02').filter((s) => s.valueChainPosition === 'Upstream').length
     await openSheet(page)
     read = await arm(page, 'Chain 02', upstream)
-    await pick(page, 'Value chain position', /^Upstream, /)
+    await pick(page, 'Value chain position', /^Chain 02 › Upstream, /)
     times.filter!.push(await read())
     read = await arm(page, 'Chain 02', 10)
-    await page.getByRole('checkbox', { name: /^Upstream, / }).click()
+    await page.getByRole('checkbox', { name: /^Chain 02 › Upstream, / }).click()
     await read()
     await closeSheet(page)
     const searched = inChain('Chain 02').filter((s) => `${s.ticker} ${s.name}`.toLowerCase().includes('1')).length

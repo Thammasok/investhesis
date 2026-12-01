@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { apiAs, fillSignIn, lens, newUser, noHorizontalScroll, STORAGE_KEY, toast, us } from './lib/sl.ts'
-import { chainCard, chainSummary, chainTitles, laneIn, laneTickers, nameBox, openChains, renameButton, renameDialog, renameTo, seedChainsDataset, ZONE } from './lib/vc.ts'
+import { chainCard, chainIdOf, chainSummary, chainTitles, laneIn, laneTickers, nameBox, openChains, renameButton, renameDialog, renameTo, seedChainsDataset, ZONE } from './lib/vc.ts'
 
 test.use({ timezoneId: ZONE })
 
@@ -249,7 +249,7 @@ test.describe('names at the limits, on a phone', () => {
       await expect(page.locator('[data-sonner-toast]').filter({ hasText: name }).first()).toBeVisible()
       expect(await noHorizontalScroll(page), name).toBe(true)
       const href = (await chainCard(page, name).getByRole('link', { name: /^Stocks/ }).getAttribute('href')) as string
-      expect(new URL(href, 'http://x').searchParams.getAll('valueChain')).toEqual([name])
+      expect(new URL(href, 'http://x').searchParams.getAll('valueChain')).toEqual([await chainIdOf(api, name)])
       expect((await api.stocks()).map((s) => s.valueChain)).toEqual([name, name])
       await page.goto(`/stocks/${first.id}`)
       await expect(lens(page, 'Value chain')).toContainText(name)

@@ -4,7 +4,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '@/test/render-app'
-import { makeList, makeStock } from '@/test/stock-fixtures'
+import { chainIdFor, makeList, makeStock } from '@/test/stock-fixtures'
 import { StubApi } from '@/test/stub-api'
 import type { Stock } from '@/features/stocks/types'
 import { FilterToolbar } from './filter-toolbar'
@@ -105,12 +105,13 @@ describe('filter sheet', () => {
     expect(open).toEqual(['Market', 'Held', 'Themes'])
   })
 
-  it('TC-U-609 and TC-C-505 puts Not set last in italics, keeps zero counts pickable and None apart from Not set', async () => {
+  it('TC-U-609 and TC-C-505 puts Not set last in italics and No position apart from Not set', async () => {
     const items = [
-      makeStock({ ticker: 'A', valueChainPosition: 'None' }),
-      makeStock({ ticker: 'B', valueChainPosition: null }),
-      makeStock({ ticker: 'C', valueChainPosition: 'Upstream' }),
+      makeStock({ ticker: 'A', valueChain: 'Chips', valueChainPosition: null }),
+      makeStock({ ticker: 'B' }),
+      makeStock({ ticker: 'C', valueChain: 'Chips', valueChainPosition: 'Upstream' }),
     ]
+    const id = chainIdFor('Chips')
     const { router } = renderApp('/stocks', stocksApi(items))
     await screen.findByRole('table')
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
@@ -118,16 +119,15 @@ describe('filter sheet', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: /Value chain position/ }))
     const group = within(dialog).getByRole('group', { name: 'Value chain position' })
     const names = within(group).getAllByRole('checkbox').map((c) => c.getAttribute('aria-labelledby') ? c.id : c.id)
-    expect(names).toHaveLength(6)
-    const labels = within(group).getAllByText(/^(Upstream|Midstream|Downstream|Integrated|None|Not set)$/).map((e) => e.textContent)
-    expect(labels).toEqual(['Upstream', 'Midstream', 'Downstream', 'Integrated', 'None', 'Not set'])
+    expect(names).toHaveLength(3)
+    const labels = within(group).getAllByText(/^(Chips › Upstream|Chips › No position|Not set)$/).map((e) => e.textContent)
+    expect(labels).toEqual(['Chips › Upstream', 'Chips › No position', 'Not set'])
     expect(within(group).getByText('Not set')).toHaveClass('italic')
-    expect(within(group).getByRole('checkbox', { name: 'Midstream, 0 stocks' })).toBeEnabled()
 
-    await userEvent.click(within(group).getByRole('checkbox', { name: 'None, 1 stock' }))
-    await waitFor(() => expect(router.state.location.search).toBe('?valueChainPosition=None'))
+    await userEvent.click(within(group).getByRole('checkbox', { name: 'Chips › No position, 1 stock' }))
+    await waitFor(() => expect(router.state.location.search).toBe(`?valueChainPosition=${id}%3A`))
     await waitFor(() => expect(tickers()).toEqual(['A']))
-    await userEvent.click(within(group).getByRole('checkbox', { name: 'None, 1 stock' }))
+    await userEvent.click(within(group).getByRole('checkbox', { name: 'Chips › No position, 1 stock' }))
     await userEvent.click(within(group).getByRole('checkbox', { name: 'Not set, 1 stock' }))
     await waitFor(() => expect(router.state.location.search).toBe('?valueChainPosition='))
     await waitFor(() => expect(tickers()).toEqual(['B']))

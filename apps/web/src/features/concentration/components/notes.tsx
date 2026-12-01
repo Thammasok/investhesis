@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { Stock } from '@/features/stocks/types'
 import type { Plan } from '../concentration-model'
 
-const MANY = { customers: 1, revenueTypes: 1, themes: 1, indexMembership: 1 }
+const MANY = { valueChain: 1, valueChainPosition: 1, customers: 1, revenueTypes: 1, themes: 1, indexMembership: 1 }
 
 function Tickers({ ids, stocks }: { ids: readonly string[]; stocks: ReadonlyMap<string, Stock> }) {
   const found = ids.map((id) => stocks.get(id)).filter((s): s is Stock => s !== undefined)

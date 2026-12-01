@@ -44,9 +44,10 @@ type SectionProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   onToggle: (value: string | null) => void
+  chainNames: ReadonlyMap<string, string>
 }
 
-function FilterSection({ filter, options, picked, open, onOpenChange, onToggle }: SectionProps) {
+function FilterSection({ filter, options, picked, open, onOpenChange, onToggle, chainNames }: SectionProps) {
   const { t } = useTranslation(['filters', 'stocks'])
   const base = useId()
   const title = filterLabel(filter.key, t)
@@ -56,8 +57,8 @@ function FilterSection({ filter, options, picked, open, onOpenChange, onToggle }
   // Picked options always stay visible; "Not set" is not searched.
   const matches = (o: FilterOption) =>
     o.value !== null &&
-    ((o.value as string).toLocaleLowerCase('en').includes(needle) ||
-      valueLabel(filter.key, o.value, t).toLocaleLowerCase('en').includes(needle))
+    ((!filter.order && (o.value as string).toLocaleLowerCase('en').includes(needle)) ||
+      valueLabel(filter.key, o.value, t, chainNames).toLocaleLowerCase('en').includes(needle))
   const visible = options.filter((o) => needle === '' || o.value === null || picked.has(o.value) || matches(o))
   const noMatch = needle !== '' && !options.some(matches)
 
@@ -91,7 +92,7 @@ function FilterSection({ filter, options, picked, open, onOpenChange, onToggle }
           ) : null}
           {visible.map((option, i) => {
             const id = `${base}-${i}`
-            const text = valueLabel(filter.key, option.value, t)
+            const text = valueLabel(filter.key, option.value, t, chainNames)
             return (
               <div key={option.value ?? '__not_set__'} className="flex items-center gap-2 py-1.5">
                 <Checkbox
@@ -193,6 +194,7 @@ function SheetBody({ filters }: { filters: StockFilters }) {
             open={openKeys.has(filter.key)}
             onOpenChange={(next) => toggleOpen(filter.key, next)}
             onToggle={(value) => filters.togglePick(filter.key, value)}
+            chainNames={filters.chainNames}
           />
         )
       })}

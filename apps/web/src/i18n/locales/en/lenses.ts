@@ -109,6 +109,9 @@ export default {
     }
   },
   "notSet": "Not set",
+  "noPosition": "No position",
+  "unknownChain": "Unknown chain",
+  "chainPosition": "{{chain}} › {{position}}",
   "thesisTypes": {
     "buy": "Buy",
     "sell": "Sell",

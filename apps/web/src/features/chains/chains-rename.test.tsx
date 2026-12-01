@@ -5,13 +5,20 @@ import { toast } from 'sonner'
 import { ApiError } from '@/lib/api-client'
 import type { Stock } from '@/features/stocks/types'
 import { renderApp } from '@/test/render-app'
-import { makeList, makeStock } from '@/test/stock-fixtures'
+import { chainIdFor, makeList, makeStock } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi, deferred } from '@/test/stub-api'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
 const inChain = (name: string, tickers: string[], extra: Partial<Stock> = {}) =>
   tickers.map((t) => makeStock({ ticker: t, valueChain: name, valueChainPosition: 'Upstream', ...extra }))
+
+// The page takes a chain's name as its identity until the managed chains page, so a rename gives the memberships the new key's id.
+const renamedToAiSemis = (s: Stock): Stock => ({
+  ...s,
+  valueChain: 'AI & Semis',
+  chains: [{ chainId: chainIdFor('AI & Semis'), name: 'AI & Semis', order: 0, position: 'Upstream' }],
+})
 
 function api(stocks: Stock[]) {
   return new StubApi({
@@ -55,7 +62,7 @@ describe('rename chain dialog', () => {
       renamed = true
       return { name: 'AI & Semis', changed: 3, merged: false }
     })
-    stub.on('GET /stocks', () => ({ items: renamed ? stocks.map((s) => ({ ...s, valueChain: 'AI & Semis' })) : stocks }))
+    stub.on('GET /stocks', () => ({ items: renamed ? stocks.map(renamedToAiSemis) : stocks }))
     await open(stub, '/chains?market=TH')
     const dialog = await openRename('AI semis')
     expect(within(dialog).getByText('Changes the name on 3 stocks, including any outside this view.')).toBeInTheDocument()
@@ -237,8 +244,8 @@ describe('rename chain dialog', () => {
       renamed = true
       return { name: 'AI & Semis', changed: 2, merged: false }
     })
-    stub.on('GET /stocks', () => ({ items: renamed ? stocks.map((s) => ({ ...s, valueChain: 'AI & Semis' })) : stocks }))
-    await open(stub, '/chains?valueChain=AI%20semis')
+    stub.on('GET /stocks', () => ({ items: renamed ? stocks.map(renamedToAiSemis) : stocks }))
+    await open(stub, `/chains?valueChain=${chainIdFor('AI semis')}`)
     const dialog = await openRename('AI semis')
     await typeName(dialog, 'AI & Semis')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rename' }))

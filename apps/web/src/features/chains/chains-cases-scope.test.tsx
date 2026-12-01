@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { chainIdFor } from '@/test/stock-fixtures'
 import { apiOf, chainRegion, chainTitles, held, openChains, stockOf, TH, vcA } from './cases-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
@@ -69,7 +70,8 @@ describe('scope, filters and search', () => {
     const { router } = await openChains('/chains', apiOf(vcA()))
 
     // (a) Upstream only
-    await tick('Value chain position', /^Upstream, /)
+    await tick('Value chain position', /^AI & Semis › Upstream, /)
+    await tick('Value chain position', /^Oil & Gas › Upstream, /)
     await waitFor(() => expect(tickersShown().sort()).toEqual(['AMAT', 'ASML', 'PTTEP']))
     for (const lane of ['Midstream', 'Downstream']) expect(within(within(chainRegion('AI & Semis')).getByRole('region', { name: lane })).getByText('No stocks')).toBeInTheDocument()
     await userEvent.click(screen.getAllByRole('button', { name: 'Clear all' })[0] as HTMLElement)
@@ -89,14 +91,14 @@ describe('scope, filters and search', () => {
     expect(router.state.location.search).toBe('')
   })
 
-  it('TC-C-914 "Not set" position means no position stored, which is a different thing from the value None', async () => {
+  it('TC-C-914 "Not set" position means no position stored, which is a different thing from a membership with no position', async () => {
     const view = await openChains('/chains?valueChainPosition=', apiOf(vcA()))
     // AAPL, KO and JNJ have no position and no chain: no chain has a stock with an empty position.
     expect(screen.getByRole('heading', { name: 'No value chains in this view' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Show the 3 stocks with no chain' })).toBeInTheDocument()
     view.unmount()
 
-    await openChains('/chains?valueChainPosition=None', apiOf(vcA()))
+    await openChains(`/chains?valueChainPosition=${chainIdFor('Oil & Gas')}%3A`, apiOf(vcA()))
     expect(chainTitles()).toEqual(['Oil & Gas'])
     expect(tickersShown()).toEqual(['BCP'])
     expect(within(chainRegion('Oil & Gas')).getByRole('region', { name: 'No position' })).toBeInTheDocument()

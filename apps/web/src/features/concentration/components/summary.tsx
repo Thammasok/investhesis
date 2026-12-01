@@ -2,12 +2,14 @@ import { CircleCheckIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useLensLabels } from '@/i18n/labels'
-import { settingsLine, type Plan, type Settings } from '../concentration-model'
+import { chainNamesOf } from '@/features/stock-filters/chain-names'
+import { groupText, settingsLine, type Plan, type Settings } from '../concentration-model'
 
 /** The flagged-groups summary. `role="status"`, not an alert: a regroup that changes the flags is announced politely. */
 export function FlagSummary({ plan, settings, lensKey }: { plan: Plan; settings: Settings; lensKey: string }) {
   const { t } = useTranslation('concentration')
   const labels = useLensLabels()
+  const chainNames = chainNamesOf(plan.inScope)
   const by = plan.measure === 'value' ? t('summary.byValue') : t('summary.byCount')
   const threshold = settings.concentrationThreshold
   const n = plan.flagged.length
@@ -21,7 +23,7 @@ export function FlagSummary({ plan, settings, lensKey }: { plan: Plan; settings:
         {n > 0 ? (
           <ul>
             {plan.flagged.map((g) => (
-              <li key={g.label}>{t('summary.flaggedItem', { label: g.notSet ? labels.notSet : labels.lensValue(lensKey, g.label), share: String(plan.measure === 'value' ? g.valueShare : g.countShare) })}</li>
+              <li key={g.label}>{t('summary.flaggedItem', { label: groupText(labels, lensKey, g, chainNames), share: String(plan.measure === 'value' ? g.valueShare : g.countShare) })}</li>
             ))}
           </ul>
         ) : null}

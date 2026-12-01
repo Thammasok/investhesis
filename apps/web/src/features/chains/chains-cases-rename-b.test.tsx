@@ -8,6 +8,7 @@ import { sessionEndedHandler } from '@/features/auth/guards'
 import { createApiClient } from '@/lib/api-client'
 import { createRoutes } from '@/routers/router'
 import { FakeAuthClient, fakeSession } from '@/test/fake-auth-client'
+import { chainIdFor } from '@/test/stock-fixtures'
 import { chainRegion, held, inChain, openChains, openRenameOf, renameButtonOf, serverApi, stockOf, typeName, vcA } from './cases-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
@@ -110,11 +111,11 @@ describe('focus after a rename', () => {
   })
 
   it('TC-C-939 (d) a rename that leaves the view keeps the address and puts focus on the page heading', async () => {
-    const { router } = await openChains('/chains?valueChain=Banks', serverApi(base()))
+    const { router } = await openChains(`/chains?valueChain=${chainIdFor('Banks')}`, serverApi(base()))
     await rename('Banks', 'Banks & Co')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Value chains' })).toHaveFocus())
-    expect(router.state.location.search).toBe('?valueChain=Banks')
+    expect(router.state.location.search).toBe(`?valueChain=${chainIdFor('Banks')}`)
     expect(screen.queryByRole('region', { name: 'Banks & Co' })).toBeNull()
   })
 
@@ -154,7 +155,7 @@ describe('buttons, tab order and privacy', () => {
       if (order[order.length - 1] === '/stocks/s-INTC') break
     }
     const at = (needle: string) => order.findIndex((o) => o === needle || o.startsWith(needle))
-    const sequence = ['/concentration?scope=all&lens=valueChain&measure=count&market=US', 'All stocks', 'Search stocks', 'Filters', 'Remove filter Market: US', 'Clear all', '/stocks?market=US&valueChain=AI+%26+Semis', 'Rename', '/stocks/s-ASML', '/stocks/s-AMAT', '/stocks/s-TSM', '/stocks/s-NVDA', '/stocks/s-MSFT', '/stocks/s-INTC']
+    const sequence = ['/concentration?scope=all&lens=valueChain&measure=count&market=US', 'All stocks', 'Search stocks', 'Filters', 'Remove filter Market: US', 'Clear all', `/stocks?market=US&valueChain=${chainIdFor('AI & Semis')}`, 'Rename', '/stocks/s-ASML', '/stocks/s-AMAT', '/stocks/s-TSM', '/stocks/s-NVDA', '/stocks/s-MSFT', '/stocks/s-INTC']
     const positions = sequence.map((s) => at(s))
     expect(positions.every((p) => p >= 0), JSON.stringify(order)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)

@@ -3,6 +3,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from 'react
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { nextSort, type SortColumn, type SortState } from '@/features/stocks/sort-stocks'
+import type { ChainRef } from './chain-names'
 import { filterPairs, readFilters } from './filter-address'
 
 type View = { state: FilterState; sort: SortState }
@@ -12,6 +13,8 @@ export type FilterStateOptions = {
   keep?: readonly string[]
   /** Whether the page sorts (the stocks tables) or not (`/concentration`). Default true. */
   sort?: boolean
+  /** The investor's chains in the page's stocks, so an old `valueChain=<name>` address can be read as an id. */
+  chains?: readonly ChainRef[]
 }
 
 const NO_KEEP: readonly string[] = []
@@ -21,12 +24,12 @@ const NO_KEEP: readonly string[] = []
  * a keystroke or a pick adds no history entry and Back means "previous page". `state` is current;
  * `deferredState` is what the table renders, so typing stays responsive (NFR-001).
  */
-export function useFilterState({ keep = NO_KEEP, sort: withSort = true }: FilterStateOptions = {}) {
+export function useFilterState({ keep = NO_KEEP, sort: withSort = true, chains }: FilterStateOptions = {}) {
   const [params, setParams] = useSearchParams()
   const { i18n } = useTranslation()
   // The notes are worded when read, so a language switch reads again.
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  const view = useMemo(() => readFilters(params, { sort: withSort }), [params, withSort, i18n.language])
+  const view = useMemo(() => readFilters(params, { sort: withSort, chains }), [params, withSort, chains, i18n.language])
   const deferredState = useDeferredValue(view.state)
 
   // Writes that were made but have not reached the address yet, oldest first. React Router does not queue
@@ -47,7 +50,7 @@ export function useFilterState({ keep = NO_KEEP, sort: withSort = true }: Filter
       immediate = false,
     ) => {
       const base = new URLSearchParams(inFlight.current.at(-1) ?? current)
-      const read = readFilters(base, { sort: withSort })
+      const read = readFilters(base, { sort: withSort, chains })
       const kept = new Map(keep.flatMap((name) => (base.has(name) ? [[name, base.get(name) as string] as const] : [])))
       const next = change({ state: read.state, sort: read.sort }, kept)
       const pairs: [string, string][] = [
@@ -60,7 +63,7 @@ export function useFilterState({ keep = NO_KEEP, sort: withSort = true }: Filter
       // the address would update inside one input event.
       setParams(search, { replace: true, flushSync: immediate })
     },
-    [current, keep, setParams, withSort],
+    [chains, current, keep, setParams, withSort],
   )
   const update = useCallback(
     (change: (current: View) => View, immediate = false) => write((c, kept) => ({ view: change(c), kept }), immediate),

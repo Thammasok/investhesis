@@ -1,5 +1,5 @@
 import { ChevronRightIcon, TriangleAlertIcon } from 'lucide-react'
-import { Fragment, useId, useState } from 'react'
+import { Fragment, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useLensLabels } from '@/i18n/labels'
 import type { Stock } from '@/features/stocks/types'
+import { chainNamesOf } from '@/features/stock-filters/chain-names'
 import { scopeName } from '@/features/stock-filters/scope'
-import { thb, type Plan, type Settings, type View } from '../concentration-model'
+import { groupText, thb, type Plan, type Settings, type View } from '../concentration-model'
 
 const num = 'text-right tabular-nums'
 
@@ -27,6 +28,7 @@ function FlagBadge({ threshold }: { threshold: number }) {
 export function GroupTable({ plan, view, stocks, settings }: { plan: Plan; view: View; stocks: readonly Stock[]; settings: Settings }) {
   const { t } = useTranslation(['concentration', 'stocks'])
   const labels = useLensLabels()
+  const chainNames = useMemo(() => chainNamesOf(plan.inScope), [plan.inScope])
   const idBase = useId()
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const byId = new Map(stocks.map((s) => [s.id, s]))
@@ -65,7 +67,7 @@ export function GroupTable({ plan, view, stocks, settings }: { plan: Plan; view:
             const expanded = open.has(group.label)
             const subId = `${idBase}-group-${index}`
             const stockLabel = t('stocks:count', { count: group.count })
-            const groupName = group.notSet ? labels.notSet : labels.lensValue(view.lens.key, group.label)
+            const groupName = groupText(labels, view.lens.key, group, chainNames)
             return (
               <Fragment key={group.label}>
                 <TableRow>

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Holding, Stock } from '@/features/stocks/types'
 import { renderApp } from '@/test/render-app'
-import { makeList, makeStock } from '@/test/stock-fixtures'
+import { chainIdFor, makeList, makeStock } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi, emptyApi } from '@/test/stub-api'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
@@ -140,14 +140,14 @@ describe('value chains page', () => {
 
   it('TC-U-932: chain and concentration links carry scope and filters', async () => {
     await open(
-      '/chains?scope=held&market=TH&valueChain=Old',
+      `/chains?scope=held&market=TH&valueChain=${chainIdFor('Old')}`,
       api([makeStock({ ticker: 'A', ...th, valueChain: 'AI & Semis', valueChainPosition: 'Upstream', holding: held('1.0000', '1.0000') })]),
     )
     // The old value-chain pick hides the stock; clear it by address for the link read.
     expect(screen.queryByRole('region', { name: 'AI & Semis' })).toBeNull()
     expect(screen.getByRole('link', { name: 'See concentration' })).toHaveAttribute(
       'href',
-      '/concentration?scope=held&lens=valueChain&measure=count&market=TH&valueChain=Old',
+      `/concentration?scope=held&lens=valueChain&measure=count&market=TH&valueChain=${chainIdFor('Old')}`,
     )
   })
 
@@ -159,7 +159,7 @@ describe('value chains page', () => {
     const stocksLink = within(chain('AI & Semis')).getByRole('link', { name: /^Stocks/ })
     const url = new URL(stocksLink.getAttribute('href') as string, 'http://x')
     expect(url.pathname).toBe('/stocks')
-    expect(url.search).toBe(`?${new URLSearchParams([['market', 'TH'], ['held', 'yes'], ['valueChain', 'AI & Semis']])}`)
+    expect(url.search).toBe(`?${new URLSearchParams([['market', 'TH'], ['held', 'yes'], ['valueChain', chainIdFor('AI & Semis')]])}`)
     expect(screen.getByRole('link', { name: 'See concentration' })).toHaveAttribute(
       'href',
       '/concentration?scope=held&lens=valueChain&measure=count&market=TH',

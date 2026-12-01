@@ -10,7 +10,7 @@ import {
   type FilterState,
 } from '@investhesis/domain'
 import { i18n, isLanguage, type Language } from '@/i18n/i18n'
-import { lensLabels } from '@/i18n/labels'
+import { lensLabels, type LensLabels } from '@/i18n/labels'
 import { loose, type AnyT } from '@/i18n/loose-t'
 import { formatInstantDay } from '@/lib/format-date'
 import { filterPairs } from '@/features/stock-filters/filter-address'
@@ -76,6 +76,15 @@ export function viewSearch(view: Pick<View, 'scope' | 'measure'> & { lens: { key
 /** The concentration view of a scope with the given search and filters (and optionally a lens): the link on the stocks and chains pages. */
 export function concentrationHref(scope: string, filters: FilterState, lensKey: string = DEFAULT_LENS.key): string {
   return `/concentration${viewSearch({ scope, lens: { key: lensKey }, measure: DEFAULT_MEASURE }, filters)}`
+}
+
+/** What a group is called on screen: "Not set", a chain name or `Chain › Position` (worded in the language), else the lens value's label. */
+export function groupText(labels: LensLabels, lensKey: string, group: ConcentrationGroup, names: ReadonlyMap<string, string>): string {
+  if (group.notSet) return labels.notSet
+  if ((lensKey === 'valueChain' || lensKey === 'valueChainPosition') && group.key !== null) {
+    return labels.chainValue(lensKey, group.key, names)
+  }
+  return labels.lensValue(lensKey, group.label)
 }
 
 export type ValueBlock =

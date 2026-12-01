@@ -1,4 +1,4 @@
-import type { Exchange, Market } from '@investhesis/domain'
+import type { Exchange, Market, StockChain } from '@investhesis/domain'
 
 /** A holding as the API returns it: decimal strings with 4 places, or `null` when the amount is not entered. */
 export type Holding = {
@@ -18,6 +18,9 @@ export type Stock = {
   indexMembership: string[]
   gicsSector: string | null
   setIndustryGroup: string | null
+  /** The stock's chains in chain order. */
+  chains: StockChain[]
+  /** The first membership, kept by the API until the web stops reading it. */
   valueChain: string | null
   valueChainPosition: string | null
   size: string | null

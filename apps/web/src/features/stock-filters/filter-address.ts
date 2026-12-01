@@ -5,6 +5,7 @@ import {
   type StockFilter,
 } from '@investhesis/domain'
 import { i18n } from '@/i18n/i18n'
+import { chainIdByName, type ChainRef } from './chain-names'
 import { lensLabels, type LensName } from '@/i18n/labels'
 import { loose, type AnyT } from '@/i18n/loose-t'
 import { DEFAULT_SORT, SORTABLE_COLUMNS, type SortColumn, type SortState } from '@/features/stocks/sort-stocks'
@@ -23,7 +24,38 @@ const lower = (s: string) => s.toLocaleLowerCase('en')
 
 export const EMPTY_FILTER_STATE: FilterState = { q: '', picks: new Map() }
 
-function readPicks(filter: StockFilter, values: string[], notes: string[]): Set<string | null> | null {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * A chain value is an id (`valueChain=<id>`, `valueChainPosition=<id>:<position>`). Addresses written before
+ * ids carry a chain name or key, or a bare position; a name that matches one of the investor's chains is read
+ * as its id for this view (the address is not rewritten), anything else is a note.
+ */
+function readChainValue(filter: StockFilter, raw: string, chains: readonly ChainRef[], notes: string[]): string | null {
+  const label = filterLabel(filter.key)
+  if (filter.key === 'valueChainPosition') {
+    const at = raw.lastIndexOf(':')
+    if (at < 0) {
+      notes.push(i18n.t('filters:notes.barePosition', { raw }))
+      return null
+    }
+    const id = raw.slice(0, at)
+    const known = UUID.test(id) || chains.some((c) => c.chainId === id)
+    if (known) return raw
+    const byName = chainIdByName(chains, id)
+    if (byName === undefined) {
+      notes.push(i18n.t('filters:notes.chainGone', { raw: id, label }))
+      return null
+    }
+    return `${byName}${raw.slice(at)}`
+  }
+  if (UUID.test(raw) || chains.some((c) => c.chainId === raw)) return raw
+  const byName = chainIdByName(chains, raw)
+  if (byName === undefined) notes.push(i18n.t('filters:notes.chainGone', { raw, label }))
+  return byName ?? null
+}
+
+function readPicks(filter: StockFilter, values: string[], notes: string[], chains: readonly ChainRef[]): Set<string | null> | null {
   const picked = new Set<string | null>()
   const fromData = filter.vocabulary === 'fromData'
   const vocabulary = fromData ? [] : (filter.vocabulary as readonly string[])
@@ -32,6 +64,11 @@ function readPicks(filter: StockFilter, values: string[], notes: string[]): Set<
     if (raw === '') {
       if (filter.allowNotSet) picked.add(null)
       else notes.push(i18n.t('filters:notes.emptyValue', { label: filterLabel(filter.key) }))
+      continue
+    }
+    if (filter.order) {
+      const id = readChainValue(filter, raw, chains, notes)
+      if (id !== null) picked.add(id)
       continue
     }
     if (fromData) {
@@ -50,7 +87,10 @@ function readPicks(filter: StockFilter, values: string[], notes: string[]): Set<
  * bad value is dropped with one note each; unknown parameter names are ignored silently. Nothing is
  * rewritten in the address.
  */
-export function readFilters(params: URLSearchParams, options: { sort?: boolean } = {}): AddressView {
+export function readFilters(
+  params: URLSearchParams,
+  options: { sort?: boolean; chains?: readonly ChainRef[] } = {},
+): AddressView {
   const withSort = options.sort ?? true
   const notes: string[] = []
 
@@ -63,7 +103,7 @@ export function readFilters(params: URLSearchParams, options: { sort?: boolean }
   for (const filter of STOCK_FILTERS) {
     const values = params.getAll(filter.key)
     if (values.length === 0) continue
-    const picked = readPicks(filter, values, notes)
+    const picked = readPicks(filter, values, notes, options.chains ?? [])
     if (picked) picks.set(filter.key, picked)
   }
 
@@ -93,7 +133,8 @@ export function readFilters(params: URLSearchParams, options: { sort?: boolean }
 /** A filter's picked values in display order: vocabulary order (free text sorted), "Not set" (`null`) last. */
 export function orderedValues(filter: StockFilter, picked: ReadonlySet<string | null>): (string | null)[] {
   const values = [...picked].filter((v): v is string => v !== null)
-  if (filter.vocabulary === 'fromData') values.sort((a, b) => collator.compare(a, b))
+  if (filter.order) values.sort()
+  else if (filter.vocabulary === 'fromData') values.sort((a, b) => collator.compare(a, b))
   else {
     const vocabulary = filter.vocabulary as readonly string[]
     values.sort((a, b) => vocabulary.indexOf(a) - vocabulary.indexOf(b))

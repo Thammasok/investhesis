@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { ApiError } from '@/lib/api-client'
 import type { Holding, ListSummary, Stock } from '@/features/stocks/types'
 import { renderApp } from '@/test/render-app'
-import { makeList, makeStock } from '@/test/stock-fixtures'
+import { chainIdFor, makeList, makeStock } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 
 export const held = (shares: string | null, cost: string | null, costCurrency: Holding['costCurrency'] = 'THB'): Holding => ({ shares, averageCost: cost, costCurrency })
@@ -13,6 +13,11 @@ export const RATE_SETTINGS = { ...DEFAULT_SETTINGS, usdThbRate: '36.500000' }
 /** Creation times that increase with the call order, so "the earliest spelling" is the first stock made. */
 let clock = 0
 export const created = () => new Date(Date.UTC(2026, 0, 1) + ++clock * 1000).toISOString()
+
+export const renamedTo = (name: string, row: Stock): Pick<Stock, 'valueChain' | 'chains'> => ({
+  valueChain: name,
+  chains: [{ chainId: chainIdFor(name), name, order: 0, position: row.chains[0]?.position ?? null }],
+})
 
 export const stockOf = (ticker: string, over: Partial<Stock> = {}): Stock => makeStock({ ticker, createdAt: created(), ...over })
 
@@ -78,7 +83,8 @@ export function serverApi(initial: Stock[], settings: unknown = RATE_SETTINGS, l
     const others = key(to) === key(from) ? [] : rows.filter((r) => r.valueChain !== null && key(r.valueChain) === key(to))
     if (others.length > 0 && !merge) throw new ApiError(409, { code: 'chain_exists', existingName: others[0]?.valueChain, existingCount: others.length })
     const touched = new Set([...members, ...others].filter((r) => r.valueChain !== to.trim()).map((r) => r.id))
-    rows = rows.map((r) => (touched.has(r.id) ? { ...r, valueChain: to.trim() } : r))
+    // The page still takes a chain's name as its identity (until the managed chains page), so a rename gives the memberships the new key's id.
+    rows = rows.map((r) => (touched.has(r.id) ? { ...r, ...renamedTo(to.trim(), r) } : r))
     return { name: to.trim(), changed: touched.size, merged: others.length > 0 }
   })
   return Object.assign(stub, { rows: () => rows, setRows: (next: Stock[]) => (rows = next) })

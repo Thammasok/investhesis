@@ -31,9 +31,27 @@ describe('readFilters', () => {
     expect(view.notes).toHaveLength(3)
   })
 
-  it('TC-U-586: None is an ordinary value, an empty value is Not set', () => {
-    const view = readFilters(new URLSearchParams('?valueChainPosition=none&valueChain='))
-    expect(asObject(view.state)).toEqual({ valueChainPosition: ['None'], valueChain: [null] })
+  it('TC-U-586: no position is an ordinary value, an empty value is Not set', () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    const view = readFilters(new URLSearchParams(`?valueChainPosition=${id}:&valueChain=`))
+    expect(asObject(view.state)).toEqual({ valueChainPosition: [`${id}:`], valueChain: [null] })
+    expect(view.notes).toEqual([])
+  })
+
+  it('TC-U-1363: old addresses are read once without a rewrite', () => {
+    const chains = [{ chainId: 'a', name: 'AI & Semis' }]
+    const params = new URLSearchParams('?valueChain=AI%20%26%20Semis&valueChain=gone&valueChainPosition=Upstream')
+    const before = params.toString()
+    const view = readFilters(params, { chains })
+    expect(asObject(view.state)).toEqual({ valueChain: ['a'] })
+    expect(view.notes).toHaveLength(2)
+    expect(view.notes.some((n) => n.includes('gone'))).toBe(true)
+    expect(view.notes.some((n) => n.includes('Upstream'))).toBe(true)
+    expect(params.toString()).toBe(before)
+    // A chain key (case and outer spaces ignored) and a name inside a position value read as the id too.
+    const keyed = readFilters(new URLSearchParams('?valueChain=ai%20%26%20semis&valueChainPosition=AI%20%26%20Semis:Upstream'), { chains })
+    expect(asObject(keyed.state)).toEqual({ valueChain: ['a'], valueChainPosition: ['a:Upstream'] })
+    expect(keyed.notes).toEqual([])
   })
 
   it('TC-U-587: sort and dir, a repeated sort, a bad direction, a direction alone', () => {

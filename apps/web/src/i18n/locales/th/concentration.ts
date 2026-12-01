@@ -47,6 +47,8 @@ export default {
     "advice": "การจัดกลุ่มและต้นทุนเหล่านี้เป็นการจัดหมวดหมู่ของคุณเอง ไม่ใช่คำแนะนำ"
   },
   "multiNoun": {
+    "valueChain": "ห่วงโซ่คุณค่า",
+    "valueChainPosition": "ตำแหน่งในห่วงโซ่",
     "customers": "ลูกค้า",
     "revenueTypes": "ประเภทรายได้",
     "themes": "ธีม",

@@ -109,6 +109,9 @@ export default {
     }
   },
   "notSet": "ไม่ระบุ",
+  "noPosition": "ไม่ระบุตำแหน่ง",
+  "unknownChain": "ห่วงโซ่ที่ไม่รู้จัก",
+  "chainPosition": "{{chain}} › {{position}}",
   "thesisTypes": {
     "buy": "ซื้อ",
     "sell": "ขาย",

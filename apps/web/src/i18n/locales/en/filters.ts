@@ -48,6 +48,8 @@ export default {
     "badSort": "\"{{raw}}\" isn't a column you can sort by, so the default order is used.",
     "dirTwice": "The sort direction was given more than once, so ascending is used.",
     "badDir": "\"{{raw}}\" isn't a sort direction, so ascending is used.",
-    "scopeGone": "That list no longer exists. Showing all stocks."
+    "scopeGone": "That list no longer exists. Showing all stocks.",
+    "chainGone": "\"{{raw}}\" isn't one of your chains, so that filter was left out.",
+    "barePosition": "\"{{raw}}\" names a position without a chain, so that filter was left out. Pick a chain and position instead."
   }
 } as const

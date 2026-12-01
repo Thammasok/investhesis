@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api-client'
+import { chainIdFor } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS } from '@/test/stub-api'
 import { apiOf, held, inChain, openChains, openRenameOf, renameButtonOf, serverApi, slowReads, stockOf, TH, typeName, vcA, LISTS } from './cases-helpers'
 import { canvas, chainNav, linkIn, pressedNow } from './graph-cases-helpers'
@@ -52,7 +53,7 @@ describe('the chain header and the page around the canvas', () => {
     const stocks = within(screen.getByRole('region', { name: 'AI & Semis' })).getByRole('link', { name: /^Stocks/ })
     const href = new URL(stocks.getAttribute('href')!, 'http://x')
     expect(href.pathname).toBe('/lists/L-core')
-    expect(Object.fromEntries(href.searchParams)).toEqual({ valueChain: 'AI & Semis', market: 'US' })
+    expect(Object.fromEntries(href.searchParams)).toEqual({ valueChain: chainIdFor('AI & Semis'), market: 'US' })
     expect(renameButtonOf('AI & Semis')).toHaveAttribute('data-chain-rename', 'ai & semis')
     const conc = new URL(screen.getByRole('link', { name: /See concentration/ }).getAttribute('href')!, 'http://x')
     expect(conc.pathname).toBe('/concentration')
@@ -160,13 +161,13 @@ describe('rename from the graph header', () => {
 
   it('TC-C-1133: a rename that a filter on the old name hides writes the new key and keeps the filter', async () => {
     const stub = SERVER()
-    const { router } = await openChains('/chains?view=graph&chain=ai%20%26%20semis&valueChain=AI%20%26%20Semis', stub)
+    const { router } = await openChains(`/chains?view=graph&chain=ai%20%26%20semis&valueChain=${encodeURIComponent(chainIdFor('AI & Semis'))}`, stub)
     await canvas('AI & Semis')
     const dialog = await openRenameOf('AI & Semis')
     await typeName(dialog, 'AI and Semis')
     await submit(dialog)
     await waitFor(() => expect(posts(stub)).toHaveLength(1))
-    await waitFor(() => expect(router.state.location.search).toBe('?view=graph&chain=ai%20and%20semis&valueChain=AI%20%26%20Semis'))
+    await waitFor(() => expect(router.state.location.search).toBe(`?view=graph&chain=ai%20and%20semis&valueChain=${encodeURIComponent(chainIdFor('AI & Semis'))}`))
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Value chains' })).toHaveFocus())
     expect(screen.queryByRole('region', { name: /^Graph of / })).toBeNull()
     expect(document.activeElement).not.toBe(document.body)

@@ -3,7 +3,7 @@ import { expect, test, type Page, type Request } from '@playwright/test'
 import { groupRow, openAs as openConcentration } from './lib/hc.ts'
 import { closeSheet, openSheet, pick, resultLine, searchBox, tableTickers } from './lib/sfe.ts'
 import { apiAs, choose, importButton, newUser, noHorizontalScroll, openSignedIn, pickFile, settled, summaryLine, th, toast, us, chooseTarget } from './lib/sl.ts'
-import { chainCard, chainSummary, chainTitles, laneIn, laneTickers, openChains, pickScope, renameTo, seedChainsDataset, tickersInView, ZONE } from './lib/vc.ts'
+import { chainCard, chainIdOf, chainSummary, chainTitles, laneIn, laneTickers, openChains, pickScope, renameTo, seedChainsDataset, tickersInView, ZONE } from './lib/vc.ts'
 
 test.use({ timezoneId: ZONE })
 
@@ -61,7 +61,7 @@ test.describe('the page and its links', () => {
     // Stocks → lists the chain's six stocks, both spellings
     await chainCard(page, 'AI & Semis').getByRole('link', { name: /^Stocks/ }).click()
     await expect(page).toHaveURL(/\/stocks\?valueChain=/)
-    expect(new URL(page.url()).searchParams.getAll('valueChain')).toEqual(['AI & Semis'])
+    expect(new URL(page.url()).searchParams.getAll('valueChain')).toEqual([await chainIdOf(seed.api, 'AI & Semis')])
     await expect.poll(async () => (await tableTickers(page)).sort()).toEqual(['AMAT', 'ASML', 'INTC', 'MSFT', 'NVDA', 'TSM'])
     await page.goBack()
 
@@ -351,7 +351,7 @@ test.describe('names in Thai, history, exports and loading', () => {
     await expect(chainCard(page, 'น้ำมัน A')).toContainText('฿1,234.00')
     await chainCard(page, 'น้ำมัน A').getByRole('link', { name: /^Stocks/ }).click()
     await expect(page).toHaveURL(/\/stocks\?valueChain=/)
-    expect(new URL(page.url()).searchParams.getAll('valueChain')).toEqual(['น้ำมัน A'])
+    expect(new URL(page.url()).searchParams.getAll('valueChain')).toEqual([await chainIdOf(api, 'น้ำมัน A')])
     await expect.poll(async () => (await tableTickers(page)).sort()).toEqual(['T1', 'T2', 'T3'])
 
     await page.goto('/chains')

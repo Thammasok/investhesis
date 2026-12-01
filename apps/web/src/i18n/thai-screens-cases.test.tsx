@@ -7,7 +7,7 @@ import { ApiError } from '@/lib/api-client'
 import { FakeAuthClient } from '@/test/fake-auth-client'
 import { withLanguage } from '@/test/i18n'
 import { renderApp } from '@/test/render-app'
-import { makeList, makeStock, makeThesis } from '@/test/stock-fixtures'
+import { chainIdFor, makeList, makeStock, makeThesis } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 import { expectNoEnglish, renderRoutes } from './cases-helpers'
 import { resources } from './i18n'
@@ -244,18 +244,18 @@ describe('imports, filters, concentration, chains, theses in Thai', () => {
 
   it('TC-C-1023 the Filters sheet shows Thai headings, options as "<value>, <N> หุ้น" with ไม่ระบุ last, and keeps canonical addresses', async () => {
     const stocks = [
-      makeStock({ ticker: 'A', valueChainPosition: 'Upstream' }), makeStock({ ticker: 'B', valueChainPosition: 'Upstream' }),
-      makeStock({ ticker: 'C', valueChainPosition: 'Downstream' }), makeStock({ ticker: 'D' }),
+      makeStock({ ticker: 'A', valueChain: 'Chips', valueChainPosition: 'Upstream' }), makeStock({ ticker: 'B', valueChain: 'Chips', valueChainPosition: 'Upstream' }),
+      makeStock({ ticker: 'C', valueChain: 'Chips', valueChainPosition: 'Downstream' }), makeStock({ ticker: 'D' }),
     ]
     const view = await inThai('/stocks', dataApi(stocks))
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${th.filters.sheet.filters}`) }))
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(th.lenses.names.valueChainPosition) }))
 
-    const upstream = await screen.findByRole('checkbox', { name: 'ต้นน้ำ, 2 หุ้น' })
+    const upstream = await screen.findByRole('checkbox', { name: 'Chips › ต้นน้ำ, 2 หุ้น' })
     const notSet = screen.getByRole('checkbox', { name: /^ไม่ระบุ, 1 หุ้น$/ })
     await userEvent.click(upstream)
 
-    await waitFor(() => expect(view.router.state.location.search).toBe('?valueChainPosition=Upstream'))
+    await waitFor(() => expect(view.router.state.location.search).toBe(`?${new URLSearchParams([['valueChainPosition', `${chainIdFor('Chips')}:Upstream`]])}`))
     expect(notSet.compareDocumentPosition(upstream) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
     expect(screen.getAllByText(new RegExp(th.filters.sheet.clearAll)).length).toBeGreaterThan(0)
     expect(await screen.findByRole('button', { hidden: true, name: new RegExp(`^${th.filters.sheet.filters} 1 ${th.filters.sheet.active}`) })).toBeInTheDocument()

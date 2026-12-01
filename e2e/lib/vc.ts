@@ -121,4 +121,12 @@ export async function pickScope(page: Page, option: string | RegExp) {
   await page.getByRole('option', { name: option }).click()
 }
 
+/** The id of the chain whose name is `name`, read from a stock the API derived it for (the API names it by the first membership). */
+export async function chainIdOf(api: Api, name: string): Promise<string> {
+  const stock = (await api.stocks()).find((s) => s.valueChain === name)
+  const chains = stock?.chains as { chainId: string }[] | undefined
+  if (!chains?.[0]) throw new Error(`no stock in chain ${name}`)
+  return chains[0].chainId
+}
+
 export const VC_COUNT = { chains: 2, stocks: 12, held: 7 } as const

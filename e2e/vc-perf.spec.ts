@@ -46,7 +46,7 @@ test('TC-E-923: 200 stocks in 20 chains regroup in under 200 ms with no request,
 
   const all = await api.stocks()
   const searched = all.filter((s) => `${s.ticker} ${s.name}`.toLowerCase().includes('1')).length
-  const upstream = all.filter((s) => s.valueChainPosition === 'Upstream').length
+  const upstream = all.filter((s) => s.valueChain === 'Chain 01' && s.valueChainPosition === 'Upstream').length
   const times: Record<string, number[]> = { scope: [], filter: [], search: [] }
   for (let i = 0; i < 5; i++) {
     let read = await arm(page, 100)
@@ -58,10 +58,10 @@ test('TC-E-923: 200 stocks in 20 chains regroup in under 200 ms with no request,
 
     await openSheet(page)
     read = await arm(page, upstream)
-    await pick(page, 'Value chain position', /^Upstream, /)
+    await pick(page, 'Value chain position', /^Chain 01 › Upstream, /)
     times.filter!.push(await read())
     read = await arm(page, 200)
-    await page.getByRole('checkbox', { name: /^Upstream, / }).click()
+    await page.getByRole('checkbox', { name: /^Chain 01 › Upstream, / }).click()
     await read()
     await closeSheet(page)
 

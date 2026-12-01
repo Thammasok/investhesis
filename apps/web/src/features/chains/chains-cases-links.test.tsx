@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { readFilters } from '@/features/stock-filters/filter-address'
-import { makeList } from '@/test/stock-fixtures'
+import { chainIdFor, makeList } from '@/test/stock-fixtures'
 import { apiOf, chainRegion, chainTitles, held, openChains, stockOf, TH, vcA } from './cases-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
@@ -50,10 +50,10 @@ describe('links and notes', () => {
     expect(screen.queryByText(/in view (has|have) no value chain/)).toBeNull()
   })
 
-  it('TC-C-919 each Stocks link carries the filters and the title, percent-encoded, and round-trips', async () => {
+  it('TC-C-919 each Stocks link carries the filters and the chain id, and round-trips', async () => {
     const names = ['A&B/C?d=e#f%20+g', 'น้ำมัน', '\u{1F600}'.repeat(60), 'İstanbul Oil', 'AI &  Semis']
     const stocks = names.map((valueChain, i) => stockOf(`LK${i}`, { valueChain, valueChainPosition: 'Upstream', holding: held('1', '1', 'USD'), listIds: ['L1'] }))
-    const held_ = await openChains('/chains?scope=held&market=US&valueChain=Old', apiOf(stocks, noRate, lists))
+    const held_ = await openChains('/chains?scope=held&market=US&valueChain=00000000-0000-4000-8000-000000000000', apiOf(stocks, noRate, lists))
     // The old value-chain pick in the address hides every chain; clear it by reading the page without it.
     expect(chainTitles()).toEqual([])
     held_.unmount()
@@ -67,11 +67,12 @@ describe('links and notes', () => {
       expect(url.pathname).toBe('/stocks')
       expect(url.searchParams.get('held')).toBe('yes')
       expect(url.searchParams.get('market')).toBe('US')
-      expect(url.searchParams.getAll('valueChain')).toEqual([title])
-      expect([...readFilters(url.searchParams, { sort: false }).state.picks.get('valueChain') ?? []]).toEqual([title])
-      // Encoded once: the literal text "%20" of the odd title becomes %2520, never %252520.
-      expect(href).not.toContain('%252520')
-      if (title.includes('%20')) expect(href).toContain('%2520')
+      const id = chainIdFor(title)
+      expect(url.searchParams.getAll('valueChain')).toEqual([id])
+      expect([...readFilters(url.searchParams, { sort: false, chains: [{ chainId: id, name: title }] }).state.picks.get('valueChain') ?? []]).toEqual([id])
+      // The link names the chain by id, so an odd title (percent signs, emoji, slashes) never reaches the address.
+      expect(href).not.toContain('%25')
+      expect(href).not.toContain(encodeURIComponent(title))
     }
   })
 
@@ -187,7 +188,7 @@ describe('the chains page and the Value chain lens agree', () => {
       }
       return [...labels].sort()
     }
-    for (const lens of CONCENTRATION_LENSES.filter((l) => l.key !== 'valueChain')) {
+    for (const lens of CONCENTRATION_LENSES.filter((l) => l.key !== 'valueChain' && l.key !== 'valueChainPosition')) {
       const result = groupConcentration({ stocks, lens: lens.key, usdThbRate: '36.5', threshold: 40 })
       expect(result.groups.filter((g) => g.label !== 'Not set').map((g) => g.label).sort(), lens.key).toEqual(exact(lens.key))
     }

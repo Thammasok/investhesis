@@ -50,6 +50,8 @@ export default {
     "advice": "These groupings and costs are your own classifications, not advice."
   },
   "multiNoun": {
+    "valueChain": "value chains",
+    "valueChainPosition": "chain positions",
     "customers": "customers",
     "revenueTypes": "revenue types",
     "themes": "themes",
