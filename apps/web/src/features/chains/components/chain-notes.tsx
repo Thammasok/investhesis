@@ -41,3 +41,14 @@ export function AdviceNote() {
   const { t } = useTranslation('chains')
   return <p className="text-sm text-muted-foreground">{t('notes.advice')}</p>
 }
+
+/** OQ-201: a scope, search or filter hides the chains that have no stock in view. */
+export function HiddenChainsNote({ count }: { count: number }) {
+  const { t } = useTranslation('chains')
+  return (
+    <Alert role="status">
+      <InfoIcon aria-hidden="true" />
+      <p>{t('notes.hiddenEmpty', { count })}</p>
+    </Alert>
+  )
+}

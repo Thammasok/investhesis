@@ -3,7 +3,7 @@ import { openSheet, closeSheet, pick, searchBox } from './lib/sfe.ts'
 import { choose, openSignedIn, settled, toast } from './lib/sl.ts'
 import { chainCard, chainSummary, laneIn, ZONE } from './lib/vc.ts'
 import { box, gnav, gpick, gview, openGraph, scaleOf, seedChainsDataset, seedVcgD, stage, stageFigures, stockValues, viewMode, inside } from './lib/vcg.ts'
-import { pickScope } from './lib/vc.ts'
+import { chainIdOf, pickScope } from './lib/vc.ts'
 
 test.use({ timezoneId: ZONE })
 
@@ -87,7 +87,8 @@ test('TC-E-1102: picks write the address with replace, survive reload and a seco
   await expect(gview(page)).toHaveAccessibleName('Graph of AI & Semis')
   await gpick(page, 'Oil & Gas').click()
   await expect(gview(page)).toHaveAccessibleName('Graph of Oil & Gas')
-  expect(search(page)).toBe('?view=graph&chain=oil%20%26%20gas')
+  // v2.0: the address holds the chain id (an old name or key is still read, below)
+  expect(search(page)).toBe(`?view=graph&chain=${await chainIdOf(seed.api, 'Oil & Gas')}`)
   await page.reload()
   await expect(gview(page)).toHaveAccessibleName('Graph of Oil & Gas')
   const second = await (await browser.newContext({ locale: 'en-US', timezoneId: ZONE })).newPage()

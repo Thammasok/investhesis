@@ -30,21 +30,25 @@ export function NoStocksCard() {
   )
 }
 
-/** FR-012, stocks in scope but none in view has a chain. `noChainCount` is 0 for an empty scope: no button then. */
-export function NoChainsCard({ noChainCount, href }: { noChainCount: number; href: string }) {
+/** FR-215, stocks saved but no chain saved: the way in is New chain; `noChainCount` stocks can be listed. */
+export function NoChainsCard({ noChainCount, href, onNew }: { noChainCount: number; href: string; onNew: (button: HTMLButtonElement) => void }) {
   const { t } = useTranslation('chains')
   return (
     <Card className="items-center gap-3 px-4 py-12 text-center">
       <NetworkIcon className="size-8 text-muted-foreground" aria-hidden="true" />
       <h2 className="font-heading text-lg font-semibold">{t('empty.noChainsTitle')}</h2>
-      <p className="max-w-prose text-sm text-muted-foreground">
-        {t('empty.noChainsBody')}
-      </p>
-      {noChainCount > 0 ? (
-        <Button variant="outline" asChild>
-          <Link to={href}>{t('empty.showNoChain', { count: noChainCount })}</Link>
+      <p className="max-w-prose text-sm text-muted-foreground">{t('empty.noChainsBody')}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button type="button" data-new-chain onClick={(e) => onNew(e.currentTarget)}>
+          <PlusIcon aria-hidden="true" />
+          {t('newChain')}
         </Button>
-      ) : null}
+        {noChainCount > 0 ? (
+          <Button variant="outline" asChild>
+            <Link to={href}>{t('empty.showNoChain', { count: noChainCount })}</Link>
+          </Button>
+        ) : null}
+      </div>
     </Card>
   )
 }

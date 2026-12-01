@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { apiAs, newUser, noHorizontalScroll, openSignedIn, settled, us } from './lib/sl.ts'
-import { seedBigChains, ZONE } from './lib/vc.ts'
+import { chainIdOf, seedBigChains, ZONE } from './lib/vc.ts'
 import { box, CHUNK_URL, frame, gnav, gpick, gview, openGraph, seedChainsDataset, seedVcgD, seedVcgE, viewMode, waitFit } from './lib/vcg.ts'
 
 test.use({ timezoneId: ZONE, actionTimeout: 15_000 })
@@ -128,7 +128,7 @@ test('TC-E-1125: every empty state shows the v1.0 card with the switch and never
   const pa = await apiAs(plain)
   for (const t of ['PA', 'PB']) await pa.stock(us(t))
   await openSignedIn(page, plain, '/chains?view=graph')
-  await check('No value chains in this view')
+  await check('No value chains yet')
   // (c) filters that match nothing
   const seed = await seedChainsDataset()
   await openSignedIn(page, seed.user, '/chains?view=graph&q=zzzz')
@@ -208,7 +208,7 @@ test('TC-E-1129: node text stays in its box at 1 and 1.5, controls stay in the p
 test('TC-E-1120: the current chain of a long list is scrolled into view, a pick keeps focus and the list scroll, a middle click opens a tab', async ({ page, context }) => {
   test.setTimeout(240_000)
   const user = await newUser('e2e-vcg-list')
-  await seedBigChains(user)
+  const { api } = await seedBigChains(user)
   await sizeTo(page, 1280, 800)
   await openSignedIn(page, user, '/chains?view=graph&chain=chain%2017')
   await expect(gview(page)).toHaveAccessibleName('Graph of Chain 17')
@@ -240,7 +240,7 @@ test('TC-E-1120: the current chain of a long list is scrolled into view, a pick 
 
   const [tab] = await Promise.all([context.waitForEvent('page'), gpick(page, 'Chain 05').click({ button: 'middle' })])
   await tab.waitForLoadState()
-  expect(new URL(tab.url()).searchParams.get('chain')).toBe('chain 05')
+  expect(new URL(tab.url()).searchParams.get('chain')).toBe(await chainIdOf(api, 'Chain 05'))
   await expect(gview(page)).toHaveAccessibleName('Graph of Chain 04')
   await tab.close()
 })

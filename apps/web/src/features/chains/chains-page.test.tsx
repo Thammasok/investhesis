@@ -175,7 +175,8 @@ describe('value chains page', () => {
     none.unmount()
 
     const noChain = await open('/chains', api([makeStock({ ticker: 'A' }), makeStock({ ticker: 'B' })]))
-    expect(screen.getByRole('heading', { name: 'No value chains in this view' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No value chains yet' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'New chain' })).toHaveLength(2) // the header and the empty state
     expect(screen.getByRole('link', { name: 'Show the 2 stocks with no chain' })).toHaveAttribute('href', '/stocks?valueChain=')
     noChain.unmount()
 
@@ -209,7 +210,7 @@ describe('value chains page', () => {
     expect(within(chain('X')).getByText('1 held stock has no shares or cost and is left out of the value.')).toBeInTheDocument()
   })
 
-  it('TC-U-935: several spellings are named under the title', async () => {
+  it('TC-U-935: one chain per id, titled with the saved name, no other spellings', async () => {
     await open(
       '/chains',
       api([
@@ -219,8 +220,8 @@ describe('value chains page', () => {
       ]),
     )
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['AI & Semis', 'Solo'])
-    expect(within(chain('AI & Semis')).getByText('Also spelled: ai & semis')).toBeInTheDocument()
-    expect(within(chain('Solo')).queryByText(/Also spelled/)).toBeNull()
+    expect(within(chain('AI & Semis')).queryByText(/Also spelled/)).toBeNull()
+    expect(within(chain('AI & Semis')).getAllByText('2 stocks · none held').length).toBeGreaterThan(0)
   })
 
   it('TC-U-936: a bad scope falls back with a note and keeps the address', async () => {

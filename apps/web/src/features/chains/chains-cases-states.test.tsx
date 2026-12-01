@@ -23,8 +23,9 @@ describe('empty, error and loading states', () => {
 
     // (b) 14 stocks, none with a chain
     const b = await openChains('/chains', apiOf(plain(14)))
-    expect(screen.getByRole('heading', { name: 'No value chains in this view' })).toBeInTheDocument()
-    expect(screen.getByText(/Give a stock a value chain name and a position/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No value chains yet' })).toBeInTheDocument()
+    expect(screen.getByText(/A chain groups your stocks by where they work/)).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'New chain' })).toHaveLength(2)
     expect(screen.getByRole('link', { name: 'Show the 14 stocks with no chain' })).toHaveAttribute('href', '/stocks?valueChain=')
     b.unmount()
 
@@ -35,7 +36,7 @@ describe('empty, error and loading states', () => {
 
     // (d) a list with no stocks: the card has no button that would read "0 stocks"
     const d = await openChains('/chains?scope=L-empty', apiOf(plain(3), undefined, [makeList('L-empty', 'Empty', 0)]))
-    expect(screen.getByRole('heading', { name: 'No value chains in this view' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No value chains yet' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /with no chain/ })).toBeNull()
     d.unmount()
 

@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { closeSheet, openSheet, pick, searchBox } from './lib/sfe.ts'
 import { newUser, openSignedIn, settled } from './lib/sl.ts'
-import { pickScope, seedBigChains, ZONE } from './lib/vc.ts'
+import { chainIdOf, pickScope, seedBigChains, ZONE } from './lib/vc.ts'
 import { box, gpick, gview, openGraph, seedVcgE, viewMode, waitFit } from './lib/vcg.ts'
 
 test.use({ timezoneId: ZONE })
@@ -46,7 +46,8 @@ test('TC-E-1117: redraws of a 200-stock portfolio stay under 300 ms with no requ
   const inChain = (name: string) => all.filter((s) => s.valueChain === name)
   const chain01 = inChain('Chain 01').length
   expect(chain01).toBe(10)
-  await openSignedIn(page, user, '/chains')
+  // v2.0: the chains are in the investor's own order (Chain 01 first), so the cold and warm presses ask for Big Chain by id.
+  await openSignedIn(page, user, `/chains?chain=${await chainIdOf(big.api, 'Big Chain')}`)
   await settled(page)
 
   // (a) the first press loads the chunk (cold), the second is warm

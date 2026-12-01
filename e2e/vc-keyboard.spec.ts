@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { pointerUsed, trackPointer } from './lib/hc.ts'
 import { searchBox, sheet } from './lib/sfe.ts'
 import { arrow, openSignedIn, settled, toast } from './lib/sl.ts'
-import { chainCard, laneIn, nameBox, renameButton, renameDialog, scopeBox, seedChainsDataset, tickersInView, ZONE } from './lib/vc.ts'
+import { chainCard, laneIn, nameBox, chainMenu, editChain, renameDialog, scopeBox, seedChainsDataset, tickersInView, ZONE } from './lib/vc.ts'
 
 test.use({ timezoneId: ZONE, actionTimeout: 15_000 })
 
@@ -53,15 +53,17 @@ test('TC-E-922: every action of the page and the rename works with the keyboard 
   await expect(filters).toBeFocused()
 
   // Rename "Oil & Gas" into the chain that already exists, confirm the merge
-  const rename = renameButton(page, 'Oil & Gas')
-  await tabTo(page, rename, 'Rename')
+  const rename = chainMenu(page, 'Oil & Gas')
+  await tabTo(page, rename, 'the chain menu')
   expect(await focusVisible(page)).toBe(true)
+  await page.keyboard.press('Enter') // opens the menu on Edit chain
   await page.keyboard.press('Enter')
   await expect(renameDialog(page)).toBeVisible()
   await expect(nameBox(page)).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(renameDialog(page)).toHaveCount(0)
   await expect(rename).toBeFocused() // Escape returns to the button
+  await page.keyboard.press('Enter')
   await page.keyboard.press('Enter')
   await expect(nameBox(page)).toBeFocused()
   await page.keyboard.type('AI & Semis') // the field is selected, so this replaces the title

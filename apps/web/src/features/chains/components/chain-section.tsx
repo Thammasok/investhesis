@@ -1,5 +1,9 @@
 import type { Chain } from '@investhesis/domain'
-import { useId, type Ref } from 'react'
+import { useId, type ReactNode, type Ref } from 'react'
+import { PlusIcon, UploadIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import type { Stock } from '@/features/stocks/types'
@@ -12,21 +16,43 @@ type Props = {
   stocksById: ReadonlyMap<string, Stock>
   /** `/stocks` filtered to this chain (FR-008). */
   stocksHref: string
-  /** Wired by the rename dialog (T-006); the button is present until then. */
-  onRename?: (button: HTMLButtonElement) => void
+  menu?: ReactNode
+  addSlot?: ReactNode
+  /** No stock is saved at all: say so, with the ways to add one (FR-215). */
+  needStocks?: boolean
   headingRef?: Ref<HTMLHeadingElement>
 }
 
 /** One chain: title and actions, summary, the three lanes, then Integrated and No position when used. */
-export function ChainSection({ chain, stocksById, stocksHref, onRename, headingRef }: Props) {
+export function ChainSection({ chain, stocksById, stocksHref, menu, addSlot, needStocks = false, headingRef }: Props) {
+  const { t } = useTranslation('chains')
   const headingId = useId()
   const lanes = chain.areas.filter((a) => a.position === 'Upstream' || a.position === 'Midstream' || a.position === 'Downstream')
   const extra = chain.areas.filter((a) => a.position === 'Integrated' || a.position === 'NoPosition')
   const leftOut = leftOutText(chain.leftOut)
   return (
     <Card role="region" aria-labelledby={headingId}>
-      <ChainHeader chain={chain} headingId={headingId} headingRef={headingRef} stocksHref={stocksHref} onRename={onRename} />
+      <ChainHeader chain={chain} headingId={headingId} headingRef={headingRef} stocksHref={stocksHref} menu={menu} addSlot={addSlot} />
       <CardContent className="space-y-4">
+        {needStocks ? (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">{t('section.needStocks')}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/stocks/new">
+                  <PlusIcon aria-hidden="true" />
+                  {t('empty.add')}
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/import-export">
+                  <UploadIcon aria-hidden="true" />
+                  {t('empty.import')}
+                </Link>
+              </Button>
+            </div>
+          </div>
+        ) : null}
         <div className="grid gap-4 md:grid-cols-3">
           {lanes.map((area, i) => (
             <div key={area.position} className="contents">

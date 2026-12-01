@@ -226,7 +226,7 @@ describe('page structure and content', () => {
     expect(setLinks.map((l) => l.getAttribute('href'))).toEqual(['/stocks/s-YB/edit', '/stocks/s-YC/edit'])
   })
 
-  it('TC-C-910 other spellings are listed once, comma separated, with the earliest as the title', async () => {
+  it('TC-C-910 names that differ only in case are one chain, titled with its saved name, and no other spelling is listed', async () => {
     await openChains(
       '/chains',
       apiOf([
@@ -239,8 +239,9 @@ describe('page structure and content', () => {
       ]),
     )
 
-    expect(within(chainRegion('Oil')).getByText('Also spelled: oil, OIL')).toBeInTheDocument()
-    expect(within(chainRegion('AI & Semis')).getByText('Also spelled: ai & semis')).toBeInTheDocument()
+    expect(within(chainRegion('Oil')).queryByText(/Also spelled/)).toBeNull()
+    expect(within(chainRegion('AI & Semis')).queryByText(/Also spelled/)).toBeNull()
+    expect(chainTitles()).toEqual(['Oil', 'AI & Semis', 'Solo'])
     expect(within(chainRegion('Solo')).queryByText(/Also spelled/)).toBeNull()
   })
 
@@ -275,7 +276,7 @@ describe('page structure and content', () => {
     expect(within(same[1] as HTMLElement).getAllByText('1 stock · none held').length).toBeGreaterThan(0)
   })
 
-  it('TC-C-912 chains of equal size follow their names in code unit order, and the order is stable', async () => {
+  it('TC-C-912 chains follow the saved order (not size or name), and the order is stable', async () => {
     const names = ['banks', 'Autos', 'Zinc', 'Ünits', 'น้ำมัน']
     const stocks = [
       ...names.flatMap((n, i) => [1, 2].map((k) => stockOf(`E${i}${k}`, { valueChain: n, valueChainPosition: 'Upstream', ...(k === 1 && { market: 'US' as const }) }))),
@@ -283,8 +284,8 @@ describe('page structure and content', () => {
     ]
     await openChains('/chains', apiOf(stocks))
 
-    // Proposed in the case: Autos, banks, Ünits, Zinc, Thai. The code compares code units, so capitals come before lower case.
-    const actual = ['Oil', 'Autos', 'Zinc', 'banks', 'Ünits', 'น้ำมัน']
+    // v2.0: the investor's own order, here the order the chains were saved in, whatever their size.
+    const actual = ['banks', 'Autos', 'Zinc', 'Ünits', 'น้ำมัน', 'Oil']
     expect(chainTitles()).toEqual(actual)
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     const dialog = await screen.findByRole('dialog', { name: 'Filters' })

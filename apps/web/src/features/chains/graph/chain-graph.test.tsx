@@ -47,7 +47,7 @@ function setup(spec: Spec, key = 'ai'): Setup {
     })
     return { position, stocks, count: stocks.length, held: stocks.filter((s) => s.held).length, value: '0.00', valueShare: null }
   })
-  const chain: Chain = { key, title: 'AI & Semis', spellings: ['AI & Semis'], count: 0, held: 0, value: '0.00', leftOut: { noAmount: 0, needsRate: 0 }, areas }
+  const chain: Chain = { id: key, key, title: 'AI & Semis', description: null, order: 0, count: 0, held: 0, value: '0.00', leftOut: { noAmount: 0, needsRate: 0 }, areas }
   return { chain, stocksById }
 }
 

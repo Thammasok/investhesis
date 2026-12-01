@@ -14,11 +14,6 @@ export const RATE_SETTINGS = { ...DEFAULT_SETTINGS, usdThbRate: '36.500000' }
 let clock = 0
 export const created = () => new Date(Date.UTC(2026, 0, 1) + ++clock * 1000).toISOString()
 
-export const renamedTo = (name: string, row: Stock): Pick<Stock, 'valueChain' | 'chains'> => ({
-  valueChain: name,
-  chains: [{ chainId: chainIdFor(name), name, order: 0, position: row.chains[0]?.position ?? null }],
-})
-
 export const stockOf = (ticker: string, over: Partial<Stock> = {}): Stock => makeStock({ ticker, createdAt: created(), ...over })
 
 /** Dataset VC-A of test-cases.md (twelve stocks, list Core = ASML, TSM, PTTEP). */
@@ -67,28 +62,133 @@ export const entryLink = (ticker: string): HTMLElement => {
   return link
 }
 
-/**
- * A stub that behaves like `POST /chains/rename`: it rewrites its own stocks (rows of the chain, or of the
- * target too when `merge` is true) and answers 200, 404 or 409 as the API does, so later reads show the result.
- */
-export function serverApi(initial: Stock[], settings: unknown = RATE_SETTINGS, lists: ListSummary[] = LISTS) {
-  let rows = initial.map((s) => ({ ...s }))
-  const stub = new StubApi({ 'GET /lists': { items: lists }, 'GET /settings': settings })
-  stub.on('GET /stocks', () => ({ items: rows.map((s) => ({ ...s })) }))
-  stub.on('POST /chains/rename', (request: { body: unknown }) => {
-    const { from, to, merge } = request.body as { from: string; to: string; merge: boolean }
-    const key = (n: string | null) => (n ?? '').trim().toLocaleLowerCase('en')
-    const members = rows.filter((r) => r.valueChain !== null && key(r.valueChain) === key(from))
-    if (members.length === 0) throw new ApiError(404, { code: 'chain_not_found' })
-    const others = key(to) === key(from) ? [] : rows.filter((r) => r.valueChain !== null && key(r.valueChain) === key(to))
-    if (others.length > 0 && !merge) throw new ApiError(409, { code: 'chain_exists', existingName: others[0]?.valueChain, existingCount: others.length })
-    const touched = new Set([...members, ...others].filter((r) => r.valueChain !== to.trim()).map((r) => r.id))
-    // The page still takes a chain's name as its identity (until the managed chains page), so a rename gives the memberships the new key's id.
-    rows = rows.map((r) => (touched.has(r.id) ? { ...r, ...renamedTo(to.trim(), r) } : r))
-    return { name: to.trim(), changed: touched.size, merged: others.length > 0 }
-  })
-  return Object.assign(stub, { rows: () => rows, setRows: (next: Stock[]) => (rows = next) })
+/** The investor's chain list as the stocks' memberships say (first seen, in order), for `groupChains`. */
+export const chainsOf = (stocks: readonly Stock[]) => {
+  const seen = new Map<string, { id: string; name: string; description: null; order: number }>()
+  for (const stock of stocks) for (const c of stock.chains) if (!seen.has(c.chainId)) seen.set(c.chainId, { id: c.chainId, name: c.name, description: null, order: c.order })
+  return [...seen.values()].map((c, order) => ({ ...c, order }))
 }
+
+/** A chain row of the fake server. */
+export type ServerChain = { id: string; name: string; description: string | null; order: number }
+
+const keyOf = (n: string) => n.trim().toLocaleLowerCase('en')
+
+/**
+ * A stub that behaves like the chain routes of the API (`GET/POST /chains`, `PATCH/DELETE /chains/:id`, move, restore):
+ * it keeps its own chains and stocks, answers 200, 201, 404 or 409 as the API does, and later reads show the result.
+ * The chains start as what the stocks' memberships say (first seen, in order), plus `extra` chains with no stock.
+ */
+export function serverApi(initial: Stock[], settings: unknown = RATE_SETTINGS, lists: ListSummary[] = LISTS, extra: ServerChain[] = []) {
+  let rows = initial.map((s) => ({ ...s, chains: s.chains.map((c) => ({ ...c })) }))
+  const seen = new Map<string, ServerChain>()
+  for (const stock of rows)
+    for (const c of stock.chains) if (!seen.has(c.chainId)) seen.set(c.chainId, { id: c.chainId, name: c.name, description: null, order: c.order })
+  let chainRows: ServerChain[] = [...seen.values(), ...extra].map((c, i) => ({ ...c, order: i }))
+  const stub = new StubApi({ 'GET /lists': { items: lists }, 'GET /settings': settings })
+  const renumber = () => (chainRows = [...chainRows].sort((a, b) => a.order - b.order).map((c, order) => ({ ...c, order })))
+  const view = (c: ServerChain) => ({ ...c, stockCount: rows.filter((r) => r.chains.some((m) => m.chainId === c.id)).length, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' })
+  const sync = () => {
+    rows = rows.map((r) => {
+      const chains = r.chains
+        .flatMap((m) => {
+          const c = chainRows.find((x) => x.id === m.chainId)
+          return c ? [{ ...m, name: c.name, order: c.order }] : []
+        })
+        .sort((a, b) => a.order - b.order)
+      return { ...r, chains, valueChain: chains[0]?.name ?? null, valueChainPosition: chains[0]?.position ?? null }
+    })
+  }
+  const find = (id: string | undefined) => chainRows.find((c) => c.id === id)
+  stub.on('GET /stocks', () => ({ items: rows.map((s) => ({ ...s })) }))
+  stub.on('GET /chains', () => ({ chains: chainRows.map(view) }))
+  stub.on('POST /chains', (request: { body: unknown }) => {
+    const { name, description } = request.body as { name: string; description?: string }
+    const hit = chainRows.find((c) => keyOf(c.name) === keyOf(name))
+    if (hit) throw new ApiError(409, { code: 'chain_exists', existingId: hit.id, existingName: hit.name })
+    const chain = { id: chainIdFor(`new:${name}`), name: name.trim(), description: description ?? null, order: chainRows.length }
+    chainRows = [...chainRows, chain]
+    return view(chain)
+  })
+  stub.on('PATCH /chains/:id', (request: { body: unknown; params?: Record<string, string> }) => {
+    const chain = find(request.params?.id)
+    if (!chain) throw new ApiError(404, { code: 'not_found' })
+    const { name, description, merge } = request.body as { name?: string; description?: string | null; merge?: boolean }
+    const target = name === undefined ? undefined : chainRows.find((c) => c.id !== chain.id && keyOf(c.name) === keyOf(name))
+    if (target && !merge) {
+      const mine = new Set(rows.filter((r) => r.chains.some((m) => m.chainId === chain.id)).map((r) => r.id))
+      const theirs = rows.filter((r) => r.chains.some((m) => m.chainId === target.id))
+      throw new ApiError(409, { code: 'chain_exists', existingId: target.id, existingName: target.name, existingCount: theirs.length, overlap: theirs.filter((r) => mine.has(r.id)).length })
+    }
+    if (target) {
+      // The target's position wins; the edited chain's other memberships move over, then it is deleted.
+      rows = rows.map((r) => {
+        const from = r.chains.find((m) => m.chainId === chain.id)
+        if (!from) return r
+        const has = r.chains.some((m) => m.chainId === target.id)
+        const chains = r.chains.filter((m) => m.chainId !== chain.id)
+        return { ...r, chains: has ? chains : [...chains, { ...from, chainId: target.id }] }
+      })
+      const moved = rows.filter((r) => r.chains.some((m) => m.chainId === target.id)).length
+      chainRows = chainRows.filter((c) => c.id !== chain.id).map((c) => (c.id === target.id ? { ...c, name: (name as string).trim(), description: description !== undefined ? description : (c.description ?? chain.description) } : c))
+      renumber()
+      sync()
+      return { chain: view(find(target.id) as ServerChain), merged: { fromId: chain.id, moved, overlap: 0 } }
+    }
+    chainRows = chainRows.map((c) => (c.id === chain.id ? { ...c, name: name === undefined ? c.name : name.trim(), description: description === undefined ? c.description : description } : c))
+    sync()
+    return { chain: view(find(chain.id) as ServerChain), merged: null }
+  })
+  stub.on('POST /chains/:id/move', (request: { body: unknown; params?: Record<string, string> }) => {
+    const chain = find(request.params?.id)
+    if (!chain) throw new ApiError(404, { code: 'not_found' })
+    const to = Math.min(Math.max(chain.order + ((request.body as { direction: string }).direction === 'up' ? -1 : 1), 0), chainRows.length - 1)
+    chainRows = chainRows.map((c) => (c.id === chain.id ? { ...c, order: to } : c.order === to ? { ...c, order: chain.order } : c))
+    renumber()
+    sync()
+    return { order: to }
+  })
+  stub.on('DELETE /chains/:id', (request: { params?: Record<string, string> }) => {
+    const chain = find(request.params?.id)
+    if (!chain) throw new ApiError(404, { code: 'not_found' })
+    const members = rows.flatMap((r) => r.chains.filter((m) => m.chainId === chain.id).map((m) => ({ stockId: r.id, position: m.position, addedAt: '2026-01-01T00:00:00.000Z' })))
+    rows = rows.map((r) => ({ ...r, chains: r.chains.filter((m) => m.chainId !== chain.id) }))
+    chainRows = chainRows.filter((c) => c.id !== chain.id)
+    renumber()
+    sync()
+    return { chain: { id: chain.id, name: chain.name, description: chain.description, order: chain.order, createdAt: '2026-01-01T00:00:00.000Z' }, members }
+  })
+  stub.on('POST /chains/restore', (request: { body: unknown }) => {
+    const { chain, members } = request.body as { chain: ServerChain; members: { stockId: string; position: string | null }[] }
+    if (chainRows.some((c) => keyOf(c.name) === keyOf(chain.name))) throw new ApiError(409, { code: 'chain_exists' })
+    chainRows = [...chainRows, { id: chain.id, name: chain.name, description: chain.description, order: chainRows.length }]
+    chainRows = chainRows.map((c) => (c.id === chain.id ? { ...c, order: chain.order - 0.5 } : c))
+    renumber()
+    let skipped = 0
+    for (const m of members) {
+      const row = rows.find((r) => r.id === m.stockId)
+      if (!row) skipped += 1
+      else row.chains = [...row.chains, { chainId: chain.id, name: chain.name, order: 0, position: m.position as Stock['chains'][number]['position'] }]
+    }
+    sync()
+    return { chain: view(find(chain.id) as ServerChain), members: members.length - skipped, skipped }
+  })
+  return Object.assign(stub, {
+    rows: () => rows,
+    setRows: (next: Stock[]) => (rows = next),
+    chainRows: () => chainRows,
+    /** Somebody else deleted the chain: the server no longer has it or its memberships. */
+    dropChain: (id: string) => {
+      rows = rows.map((r) => ({ ...r, chains: r.chains.filter((m) => m.chainId !== id) }))
+      chainRows = chainRows.filter((c) => c.id !== id)
+      renumber()
+      sync()
+    },
+  })
+}
+
+/** The requests that changed a chain (`PATCH /chains/<id>`), in order. */
+export const patches = (stub: StubApi) => stub.calls.filter((c) => c.method === 'PATCH' && c.path.startsWith('/chains/'))
 
 /** From now on a read of the stocks takes `ms`, like a real network, so a write that cancels the re-read after a save shows. */
 export function slowReads(stub: ReturnType<typeof serverApi>, ms: number) {
@@ -102,13 +202,17 @@ export function slowReads(stub: ReturnType<typeof serverApi>, ms: number) {
 export const inChain = (name: string, prefix: string, n: number, extra: Partial<Stock> = {}) =>
   Array.from({ length: n }, (_, i) => stockOf(`${prefix}${i + 1}`, { valueChain: name, valueChainPosition: 'Upstream', ...extra }))
 
-export const renameButtonOf = (chainTitle: string) => within(chainRegion(chainTitle)).getByRole('button', { name: /Rename/ })
+/** The `⋯` menu button of a chain, found inside its region. */
+export const menuButtonOf = (chainTitle: string) => within(chainRegion(chainTitle)).getByRole('button', { name: `Actions for ${chainTitle}` })
+
+/** Opens the chain's `⋯` menu and chooses Edit chain; returns the dialog. */
 export async function openRenameOf(chainTitle: string) {
-  await userEvent.click(renameButtonOf(chainTitle))
+  await userEvent.click(within(chainRegion(chainTitle)).getByRole('button', { name: `Actions for ${chainTitle}` }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit chain' }))
   return screen.findByRole('dialog')
 }
 export async function typeName(dialog: HTMLElement, text: string) {
-  const input = within(dialog).getByRole('textbox', { name: 'Chain name' })
+  const input = within(dialog).getByRole('textbox', { name: 'Name' })
   await userEvent.clear(input)
   if (text) await userEvent.type(input, text)
   return input

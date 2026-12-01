@@ -45,21 +45,22 @@ type Props = {
   params: URLSearchParams
   stocksById: ReadonlyMap<string, Stock>
   stocksHref: string
-  onRename: (button: HTMLButtonElement) => void
+  menu?: ReactNode
+  addSlot?: ReactNode
   headingRef: Ref<HTMLHeadingElement>
   onShowLanes: () => void
 }
 
 /** The Graph view's body: the chain list beside the selected chain's card (FR-102, FR-110). */
-export function ChainGraphView({ chains, chain, params, stocksById, stocksHref, onRename, headingRef, onShowLanes }: Props) {
+export function ChainGraphView({ chains, chain, params, stocksById, stocksHref, menu, addSlot, headingRef, onShowLanes }: Props) {
   const { t } = useTranslation('chains')
   const headingId = useId()
   const leftOut = leftOutText(chain.leftOut)
   return (
     <div className="grid gap-4 md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <ChainList chains={chains} selectedKey={chain.key} params={params} />
+      <ChainList chains={chains} selectedId={chain.id} params={params} />
       <Card role="region" aria-labelledby={headingId} className="min-w-0">
-        <ChainHeader chain={chain} headingId={headingId} headingRef={headingRef} stocksHref={stocksHref} onRename={onRename} />
+        <ChainHeader chain={chain} headingId={headingId} headingRef={headingRef} stocksHref={stocksHref} menu={menu} addSlot={addSlot} />
         <CardContent className="space-y-3">
           <div className={CANVAS_BOX}>
             <GraphBoundary

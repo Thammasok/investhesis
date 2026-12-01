@@ -84,20 +84,28 @@ export const chainCard = (page: Page, title: string | RegExp): Locator =>
   page.getByRole('region', typeof title === 'string' ? { name: title, exact: true } : { name: title }).first()
 export const laneIn = (card: Locator, name: string | RegExp): Locator => card.getByRole('region', { name })
 export const chainTitles = async (page: Page) => (await page.locator('main h2, section h2').allTextContents()).map((t) => t.trim())
-export const renameButton = (page: Page, title: string) => chainCard(page, title).getByRole('button', { name: 'Rename' })
-export const renameDialog = (page: Page) => page.getByRole('dialog', { name: 'Rename chain' })
-export const nameBox = (page: Page) => renameDialog(page).getByRole('textbox', { name: 'Chain name' })
+/** The `⋯` menu button of a chain (v2.0: it holds Edit chain, Move up and down, Delete chain…). */
+export const chainMenu = (page: Page, title: string) => chainCard(page, title).getByRole('button', { name: `Actions for ${title}` })
+export const renameDialog = (page: Page) => page.getByRole('dialog', { name: 'Edit chain' })
+export const nameBox = (page: Page) => renameDialog(page).getByRole('textbox', { name: 'Name' })
 export const mergeDialog = (page: Page) => page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: /^Merge into/ }) })
 
 /** The one-line summary under a chain title ("6 stocks · 4 held · ฿175,200.00"). */
 export const chainSummary = (card: Locator) => card.locator('[data-slot="card-description"]').first()
 
-/** Opens Rename on a chain, types the new name (the field is selected) and presses Rename. Returns the dialog. */
-export async function renameTo(page: Page, from: string, to: string, opts: { submit?: boolean } = {}) {
-  await renameButton(page, from).click()
+/** Opens Edit chain from the chain's menu; returns once the dialog is visible. */
+export async function editChain(page: Page, title: string) {
+  await chainMenu(page, title).click()
+  await page.getByRole('menuitem', { name: 'Edit chain' }).click()
   await expect(renameDialog(page)).toBeVisible()
+  return renameDialog(page)
+}
+
+/** Opens Edit chain on a chain, types the new name (the field is selected) and presses Save. Returns the dialog. */
+export async function renameTo(page: Page, from: string, to: string, opts: { submit?: boolean } = {}) {
+  await editChain(page, from)
   await nameBox(page).fill(to)
-  if (opts.submit !== false) await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+  if (opts.submit !== false) await renameDialog(page).getByRole('button', { name: 'Save' }).click()
   return renameDialog(page)
 }
 

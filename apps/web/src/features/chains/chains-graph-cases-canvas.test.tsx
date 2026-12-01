@@ -4,7 +4,7 @@ import { groupChains, type Chain } from '@investhesis/domain'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Stock } from '@/features/stocks/types'
-import { RATE_SETTINGS, openChains } from './cases-helpers'
+import { RATE_SETTINGS, chainsOf, openChains } from './cases-helpers'
 import { apiOf } from './cases-helpers'
 import ChainGraph from './graph/chain-graph'
 import { canvas, chainOf, linkIn, mediaFor, stockOf, vcgD } from './graph-cases-helpers'
@@ -52,7 +52,7 @@ afterEach(() => {
 })
 
 const chainOfA = (title: string, stocks: Stock[] = vcA(), rate: string | null = '36.500000'): { chain: Chain; stocksById: Map<string, Stock> } => {
-  const chain = groupChains({ stocks, usdThbRate: rate }).chains.find((c) => c.title === title)!
+  const chain = groupChains({ chains: chainsOf(stocks), stocks, usdThbRate: rate, narrowed: false }).chains.find((c) => c.title === title)!
   return { chain, stocksById: new Map(stocks.map((s) => [s.id, s])) }
 }
 
@@ -278,7 +278,7 @@ describe('TC-C-1127 refit rules on the page', () => {
 })
 
 describe('TC-C-1125 tab order', () => {
-  it('TC-C-1125: Tab walks switch, list, header, stocks, Set position, controls, attribution', async () => {
+  it('TC-C-1125: Tab walks switch, list, header (Stocks, menu), stocks, Set position, controls, attribution', async () => {
     await openChains('/chains?view=graph', apiOf(vcgD(), RATE_SETTINGS))
     await canvas('Wide')
     const user = userEvent.setup()
@@ -296,7 +296,7 @@ describe('TC-C-1125 tab order', () => {
     expect(start).toBeGreaterThanOrEqual(0)
     expect(short.slice(start, start + 3)).toEqual(['Wide10', 'Unplaced2', 'Solo1'])
     const rest = short.slice(start + 3)
-    expect(rest.slice(0, 2)).toEqual(['Stocks', 'Rename'])
+    expect(rest.slice(0, 2)).toEqual(['Stocks', 'Actions'])
     const stocks = rest.slice(2)
     expect(stocks.slice(0, 8)).toEqual(['W1', 'I2', 'I1', 'I3', 'I4', 'I5', 'I6', 'I7'])
     expect(stocks.slice(8, 12)).toEqual(['N1', 'Set', 'N2', 'Set'])

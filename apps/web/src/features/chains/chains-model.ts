@@ -1,9 +1,10 @@
-import { applyStockFilters, chainKey, ChainRename, groupChains, type Chain, type ChainsResult, type FilterState } from '@investhesis/domain'
+import { applyStockFilters, chainKey, groupChains, type Chain, type ChainsResult, type FilterState } from '@investhesis/domain'
 import { filterSearch } from '@/features/stock-filters/filter-address'
 import { readScope, stocksInScope, type ScopeRead } from '@/features/stock-filters/scope'
 import { thb } from '@/features/concentration/concentration-model'
 import { i18n } from '@/i18n/i18n'
 import type { ListSummary, Stock } from '@/features/stocks/types'
+import type { ChainSummary } from './chains-data'
 
 export { concentrationHref } from '@/features/concentration/concentration-model'
 
@@ -29,11 +30,14 @@ export const readChainsView = (params: URLSearchParams, lists: readonly ListSumm
   return { ...read, notes, view, chain: params.get('chain') }
 }
 
-/** The chain to draw: the keyed one, else the first (`notInView` when a key was given but is not among `chains`). */
-export function selectChain(chains: readonly Chain[], key: string | null): { chain: Chain | null; notInView: boolean } {
+/**
+ * The chain to draw: the one whose id is `value`, else (an old address) the one whose `chainKey` equals it,
+ * else the first (`notInView` when a value was given but matches none of `chains`).
+ */
+export function selectChain(chains: readonly Chain[], value: string | null): { chain: Chain | null; notInView: boolean } {
   const first = chains[0] ?? null
-  if (first === null || key === null) return { chain: first, notInView: false }
-  const found = chains.find((c) => c.key === key)
+  if (first === null || value === null) return { chain: first, notInView: false }
+  const found = chains.find((c) => c.id === value) ?? chains.find((c) => c.key === chainKey(value))
   return found ? { chain: found, notInView: false } : { chain: first, notInView: true }
 }
 
@@ -71,6 +75,7 @@ export type ChainsPlan = {
   scopeCount: number
   /** The stocks in view: the scope's stocks that pass the search and filters. */
   inView: Stock[]
+  narrowed: boolean
   result: ChainsResult
 }
 
@@ -80,10 +85,18 @@ export function planChains(args: {
   scope: string
   filters: FilterState
   usdThbRate: string | null
+  chains: readonly ChainSummary[]
 }): ChainsPlan {
   const scoped = stocksInScope(args.stocks, args.scope)
   const inView = applyStockFilters(scoped, args.filters)
-  return { scopeCount: scoped.length, inView, result: groupChains({ stocks: inView, usdThbRate: args.usdThbRate }) }
+  // Narrowed: a scope, a search or a filter is on, so chains with nothing in view are left out and counted.
+  const narrowed = args.scope !== 'all' || args.filters.q.trim() !== '' || [...args.filters.picks.values()].some((v) => v.size > 0)
+  return {
+    scopeCount: scoped.length,
+    inView,
+    narrowed,
+    result: groupChains({ chains: args.chains, stocks: inView, usdThbRate: args.usdThbRate, narrowed }),
+  }
 }
 
 /**
@@ -124,26 +137,4 @@ export function countsText(counts: { count: number; held: number; value: string;
     if (counts.share) parts.push(`${counts.share}%`)
   }
   return parts.join(' · ')
-}
-
-/** A chain as the rename dialog needs it: its title and every stock the investor has in it, in view or not. */
-export type RenameTarget = { key: string; title: string; count: number }
-
-export type RenameDecision =
-  | { kind: 'invalid' }
-  | { kind: 'unchanged' }
-  | { kind: 'rename'; to: string }
-  | { kind: 'merge'; to: string; other: RenameTarget }
-
-/**
- * What submitting `typed` does (FR-009, FR-010). A name with the same key as the chain itself is a
- * plain rename (a case-only change counts as a change); another chain's key asks for a merge first.
- */
-export function decideRename(typed: string, chain: RenameTarget, all: ReadonlyMap<string, RenameTarget>): RenameDecision {
-  const to = typed.trim()
-  if (!ChainRename.safeParse({ from: chain.title, to, merge: false }).success) return { kind: 'invalid' }
-  if (to === chain.title) return { kind: 'unchanged' }
-  const key = chainKey(to)
-  const other = key === chain.key ? undefined : all.get(key)
-  return other ? { kind: 'merge', to, other } : { kind: 'rename', to }
 }

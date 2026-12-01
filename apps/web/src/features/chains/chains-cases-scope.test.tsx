@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { chainIdFor } from '@/test/stock-fixtures'
-import { apiOf, chainRegion, chainTitles, held, openChains, stockOf, TH, vcA } from './cases-helpers'
+import { apiOf, chainRegion, chainTitles, held, openChains, openRenameOf, serverApi, stockOf, TH, typeName, vcA } from './cases-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -94,8 +94,10 @@ describe('scope, filters and search', () => {
   it('TC-C-914 "Not set" position means no position stored, which is a different thing from a membership with no position', async () => {
     const view = await openChains('/chains?valueChainPosition=', apiOf(vcA()))
     // AAPL, KO and JNJ have no position and no chain: no chain has a stock with an empty position.
-    expect(screen.getByRole('heading', { name: 'No value chains in this view' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Show the 3 stocks with no chain' })).toBeInTheDocument()
+    // The two chains have no stock in this view: they are counted, not drawn, and the unchained stocks stay reachable.
+    expect(screen.getByText('2 chains have no stocks in this view.')).toBeInTheDocument()
+    expect(screen.getByText('3 stocks in view have no value chain.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Show them' })).toBeInTheDocument()
     view.unmount()
 
     await openChains(`/chains?valueChainPosition=${chainIdFor('Oil & Gas')}%3A`, apiOf(vcA()))
@@ -120,7 +122,7 @@ describe('scope, filters and search', () => {
     const { router } = await openChains('/chains', stub)
     const baseline = stub.calls.map((c) => `${c.method} ${c.path}`)
     // Two /settings reads: the page's, and the saved language's (once per user per tab, i18n T-003).
-    expect(baseline.sort()).toEqual(['GET /lists', 'GET /me', 'GET /settings', 'GET /settings', 'GET /stocks'])
+    expect(baseline.sort()).toEqual(['GET /chains', 'GET /lists', 'GET /me', 'GET /settings', 'GET /settings', 'GET /stocks'])
 
     await pickScope(/^Held stocks/)
     await pickScope(/^Core/)
@@ -140,23 +142,20 @@ describe('scope, filters and search', () => {
     expect(router.state.historyAction).toBe('REPLACE')
   })
 
-  it('TC-C-916 a rename re-reads stocks, lists and settings once each, then a query change sends nothing', async () => {
-    const stub = apiOf(vcA()).on('POST /chains/rename', { name: 'Energy', changed: 3, merged: false })
+  it('TC-C-916 an edit re-reads stocks, chains, lists and settings once each, then a query change sends nothing', async () => {
+    const stub = serverApi(vcA())
     const { router } = await openChains('/chains', stub)
     const before = stub.calls.length
 
-    await userEvent.click(within(chainRegion('Oil & Gas')).getByRole('button', { name: /Rename/ }))
-    const dialog = await screen.findByRole('dialog')
-    const input = within(dialog).getByRole('textbox', { name: 'Chain name' })
-    await userEvent.clear(input)
-    await userEvent.type(input, 'Energy')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Rename' }))
+    const dialog = await openRenameOf('Oil & Gas')
+    await typeName(dialog, 'Energy')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(stub.callsTo('GET /settings').length).toBe(3))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     const after = stub.calls.slice(before).map((c) => `${c.method} ${c.path}`)
     // The case asks for nothing but the three reads; the app route also re-reads /me after any form submit (once), as on every other page.
-    expect(after.sort()).toEqual(['GET /lists', 'GET /me', 'GET /settings', 'GET /stocks', 'POST /chains/rename'])
+    expect(after.sort()).toEqual(['GET /chains', 'GET /lists', 'GET /me', 'GET /settings', 'GET /stocks', `PATCH /chains/${chainIdFor('Oil & Gas')}`])
     const settled = stub.calls.length
     await act(async () => {
       await router.navigate('/chains?scope=held', { replace: true })

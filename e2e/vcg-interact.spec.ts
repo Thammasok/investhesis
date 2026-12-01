@@ -28,12 +28,12 @@ test('TC-E-1107: the graph works with the keyboard alone and every focused link 
     await page.keyboard.press('Tab')
     order.push(await label())
   }
-  // the list links come first, then Stocks and Rename, then the stock links
+  // the list links come first, then Stocks and the chain menu, then the stock links
   expect(order[0]).toMatch(/^Big Chain/)
   expect(order.slice(0, 13).every((o) => /^(Big Chain|Small \d\d)/.test(o))).toBe(true)
   const stocksAt = order.findIndex((o) => o.startsWith('Stocks'))
   expect(stocksAt).toBeGreaterThan(0)
-  expect(order[stocksAt + 1]).toMatch(/^Rename/)
+  expect(order[stocksAt + 1]).toMatch(/^Actions for/)
   expect(order[stocksAt + 2]).toMatch(/^BUP/)
   expect(order[stocksAt + 3]).toMatch(/^B20/)
 

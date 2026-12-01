@@ -1,8 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { chainIdFor } from '@/test/stock-fixtures'
 import { emptyApi } from '@/test/stub-api'
-import { apiOf, inChain, openChains, openRenameOf, renameButtonOf, serverApi, slowReads, stockOf, typeName, vcA } from './cases-helpers'
+import { apiOf, inChain, menuButtonOf, openChains, openRenameOf, serverApi, slowReads, stockOf, typeName, vcA } from './cases-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -57,7 +58,7 @@ describe('graph view on /chains', () => {
 
     await userEvent.click(linkIn(/^Oil & Gas/))
     await canvas('Oil & Gas')
-    expect(router.state.location.search).toBe('?view=graph&chain=oil%20%26%20gas')
+    expect(router.state.location.search).toBe(`?view=graph&chain=${chainIdFor('Oil & Gas')}`)
     expect(router.state.historyAction).toBe('REPLACE')
     expect(linkIn(/^Oil & Gas/)).toHaveAttribute('aria-current', 'true')
     expect(screen.getByRole('heading', { level: 2, name: 'Oil & Gas' })).toBeInTheDocument()
@@ -108,7 +109,7 @@ describe('graph view on /chains', () => {
     expect(stub.calls.length).toBe(before)
   })
 
-  it('TC-U-1140: renaming from the graph header keeps the chain selected and focuses Rename', async () => {
+  it('TC-U-1140: editing from the graph header keeps the chain selected and focuses its menu', async () => {
     const stub = serverApi([...inChain('AI semis', 'A', 3), ...inChain('Oil & Gas', 'O', 2)])
     const { router } = await openChains('/chains?view=graph&chain=ai%20semis', stub)
     await canvas('AI semis')
@@ -121,13 +122,13 @@ describe('graph view on /chains', () => {
       if (screen.queryByText(/The chosen chain is not in this view/)) flashed = true
     })
     watch.observe(document.body, { childList: true, subtree: true, characterData: true })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Rename' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     await canvas('AI & Semis')
     // The renamed chain is still the first, so nothing is written for it (F-3, owner decision 2).
-    await waitFor(() => expect(renameButtonOf('AI & Semis')).toHaveFocus())
+    await waitFor(() => expect(menuButtonOf('AI & Semis')).toHaveFocus())
     expect(router.state.location.search).toBe('?view=graph')
     expect(screen.getByRole('heading', { level: 2, name: 'AI & Semis' })).toBeInTheDocument()
-    expect(renameButtonOf('AI & Semis')).toHaveAttribute('data-chain-rename', 'ai & semis')
+    expect(menuButtonOf('AI & Semis')).toHaveAttribute('data-chain-menu', chainIdFor('AI semis'))
     watch.disconnect()
     expect(flashed).toBe(false)
     expect(screen.queryByText(/The chosen chain is not in this view/)).toBeNull()
@@ -140,7 +141,7 @@ describe('graph view on /chains', () => {
     slowReads(stub, 120)
     const dialog = await openRenameOf('Semis')
     await typeName(dialog, 'AI & Semis')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Rename' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Merge 5 stocks' }))
     // The re-read must land (F-6): the list holds one chain with five stocks, not the two of before the merge.
     await waitFor(() => expect(within(chainNav()).getAllByRole('link')).toHaveLength(1))
@@ -161,7 +162,7 @@ describe('graph view on /chains', () => {
 
     await openChains('/chains?view=graph', apiOf([stockOf('AAPL'), stockOf('KO')]))
     expect(screen.getByRole('group', { name: 'View' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'No value chains in this view' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'No value chains yet' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Chains' })).toBeNull()
     expect(screen.queryByRole('region', { name: /^Graph of/ })).toBeNull()
   })

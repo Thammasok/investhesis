@@ -1,11 +1,12 @@
 import type { Chain } from '@investhesis/domain'
-import { ArrowRightIcon, PencilIcon } from 'lucide-react'
-import type { Ref } from 'react'
+import { ArrowRightIcon } from 'lucide-react'
+import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { CardAction, CardDescription, CardHeader } from '@/components/ui/card'
+import { CardDescription, CardHeader } from '@/components/ui/card'
 import { countsText } from '../chains-model'
+import { ChainDescriptionText } from './chain-description'
 
 type Props = {
   chain: Chain
@@ -13,37 +14,41 @@ type Props = {
   headingRef?: Ref<HTMLHeadingElement>
   /** `/stocks` filtered to this chain (FR-008). */
   stocksHref: string
-  onRename?: (button: HTMLButtonElement) => void
+  /** The Add stocks button (T-008 fills it); it comes before Stocks in the tab order. */
+  addSlot?: ReactNode
+  /** The chain menu (`ChainMenu`), last in the action group. */
+  menu?: ReactNode
 }
 
-/** Title, Stocks and Rename, the totals line and the other spellings: the head of a chain card in both views (FR-110). */
-export function ChainHeader({ chain, headingId, headingRef, stocksHref, onRename }: Props) {
+/** Title, actions, the totals line and the description: the head of a chain card in both views. */
+export function ChainHeader({ chain, headingId, headingRef, stocksHref, addSlot, menu }: Props) {
   const { t } = useTranslation('chains')
   const valued = chain.areas.some((a) => a.stocks.some((s) => s.value !== null))
-  const others = chain.spellings.slice(1)
   return (
-    <CardHeader>
-      <h2 id={headingId} ref={headingRef} tabIndex={-1} className="font-heading text-base font-semibold break-words outline-none">
+    <CardHeader className="flex flex-wrap items-start gap-x-2 gap-y-1">
+      <h2
+        id={headingId}
+        ref={headingRef}
+        data-chain-heading={chain.id}
+        tabIndex={-1}
+        className="min-w-0 flex-1 basis-40 font-heading text-base font-semibold break-words outline-none"
+      >
         {chain.title}
       </h2>
-      <CardAction className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {addSlot}
         <Button variant="ghost" size="sm" asChild>
           <Link to={stocksHref}>
             {t('section.stocks')}
             <ArrowRightIcon aria-hidden="true" />
           </Link>
         </Button>
-        <Button type="button" variant="outline" size="sm" data-chain-rename={chain.key} onClick={(e) => onRename?.(e.currentTarget)}>
-          <PencilIcon aria-hidden="true" />
-          {t('section.rename')}
-        </Button>
-      </CardAction>
-      <CardDescription className="tabular-nums">
-        {countsText({ count: chain.count, held: chain.held, value: chain.value, valued })}
+        {menu}
+      </div>
+      <CardDescription className="basis-full tabular-nums">
+        {chain.count === 0 ? t('section.noStocksYet') : countsText({ count: chain.count, held: chain.held, value: chain.value, valued })}
       </CardDescription>
-      {others.length > 0 ? (
-        <p className="text-xs text-muted-foreground break-words">{t('section.alsoSpelled', { names: others.join(', ') })}</p>
-      ) : null}
+      {chain.description ? <ChainDescriptionText text={chain.description} /> : null}
     </CardHeader>
   )
 }

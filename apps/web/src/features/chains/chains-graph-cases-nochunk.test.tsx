@@ -20,7 +20,7 @@ describe('states that never load the canvas', () => {
   it('TC-C-1135: every empty state shows the card in place of the body, with the switch', async () => {
     const cases: Array<[() => ReturnType<typeof apiOf>, string, string]> = [
       [() => emptyApi() as never, '/chains?view=graph', 'No value chains yet'],
-      [() => apiOf([stockOf('AAPL'), stockOf('KO')]), '/chains?view=graph', 'No value chains in this view'],
+      [() => apiOf([stockOf('AAPL'), stockOf('KO')]), '/chains?view=graph', 'No value chains yet'],
       [() => apiOf(vcA()), '/chains?view=graph&q=zzzz', ''],
       [() => apiOf(vcA().map((s) => ({ ...s, listIds: [] }))), '/chains?view=graph&scope=L-core', ''],
     ]
@@ -40,7 +40,7 @@ describe('states that never load the canvas', () => {
     const { router } = await openChains('/chains?view=graph', apiOf([stockOf('AAPL')]))
     await userEvent.click(screen.getByRole('button', { name: 'Lanes' }))
     await vi.waitFor(() => expect(router.state.location.search).toBe(''))
-    expect(screen.getByRole('heading', { level: 2, name: 'No value chains in this view' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'No value chains yet' })).toBeInTheDocument()
     expect(loads.count).toBe(0)
   })
 

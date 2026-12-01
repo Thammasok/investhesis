@@ -76,7 +76,7 @@ function Canvas({ chain, stocksById, title }: Props) {
   })
   useEffect(() => {
     void latest.current.fitView({ padding: FIT_PADDING, ...motion() })
-  }, [chain.key])
+  }, [chain.id])
 
   // The pane is a CSS transform, so the browser cannot scroll a focused link into view: centre it at the current zoom.
   const followFocus = (event: FocusEvent<HTMLElement>) => {

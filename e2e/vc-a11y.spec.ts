@@ -82,15 +82,16 @@ const PROBES: Probe[] = [
   },
   { label: 'Stocks ghost button', state: 'page-filled', min: 4.5, find: (p) => card(p).getByRole('link', { name: /^Stocks/ }) },
   { label: 'Stocks ghost button on hover', state: 'page-filled', min: 4.5, hover: (p) => card(p).getByRole('link', { name: /^Stocks/ }), find: (p) => card(p).getByRole('link', { name: /^Stocks/ }) },
-  { label: 'Rename outline button', state: 'page-filled', min: 4.5, find: (p) => card(p).getByRole('button', { name: 'Rename' }) },
-  { label: 'Rename outline button on hover', state: 'page-filled', min: 4.5, hover: (p) => card(p).getByRole('button', { name: 'Rename' }), find: (p) => card(p).getByRole('button', { name: 'Rename' }) },
+  // v2.0: the card's outline Rename button is gone (its menu is a ghost icon button); the outline variant is measured on See concentration.
+  { label: 'See concentration outline button', state: 'page-filled', min: 4.5, find: (p) => p.getByRole('link', { name: 'See concentration' }) },
+  { label: 'See concentration outline button on hover', state: 'page-filled', min: 4.5, hover: (p) => p.getByRole('link', { name: 'See concentration' }), find: (p) => p.getByRole('link', { name: 'See concentration' }) },
   { label: 'no-chain note link', state: 'page-filled', min: 4.5, find: (p) => p.getByRole('link', { name: 'Show them' }) },
   { label: 'rate note link', state: 'page-rate-and-left-out-notes', min: 4.5, find: (p) => p.getByRole('link', { name: 'Set rate on Concentration' }) },
   { label: 'left-out line', state: 'page-filled', min: 4.5, find: (p) => oil(p).getByText(/left out of the value/) },
   { label: 'advice note', state: 'page-filled', min: 4.5, find: (p) => p.getByText(/not advice/) },
-  { label: 'rename dialog hint', state: 'rename-dialog-name-step', min: 4.5, find: (p) => dialogOf(p).getByText(/^Changes the name on/) },
+  { label: 'rename dialog hint', state: 'rename-dialog-name-step', min: 4.5, find: (p) => dialogOf(p).getByText(/^Renaming changes it on/) },
   { label: 'rename dialog field error', state: 'rename-dialog-field-error', min: 4.5, find: (p) => dialogOf(p).getByText('Enter a name of 1 to 60 characters.') },
-  { label: 'rename dialog alert text', state: 'rename-dialog-server-error-alert', min: 4.5, find: (p) => dialogOf(p).getByRole('alert').getByText("Couldn't rename the chain. Try again.") },
+  { label: 'rename dialog alert text', state: 'rename-dialog-server-error-alert', min: 4.5, find: (p) => dialogOf(p).getByRole('alert').getByText("Couldn't save the chain. Try again.") },
   { label: 'gone alert title', state: 'rename-dialog-gone-alert', min: 4.5, find: (p) => dialogOf(p).getByText('This chain no longer exists.') },
   { label: 'merge primary button', state: 'rename-dialog-merge-step', min: 4.5, find: (p) => dialogOf(p).getByRole('button', { name: /^Merge \d+ stocks$/ }) },
 ]
@@ -149,15 +150,15 @@ test.describe('measured contrast of the value chains page and dialog', () => {
       console.log(`TC-E-919 ${scheme} focus rings: ${JSON.stringify(results)}`)
     })
 
-    // Finding F-VC-1: the outline Rename button's focus ring is 2.68:1 in dark mode (the outline variant's own dark
+    // Finding F-VC-1: the outline button's focus ring (v1.0 measured Rename, now See concentration, the same variant) is 2.68:1 in dark mode (the outline variant's own dark
     // border wins over focus-visible:border-ring, as on the Settings button of /concentration). Left to the owner.
     const rename = scheme === 'dark' ? test.fail : test
-    rename(`TC-E-919: the keyboard focus ring of Rename reaches 3:1 in ${scheme} mode${scheme === 'dark' ? ' [F-VC-1]' : ''}`, async ({ page }) => {
+    rename(`TC-E-919: the keyboard focus ring of the outline button (See concentration) reaches 3:1 in ${scheme} mode${scheme === 'dark' ? ' [F-VC-1]' : ''}`, async ({ page }) => {
       test.setTimeout(120_000)
       await enterVc(page, VC_STATES.find((s) => s.name === 'page-filled')!, ctx)
       await applyScheme(page, scheme)
       await page.keyboard.press('Tab')
-      const target = card(page).getByRole('button', { name: 'Rename' })
+      const target = page.getByRole('link', { name: 'See concentration' })
       await target.focus()
       await page.waitForTimeout(250)
       const ring = await focusRingContrast(target)

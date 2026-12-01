@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { deferred } from '@/test/stub-api'
+import { chainIdFor } from '@/test/stock-fixtures'
 import { apiOf, openChains, vcA } from './cases-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
@@ -33,7 +34,7 @@ describe('TC-C-1138 the canvas chunk as a state machine', () => {
 
     // a pick while pending writes the address
     await userEvent.click(within(screen.getByRole('navigation', { name: 'Chains' })).getByRole('link', { name: /^Oil & Gas/ }))
-    await waitFor(() => expect(router.state.location.search).toBe('?view=graph&chain=oil%20%26%20gas'))
+    await waitFor(() => expect(router.state.location.search).toBe(`?view=graph&chain=${chainIdFor('Oil & Gas')}`))
 
     first.reject(new Error('Failed to fetch dynamically imported module'))
     expect(await screen.findByText(FAILED)).toBeInTheDocument()
@@ -54,7 +55,7 @@ describe('TC-C-1138 the canvas chunk as a state machine', () => {
 
     // Show lanes leaves the address with the pick only; Graph again meets the failure again
     await userEvent.click(screen.getByRole('button', { name: 'Show lanes' }))
-    await waitFor(() => expect(router.state.location.search).toBe('?chain=oil%20%26%20gas'))
+    await waitFor(() => expect(router.state.location.search).toBe(`?chain=${chainIdFor('Oil & Gas')}`))
     await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Chains' })).toBeNull())
     await userEvent.click(screen.getByRole('button', { name: 'Graph' }))
     expect(await screen.findByText(FAILED)).toBeInTheDocument()

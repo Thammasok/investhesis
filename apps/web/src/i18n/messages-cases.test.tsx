@@ -203,21 +203,22 @@ describe('API problems by code', () => {
     }
   })
 
-  it('TC-C-1035 the rename dialog turns chain_exists into the merge step and chain_not_found into its Thai alert', async () => {
+  it('TC-C-1035 the edit dialog turns chain_exists into the merge step and a missing chain into its Thai alert', async () => {
     const api = apiOf(vcA())
-    api.on('POST /chains/rename', failing(404, 'chain_not_found'))
+    api.on('PATCH /chains/:id', failing(404, 'not_found'))
     await open('th', '/chains', api)
     const user = userEvent.setup()
     const card = (await screen.findByRole('region', { name: 'Oil & Gas' })) as HTMLElement
-    await user.click(within(card).getByRole('button', { name: th.chains.section.rename }))
+    await user.click(within(card).getByRole('button', { name: th.chains.menu.actionsFor.replace('{{name}}', 'Oil & Gas') }))
+    await user.click(await screen.findByRole('menuitem', { name: th.chains.menu.edit }))
     const dialog = await screen.findByRole('dialog')
     const input = within(dialog).getByRole('textbox', { name: th.chains.dialog.name })
     await user.clear(input)
     await user.type(input, 'Energy')
-    await user.click(within(dialog).getByRole('button', { name: th.chains.dialog.rename }))
+    await user.click(within(dialog).getByRole('button', { name: th.chains.dialog.save }))
     const alert = await within(dialog).findByRole('alert')
     expect(alert.textContent).toMatch(THAI)
-    expect(alert.textContent).not.toMatch(/chain_not_found|English detail/)
+    expect(alert.textContent).not.toMatch(/not_found|English detail/)
   })
 
   it('TC-C-1035 a thesis add that meets 404 says the stock is gone, and an edit says entry or stock', async () => {

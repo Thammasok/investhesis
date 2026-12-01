@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test'
 import { newUser, openSignedIn, settled, WEB_ORIGIN } from './lib/sl.ts'
-import { nameBox, renameButton, renameDialog, ZONE } from './lib/vc.ts'
+import { nameBox, chainMenu, editChain, renameDialog, ZONE } from './lib/vc.ts'
 import { applyTheme, CHUNK_URL, gpick, gview, openGraph, seedChainsDataset, seedVcgE, viewMode, waitFit } from './lib/vcg.ts'
 
 test.use({ timezoneId: ZONE, actionTimeout: 15_000 })
@@ -73,9 +73,9 @@ async function journey(page: Page, user: { email: string }, api: { stocks: () =>
   await gview(page).getByRole('link', { name: /^PTTEP / }).focus()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
-  await renameButton(page, 'Oil & Gas').click()
+  await editChain(page, 'Oil & Gas')
   await nameBox(page).fill('Energy')
-  await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+  await renameDialog(page).getByRole('button', { name: 'Save' }).click()
   await expect(renameDialog(page)).toHaveCount(0)
   await expect(gview(page)).toHaveAccessibleName('Graph of Energy')
   await applyTheme(page, 'dark')
@@ -195,9 +195,9 @@ test('TC-E-1130: the page address, the chain name and the search text reach neit
   await settled(page)
   await page.getByRole('searchbox', { name: 'Search stocks' }).fill('')
   await gpick(page, 'AI & Semis').click()
-  await renameButton(page, 'AI & Semis').click()
+  await editChain(page, 'AI & Semis')
   await nameBox(page).fill('Chips sentinel')
-  await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+  await renameDialog(page).getByRole('button', { name: 'Save' }).click()
   await expect(renameDialog(page)).toHaveCount(0)
   await settled(page)
 

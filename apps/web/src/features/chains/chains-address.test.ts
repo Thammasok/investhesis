@@ -3,9 +3,11 @@ import type { Chain } from '@investhesis/domain'
 import { chainGraphSearch, readChainsView, selectChain } from './chains-model'
 
 const chain = (key: string, count: number): Chain => ({
+  id: key,
   key,
   title: key,
-  spellings: [key],
+  description: null,
+  order: 0,
   count,
   held: 0,
   value: '0.00',

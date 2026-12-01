@@ -1,16 +1,21 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 import { apiAs, fillSignIn, lens, newUser, noHorizontalScroll, STORAGE_KEY, toast, us } from './lib/sl.ts'
-import { chainCard, chainIdOf, chainSummary, chainTitles, laneIn, laneTickers, nameBox, openChains, renameButton, renameDialog, renameTo, seedChainsDataset, ZONE } from './lib/vc.ts'
+import { chainCard, chainIdOf, chainSummary, chainTitles, laneIn, laneTickers, nameBox, openChains, chainMenu, editChain, renameDialog, renameTo, seedChainsDataset, ZONE } from './lib/vc.ts'
 
 test.use({ timezoneId: ZONE })
 
+/** The bodies of the edits the page sends (`PATCH /api/chains/<id>`). */
 const chainPosts = (page: Page) => {
-  const bodies: { from: string; to: string; merge: boolean }[] = []
+  const bodies: { name?: string; merge?: boolean }[] = []
   page.on('request', (r) => {
-    if (r.url().endsWith('/api/chains/rename') && r.method() === 'POST') bodies.push(r.postDataJSON())
+    if (/\/api\/chains\/[^/]+$/.test(r.url()) && r.method() === 'PATCH') bodies.push(r.postDataJSON())
   })
   return bodies
 }
+/** Answers `PATCH /api/chains/<id>` with `handler`; every other request goes on. */
+const CHAIN_EDIT = /\/api\/chains\/[^/]+$/
+const onEdit = (page: Page, handler: (route: Route) => Promise<void>) =>
+  page.route(CHAIN_EDIT, (route) => (route.request().method() === 'PATCH' ? handler(route) : route.fallback()))
 const chain = (name: string, position = 'Upstream') => ({ valueChain: name, valueChainPosition: position })
 
 test.describe('rename and merge', () => {
@@ -26,12 +31,12 @@ test.describe('rename and merge', () => {
     const figures = await lanes()
     const stocksBefore = await seed.api.stocks()
 
-    await renameButton(page, 'AI & Semis').click()
-    await expect(renameDialog(page)).toContainText('Changes the name on 6 stocks, including any outside this view.')
+    await editChain(page, 'AI & Semis')
+    await expect(renameDialog(page)).toContainText('Renaming changes it on 6 stocks, including any outside this view.')
     await nameBox(page).fill('AI and Semis')
-    await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+    await renameDialog(page).getByRole('button', { name: 'Save' }).click()
 
-    await expect(toast(page, 'Renamed to AI and Semis · 6 stocks changed')).toBeVisible()
+    await expect(toast(page, 'Saved AI and Semis')).toBeVisible()
     await expect(chainCard(page, 'AI and Semis')).toBeVisible()
     expect(await lanes()).toEqual(figures)
     const after = await seed.api.stocks()
@@ -54,16 +59,16 @@ test.describe('rename and merge', () => {
     const others = (await seed.api.stocks()).filter((s) => s.valueChain !== 'AI & Semis' && s.valueChain !== 'ai & semis').map((s) => [s.id, s.updatedAt])
 
     await renameTo(page, 'AI & Semis', 'ai & semis')
-    await expect(toast(page, 'Renamed to ai & semis · 6 stocks changed')).toBeVisible()
+    await expect(toast(page, 'Saved ai & semis')).toBeVisible()
     await expect(page.getByRole('heading', { name: /^Merge into/ })).toHaveCount(0)
     await expect(chainCard(page, 'ai & semis')).toBeVisible()
     await expect(chainCard(page, 'ai & semis').getByText(/Also spelled/)).toHaveCount(0)
     expect((await seed.api.stocks()).filter((s) => ['ASML', 'AMAT', 'TSM', 'NVDA', 'MSFT', 'INTC'].includes(s.ticker)).map((s) => s.valueChain)).toEqual(Array(6).fill('ai & semis'))
 
     await renameTo(page, 'ai & semis', 'AI & Semis')
-    await expect(toast(page, 'Renamed to AI & Semis · 6 stocks changed')).toBeVisible()
+    await expect(toast(page, 'Saved AI & Semis')).toBeVisible()
     await expect(chainCard(page, 'AI & Semis')).toBeVisible()
-    expect(bodies).toEqual([{ from: 'AI & Semis', to: 'ai & semis', merge: false }, { from: 'ai & semis', to: 'AI & Semis', merge: false }])
+    expect(bodies).toEqual([{ name: 'ai & semis' }, { name: 'AI & Semis' }])
     const now = (await seed.api.stocks()).filter((s) => s.valueChain !== 'AI & Semis' && s.valueChain !== 'ai & semis').map((s) => [s.id, s.updatedAt])
     expect(now).toEqual(others)
   })
@@ -83,7 +88,7 @@ test.describe('rename and merge', () => {
     await dialog.getByRole('button', { name: 'Back' }).click()
     await expect(nameBox(page)).toHaveValue('AI & Semis')
     expect(JSON.stringify(await seed.api.stocks())).toBe(before)
-    await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+    await renameDialog(page).getByRole('button', { name: 'Save' }).click()
     await page.getByRole('button', { name: 'Merge 11 stocks' }).click()
 
     await expect(toast(page, 'Merged into AI & Semis · 11 stocks')).toBeVisible()
@@ -111,19 +116,19 @@ test.describe('rename and merge', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: 'Merge into "Finance"?' })).toBeVisible()
     await expect(dialog).toContainText('"Banks" (3 stocks) and "Finance" (2 stocks)')
-    expect(bodies).toEqual([{ from: 'Banks', to: 'Finance', merge: false }])
+    expect(bodies).toEqual([{ name: 'Finance' }])
     expect(JSON.stringify(await api.stocks())).toBe(before)
 
     await dialog.getByRole('button', { name: 'Back' }).click()
     await nameBox(page).fill('Fin')
     await nameBox(page).fill('Finance')
-    await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+    await renameDialog(page).getByRole('button', { name: 'Save' }).click()
     await expect(dialog.getByRole('button', { name: 'Merge 5 stocks' })).toBeVisible()
     await dialog.getByRole('button', { name: 'Merge 5 stocks' }).click()
 
     await expect(toast(page, 'Merged into Finance · 5 stocks')).toBeVisible()
     // The first answer taught the page about "Finance" (the action re-reads), so the second try asks locally, with no request.
-    expect(bodies.map((b) => b.merge)).toEqual([false, true])
+    expect(bodies.map((b) => b.merge)).toEqual([undefined, true])
     expect((await api.stocks()).filter((s) => s.valueChain === 'Finance')).toHaveLength(5)
     await expect.poll(() => chainTitles(page)).toEqual(['Finance'])
   })
@@ -142,24 +147,25 @@ test.describe('rename and merge', () => {
 
     const names = (await api.stocks()).map((s) => s.valueChain).sort()
     expect(names).toEqual(['Banks', 'Banks', 'Finance', 'Finance'])
-    await expect(renameButton(page, 'Banks')).toBeFocused()
+    await expect(chainMenu(page, 'Banks')).toBeFocused()
   })
 
-  test('TC-E-908: a chain renamed elsewhere is reported as gone and the page catches up on Close', async ({ page }) => {
+  test('TC-E-908: a chain deleted elsewhere is reported as gone and the page catches up on Close', async ({ page }) => {
     test.setTimeout(120_000)
     const user = await newUser('e2e-vc-gone')
     const api = await apiAs(user)
     for (const t of ['A1', 'A2', 'A3']) await api.stock(us(t, chain('Alpha')))
+    for (const t of ['B1']) await api.stock(us(t, chain('Beta')))
     await openChains(page, user)
-    expect((await api.renameChain({ from: 'Alpha', to: 'Beta' })).status).toBe(200)
+    await api.deleteChain((await api.chains()).find((c) => c.name === 'Alpha')!.id)
 
     await renameTo(page, 'Alpha', 'Gamma')
 
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText('This chain no longer exists.')).toBeVisible()
-    await expect(dialog.getByText('It may have been renamed elsewhere.')).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Rename' })).toHaveCount(0)
-    expect((await api.stocks()).map((s) => s.valueChain)).toEqual(['Beta', 'Beta', 'Beta'])
+    await expect(dialog.getByText('It may have been deleted or merged elsewhere.')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Save' })).toHaveCount(0)
+    expect((await api.stocks()).map((s) => s.valueChain).sort()).toEqual(['Beta', null, null, null])
     await dialog.getByRole('button', { name: 'Close' }).last().click()
     await expect(dialog).toHaveCount(0)
     await expect.poll(() => chainTitles(page)).toEqual(['Beta'])
@@ -176,12 +182,12 @@ test.describe('rename and merge', () => {
     await api.stock(us('A4', chain('alpha')))
     await api.patchStock(made[2]!.id, { valueChain: 'Other' })
 
-    await renameButton(page, 'Alpha').click()
-    await expect(renameDialog(page)).toContainText('Changes the name on 3 stocks')
+    await editChain(page, 'Alpha')
+    await expect(renameDialog(page)).toContainText('Renaming changes it on 3 stocks')
     await nameBox(page).fill('Omega')
-    await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+    await renameDialog(page).getByRole('button', { name: 'Save' }).click()
 
-    await expect(toast(page, 'Renamed to Omega · 3 stocks changed')).toBeVisible()
+    await expect(toast(page, 'Saved Omega')).toBeVisible()
     const names = Object.fromEntries((await api.stocks()).map((s) => [s.ticker, s.valueChain]))
     expect(names).toEqual({ A1: 'Omega', A2: 'Omega', A3: 'Other', A4: 'Omega' })
   })
@@ -192,37 +198,37 @@ test.describe('rename and merge', () => {
     await openChains(page, seed.user)
     const bodies = chainPosts(page)
 
-    await renameButton(page, 'Oil & Gas').click()
+    await editChain(page, 'Oil & Gas')
     await nameBox(page).fill('Energy')
-    const submit = () => renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+    const submit = () => renameDialog(page).getByRole('button', { name: 'Save' }).click()
 
     // (a) the connection fails
-    await page.route('**/api/chains/rename', (route) => route.abort())
+    await onEdit(page, (route) => route.abort())
     await submit()
-    await expect(renameDialog(page).getByRole('alert')).toContainText("Couldn't rename the chain. Try again.")
+    await expect(renameDialog(page).getByRole('alert')).toContainText("Couldn't save the chain. Try again.")
     await expect(nameBox(page)).toHaveValue('Energy')
-    await expect(toast(page, 'Renamed')).toHaveCount(0)
+    await expect(toast(page, 'Saved')).toHaveCount(0)
     // (b) a server error
-    await page.unroute('**/api/chains/rename')
-    await page.route('**/api/chains/rename', (route) => route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status: 500, code: 'internal' }) }))
+    await page.unroute(CHAIN_EDIT)
+    await onEdit(page, (route) => route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status: 500, code: 'internal' }) }))
     await submit()
-    await expect(renameDialog(page).getByRole('alert')).toContainText("Couldn't rename the chain. Try again.")
+    await expect(renameDialog(page).getByRole('alert')).toContainText("Couldn't save the chain. Try again.")
     await expect(nameBox(page)).toHaveValue('Energy')
     // (c) a problem with the name
-    await page.unroute('**/api/chains/rename')
-    await page.route('**/api/chains/rename', (route) =>
-      route.fulfill({ status: 400, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status: 400, code: 'validation_failed', errors: [{ path: 'to', message: 'Server says no.' }] }) }),
+    await page.unroute(CHAIN_EDIT)
+    await onEdit(page, (route) =>
+      route.fulfill({ status: 400, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status: 400, code: 'validation_failed', errors: [{ path: 'name', message: 'Server says no.' }] }) }),
     )
     await submit()
     await expect(renameDialog(page).getByText('Server says no.')).toBeVisible()
     await expect(nameBox(page)).toHaveAttribute('aria-invalid', 'true')
-    await expect(toast(page, 'Renamed')).toHaveCount(0)
+    await expect(toast(page, 'Saved')).toHaveCount(0)
     expect((await seed.api.stocks()).filter((s) => s.valueChain === 'Energy')).toHaveLength(0)
 
     // Let it through: one change
-    await page.unroute('**/api/chains/rename')
+    await page.unroute(CHAIN_EDIT)
     await submit()
-    await expect(toast(page, 'Renamed to Energy · 3 stocks changed')).toBeVisible()
+    await expect(toast(page, 'Saved Energy')).toBeVisible()
     expect((await seed.api.stocks()).filter((s) => s.valueChain === 'Energy')).toHaveLength(3)
     expect(bodies.length).toBeGreaterThanOrEqual(1)
   })
@@ -243,7 +249,7 @@ test.describe('names at the limits, on a phone', () => {
     let current = 'Start'
     for (const name of names) {
       await renameTo(page, current, name)
-      await expect(toast(page, 'Renamed to').first()).toBeVisible()
+      await expect(toast(page, 'Saved').first()).toBeVisible()
       const card = page.getByRole('heading', { level: 2 }).filter({ hasText: name }).first()
       await expect(card).toHaveText(name)
       await expect(page.locator('[data-sonner-toast]').filter({ hasText: name }).first()).toBeVisible()
@@ -259,7 +265,7 @@ test.describe('names at the limits, on a phone', () => {
     }
 
     // A 61 character paste is cut to 60
-    await renameButton(page, current).click()
+    await editChain(page, current)
     await nameBox(page).fill('x'.repeat(61))
     expect(await nameBox(page).inputValue()).toHaveLength(60)
   })
@@ -284,7 +290,7 @@ test.describe('accounts', () => {
     await openChains(page, u)
     await renameTo(page, 'Banks', 'Finance')
 
-    await expect(toast(page, 'Renamed to Finance · 1 stock changed')).toBeVisible()
+    await expect(toast(page, 'Saved Finance')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     expect(await chainTitles(page)).toEqual(['Finance', 'Oil & Gas'])
     await expect(chainCard(page, 'Finance')).toContainText('1 stock')

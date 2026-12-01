@@ -290,10 +290,11 @@ test.describe('data that changes elsewhere, and the states of the page', () => {
     await page.goto(`/chains?scope=${seed.core.id}`)
     await expect(page.getByText('That list no longer exists. Showing all stocks.')).toBeVisible()
 
-    // The last stock of a chain deleted: the chain goes
+    // The last stock of a chain deleted: the chain stays, empty (v2.0: chains are the investor's own list)
     for (const t of ['PTTEP', 'PTT', 'BCP']) await seed.api.deleteStock(id(t))
     await page.goto('/chains')
-    await expect.poll(() => chainTitles(page)).toEqual(['AI & Semis'])
+    await expect.poll(() => chainTitles(page)).toEqual(['AI & Semis', 'Oil & Gas'])
+    await expect(chainCard(page, 'Oil & Gas').getByText('No stocks yet')).toBeVisible()
   })
 
   test('TC-E-917: the empty states say what to do and lead on', async ({ page }) => {
@@ -314,7 +315,7 @@ test.describe('data that changes elsewhere, and the states of the page', () => {
     const api = await apiAs(plain)
     for (const t of ['PA', 'PB', 'PC']) await api.stock(us(t))
     await openChains(page, plain)
-    await expect(page.getByRole('heading', { name: 'No value chains in this view' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No value chains yet' })).toBeVisible()
     await page.getByRole('link', { name: 'Show the 3 stocks with no chain' }).click()
     await expect(page).toHaveURL(/\/stocks\?valueChain=$/)
     await expect.poll(async () => (await tableTickers(page)).sort()).toEqual(['PA', 'PB', 'PC'])
@@ -356,7 +357,7 @@ test.describe('names in Thai, history, exports and loading', () => {
 
     await page.goto('/chains')
     await renameTo(page, 'น้ำมัน A', 'พลังงาน')
-    await expect(toast(page, 'Renamed to พลังงาน')).toBeVisible()
+    await expect(toast(page, 'Saved พลังงาน')).toBeVisible()
     await page.reload()
     await expect(chainCard(page, 'พลังงาน')).toBeVisible()
     expect((await api.stocks()).filter((s) => s.valueChain === 'พลังงาน').map((s) => s.ticker).sort()).toEqual(['T1', 'T2', 'T3'])
@@ -380,7 +381,7 @@ test('TC-E-926: view changes are replaces, a rename adds no history entry, and B
   await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('a')
   // Held, US and "a" leave only the AI & Semis chain in view; rename it
   await renameTo(page, 'AI & Semis', 'AI and Semis')
-  await expect(toast(page, /Renamed to AI and Semis/)).toBeVisible()
+  await expect(toast(page, /Saved AI and Semis/)).toBeVisible()
   const here = page.url()
 
   await page.goBack()

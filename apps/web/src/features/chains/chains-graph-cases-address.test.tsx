@@ -6,6 +6,7 @@ import { render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FakeAuthClient } from '@/test/fake-auth-client'
 import { createRoutes } from '@/routers/router'
+import { chainIdFor } from '@/test/stock-fixtures'
 import { apiOf, openChains, vcA } from './cases-helpers'
 import { canvas, chainNav, linkIn, pressed, pressedNow, stockOf } from './graph-cases-helpers'
 
@@ -87,7 +88,7 @@ describe('TC-C-1100..1107 address, switch and history', () => {
     expect(router.state.location.search).toBe('?view=graph&chain=gone')
     await userEvent.click(linkIn(/^Oil & Gas/))
     await canvas('Oil & Gas')
-    expect(router.state.location.search).toBe('?view=graph&chain=oil%20%26%20gas')
+    expect(router.state.location.search).toBe(`?view=graph&chain=${chainIdFor('Oil & Gas')}`)
     expect(screen.queryByText(NOT_IN_VIEW)).toBeNull()
     await userEvent.click(linkIn(/^AI & Semis/))
     await canvas('AI & Semis')
@@ -162,7 +163,7 @@ describe('TC-C-1100..1107 address, switch and history', () => {
     expect(router.state.location.pathname + router.state.location.search).toBe('/chains?view=graph')
   })
 
-  it('TC-C-1107: awkward chain names survive the address round trip', async () => {
+  it('TC-C-1107: awkward chain names survive the address round trip (the address holds the chain id)', async () => {
     const names = ['น้ำมัน', 'A&B/C?d=e#f%20+g', '😀'.repeat(60), '<img src=x onerror=alert(1)>']
     const nfd = 'น้ำมัน'.normalize('NFKD')
     const stocks = [
@@ -174,9 +175,9 @@ describe('TC-C-1100..1107 address, switch and history', () => {
     await userEvent.click(within(chainNav()).getAllByRole('link').find((l) => l.textContent?.startsWith('A&B'))!)
     await waitFor(() => expect(router.state.location.search).toContain('chain='))
     const search = router.state.location.search
-    expect(search).toContain(encodeURIComponent(awkward.toLocaleLowerCase('en')))
+    expect(search).toContain(chainIdFor(awkward))
     expect([...new URLSearchParams(search).keys()]).toEqual(['view', 'chain'])
-    expect(new URLSearchParams(search).get('chain')).toBe(awkward.toLocaleLowerCase('en'))
+    expect(new URLSearchParams(search).get('chain')).toBe(chainIdFor(awkward))
     unmount()
     await openChains(`/chains${search}`, apiOf(stocks))
     await canvas(awkward)

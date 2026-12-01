@@ -8,26 +8,26 @@ import { chainGraphSearch, countsText } from '../chains-model'
 
 type Props = {
   chains: readonly Chain[]
-  selectedKey: string
+  selectedId: string
   params: URLSearchParams
 }
 
 /** The chains in view, in the Lanes order, one link each; a pick writes `chain` with `replace` (FR-102, FR-103). */
-export function ChainList({ chains, selectedKey, params }: Props) {
+export function ChainList({ chains, selectedId, params }: Props) {
   const { t } = useTranslation('chains')
   const current = useRef<HTMLAnchorElement | null>(null)
   useEffect(() => {
     current.current?.scrollIntoView({ block: 'nearest' })
-  }, [selectedKey])
-  const firstKey = chains[0]?.key ?? null
+  }, [selectedId])
+  const firstId = chains[0]?.id ?? null
   return (
     <nav aria-label={t('list.label')} className="md:sticky md:top-4 md:max-h-[calc(min(70vh,720px)+10rem)] md:self-start md:overflow-y-auto md:pr-1">
       <ul className="space-y-1">
         {chains.map((chain) => {
-          const isCurrent = chain.key === selectedKey
-          const search = chainGraphSearch(params, { chain: chain.key }, firstKey)
+          const isCurrent = chain.id === selectedId
+          const search = chainGraphSearch(params, { chain: chain.id }, firstId)
           return (
-            <li key={chain.key}>
+            <li key={chain.id}>
               <Link
                 ref={isCurrent ? current : undefined}
                 replace
@@ -41,7 +41,7 @@ export function ChainList({ chains, selectedKey, params }: Props) {
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium break-words">{chain.title}</span>
                   <span className={cn('block text-xs tabular-nums', isCurrent ? 'text-foreground' : 'text-muted-foreground')}>
-                    {countsText({ count: chain.count, held: chain.held, value: '0.00', valued: false })}
+                    {chain.count === 0 ? t('section.noStocksYet') : countsText({ count: chain.count, held: chain.held, value: '0.00', valued: false })}
                   </span>
                 </span>
                 {isCurrent ? <ChevronRightIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" /> : null}

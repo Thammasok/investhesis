@@ -17,7 +17,7 @@ function setup(spec: Spec) {
     })
     return { position, stocks, count: stocks.length, held: stocks.filter((s) => s.held).length, value: '777.00', valueShare: '12.3' }
   })
-  const chain: Chain = { key: 'k', title: 'K', spellings: ['K'], count: 0, held: 0, value: '0.00', leftOut: { noAmount: 0, needsRate: 0 }, areas }
+  const chain: Chain = { id: 'k', key: 'k', title: 'K', description: null, order: 0, count: 0, held: 0, value: '0.00', leftOut: { noAmount: 0, needsRate: 0 }, areas }
   return { chain, stocksById }
 }
 const node = (g: ReturnType<typeof buildChainGraph>, id: string) => g.nodes.find((n) => n.id === id)!

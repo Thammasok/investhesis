@@ -422,13 +422,17 @@ export type VcState = {
   run: (page: Page, ctx: VcCtx) => Promise<void>
 }
 
-const chainsDialog = (page: Page) => page.getByRole('dialog', { name: 'Rename chain' })
-const renameOf = (page: Page, title: string) => page.getByRole('region', { name: title }).first().getByRole('button', { name: 'Rename' })
+const chainsDialog = (page: Page) => page.getByRole('dialog', { name: 'Edit chain' })
+/** Opens Edit chain from a chain's menu. */
+async function editOf(page: Page, title: string) {
+  await page.getByRole('region', { name: title, exact: true }).first().getByRole('button', { name: `Actions for ${title}` }).click()
+  await page.getByRole('menuitem', { name: 'Edit chain' }).click()
+}
 
 async function openRenameDialog(page: Page, title = 'Oil & Gas') {
   await page.goto('/chains')
   await settled(page)
-  await renameOf(page, title).click()
+  await editOf(page, title)
   await expect(chainsDialog(page)).toBeVisible()
 }
 
@@ -453,8 +457,8 @@ export const VC_STATES: VcState[] = [
     name: 'rename-dialog-merge-step',
     run: async (page) => {
       await openRenameDialog(page, 'AI & Semis')
-      await chainsDialog(page).getByRole('textbox', { name: 'Chain name' }).fill('Oil & Gas')
-      await chainsDialog(page).getByRole('button', { name: 'Rename' }).click()
+      await chainsDialog(page).getByRole('textbox', { name: 'Name' }).fill('Oil & Gas')
+      await chainsDialog(page).getByRole('button', { name: 'Save' }).click()
       await expect(page.getByRole('dialog').getByRole('heading', { name: /^Merge into/ })).toBeVisible()
     },
   },
@@ -462,8 +466,8 @@ export const VC_STATES: VcState[] = [
     name: 'rename-dialog-field-error',
     run: async (page) => {
       await openRenameDialog(page)
-      await chainsDialog(page).getByRole('textbox', { name: 'Chain name' }).fill('')
-      await chainsDialog(page).getByRole('button', { name: 'Rename' }).click()
+      await chainsDialog(page).getByRole('textbox', { name: 'Name' }).fill('')
+      await chainsDialog(page).getByRole('button', { name: 'Save' }).click()
       await expect(chainsDialog(page).locator('[aria-invalid="true"]')).toBeVisible()
     },
   },
@@ -471,21 +475,22 @@ export const VC_STATES: VcState[] = [
     name: 'rename-dialog-gone-alert',
     run: async (page, c) => {
       await openRenameDialog(page, 'Oil & Gas')
-      // Another tab renames the chain first; the dialog then meets a 404. Put it back for the states after this one.
-      await c.api.renameChain({ from: 'Oil & Gas', to: 'Oil and Gas' })
-      await chainsDialog(page).getByRole('textbox', { name: 'Chain name' }).fill('Energy')
-      await chainsDialog(page).getByRole('button', { name: 'Rename' }).click()
+      // Another tab deletes the chain first; the dialog then meets a 404. Restore it for the states after this one.
+      const id = (await c.api.chains()).find((x) => x.name === 'Oil & Gas')!.id
+      const gone = await c.api.call('DELETE', `/chains/${id}`)
+      await chainsDialog(page).getByRole('textbox', { name: 'Name' }).fill('Energy')
+      await chainsDialog(page).getByRole('button', { name: 'Save' }).click()
       await expect(page.getByRole('dialog').getByText('This chain no longer exists.')).toBeVisible()
-      await c.api.renameChain({ from: 'Oil and Gas', to: 'Oil & Gas' })
+      await c.api.call('POST', '/chains/restore', gone.body)
     },
   },
   {
     name: 'rename-dialog-server-error-alert',
     run: async (page) => {
       await openRenameDialog(page)
-      await page.route('**/api/chains/rename', (route) => route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status: 500, code: 'internal' }) }))
-      await chainsDialog(page).getByRole('textbox', { name: 'Chain name' }).fill('Energy')
-      await chainsDialog(page).getByRole('button', { name: 'Rename' }).click()
+      await page.route(/\/api\/chains\/[^/]+$/, (route) => route.request().method() !== 'PATCH' ? route.fallback() : route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status: 500, code: 'internal' }) }))
+      await chainsDialog(page).getByRole('textbox', { name: 'Name' }).fill('Energy')
+      await chainsDialog(page).getByRole('button', { name: 'Save' }).click()
       await expect(chainsDialog(page).getByRole('alert')).toBeVisible()
     },
   },
@@ -529,7 +534,7 @@ const graphDrawn = async (page: Page) => {
 async function openGraphRename(page: Page, title = 'Oil & Gas') {
   await graphOpen(`&chain=${encodeURIComponent(title.toLowerCase())}`)(page)
   await graphDrawn(page)
-  await page.getByRole('region', { name: title, exact: true }).getByRole('button', { name: 'Rename' }).click()
+  await editOf(page, title)
   await expect(chainsDialog(page)).toBeVisible()
 }
 
@@ -558,8 +563,8 @@ export const VCG_STATES: VcState[] = [
     name: 'graph-rename-merge-confirm',
     run: async (page) => {
       await openGraphRename(page, 'AI & Semis')
-      await chainsDialog(page).getByRole('textbox', { name: 'Chain name' }).fill('Oil & Gas')
-      await chainsDialog(page).getByRole('button', { name: 'Rename' }).click()
+      await chainsDialog(page).getByRole('textbox', { name: 'Name' }).fill('Oil & Gas')
+      await chainsDialog(page).getByRole('button', { name: 'Save' }).click()
       await expect(page.getByRole('dialog').getByRole('heading', { name: /^Merge into/ })).toBeVisible()
     },
   },

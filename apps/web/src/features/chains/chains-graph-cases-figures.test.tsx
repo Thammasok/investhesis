@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { chainIdFor } from '@/test/stock-fixtures'
 import { apiOf, held, openChains, RATE_SETTINGS, TH, vcA } from './cases-helpers'
 import { DEFAULT_SETTINGS } from '@/test/stub-api'
 import { canvas, chainNav, chainOf, linkIn, stageFigures, stockOf, vcgD } from './graph-cases-helpers'
@@ -41,7 +42,7 @@ describe('chain list', () => {
     const links = within(chainNav()).getAllByRole('link')
     expect(links.map((l) => l.textContent)).toEqual(['AI & Semis6 stocks · 4 held', 'Oil & Gas3 stocks · 2 held'])
     expect(links[0]).toHaveAttribute('href', '/chains?view=graph')
-    expect(links[1]).toHaveAttribute('href', '/chains?view=graph&chain=oil%20%26%20gas')
+    expect(links[1]).toHaveAttribute('href', `/chains?view=graph&chain=${chainIdFor('Oil & Gas')}`)
     expect(chainNav().textContent).not.toContain('฿')
   })
 

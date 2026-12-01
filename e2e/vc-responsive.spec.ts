@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { noHorizontalScroll, openSignedIn, settled, us } from './lib/sl.ts'
-import { chainCard, laneIn, openChains, renameButton, renameDialog, nameBox, seedChainsDataset, ZONE } from './lib/vc.ts'
+import { chainCard, laneIn, openChains, chainMenu, editChain, renameDialog, nameBox, seedChainsDataset, ZONE } from './lib/vc.ts'
 import { overflowing } from './lib/tl.ts'
 
 test.use({ timezoneId: ZONE })
@@ -51,7 +51,7 @@ for (const [w, h] of [[360, 740], [320, 640]] as const) {
     }
     // The header buttons sit under the title when the row is too narrow
     const title = await chainCard(page, 'AI & Semis').getByRole('heading', { level: 2 }).boundingBox()
-    const rename = await renameButton(page, 'AI & Semis').boundingBox()
+    const rename = await chainMenu(page, 'AI & Semis').boundingBox()
     expect(rename!.x + rename!.width).toBeLessThanOrEqual(w)
     expect(title!.x + title!.width).toBeLessThanOrEqual(w)
     // Every control is at least 24 x 24
@@ -72,14 +72,14 @@ for (const [w, h] of [[360, 740], [320, 640]] as const) {
     await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)
     await page.keyboard.press('Escape')
-    await renameButton(page, LONG[1]!).click()
+    await editChain(page, LONG[1]!)
     await expect(renameDialog(page)).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)
     const dialog = await renameDialog(page).boundingBox()
     expect(dialog!.x).toBeGreaterThanOrEqual(0)
     expect(dialog!.x + dialog!.width).toBeLessThanOrEqual(w)
         await nameBox(page).fill('AI & Semis')
-    await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+    await renameDialog(page).getByRole('button', { name: 'Save' }).click()
     const merge = page.getByRole('dialog').getByRole('heading', { name: /^Merge into/ })
     await expect(merge).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)
@@ -142,10 +142,10 @@ test('TC-E-921: the lanes share a row from 768 px and stack below it, with the e
   expect(overlaps).toBe(0)
 })
 
-// Finding F-VC-2: a chain name with no break opportunity (60 emoji, a 60 character word) widens the card header's grid
-// column past the screen, so the Rename and Stocks buttons sit off screen (right edge about 886 px at 360 px) although the
-// page itself does not scroll. `break-words` does not shrink a grid track's minimum width; `min-w-0` or `wrap-anywhere` would.
-test.fail('TC-E-920: a name with no break opportunity keeps the chain header and its buttons on screen [F-VC-2]', async ({ page }) => {
+// Finding F-VC-2 (fixed in value-chains v2.0 T-007): a chain name with no break opportunity (60 emoji, a 60 character word)
+// widened the card header's grid column past the screen, so the header buttons sat off screen (right edge about 886 px at
+// 360 px). The header is now a wrapping flex row whose title has `min-w-0`, so the buttons wrap under it and stay on screen.
+test('TC-E-920: a name with no break opportunity keeps the chain header and its buttons on screen', async ({ page }) => {
   test.setTimeout(120_000)
   const seed = await seedChainsDataset()
   for (const [i, name] of UNBROKEN.entries()) await seed.api.stock(us(`UB${i}`, { name: 'Unbroken', valueChain: name, valueChainPosition: 'Upstream' }))

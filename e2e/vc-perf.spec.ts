@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { openSheet, closeSheet, pick, searchBox } from './lib/sfe.ts'
 import { openSignedIn, settled } from './lib/sl.ts'
-import { chainCard, chainTitles, pickScope, renameButton, renameDialog, nameBox, seedBigChains, tickersInView, ZONE } from './lib/vc.ts'
+import { chainCard, chainTitles, pickScope, chainMenu, editChain, renameDialog, nameBox, seedBigChains, tickersInView, ZONE } from './lib/vc.ts'
 
 test.use({ timezoneId: ZONE })
 
@@ -82,12 +82,12 @@ test('TC-E-923: 200 stocks in 20 chains regroup in under 200 ms with no request,
   const pending: Promise<number>[] = []
   page.on('response', (r) => {
     // `timing()` is only complete once the body has arrived
-    if (r.url().endsWith('/api/chains/rename')) pending.push(r.finished().then(() => r.request().timing().responseEnd))
+    if (/\/api\/chains\/[^/]+$/.test(r.url()) && r.request().method() === 'PATCH') pending.push(r.finished().then(() => r.request().timing().responseEnd))
   })
   const rename = async (from: string, to: string, merge: boolean) => {
-    await renameButton(page, from).click()
+    await editChain(page, from)
     await nameBox(page).fill(to)
-    await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+    await renameDialog(page).getByRole('button', { name: 'Save' }).click()
     if (merge) await page.getByRole('dialog').getByRole('button', { name: /^Merge \d+ stocks$/ }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   }

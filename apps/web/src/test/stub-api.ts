@@ -1,6 +1,6 @@
 import { ApiError, type ApiClient, type DownloadedFile, type RequestOptions } from '@/lib/api-client'
 
-type Request = { method: string; path: string; body: unknown }
+type Request = { method: string; path: string; body: unknown; params?: Record<string, string> }
 type Handler = (request: Request) => unknown | Promise<unknown>
 
 /**
@@ -16,6 +16,21 @@ export class StubApi {
     this.on('GET /me', { id: 'user-1', email: 'investor@example.com', displayName: null })
     // Like the API: a patch answers the settings with the changed fields laid over the defaults.
     this.on('PATCH /settings', (request: Request) => ({ ...DEFAULT_SETTINGS, ...(request.body as object) }))
+    // Unless a test scripts it, the chains are what the stocks' memberships say (no description, no empty chain).
+    this.on('GET /chains', async (request: Request) => {
+      const stocks = await this.handlers.get('GET /stocks')?.(request)
+      const byId = new Map<string, { id: string; name: string; description: null; order: number; stockCount: number; createdAt: string; updatedAt: string }>()
+      for (const stock of (stocks as { items?: { chains?: { chainId: string; name: string; order: number }[] }[] } | undefined)?.items ?? []) {
+        for (const c of stock.chains ?? []) {
+          const entry = byId.get(c.chainId) ?? { id: c.chainId, name: c.name, description: null, order: c.order, stockCount: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }
+          entry.stockCount += 1
+          byId.set(c.chainId, entry)
+        }
+      }
+      // Memberships of the same order keep the order they were first seen in.
+      const first = [...byId.values()]
+      return { chains: first.map((c, i) => ({ c, i })).sort((a, b) => a.c.order - b.c.order || a.i - b.i).map(({ c }, order) => ({ ...c, order })) }
+    })
     for (const [key, value] of Object.entries(routes)) this.on(key, value)
   }
 
@@ -30,9 +45,25 @@ export class StubApi {
   }
 
   private async handle(method: string, path: string, opts?: RequestOptions): Promise<unknown> {
-    const request = { method, path, body: opts?.body }
+    const request: Request = { method, path, body: opts?.body }
     this.calls.push(request)
-    const handler = this.handlers.get(`${method} ${path}`) ?? this.handlers.get(`${method} ${path.split('?')[0]}`)
+    let handler = this.handlers.get(`${method} ${path}`) ?? this.handlers.get(`${method} ${path.split('?')[0]}`)
+    // A route with `:name` segments (`"PATCH /chains/:id"`) matches by shape; its values arrive in `request.params`.
+    if (!handler) {
+      const parts = path.split('?')[0]!.split('/')
+      for (const [key, candidate] of this.handlers) {
+        const [m, pattern] = key.split(' ')
+        if (m !== method || !pattern?.includes(':')) continue
+        const want = pattern.split('/')
+        if (want.length !== parts.length) continue
+        const params: Record<string, string> = {}
+        if (want.every((w, i) => (w.startsWith(':') ? ((params[w.slice(1)] = parts[i]!), true) : w === parts[i]))) {
+          request.params = params
+          handler = candidate
+          break
+        }
+      }
+    }
     if (!handler) throw new ApiError(404, { code: 'not_found', detail: `no stub for ${method} ${path}` })
     return handler(request)
   }

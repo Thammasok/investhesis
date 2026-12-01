@@ -12,6 +12,7 @@ export default {
   "stock_exists": "This stock is already saved.",
   "chain_exists": "A chain with this name already exists.",
   "chain_not_found": "This value chain no longer exists.",
+  "chain_limit": "You have 200 chains, the most allowed.",
   "not_found": "This item no longer exists.",
   "already_in_list": "The stock is already in this list.",
   "thesis_exists": "This thesis entry already exists.",

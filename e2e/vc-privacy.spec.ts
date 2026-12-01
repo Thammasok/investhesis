@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Request } from '@playwright/test'
 import { apiAs, newUser, settled, th, us, WEB_ORIGIN } from './lib/sl.ts'
-import { chainCard, openChains, renameButton, renameDialog, nameBox, ZONE } from './lib/vc.ts'
+import { chainCard, openChains, chainMenu, editChain, renameDialog, nameBox, ZONE } from './lib/vc.ts'
 
+const CHAIN_EDIT = /\/api\/chains\/[^/]+$/
 test.use({ timezoneId: ZONE })
 
 const SHARES = '98765.4321'
@@ -31,18 +32,18 @@ test('TC-E-924: no amount, rate or chain name leaves the investor\'s browser exc
   await openChains(page, user)
   await expect(chainCard(page, NAMES[0]!)).toBeVisible()
   // A rename, a refused merge (409), a merge, and a failure
-  await renameButton(page, NAMES[0]!).click()
+  await editChain(page, NAMES[0]!)
   await nameBox(page).fill('sentinel-other-9x')
-  await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+  await renameDialog(page).getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('dialog').getByRole('heading', { name: /^Merge into/ })).toBeVisible()
   await page.getByRole('dialog').getByRole('button', { name: /^Merge/ }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.route('**/api/chains/rename', (route) => route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status: 500, code: 'internal' }) }))
-  await renameButton(page, 'sentinel-other-9x').click()
+  await page.route(CHAIN_EDIT, (route) => route.request().method() !== 'PATCH' ? route.fallback() : route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'x', status: 500, code: 'internal' }) }))
+  await editChain(page, 'sentinel-other-9x')
   await nameBox(page).fill('SENTINEL-FAIL-9x')
-  await renameDialog(page).getByRole('button', { name: 'Rename' }).click()
+  await renameDialog(page).getByRole('button', { name: 'Save' }).click()
   await expect(renameDialog(page).getByRole('alert')).toBeVisible()
-  await page.unroute('**/api/chains/rename')
+  await page.unroute(CHAIN_EDIT)
   await page.keyboard.press('Escape')
   await settled(page)
 
@@ -54,11 +55,11 @@ test('TC-E-924: no amount, rate or chain name leaves the investor\'s browser exc
   const urls = requests.map((r) => `${r.url()} ${r.headers()['referer'] ?? ''}`)
   for (const text of urls) for (const s of [SHARES, COST, RATE]) expect(text).not.toContain(s)
   for (const r of requests.filter((r) => r.method() === 'GET' && r.url().includes('/api/'))) expect(decodeURIComponent(r.url())).not.toMatch(/SENTINEL/i)
-  // Chain names travel only in the rename body
+  // Chain names travel only in the edit body
   for (const r of requests.filter((r) => r.method() !== 'GET' && r.url().includes('/api/'))) {
     const body = r.postData() ?? ''
     for (const s of [SHARES, COST, RATE]) expect(body).not.toContain(s)
-    if (/SENTINEL/i.test(body)) expect(r.url()).toMatch(/\/api\/chains\/rename$/)
+    if (/SENTINEL/i.test(body)) expect(r.url()).toMatch(CHAIN_EDIT)
   }
   expect(consoleLines.join('\n')).not.toMatch(/SENTINEL|98765|12345\.6789|36\.123456/)
   const storage = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))
