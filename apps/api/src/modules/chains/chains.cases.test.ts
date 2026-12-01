@@ -472,16 +472,16 @@ describe('chains rename over HTTP', () => {
     expect(csv).not.toContain('Oil & Gas')
   })
 
-  it('TC-A-929 no chains table, no chain migration and no chain schema file', async () => {
+  it('TC-A-929 v2.0 (T-002) adds the chains tables and a chain migration; the old stock columns stay until T-010', async () => {
     const tables = (await t.handle.pool.query("select table_name from information_schema.tables where table_schema = 'app' order by 1")).rows.map((r) => r.table_name)
-    expect(tables.filter((n: string) => /chain/i.test(n))).toEqual([])
+    expect(tables.filter((n: string) => /chain/i.test(n))).toEqual(['chain_stocks', 'chains'])
     expect(tables).toEqual(expect.arrayContaining(['holdings', 'list_stocks', 'lists', 'stocks', 'theses', 'user_settings']))
-    const cols = (await t.handle.pool.query("select column_name from information_schema.columns where table_schema = 'app' and column_name ilike '%chain%'")).rows.map((r) => r.column_name)
+    const cols = (await t.handle.pool.query("select column_name from information_schema.columns where table_schema = 'app' and table_name = 'stocks' and column_name ilike '%chain%'")).rows.map((r) => r.column_name)
     expect(cols.sort()).toEqual(['value_chain', 'value_chain_position'])
     const migrations = readdirSync(join(import.meta.dirname, '../../../../../supabase/migrations'))
-    expect(migrations.filter((f) => /chain/i.test(f))).toEqual([])
+    expect(migrations.filter((f) => /chain/i.test(f))).toEqual([expect.stringMatching(/_managed_chains\.sql$/)])
     expect(migrations.filter((f) => /_theses\.sql$/.test(f))).toHaveLength(1)
     const schemaFiles = readdirSync(join(import.meta.dirname, '../../db/schema'))
-    expect(schemaFiles.filter((f) => /chain/i.test(f))).toEqual([])
+    expect(schemaFiles.filter((f) => /chain/i.test(f))).toEqual(['chains.ts'])
   })
 })

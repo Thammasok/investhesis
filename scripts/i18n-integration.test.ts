@@ -58,11 +58,11 @@ describe('i18n T-001: the language column and its migration', () => {
     }
   })
 
-  it('TC-A-1015 the new migration is the last one applied, and anon and authenticated hold no privilege on the language column', () => {
+  it('TC-A-1015 the language migration is applied (later migrations may follow), and anon and authenticated hold no privilege on the language column', () => {
     const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()
-    const applied = psql(`select max(version) from supabase_migrations.schema_migrations;`)
+    const applied = psql(`select version from supabase_migrations.schema_migrations where version = '${MIGRATION.split('_')[0]}';`)
 
-    expect(files.at(-1)).toBe(MIGRATION)
+    expect(files).toContain(MIGRATION)
     expect(applied.out).toBe(MIGRATION.split('_')[0])
     for (const role of ['anon', 'authenticated']) {
       for (const priv of ['SELECT', 'UPDATE', 'INSERT']) {

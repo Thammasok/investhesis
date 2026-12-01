@@ -343,10 +343,10 @@ test.describe('in place', () => {
     expect(titles.every((t) => /[฀-๿]/.test(t))).toBe(true)
     await page.getByRole('link', { name: stocks[0]!.ticker, exact: true }).click()
     await expect(page).toHaveURL(/\/stocks\/[0-9a-f-]+$/)
-    expect(await page.title()).toBe(`${stocks[0]!.ticker} · Investhesis`)
+    await expect(page).toHaveTitle(`${stocks[0]!.ticker} · Investhesis`)
     await pickLanguage(page, 'English')
     // The title of a stock page is its ticker, which has no language: it stays while the page words change.
-    expect(await page.title()).toBe(`${stocks[0]!.ticker} · Investhesis`)
+    await expect(page).toHaveTitle(`${stocks[0]!.ticker} · Investhesis`)
     await page.goBack()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByRole('heading', { level: 1, name: 'Stocks' })).toBeVisible()

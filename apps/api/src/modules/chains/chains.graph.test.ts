@@ -69,6 +69,7 @@ describe('graph view needs no API change', () => {
     // T-008 (redact the referer header) is the one approved API change of the slice
     expect(files.sort()).toEqual(['apps/api/src/lib/logger.test.ts', 'apps/api/src/lib/logger.ts'])
     const migrations = readdirSync(join(REPO, 'supabase/migrations')).sort()
-    expect(migrations.at(-1)).toMatch(/_user_language\.sql$/)
+    // later features add migrations after the slice; the slice itself added none (checked by the diff above)
+    expect(migrations.some((f) => /_user_language\.sql$/.test(f))).toBe(true)
   })
 })

@@ -1,0 +1,215 @@
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { chainKey, groupChains, type ChainStockInput } from '../packages/domain/src/index.ts'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { adminCreateUser, API, psql, publishableKey, signedIn } from './lib/stack.ts'
+
+/**
+ * Value chains v2.0 T-002: the managed-chains migration, its conversion of populated data, and privacy (needs `pnpm db:start`).
+ *
+ * Approach (no second database): the conversion is replayed inside ONE psql session and ONE rolled-back
+ * transaction. It drops the two new tables, seeds stocks in the pre-migration shape (value_chain,
+ * value_chain_position), runs the migration file itself, selects what the tables hold, and rolls back,
+ * so the local database ends unchanged. The replay is a single `psql` call, so the seed is never
+ * visible to other tests.
+ */
+const MIGRATION = readFileSync(new URL('../supabase/migrations/20261201000000_managed_chains.sql', import.meta.url), 'utf8')
+const A = randomUUID()
+const B = randomUUID()
+const C = randomUUID() // the large/odd dataset
+const ids = Array.from({ length: 24 }, () => randomUUID())
+
+type Seed = { id: string; user: string; ticker: string; chain: string | null; pos: string | null; at: string; shares?: string }
+const q = (s: string | null) => (s === null ? 'null' : `'${s.replaceAll("'", "''")}'`)
+const stockInsert = (s: Seed) =>
+  `insert into app.stocks (id, user_id, market, exchange, currency, ticker, name, value_chain, value_chain_position, created_at)
+   values ('${s.id}', '${s.user}', 'US', 'NASDAQ', 'USD', '${s.ticker}', 'n ${s.ticker}', ${q(s.chain)}, ${q(s.pos)}, '${s.at}');`
+
+const seeds: Seed[] = [
+  { id: ids[0]!, user: A, ticker: 'S1', chain: 'ai & semis', pos: 'Midstream', at: '2026-01-01T00:00:00Z' },
+  { id: ids[1]!, user: A, ticker: 'S2', chain: 'AI & Semis', pos: 'Upstream', at: '2026-02-01T00:00:00Z' },
+  { id: ids[2]!, user: A, ticker: 'S3', chain: ' Oil & Gas ', pos: 'None', at: '2026-03-01T00:00:00Z' },
+  { id: ids[3]!, user: A, ticker: 'S4', chain: null, pos: null, at: '2026-03-02T00:00:00Z' },
+  { id: ids[4]!, user: B, ticker: 'S5', chain: 'AI & Semis', pos: null, at: '2026-03-03T00:00:00Z' },
+  // size ordering: Zed 3, Alpha 2, beta 2 (capital before lower case)
+  ...['beta', 'beta', 'Alpha', 'Alpha', 'Zed', 'Zed', 'Zed'].map(
+    (chain, i): Seed => ({ id: ids[5 + i]!, user: A, ticker: `O${i}`, chain, pos: i % 2 ? 'Downstream' : 'Integrated', at: `2026-04-0${i + 1}T00:00:00Z` }),
+  ),
+  // a blank name is not a chain
+  { id: ids[12]!, user: A, ticker: 'BL', chain: '   ', pos: 'Upstream', at: '2026-05-01T00:00:00Z' },
+]
+const SENTINELS = ['AI & Semis', 'ÉNERGIE', 'Ölgesellschaft', 'น้ำมันและก๊าซ', 'Mixed Ünïcode']
+SENTINELS.forEach((chain, i) => seeds.push({ id: ids[13 + i]!, user: C, ticker: `K${i}`, chain, pos: null, at: `2026-06-0${i + 1}T00:00:00Z` }))
+
+type Replay = { chains: { user: string; name: string; key: string; order: number; description: string | null }[]; members: { user: string; chain: string; stock: string; pos: string | null }[]; stocks: string; legacy: ChainStockInput[] }
+let replay: Replay
+
+function runReplay(): Replay {
+  const sql = [
+    '\\set ON_ERROR_STOP on',
+    '\\pset tuples_only on',
+    '\\pset format unaligned',
+    'begin;',
+    'drop table app.chain_stocks; drop table app.chains;',
+    ...seeds.map(stockInsert),
+    "select 'STOCKS|' || count(*) || '|' || md5(string_agg(id::text || ticker || coalesce(value_chain,'') || coalesce(value_chain_position,''), ',' order by id::text)) from app.stocks;",
+    MIGRATION,
+    "select 'CHAIN|' || user_id || '|' || name || '|' || name_key || '|' || sort_order || '|' || coalesce(description, '~') from app.chains where user_id in ('" + [A, B, C].join("','") + "') order by user_id, sort_order;",
+    "select 'MEMBER|' || m.user_id || '|' || c.name || '|' || s.ticker || '|' || coalesce(m.position, '~') from app.chain_stocks m join app.chains c on c.id = m.chain_id join app.stocks s on s.id = m.stock_id where m.user_id in ('" + [A, B, C].join("','") + "') order by 1;",
+    "select 'STOCKS|' || count(*) || '|' || md5(string_agg(id::text || ticker || coalesce(value_chain,'') || coalesce(value_chain_position,''), ',' order by id::text)) from app.stocks;",
+    'rollback;',
+  ].join('\n')
+  const r = psql(sql)
+  expect(r.status, r.err).toBe(0)
+  const lines = r.out.split('\n')
+  const part = (tag: string) => lines.filter((l) => l.startsWith(tag + '|')).map((l) => l.split('|').slice(1))
+  const stocks = part('STOCKS')
+  expect(stocks[0], 'the migration must leave every stock row untouched').toEqual(stocks[1])
+  return {
+    chains: part('CHAIN').map(([user, name, key, order, d]) => ({ user: user!, name: name!, key: key!, order: Number(order), description: d === '~' ? null : d! })),
+    members: part('MEMBER').map(([user, chain, stock, pos]) => ({ user: user!, chain: chain!, stock: stock!, pos: pos === '~' ? null : pos! })),
+    stocks: stocks[1]!.join('|'),
+    legacy: [],
+  }
+}
+
+beforeAll(() => {
+  replay = runReplay()
+})
+afterAll(() => {
+  psql(`delete from app.stocks where user_id in ('${A}','${B}','${C}');`)
+})
+
+const of = (user: string) => replay.chains.filter((c) => c.user === user)
+
+describe('value chains T-002: conversion of populated data', () => {
+  it('TC-U-1315 names group by key and titles take the earliest-created spelling', () => {
+    // sizes: ai & semis 2, Oil & Gas 1; its title is the earliest-created spelling (lower case)
+    expect(of(A).map((c) => c.name)).toContain('ai & semis')
+    expect(of(A).map((c) => c.name)).not.toContain('AI & Semis')
+    expect(of(A).map((c) => c.name)).toContain('Oil & Gas')
+    expect(of(B).map((c) => [c.name, c.order])).toEqual([['AI & Semis', 0]])
+    const members = (user: string, chain: string) => replay.members.filter((m) => m.user === user && m.chain === chain).map((m) => [m.stock, m.pos])
+    expect(members(A, 'ai & semis')).toEqual([['S1', 'Midstream'], ['S2', 'Upstream']])
+    expect(members(A, 'Oil & Gas')).toEqual([['S3', null]]) // 'None' is not a position
+    expect(replay.members.some((m) => m.stock === 'S4' || m.stock === 'BL')).toBe(false) // no chain, blank chain
+    expect(of(A).some((c) => c.name.trim() === '')).toBe(false)
+  })
+
+  it('TC-U-1316 order is size descending, then title in code-unit order', () => {
+    // Zed (3), then the 2-stock chains Alpha, beta, ai & semis in C collation ('A' < 'a' ; 'ai' < 'beta'), then Oil & Gas (1)
+    expect(of(A).map((c) => c.name)).toEqual(['Zed', 'Alpha', 'ai & semis', 'beta', 'Oil & Gas'])
+    expect(of(A).map((c) => c.order)).toEqual([0, 1, 2, 3, 4])
+  })
+
+  it('TC-U-1317 the SQL key equals the domain chainKey for the sentinel names', () => {
+    const got = of(C).map((c) => [c.name, c.key])
+    expect(got).toHaveLength(SENTINELS.length)
+    for (const [name, key] of got) expect(key, name).toBe(chainKey(name!))
+    expect(of(A).concat(of(B)).every((c) => c.key === chainKey(c.name))).toBe(true)
+  })
+
+  it('TC-U-1317 lower() and chainKey agree on the open-item names (Greek final sigma, dotted I, Turkish I, no-break space)', () => {
+    // The design only promises equality for ASCII, Latin-1 and Thai; this records what Postgres does for the rest.
+    const names = ['ΟΔΟΣ', 'İstanbul Oil', 'ISTANBUL OIL', 'ı', 'a\u00a0B', 'ǅ']
+    const out = psql(names.map((n) => `select lower(${q(n)});`).join('\n'))
+    expect(out.status, out.err).toBe(0)
+    const sql = out.out.split('\n')
+    expect(sql).toHaveLength(names.length)
+    names.forEach((n, i) => expect(sql[i], n).toBe(chainKey(n)))
+  })
+
+  it('TC-A-1300 groupChains over the old columns and over the new tables gives the same chains', () => {
+    const base = { market: 'US', gicsSector: null, setIndustryGroup: null, size: null, style: null, economicCycle: null, lynchType: null, lifeCycle: null, customers: [], revenueTypes: [], moat: null, themes: [], volatility: null, indexMembership: [], holding: null, name: '' }
+    const byUser = (user: string): { old: ChainStockInput[]; fresh: ChainStockInput[] } => {
+      const mine = seeds.filter((s) => s.user === user)
+      const mk = (s: Seed, chain: string | null, pos: string | null): ChainStockInput => ({ ...base, id: s.id, ticker: s.ticker, createdAt: s.at, valueChain: chain, valueChainPosition: pos })
+      const old = mine.map((s) => mk(s, s.chain, s.pos))
+      const fresh = mine.map((s) => {
+        const m = replay.members.find((x) => x.user === user && x.stock === s.ticker)
+        return mk(s, m ? m.chain : null, m ? m.pos : null)
+      })
+      return { old, fresh }
+    }
+    for (const user of [A, B, C]) {
+      const { old, fresh } = byUser(user)
+      const a = groupChains({ stocks: old, usdThbRate: null })
+      const b = groupChains({ stocks: fresh, usdThbRate: null })
+      expect(b.chains.map((c) => [c.key, c.count, c.areas.map((x) => [x.position, x.count])])).toEqual(
+        a.chains.map((c) => [c.key, c.count, c.areas.map((x) => [x.position, x.count])]),
+      )
+      // titles: the old view takes the earliest spelling; the table holds that same spelling
+      const titleOf = (n: string) => of(user).find((c) => c.key === chainKey(n))?.name
+      for (const chain of a.chains) expect(titleOf(chain.title), chain.title).toBe(chain.title)
+      // order: the stored order equals the v1.0 all-stocks order
+      expect(of(user).map((c) => c.key)).toEqual(a.chains.map((c) => c.key))
+    }
+  })
+
+  it('TC-A-1301 the migration changes no stock row and leaves the old columns in place', () => {
+    expect(replay.stocks).toMatch(/^\d+\|[0-9a-f]{32}$/)
+    const cols = psql(`select count(*) from information_schema.columns where table_schema='app' and table_name='stocks' and column_name in ('value_chain','value_chain_position');`)
+    expect(cols.out).toBe('2')
+  })
+})
+
+describe('value chains T-002: the tables are private to the API role', () => {
+  it('TC-A-1302 row level security is on, no policy exists, the columns match design.md', () => {
+    const rls = psql(`select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'app' and relname in ('chains','chain_stocks') and relrowsecurity order by 1;`)
+    const policies = psql(`select count(*) from pg_policies where schemaname = 'app' and tablename in ('chains','chain_stocks');`)
+    const cols = psql(`select table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable from information_schema.columns where table_schema = 'app' and table_name in ('chains','chain_stocks') order by 1;`)
+    expect(rls.out.split('\n')).toEqual(['chain_stocks', 'chains'])
+    expect(policies.out).toBe('0')
+    expect(cols.out.split('\n')).toEqual([
+      'chain_stocks.added_at timestamp with time zone NO',
+      'chain_stocks.chain_id uuid NO',
+      'chain_stocks.position text YES',
+      'chain_stocks.stock_id uuid NO',
+      'chain_stocks.updated_at timestamp with time zone NO',
+      'chain_stocks.user_id uuid NO',
+      'chains.created_at timestamp with time zone NO',
+      'chains.description text YES',
+      'chains.id uuid NO',
+      'chains.name text NO',
+      'chains.name_key text NO',
+      'chains.sort_order integer NO',
+      'chains.updated_at timestamp with time zone NO',
+      'chains.user_id uuid NO',
+    ])
+  })
+
+  it.each([
+    ['anon', 'app.chains'],
+    ['authenticated', 'app.chains'],
+    ['anon', 'app.chain_stocks'],
+    ['authenticated', 'app.chain_stocks'],
+  ])('TC-A-1303 SET ROLE %s then select from %s fails with permission denied for schema app', (role, table) => {
+    const r = psql(`\\set ON_ERROR_STOP on\nset role ${role}; select * from ${table};`)
+    expect(r.status).not.toBe(0)
+    expect(r.err).toContain('permission denied for schema app')
+  })
+
+  it('TC-A-1304 the Data API never returns a chain row for the publishable key or a signed-in user', async () => {
+    const stock = randomUUID()
+    const chain = randomUUID()
+    const owner = randomUUID()
+    psql(`insert into app.stocks (id, user_id, market, exchange, currency, ticker, name) values ('${stock}', '${owner}', 'US', 'NASDAQ', 'USD', 'VC106', 'x');
+          insert into app.chains (id, user_id, name, name_key, sort_order) values ('${chain}', '${owner}', 'TC-A-1304 private chain', 'tc-a-1304 private chain', 0);
+          insert into app.chain_stocks (chain_id, stock_id, user_id) values ('${chain}', '${stock}', '${owner}');`)
+    try {
+      const user = await adminCreateUser()
+      const { session } = await signedIn(user.email)
+      for (const table of ['chains', 'chain_stocks']) {
+        for (const token of [publishableKey(), session.access_token]) {
+          const res = await fetch(`${API}/rest/v1/${table}`, { headers: { apikey: publishableKey(), authorization: `Bearer ${token}`, 'accept-profile': 'app' } })
+          const text = await res.text()
+          expect(res.ok, `${table}: ${res.status}`).toBe(false)
+          expect(text).not.toContain('TC-A-1304')
+          expect(text).not.toContain(chain)
+        }
+      }
+    } finally {
+      psql(`delete from app.chains where user_id = '${owner}'; delete from app.stocks where user_id = '${owner}';`)
+    }
+  })
+})
