@@ -312,7 +312,7 @@ file header.
   NFR-205, NFR-206.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -449,7 +449,7 @@ unit:
   Covers FR-202, FR-212 (API), NFR-203, NFR-205.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002, T-003]
-- status: review
+- status: done
 - size: L
 ```
 
