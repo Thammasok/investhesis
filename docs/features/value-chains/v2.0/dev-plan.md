@@ -634,7 +634,7 @@ unit:
   (filters), NFR-202.
 - agent: react-vite-developer
 - depends_on: [T-004]
-- status: doing
+- status: review
 - size: M
 ```
 
@@ -718,7 +718,7 @@ unit:
   FR-204..FR-208, FR-211, FR-215, FR-218 (chain=), FR-219, NFR-207, NFR-208.
 - agent: react-vite-developer
 - depends_on: [T-003, T-006]
-- status: backlog
+- status: doing
 - size: L
 ```
 
