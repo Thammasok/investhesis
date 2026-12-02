@@ -55,7 +55,10 @@ test('TC-E-1115: the canvas chunk is requested only when the Graph is drawn, onc
   await expect(gview(page)).toHaveAccessibleName('Graph of Oil & Gas')
   await gpick(page, 'AI & Semis').click()
   await viewMode(page, 'Lanes').click()
+  // The press is applied through the address; until Lanes is drawn the Graph button still reads pressed and a click on it is ignored.
+  await expect(viewMode(page, 'Lanes')).toHaveAttribute('aria-pressed', 'true')
   await viewMode(page, 'Graph').click()
+  await expect(viewMode(page, 'Graph')).toHaveAttribute('aria-pressed', 'true')
   await expect(gview(page)).toBeVisible()
   await settled(page)
   const later = seen.slice(afterGraph).filter((r) => CHUNK_URL.test(r.url()))

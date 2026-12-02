@@ -118,7 +118,12 @@ export const frame = (page: Page) => gview(page).locator('xpath=..')
 export const stageFigures = (root: Locator): Promise<Record<string, string>> =>
   root.evaluate((el) => {
     const out: Record<string, string> = {}
-    for (const h of Array.from(el.querySelectorAll('h3'))) out[h.textContent ?? ''] = (h.parentElement?.querySelector('p')?.textContent ?? '').trim()
+    for (const h of Array.from(el.querySelectorAll('h3'))) {
+      // In Lanes the heading shares a row with the area's [+], so the counts line is one level up.
+      let box = h.parentElement
+      if (box && !box.querySelector('p')) box = box.parentElement
+      out[h.textContent ?? ''] = (box?.querySelector('p')?.textContent ?? '').trim()
+    }
     return out
   })
 /** Stock id -> value text of every stock link under `root`. */

@@ -138,3 +138,13 @@ export function countsText(counts: { count: number; held: number; value: string;
   }
   return parts.join(' · ')
 }
+
+const byTicker = (a: Stock, b: Stock) => (a.ticker < b.ticker ? -1 : a.ticker > b.ticker ? 1 : 0)
+
+/** Held first, then by ticker, as the lanes. */
+export function candidatesOf(stocks: readonly Stock[], chainId: string): Stock[] {
+  return stocks
+    .filter((s) => !s.chains.some((c) => c.chainId === chainId))
+    .sort((a, b) => (a.holding !== null) === (b.holding !== null) ? byTicker(a, b) : a.holding !== null ? -1 : 1)
+}
+

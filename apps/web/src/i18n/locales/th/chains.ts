@@ -32,6 +32,37 @@ export default {
     "setPosition": "ตั้งตำแหน่ง",
     "setPositionOf": "ตั้งตำแหน่ง {{ticker}}"
   },
+  "area": {
+    "Upstream": "ต้นน้ำ",
+    "Midstream": "กลางน้ำ",
+    "Downstream": "ปลายน้ำ",
+    "Integrated": "ครบวงจร",
+    "NoPosition": "ไม่มีตำแหน่ง"
+  },
+  "add": {
+    "button": "เพิ่มหุ้น",
+    "areaButton": "เพิ่มหุ้นใน{{area}}",
+    "title": "เพิ่มหุ้นใน \"{{name}}\"",
+    "description": "เลือกหุ้นที่จะเพิ่มและตำแหน่งของหุ้น",
+    "position": "ตำแหน่ง",
+    "search": "ค้นหาสัญลักษณ์หรือชื่อ",
+    "list": "หุ้นที่จะเพิ่ม",
+    "selected_other": "เลือกแล้ว {{count}} รายการ",
+    "tooMany": "เลือกได้สูงสุด {{max}} หุ้น",
+    "addNone": "เพิ่มหุ้น",
+    "add_other": "เพิ่ม {{count}} หุ้น",
+    "adding": "กำลังเพิ่ม…",
+    "noMatch": "ไม่มีหุ้นที่ตรงกับ \"{{query}}\"",
+    "allIn": "หุ้นที่บันทึกไว้ทุกตัวอยู่ในห่วงโซ่นี้แล้ว",
+    "noSaved": "เพิ่มหุ้นในบัญชีของคุณก่อน",
+    "limit_other": "{{tickers}} อยู่ในห่วงโซ่ครบ {{max}} แล้ว ซึ่งเป็นจำนวนสูงสุด ยกเลิกการเลือกเพื่อเพิ่มหุ้นที่เหลือ",
+    "failed": "เพิ่มหุ้นไม่สำเร็จ ลองอีกครั้ง"
+  },
+  "stockMenu": {
+    "actionsFor": "การดำเนินการสำหรับ {{ticker}}",
+    "moveTo": "ย้ายไปที่",
+    "remove": "นำออกจากห่วงโซ่"
+  },
   "view": {
     "label": "มุมมอง",
     "lanes": "เลน",
@@ -123,6 +154,13 @@ export default {
     "merged": "รวมเข้ากับ {{name}} · {{stocks}}",
     "deleted": "ลบ {{name}} แล้ว",
     "deletedStocks_other": "ลบ {{name}} แล้ว · {{count}} หุ้นออกจากห่วงโซ่",
+    "addedStocks_other": "เพิ่ม {{count}} หุ้นใน {{name}} แล้ว",
+    "alreadyIn": "หุ้นเหล่านั้นอยู่ใน {{name}} แล้ว",
+    "removedStock": "นำ {{ticker}} ออกจาก {{name}} แล้ว",
+    "stockMoved": "{{ticker}} ย้ายไปที่{{area}}",
+    "moveStockFailed": "ย้าย {{ticker}} ไม่สำเร็จ ลองอีกครั้ง",
+    "removeStockFailed": "นำ {{ticker}} ออกไม่สำเร็จ ลองอีกครั้ง",
+    "undoFailed": "เลิกทำไม่สำเร็จ ลองอีกครั้ง",
     "undo": "เลิกทำ",
     "restored": "กู้คืน {{name}} แล้ว",
     "restoredSkipped_other": "กู้คืน {{name}} แล้ว · {{count}} หุ้นไม่มีอยู่แล้ว",

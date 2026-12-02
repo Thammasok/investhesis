@@ -39,8 +39,10 @@ describe('page structure and content', () => {
     expect(within(chainRegion('Oil & Gas')).getByRole('region', { name: 'No position' })).toBeInTheDocument()
     // The counts line follows the heading inside the same section.
     const upstream = laneOf(ai, 'Upstream')
+    // (the heading shares a row with the area's [+], so the row comes first)
     const kids = Array.from(upstream.children).map((c) => c.tagName)
-    expect(kids.slice(0, 2)).toEqual(['H3', 'P'])
+    expect(kids.slice(0, 2)).toEqual(['DIV', 'P'])
+    expect(upstream.children[0]?.firstElementChild?.tagName).toBe('H3')
     // Notes are live regions.
     expect(screen.getAllByRole('status').length).toBeGreaterThanOrEqual(2)
     const levels = screen.getAllByRole('heading').map((h) => Number(h.tagName.slice(1)))
@@ -220,10 +222,8 @@ describe('page structure and content', () => {
     }
     const none = laneOf(chainRegion('Y'), 'No position')
     expect(within(none).getAllByRole('listitem')).toHaveLength(2)
-    const setLinks = screen.getAllByRole('link', { name: /Set position/ })
-    expect(setLinks).toHaveLength(2)
-    for (const link of setLinks) expect(none).toContainElement(link)
-    expect(setLinks.map((l) => l.getAttribute('href'))).toEqual(['/stocks/s-YB/edit', '/stocks/s-YC/edit'])
+    // Move to replaced the Set position link (v2.0).
+    expect(screen.queryAllByRole('link', { name: /Set position/ })).toHaveLength(0)
   })
 
   it('TC-C-910 names that differ only in case are one chain, titled with its saved name, and no other spelling is listed', async () => {

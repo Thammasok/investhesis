@@ -1,4 +1,4 @@
-import type { ChainRestore } from '@investhesis/domain'
+import type { ChainArea, ChainRestore } from '@investhesis/domain'
 import type { ActionFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import { readPortfolio, type Portfolio } from '@/features/stock-filters/portfolio'
@@ -40,6 +40,16 @@ export type ChainsActionResult =
   | ({ intent: 'delete-chain'; ok: false; gone?: true } & Problem)
   | { intent: 'restore-chain'; ok: true; chainId: string; name: string; skipped: number }
   | ({ intent: 'restore-chain'; ok: false; nameTaken?: true } & Problem)
+  | { intent: 'add-stocks'; ok: true; chainId: string; name: string; added: string[]; alreadyIn: string[]; area: ChainArea }
+  | ({ intent: 'add-stocks'; ok: false; gone?: true; limit?: { stockIds: string[] } } & Problem)
+  | { intent: 'undo-add'; ok: true; chainId: string; area: ChainArea }
+  | ({ intent: 'undo-add'; ok: false } & Problem)
+  | { intent: 'move-stock'; ok: true; chainId: string; stockId: string; ticker: string; area: ChainArea }
+  | ({ intent: 'move-stock'; ok: false } & Problem)
+  | { intent: 'remove-stock'; ok: true; chainId: string; stockId: string; ticker: string; name: string; area: ChainArea }
+  | ({ intent: 'remove-stock'; ok: false } & Problem)
+  | { intent: 'undo-remove'; ok: true; chainId: string; stockId: string; area: ChainArea }
+  | ({ intent: 'undo-remove'; ok: false } & Problem)
 
 /** A JSON body for `fetcher.submit` (its `SubmitTarget` type does not accept nested plain objects). */
 export const asJson = (body: unknown): never => body as never
@@ -76,6 +86,16 @@ export const createChainsAction =
           return await remove(api, body)
         case 'restore-chain':
           return await restore(api, body)
+        case 'add-stocks':
+          return await addStocks(api, body)
+        case 'undo-add':
+          return await undoAdd(api, body)
+        case 'move-stock':
+          return await moveStock(api, body)
+        case 'remove-stock':
+          return await removeStock(api, body)
+        case 'undo-remove':
+          return await undoRemove(api, body)
         default:
           return unknown
       }
@@ -187,5 +207,85 @@ async function restore(api: ApiClient, body: Record<string, unknown>): Promise<C
     const message = i18n.t('chains:results.restoreFailed', { name })
     toast.error(message)
     return { intent: 'restore-chain', ok: false, message }
+  }
+}
+
+const AREAS: readonly ChainArea[] = ['Upstream', 'Midstream', 'Downstream', 'Integrated', 'NoPosition']
+/** The API's position (`null` = none) as the area a stock sits in, and back. */
+export const areaOfPosition = (position: unknown): ChainArea => (AREAS.includes(position as ChainArea) && position !== 'NoPosition' ? (position as ChainArea) : 'NoPosition')
+export const positionOfArea = (area: ChainArea): Exclude<ChainArea, 'NoPosition'> | null => (area === 'NoPosition' ? null : area)
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+
+async function addStocks(api: ApiClient, body: Record<string, unknown>): Promise<ChainsActionResult> {
+  const area = areaOfPosition(body.position)
+  try {
+    const answer = await api.post<{ added: string[]; alreadyIn: string[] }>(`/chains/${str(body.chainId)}/stocks`, {
+      body: { stockIds: strings(body.stockIds), position: body.position ?? null },
+    })
+    return { intent: 'add-stocks', ok: true, chainId: str(body.chainId), name: str(body.name), added: strings(answer.added), alreadyIn: strings(answer.alreadyIn), area }
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    const message = i18n.t('chains:add.failed')
+    if (error.status === 404) return { intent: 'add-stocks', ok: false, message, gone: true }
+    if (error.status === 409 && error.code === 'stock_chain_limit') return { intent: 'add-stocks', ok: false, message, limit: { stockIds: strings(bodyOf(error).stockIds) } }
+    return { intent: 'add-stocks', ok: false, message }
+  }
+}
+
+async function undoAdd(api: ApiClient, body: Record<string, unknown>): Promise<ChainsActionResult> {
+  try {
+    await api.post(`/chains/${str(body.chainId)}/stocks/remove`, { body: { stockIds: strings(body.stockIds) } })
+    return { intent: 'undo-add', ok: true, chainId: str(body.chainId), area: areaOfPosition(body.position) }
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    const message = i18n.t('chains:results.undoFailed')
+    toast.error(message)
+    return { intent: 'undo-add', ok: false, message }
+  }
+}
+
+async function moveStock(api: ApiClient, body: Record<string, unknown>): Promise<ChainsActionResult> {
+  const area = areaOfPosition(body.position)
+  try {
+    await api.patch(`/chains/${str(body.chainId)}/stocks/${str(body.stockId)}`, { body: { position: positionOfArea(area) } })
+    return { intent: 'move-stock', ok: true, chainId: str(body.chainId), stockId: str(body.stockId), ticker: str(body.ticker), area }
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    const message = i18n.t('chains:results.moveStockFailed', { ticker: str(body.ticker) })
+    toast.error(message)
+    return { intent: 'move-stock', ok: false, message }
+  }
+}
+
+async function removeStock(api: ApiClient, body: Record<string, unknown>): Promise<ChainsActionResult> {
+  try {
+    const answer = await api.delete<{ position: unknown }>(`/chains/${str(body.chainId)}/stocks/${str(body.stockId)}`)
+    return {
+      intent: 'remove-stock',
+      ok: true,
+      chainId: str(body.chainId),
+      stockId: str(body.stockId),
+      ticker: str(body.ticker),
+      name: str(body.name),
+      area: areaOfPosition(answer?.position),
+    }
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    const message = i18n.t('chains:results.removeStockFailed', { ticker: str(body.ticker) })
+    toast.error(message)
+    return { intent: 'remove-stock', ok: false, message }
+  }
+}
+
+async function undoRemove(api: ApiClient, body: Record<string, unknown>): Promise<ChainsActionResult> {
+  const area = areaOfPosition(body.position)
+  try {
+    await api.post(`/chains/${str(body.chainId)}/stocks`, { body: { stockIds: [str(body.stockId)], position: positionOfArea(area) } })
+    return { intent: 'undo-remove', ok: true, chainId: str(body.chainId), stockId: str(body.stockId), area }
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    const message = i18n.t('chains:results.undoFailed')
+    toast.error(message)
+    return { intent: 'undo-remove', ok: false, message }
   }
 }

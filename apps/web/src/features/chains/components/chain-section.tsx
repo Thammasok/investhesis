@@ -10,6 +10,7 @@ import type { Stock } from '@/features/stocks/types'
 import { leftOutText } from '../chains-model'
 import { ChainHeader } from './chain-header'
 import { Lane } from './lane'
+import type { StockActions } from './stock-actions'
 
 type Props = {
   chain: Chain
@@ -21,15 +22,18 @@ type Props = {
   /** No stock is saved at all: say so, with the ways to add one (FR-215). */
   needStocks?: boolean
   headingRef?: Ref<HTMLHeadingElement>
+  /** Add, move and remove stocks (T-008); without it the lanes are read-only. */
+  actions?: StockActions
 }
 
 /** One chain: title and actions, summary, the three lanes, then Integrated and No position when used. */
-export function ChainSection({ chain, stocksById, stocksHref, menu, addSlot, needStocks = false, headingRef }: Props) {
+export function ChainSection({ chain, stocksById, stocksHref, menu, addSlot, needStocks = false, headingRef, actions }: Props) {
   const { t } = useTranslation('chains')
   const headingId = useId()
   const lanes = chain.areas.filter((a) => a.position === 'Upstream' || a.position === 'Midstream' || a.position === 'Downstream')
   const extra = chain.areas.filter((a) => a.position === 'Integrated' || a.position === 'NoPosition')
   const leftOut = leftOutText(chain.leftOut)
+  const who = { id: chain.id, name: chain.title }
   return (
     <Card role="region" aria-labelledby={headingId}>
       <ChainHeader chain={chain} headingId={headingId} headingRef={headingRef} stocksHref={stocksHref} menu={menu} addSlot={addSlot} />
@@ -57,14 +61,14 @@ export function ChainSection({ chain, stocksById, stocksHref, menu, addSlot, nee
           {lanes.map((area, i) => (
             <div key={area.position} className="contents">
               {i > 0 ? <Separator className="md:hidden" /> : null}
-              <Lane area={area} stocksById={stocksById} />
+              <Lane area={area} stocksById={stocksById} chain={who} actions={actions} />
             </div>
           ))}
         </div>
         {extra.map((area) => (
           <div key={area.position} className="space-y-4">
             <Separator className="md:hidden" />
-            <Lane area={area} stocksById={stocksById} />
+            <Lane area={area} stocksById={stocksById} chain={who} actions={actions} />
           </div>
         ))}
         {leftOut ? <p className="text-sm text-muted-foreground">{leftOut}</p> : null}

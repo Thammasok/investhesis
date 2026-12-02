@@ -137,7 +137,8 @@ describe('buttons, tab order and privacy', () => {
   it('TC-C-940 every chain has a menu and a Stocks control inside its own named region, the menu named for its chain', async () => {
     await openChains('/chains', serverApi(vcA()))
 
-    expect(screen.getAllByRole('button', { name: /^Actions for / })).toHaveLength(2)
+    // Chain menus only: entry menus are named for their ticker.
+    expect(screen.getAllByRole('button', { name: /^Actions for (AI & Semis|Oil & Gas)$/ })).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Rename' })).toBeNull()
     for (const title of ['AI & Semis', 'Oil & Gas']) {
       const region = chainRegion(title)
@@ -176,10 +177,10 @@ describe('buttons, tab order and privacy', () => {
     expect(rename).toHaveFocus()
   })
 
-  it('TC-C-941 Set position links follow their entry', async () => {
+  it('TC-C-941 entry links are listed in order, each followed by its menu and no Set position link', async () => {
     await openChains('/chains', serverApi([stockOf('BCP1', { valueChain: 'Oil', valueChainPosition: 'None' }), stockOf('BCP2', { valueChain: 'Oil', valueChainPosition: 'None' })]))
     const links = Array.from(document.querySelectorAll('section ul a')).map((a) => a.getAttribute('href'))
-    expect(links).toEqual(['/stocks/s-BCP1', '/stocks/s-BCP1/edit', '/stocks/s-BCP2', '/stocks/s-BCP2/edit'])
+    expect(links).toEqual(['/stocks/s-BCP1', '/stocks/s-BCP2'])
   })
 
   it('TC-C-942 the edit request carries only name and merge, and no amount reaches the screen, a toast or another origin', async () => {

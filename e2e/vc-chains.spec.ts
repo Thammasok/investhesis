@@ -71,12 +71,11 @@ test.describe('the page and its links', () => {
     await expect.poll(async () => (await tableTickers(page)).sort()).toEqual(['AAPL', 'JNJ', 'KO'])
     await page.goBack()
 
-    // Set position of BCP → its edit form; change it and come back
-    await page.getByRole('link', { name: 'Set position of BCP' }).click()
-    await expect(page).toHaveURL(new RegExp(`/stocks/${seed.stocks['BCP']?.id}/edit$`))
-    await choose(page, 'valueChainPosition', 'Downstream')
-    await page.getByRole('button', { name: 'Save changes' }).click()
-    await expect(toast(page, /updated/i).first()).toBeVisible()
+    // BCP's entry menu (v2.0: Move to replaced the Set position link) → Downstream, and it is there after a reload
+    await laneIn(chainCard(page, 'Oil & Gas'), 'No position').getByRole('button', { name: 'Actions for BCP' }).click()
+    await page.getByRole('menuitem', { name: 'Downstream' }).click()
+    // The move has landed once the entry is in its new lane; only then leave the page.
+    await expect(laneIn(chainCard(page, 'Oil & Gas'), 'Downstream').getByRole('link', { name: /^BCP/ })).toBeVisible()
     await page.goto('/chains')
     await expect(laneIn(chainCard(page, 'Oil & Gas'), 'Downstream').getByRole('link', { name: /^BCP/ })).toBeVisible()
 

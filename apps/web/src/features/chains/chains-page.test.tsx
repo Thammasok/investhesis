@@ -66,11 +66,10 @@ describe('value chains page', () => {
     expect(within(lane(chips, 'Integrated (spans every stage)')).getByRole('link', { name: /^INTC/ })).toBeInTheDocument()
     const none = lane(chips, 'No position')
     expect(within(none).getByRole('link', { name: /^BCP/ })).toBeInTheDocument()
-    expect(within(none).getByRole('link', { name: 'Set position of BCP' })).toHaveAttribute('href', '/stocks/s-BCP/edit')
     expect(within(lane(chips, 'Midstream')).getByText('No stocks')).toBeInTheDocument()
     expect(within(chain('Simple')).queryByRole('region', { name: 'No position' })).toBeNull()
     expect(within(chain('Simple')).queryByRole('region', { name: /Integrated/ })).toBeNull()
-    expect(screen.queryAllByRole('link', { name: /Set position/ })).toHaveLength(1)
+    expect(screen.queryAllByRole('link', { name: /Set position/ })).toHaveLength(0)
   })
 
   it('TC-U-929: lane counts and values are shown as text', async () => {

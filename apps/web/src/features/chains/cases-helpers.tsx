@@ -173,6 +173,56 @@ export function serverApi(initial: Stock[], settings: unknown = RATE_SETTINGS, l
     sync()
     return { chain: view(find(chain.id) as ServerChain), members: members.length - skipped, skipped }
   })
+  // Membership routes (T-008): add, undo-add, move a stock between areas, remove, like the API's answers.
+  type Pos = Stock['chains'][number]['position']
+  stub.on('POST /chains/:id/stocks', (request: { body: unknown; params?: Record<string, string> }) => {
+    const chain = find(request.params?.id)
+    const { stockIds, position } = request.body as { stockIds: string[]; position: Pos }
+    if (!chain || stockIds.some((id) => !rows.some((r) => r.id === id))) throw new ApiError(404, { code: 'not_found' })
+    const added: string[] = []
+    const alreadyIn: string[] = []
+    for (const id of stockIds) {
+      const row = rows.find((r) => r.id === id) as Stock
+      if (row.chains.some((m) => m.chainId === chain.id)) alreadyIn.push(id)
+      else {
+        row.chains = [...row.chains, { chainId: chain.id, name: chain.name, order: chain.order, position }]
+        added.push(id)
+      }
+    }
+    sync()
+    return { added, alreadyIn }
+  })
+  stub.on('POST /chains/:id/stocks/remove', (request: { body: unknown; params?: Record<string, string> }) => {
+    const chain = find(request.params?.id)
+    if (!chain) throw new ApiError(404, { code: 'not_found' })
+    const { stockIds } = request.body as { stockIds: string[] }
+    let removed = 0
+    rows = rows.map((r) => {
+      if (!stockIds.includes(r.id) || !r.chains.some((m) => m.chainId === chain.id)) return r
+      removed += 1
+      return { ...r, chains: r.chains.filter((m) => m.chainId !== chain.id) }
+    })
+    sync()
+    return { removed }
+  })
+  stub.on('PATCH /chains/:id/stocks/:stockId', (request: { body: unknown; params?: Record<string, string> }) => {
+    const chain = find(request.params?.id)
+    const row = rows.find((r) => r.id === request.params?.stockId)
+    if (!chain || !row || !row.chains.some((m) => m.chainId === chain.id)) throw new ApiError(404, { code: 'not_found' })
+    const { position } = request.body as { position: Pos }
+    row.chains = row.chains.map((m) => (m.chainId === chain.id ? { ...m, position } : m))
+    sync()
+    return { chainId: chain.id, position }
+  })
+  stub.on('DELETE /chains/:id/stocks/:stockId', (request: { params?: Record<string, string> }) => {
+    const chain = find(request.params?.id)
+    const row = rows.find((r) => r.id === request.params?.stockId)
+    const member = row?.chains.find((m) => m.chainId === chain?.id)
+    if (!chain || !row || !member) throw new ApiError(404, { code: 'not_found' })
+    row.chains = row.chains.filter((m) => m.chainId !== chain.id)
+    sync()
+    return { chainId: chain.id, stockId: row.id, position: member.position, addedAt: '2026-01-01T00:00:00.000Z' }
+  })
   return Object.assign(stub, {
     rows: () => rows,
     setRows: (next: Stock[]) => (rows = next),

@@ -278,7 +278,7 @@ describe('TC-C-1127 refit rules on the page', () => {
 })
 
 describe('TC-C-1125 tab order', () => {
-  it('TC-C-1125: Tab walks switch, list, header (Stocks, menu), stocks, Set position, controls, attribution', async () => {
+  it('TC-C-1125: Tab walks switch, list, header (Add stocks, Stocks, menu), stocks, Set position, controls, attribution', async () => {
     await openChains('/chains?view=graph', apiOf(vcgD(), RATE_SETTINGS))
     await canvas('Wide')
     const user = userEvent.setup()
@@ -296,8 +296,8 @@ describe('TC-C-1125 tab order', () => {
     expect(start).toBeGreaterThanOrEqual(0)
     expect(short.slice(start, start + 3)).toEqual(['Wide10', 'Unplaced2', 'Solo1'])
     const rest = short.slice(start + 3)
-    expect(rest.slice(0, 2)).toEqual(['Stocks', 'Actions'])
-    const stocks = rest.slice(2)
+    expect(rest.slice(0, 3)).toEqual(['Add', 'Stocks', 'Actions'])
+    const stocks = rest.slice(3)
     expect(stocks.slice(0, 8)).toEqual(['W1', 'I2', 'I1', 'I3', 'I4', 'I5', 'I6', 'I7'])
     expect(stocks.slice(8, 12)).toEqual(['N1', 'Set', 'N2', 'Set'])
     expect(seen.slice(-4)).toEqual(['Zoom in', 'Zoom out', 'Fit to view', 'React Flow attribution'])

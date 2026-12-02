@@ -63,7 +63,9 @@ export function vcgD(): Stock[] {
 export function stageFigures(root: HTMLElement): Record<string, string> {
   const out: Record<string, string> = {}
   for (const h of Array.from(root.querySelectorAll('h3'))) {
-    const box = h.parentElement as HTMLElement
+    // In Lanes the heading sits in a row with the area's [+]; the counts line is in the section around it.
+    let box = h.parentElement as HTMLElement
+    if (!box.querySelector('p')) box = box.parentElement as HTMLElement
     out[h.textContent ?? ''] = (box.querySelector('p')?.textContent ?? '').trim()
   }
   return out

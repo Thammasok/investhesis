@@ -1,3 +1,4 @@
+import type { ChainArea } from '@investhesis/domain'
 import { ChartPieIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,7 +7,10 @@ import { toast } from 'sonner'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
-import { asJson, type ChainsActionResult, type ChainsData } from '@/features/chains/chains-data'
+import { asJson, positionOfArea, type ChainsActionResult, type ChainsData } from '@/features/chains/chains-data'
+import { AddStocksButton } from '@/features/chains/components/add-stocks-button'
+import { AddStocksDialog, type StocksAdded } from '@/features/chains/components/add-stocks-dialog'
+import type { StockActions } from '@/features/chains/components/stock-actions'
 import { ChainDialog, type ChainChoice, type ChainSaved } from '@/features/chains/components/chain-dialog'
 import { ChainMenu } from '@/features/chains/components/chain-menu'
 import { DeleteChainDialog, type ChainDeleted } from '@/features/chains/components/delete-chain-dialog'
@@ -27,10 +31,18 @@ import { useStockFilters } from '@/features/stock-filters/use-stock-filters'
 const KEEP = ['scope', 'view', 'chain'] as const
 
 /** Where focus goes once an action has re-read the page: a chain's heading or its menu button. */
-type FocusRequest = { id: string; on: 'heading' | 'menu' }
+type FocusRequest =
+  | { id: string; on: 'heading' }
+  | { id: string; on: 'menu' }
+  | { on: 'area'; chain: string; area: ChainArea }
+  | { on: 'entry'; chain: string; stock: string; area: ChainArea }
 
-const dataOf = (attr: 'chainHeading' | 'chainMenu', id: string) =>
-  Array.from(document.querySelectorAll<HTMLElement>(attr === 'chainHeading' ? '[data-chain-heading]' : '[data-chain-menu]')).find((e) => e.dataset[attr] === id)
+const dataOf = (attr: 'chainHeading' | 'chainMenu' | 'areaHeading' | 'stockEntry', id: string) =>
+  Array.from(
+    document.querySelectorAll<HTMLElement>(
+      { chainHeading: '[data-chain-heading]', chainMenu: '[data-chain-menu]', areaHeading: '[data-area-heading]', stockEntry: '[data-stock-entry]' }[attr],
+    ),
+  ).find((e) => e.dataset[attr] === id)
 
 export function Component() {
   const { t, i18n } = useTranslation('chains')
@@ -77,6 +89,7 @@ export function Component() {
   }, [saved, stocks])
   const [dialog, setDialog] = useState<{ open: boolean; mode: 'create' | 'edit'; chain: ChainChoice | null }>({ open: false, mode: 'create', chain: null })
   const [deleting, setDeleting] = useState<{ open: boolean; chain: ChainChoice | null }>({ open: false, chain: null })
+  const [adding, setAdding] = useState<{ open: boolean; chain: { id: string; name: string } | null; area: ChainArea }>({ open: false, chain: null, area: 'NoPosition' })
   const returnFocusTo = useRef<HTMLElement | null>(null)
   const headings = useRef(new Map<string, HTMLHeadingElement>())
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null)
@@ -84,6 +97,8 @@ export function Component() {
   const [announcement, setAnnouncement] = useState('')
   const mover = useFetcher<ChainsActionResult>()
   const restorer = useFetcher<ChainsActionResult>()
+  // Move, remove and the Undo of an add or a remove (the dialog owns the fetcher of the add itself).
+  const stocker = useFetcher<ChainsActionResult>()
   const neighbour = useRef<string | null>(null)
   const moving = useRef<string>('')
   const restoring = useRef<string | null>(null)
@@ -135,6 +150,60 @@ export function Component() {
     restoring.current = snapshot.chain.id
     void restorer.submit(asJson({ intent: 'restore-chain', snapshot }), { method: 'post', encType: 'application/json' })
   }
+  const openAdd = (chain: { id: string; name: string }, area: ChainArea, button: HTMLButtonElement) => {
+    returnFocusTo.current = button
+    setFocusRequest(null)
+    setAdding({ open: true, chain, area })
+  }
+  const submitStock = (body: object) => void stocker.submit(asJson(body), { method: 'post', encType: 'application/json' })
+  const stockActions: StockActions = {
+    canAdd: stocks.length > 0,
+    onAdd: openAdd,
+    onMove: (chain, stock, _from, to) => {
+      setAnnouncement('')
+      submitStock({ intent: 'move-stock', chainId: chain.id, stockId: stock.id, ticker: stock.ticker, position: to === 'NoPosition' ? null : to })
+    },
+    onRemove: (chain, stock) => submitStock({ intent: 'remove-stock', chainId: chain.id, stockId: stock.id, ticker: stock.ticker, name: chain.name }),
+  }
+  const added = (result: StocksAdded) => {
+    ask({ on: 'area', chain: result.chainId, area: result.area })
+    if (result.added.length === 0) {
+      toast(t('results.alreadyIn', { name: result.name }), { duration: 5000 })
+      return
+    }
+    toast(t('results.addedStocks', { name: result.name, count: result.added.length }), {
+      duration: 5000,
+      action: {
+        label: t('results.undo'),
+        onClick: () => submitStock({ intent: 'undo-add', chainId: result.chainId, stockIds: result.added, position: positionOfArea(result.area) }),
+      },
+    })
+  }
+  const stockSeen = useRef<unknown>(null)
+  useEffect(() => {
+    const data = stocker.data
+    if (!data || stockSeen.current === data) return
+    stockSeen.current = data
+    if (!data.ok) return
+    if (data.intent === 'move-stock') {
+      setAnnouncement(t('results.stockMoved', { ticker: data.ticker, area: t(`area.${data.area}`) }))
+      ask({ on: 'entry', chain: data.chainId, stock: data.stockId, area: data.area })
+    } else if (data.intent === 'remove-stock') {
+      ask({ on: 'area', chain: data.chainId, area: data.area })
+      toast(t('results.removedStock', { ticker: data.ticker, name: data.name }), {
+        duration: 5000,
+        action: {
+          label: t('results.undo'),
+          onClick: () => submitStock({ intent: 'undo-remove', chainId: data.chainId, stockId: data.stockId, position: positionOfArea(data.area) }),
+        },
+      })
+    } else if (data.intent === 'undo-remove') {
+      ask({ on: 'entry', chain: data.chainId, stock: data.stockId, area: data.area })
+    } else if (data.intent === 'undo-add') {
+      ask({ on: 'area', chain: data.chainId, area: data.area })
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [stocker.data])
   const deleted = (result: ChainDeleted) => {
     // The next chain in view takes the focus (the one before it when it was the last); with none, the page heading.
     // It was found when the dialog opened: the re-read may have dropped the deleted chain already.
@@ -189,14 +258,21 @@ export function Component() {
   }, [pendingChain, chains, busy, params])
   useEffect(() => {
     if (!focusRequest || focusDone.current === focusRequest) return
-    const target = focusRequest.on === 'heading' ? (headings.current.get(focusRequest.id) ?? dataOf('chainHeading', focusRequest.id)) : dataOf('chainMenu', focusRequest.id)
-    // A menu button is found again after the re-read (its card was re-rendered); a heading may be on screen already.
-    if (target && (focusRequest.on === 'heading' || !busy)) {
-      target.focus()
-      focusDone.current = focusRequest
-    } else if (!busy) {
-      // The re-read is in and the chain is not on screen (a filter hides it): keep focus on the page, on its heading.
-      document.querySelector<HTMLElement>('h1')?.focus()
+    const chainHeading = (id: string) => headings.current.get(id) ?? dataOf('chainHeading', id)
+    // Targets in order of preference: the thing itself, then the heading of its area, then its chain's heading.
+    const targets = ((req: FocusRequest) => {
+      if (req.on === 'heading') return [chainHeading(req.id)]
+      if (req.on === 'menu') return [dataOf('chainMenu', req.id)]
+      const area = dataOf('areaHeading', `${req.chain}:${req.area}`)
+      return req.on === 'area'
+        ? [area, chainHeading(req.chain)]
+        : [dataOf('stockEntry', `${req.chain}:${req.stock}`), area, chainHeading(req.chain)]
+    })(focusRequest)
+    // A heading may be on screen already; everything else is found again after the re-read (its card was re-rendered).
+    if ((focusRequest.on === 'heading' && targets[0]) || !busy) {
+      // Still no stock entry while the re-read has not changed anything: wait for the data, not for the clock.
+      const target = targets.find(Boolean) ?? document.querySelector<HTMLElement>('h1')
+      target?.focus()
       focusDone.current = focusRequest
     }
   }, [focusRequest, chains, busy])
@@ -215,6 +291,9 @@ export function Component() {
       onMove={move}
       onDelete={openDelete}
     />
+  )
+  const addOf = (chain: { id: string; title: string }) => (
+    <AddStocksButton chain={{ id: chain.id, name: chain.title }} disabled={stocks.length === 0} onClick={(button) => openAdd({ id: chain.id, name: chain.title }, 'NoPosition', button)} />
   )
   const switchView = <ViewSwitch view={view.view} onChange={changeView} />
   const notes = [...view.notes, ...filters.notes]
@@ -256,6 +335,15 @@ export function Component() {
         onOpenChange={(open) => setDeleting((d) => ({ ...d, open }))}
         returnFocusTo={returnFocusTo}
         onDeleted={deleted}
+      />
+      <AddStocksDialog
+        open={adding.open}
+        onOpenChange={(open) => setAdding((a) => ({ ...a, open }))}
+        chain={adding.chain}
+        area={adding.area}
+        stocks={stocks}
+        returnFocusTo={returnFocusTo}
+        onAdded={added}
       />
       <div aria-live="polite" className="sr-only">
         {announcement}
@@ -303,6 +391,7 @@ export function Component() {
             stocksById={stocksById}
             stocksHref={hrefOf(graphChain.id)}
             menu={menuOf(graphChain)}
+            addSlot={addOf(graphChain)}
             headingRef={headingRefOf(graphChain.id)}
             onShowLanes={() => changeView('lanes')}
           />
@@ -315,6 +404,8 @@ export function Component() {
                 stocksById={stocksById}
                 stocksHref={hrefOf(chain.id)}
                 menu={menuOf(chain)}
+                addSlot={addOf(chain)}
+                actions={stockActions}
                 needStocks={noStocks}
                 headingRef={headingRefOf(chain.id)}
               />

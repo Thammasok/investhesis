@@ -11,6 +11,7 @@ export default {
   "list_name_taken": "A list with this name already exists.",
   "stock_exists": "This stock is already saved.",
   "chain_exists": "A chain with this name already exists.",
+  "stock_chain_limit": "A stock is already in the most chains allowed.",
   "chain_not_found": "This value chain no longer exists.",
   "chain_limit": "You have 200 chains, the most allowed.",
   "not_found": "This item no longer exists.",
