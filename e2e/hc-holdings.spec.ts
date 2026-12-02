@@ -385,7 +385,7 @@ test.describe('resilience and the mock-mode pair', () => {
     await expect(page.getByRole('table')).toHaveCount(0)
   })
 
-  test('TC-E-422: mock-mode smoke: /concentration loads without sign-in, a rate and a holding save and read back', async ({ page }) => {
+  test('TC-E-422: mock-mode smoke: /concentration loads without sign-in, a rate and a holding save and read back', { tag: '@serial' }, async ({ page }) => {
     // Arrange
     const mockWeb = `http://localhost:${process.env.E2E_MOCK_WEB_PORT ?? '5273'}`
     let loads = 0

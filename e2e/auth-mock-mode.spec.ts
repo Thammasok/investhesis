@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 const MOCK_WEB = `http://localhost:${process.env.E2E_MOCK_WEB_PORT ?? '5273'}`
 
-test.describe('mock mode', () => {
+test.describe('mock mode', { tag: '@serial' }, () => {
   test.use({ baseURL: MOCK_WEB })
 
   test('TC-E-028: /stocks loads, sign-in redirects, and /api/me answers without a token', async ({ page, request }) => {

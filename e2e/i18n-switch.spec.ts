@@ -382,7 +382,7 @@ test.describe('accounts and modes', () => {
     await expect(page.getByRole('navigation', { name: 'เมนูหลัก' })).toBeVisible()
   })
 
-  test.describe('mock mode', () => {
+  test.describe('mock mode', { tag: '@serial' }, () => {
     const MOCK = `http://localhost:${process.env.E2E_MOCK_WEB_PORT ?? '5273'}`
     test.use({ baseURL: MOCK })
     const setMockLanguage = (language: string | null) => fetch(`${MOCK_API_ORIGIN}/settings`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language }) })

@@ -97,7 +97,7 @@ test.describe('isolation, session and resilience', () => {
     }
   })
 
-  test('TC-E-129: mock-mode smoke (add a stock, create a list, add the stock to it, import once)', async ({ page }) => {
+  test('TC-E-129: mock-mode smoke (add a stock, create a list, add the stock to it, import once)', { tag: '@serial' }, async ({ page }) => {
     // Arrange: unique names, since the mock user's rows persist between runs
     const run = Date.now().toString(36).toUpperCase().slice(-6)
     const ticker = `SM${run}`
