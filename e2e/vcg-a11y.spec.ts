@@ -1,44 +1,47 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { focusRingContrast, measureContrast } from './lib/contrast.ts'
-import { SCHEMES } from './lib/hc.ts'
+import { SCHEMES, type Scheme } from './lib/hc.ts'
 import { enterVc, seedForGraph, VCG_STATES, type VcCtx } from './lib/states.ts'
+import { stateTests } from './lib/state-tests.ts'
 import { ZONE } from './lib/vc.ts'
 import { applyTheme, contrastOver, frame, gnav, gpick, gview, openGraph, stage, waitFit } from './lib/vcg.ts'
 
 test.use({ timezoneId: ZONE })
 
 test.describe('axe on every Graph state', () => {
-  let ctx: VcCtx
-  test.beforeAll(async () => {
-    ctx = await seedForGraph()
-  })
   test.afterEach(async ({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
 
-  for (const scheme of SCHEMES) {
-    test(`TC-E-1111: no axe violations on any Graph state in ${scheme} mode`, async ({ page }) => {
-      test.setTimeout(420_000)
+  // One test per state and scheme (test-speed T-007).
+  stateTests({
+    id: 'TC-E-1111',
+    title: 'no axe violations on a Graph state',
+    states: VCG_STATES,
+    variants: SCHEMES,
+    seed: seedForGraph,
+    enter: async (page, state, ctx, scheme) => {
+      await enterVc(page, state, ctx)
+      await applyTheme(page, scheme as Scheme)
+    },
+    check: async (page, state) => {
       const findings: string[] = []
       const unresolved: string[] = []
-      for (const state of VCG_STATES) {
-        await enterVc(page, state, ctx)
-        await applyTheme(page, scheme)
-        // Finding F-5 of the stock-lists report (app shell): the account menu's aria-label lacks its visible text.
-        const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('[aria-label="Account menu"]').analyze()
-        for (const v of result.violations) findings.push(`${state.name}: ${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')} ${JSON.stringify(v.nodes[0]?.any[0]?.data ?? {})}`)
-        const overlay = /dialog|confirm/.test(state.name)
-        const undecided = overlay
-          ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="dialog-content"]').analyze()).incomplete
-          : result.incomplete
-        // axe cannot decide the text of a stage group: its stock nodes overlap its box, so it reports "incomplete". Those
-        // texts are measured instead in TC-E-1112 (stage heading, counts line, No stocks).
-        const stageText = (target: string) => /stage:|\.parent\b|\.react-flow__node-stage/.test(target)
-        for (const v of undecided.filter((i) => i.id === 'color-contrast')) for (const n of v.nodes) if (!stageText(n.target.join(' '))) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
-      }
+      // Finding F-5 of the stock-lists report (app shell): the account menu's aria-label lacks its visible text.
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('[aria-label="Account menu"]').analyze()
+      for (const v of result.violations) findings.push(`${state.name}: ${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')} ${JSON.stringify(v.nodes[0]?.any[0]?.data ?? {})}`)
+      const overlay = /dialog|confirm/.test(state.name)
+      const undecided = overlay
+        ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="dialog-content"]').analyze()).incomplete
+        : result.incomplete
+      // axe cannot decide the text of a stage group: its stock nodes overlap its box, so it reports "incomplete". Those
+      // texts are measured instead in TC-E-1112 (stage heading, counts line, No stocks).
+      const stageText = (target: string) => /stage:|\.parent\b|\.react-flow__node-stage/.test(target)
+      for (const v of undecided.filter((i) => i.id === 'color-contrast')) for (const n of v.nodes) if (!stageText(n.target.join(' '))) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
+
       expect(findings).toEqual([])
       expect(unresolved).toEqual([])
-    })
-  }
+    },
+  })
 })
 
 test.describe('measured contrast of the Graph view', () => {
@@ -49,7 +52,6 @@ test.describe('measured contrast of the Graph view', () => {
 
   for (const scheme of SCHEMES) {
     test(`TC-E-1112: text reaches 4.5:1 and borders, arrows, controls and focus rings 3:1 in ${scheme} mode`, async ({ page }) => {
-      test.setTimeout(300_000)
       await openGraph(page, ctx.user, '&chain=wide')
       await applyTheme(page, scheme)
       await waitFit(page)
@@ -114,7 +116,6 @@ test.describe('measured contrast of the Graph view', () => {
 })
 
 test('TC-E-1113: the canvas colours come from the theme tokens and follow a theme change without redrawing', async ({ page }) => {
-  test.setTimeout(180_000)
   const ctx = await seedForGraph()
   await openGraph(page, ctx.user)
   await applyTheme(page, 'light')
