@@ -68,10 +68,14 @@ test.describe('keyboard-only', () => {
     expect(await focusName(page)).toBe('Export')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('menu')).toBeVisible()
-    await page.keyboard.press('ArrowDown')
+    // Opened from the keyboard, the menu focuses its first item a moment after it shows. An arrow
+    // pressed before that moved focus to the first item itself, and one pressed after it to the
+    // second, so the old order raced under parallel load. Wait for the first item, then move.
     await expect.poll(() => focusName(page)).toMatch(/^Download CSV/)
     await page.keyboard.press('ArrowDown')
     await expect.poll(() => focusName(page)).toMatch(/^Copy as table/)
+    await page.keyboard.press('ArrowUp')
+    await expect.poll(() => focusName(page)).toMatch(/^Download CSV/)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('menu')).toHaveCount(0)
     await expect.poll(() => focusName(page)).toBe('Export')
