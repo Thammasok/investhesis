@@ -5,67 +5,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { measureContrast, focusRingContrast } from './lib/contrast.ts'
 import { applyScheme, SCHEMES } from './lib/hc.ts'
 import { closeSheet, openAs, openSheet, searchBox, section, seedFilterDataset, sheet, type SfeSeed } from './lib/sfe.ts'
-import { openSignedIn, pickFile, settled } from './lib/sl.ts'
-
-type State = {
-  name: string
-  /** A state in front of a scrim: the page behind it cannot be judged, so the overlay is checked by itself. */
-  overlay?: boolean
-  run: (page: Page, seed: SfeSeed, csv: string) => Promise<void>
-}
-const go = (path: (seed: SfeSeed) => string) => async (page: Page, seed: SfeSeed) => {
-  await page.goto(path(seed))
-  await settled(page)
-}
-
-const STATES: State[] = [
-  { name: 'stocks-filtered', run: go(() => '/stocks?q=ptt&market=TH&economicCycle=Cyclical&economicCycle=') },
-  {
-    name: 'stocks-sheet-open',
-    overlay: true,
-    run: async (page, seed) => {
-      await go(() => '/stocks?economicCycle=Cyclical&themes=ai')(page, seed)
-      await openSheet(page)
-      await section(page, 'Economic cycle')
-      await section(page, 'Value chain position')
-      await section(page, 'Themes')
-    },
-  },
-  { name: 'stocks-no-match', run: go(() => '/stocks?q=zzz') },
-  { name: 'stocks-address-note', run: go(() => '/stocks?market=Bitcoin&sort=price&q=a&q=b') },
-  {
-    name: 'stocks-export-menu',
-    overlay: true,
-    run: async (page, seed) => {
-      await go(() => '/stocks?market=TH')(page, seed)
-      await page.getByRole('button', { name: 'Export' }).click()
-      await expect(page.getByRole('menu')).toBeVisible()
-    },
-  },
-  { name: 'list-filtered', run: go((s) => `/lists/${s.core.id}?held=yes`) },
-  { name: 'concentration-filtered', run: go(() => '/concentration?scope=all&lens=gicsSector&measure=count&market=TH') },
-  { name: 'concentration-no-match', run: go(() => '/concentration?scope=all&q=zzz') },
-  { name: 'import-export-card', run: go(() => '/import-export') },
-  {
-    name: 'import-export-error',
-    run: async (page, seed) => {
-      await page.route('**/api/exports/backup.csv', (route) => route.fulfill({ status: 503, contentType: 'application/problem+json', body: JSON.stringify({ code: 'db_unavailable', status: 503, title: 'Unavailable', type: 'about:blank' }) }))
-      await go(() => '/import-export')(page, seed)
-      await page.getByRole('button', { name: 'Download CSV' }).click()
-      await expect(page.getByRole('alert').filter({ hasText: "Couldn't download the backup" })).toBeVisible()
-    },
-  },
-  {
-    name: 'import-review-ignored-note',
-    overlay: true,
-    run: async (page, seed, csv) => {
-      await page.goto('/import-export/import')
-      await settled(page)
-      await pickFile(page, 'investhesis-stocks.csv', csv, 'text/csv')
-      await expect(page.getByText(/Lists and holdings columns are not imported/)).toBeVisible()
-    },
-  },
-]
+import { openSignedIn, settled } from './lib/sl.ts'
+import { SFE_STATES } from './lib/states.ts'
 
 test.describe('axe on every search, filter and export state', () => {
   let seed: SfeSeed
@@ -82,7 +23,7 @@ test.describe('axe on every search, filter and export state', () => {
       await openSignedIn(page, seed.user, '/stocks')
       const findings: string[] = []
       const unresolved: string[] = []
-      for (const state of STATES) {
+      for (const state of SFE_STATES) {
         await page.unroute('**/api/exports/backup.csv').catch(() => {})
         await page.setViewportSize({ width: 1280, height: 900 })
         await state.run(page, seed, csv)

@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { F, csv } from '../../apps/api/test/fixtures/imports/build.ts'
 import { seedHoldingsDataset, type HcSeed } from './hc.ts'
+import { openSheet, section, type SfeSeed } from './sfe.ts'
 import { seedChainsDataset, type VcSeed } from './vc.ts'
 import { seedVcgD } from './vcg.ts'
 import { apiAs, chooseTarget, fillStockForm, newUser, openSignedIn, pickFile, saveStock, settled, th, us, type Api, type TestUser } from './sl.ts'
@@ -566,6 +567,68 @@ export const VCG_STATES: VcState[] = [
       await chainsDialog(page).getByRole('textbox', { name: 'Name' }).fill('Oil & Gas')
       await chainsDialog(page).getByRole('button', { name: 'Save' }).click()
       await expect(page.getByRole('dialog').getByRole('heading', { name: /^Merge into/ })).toBeVisible()
+    },
+  },
+]
+
+// ---- search, filter and export (moved from sfe-a11y.spec.ts for the coupling audit, test-speed T-001) -----------
+
+export type SfeState = {
+  name: string
+  /** A state in front of a scrim: the page behind it cannot be judged, so the overlay is checked by itself. */
+  overlay?: boolean
+  run: (page: Page, seed: SfeSeed, csv: string) => Promise<void>
+}
+const goSfe = (path: (seed: SfeSeed) => string) => async (page: Page, seed: SfeSeed) => {
+  await page.goto(path(seed))
+  await settled(page)
+}
+
+export const SFE_STATES: SfeState[] = [
+  { name: 'stocks-filtered', run: goSfe(() => '/stocks?q=ptt&market=TH&economicCycle=Cyclical&economicCycle=') },
+  {
+    name: 'stocks-sheet-open',
+    overlay: true,
+    run: async (page, seed) => {
+      await goSfe(() => '/stocks?economicCycle=Cyclical&themes=ai')(page, seed)
+      await openSheet(page)
+      await section(page, 'Economic cycle')
+      await section(page, 'Value chain position')
+      await section(page, 'Themes')
+    },
+  },
+  { name: 'stocks-no-match', run: goSfe(() => '/stocks?q=zzz') },
+  { name: 'stocks-address-note', run: goSfe(() => '/stocks?market=Bitcoin&sort=price&q=a&q=b') },
+  {
+    name: 'stocks-export-menu',
+    overlay: true,
+    run: async (page, seed) => {
+      await goSfe(() => '/stocks?market=TH')(page, seed)
+      await page.getByRole('button', { name: 'Export' }).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+    },
+  },
+  { name: 'list-filtered', run: goSfe((s) => `/lists/${s.core.id}?held=yes`) },
+  { name: 'concentration-filtered', run: goSfe(() => '/concentration?scope=all&lens=gicsSector&measure=count&market=TH') },
+  { name: 'concentration-no-match', run: goSfe(() => '/concentration?scope=all&q=zzz') },
+  { name: 'import-export-card', run: goSfe(() => '/import-export') },
+  {
+    name: 'import-export-error',
+    run: async (page, seed) => {
+      await page.route('**/api/exports/backup.csv', (route) => route.fulfill({ status: 503, contentType: 'application/problem+json', body: JSON.stringify({ code: 'db_unavailable', status: 503, title: 'Unavailable', type: 'about:blank' }) }))
+      await goSfe(() => '/import-export')(page, seed)
+      await page.getByRole('button', { name: 'Download CSV' }).click()
+      await expect(page.getByRole('alert').filter({ hasText: "Couldn't download the backup" })).toBeVisible()
+    },
+  },
+  {
+    name: 'import-review-ignored-note',
+    overlay: true,
+    run: async (page, seed, csv) => {
+      await page.goto('/import-export/import')
+      await settled(page)
+      await pickFile(page, 'investhesis-stocks.csv', csv, 'text/csv')
+      await expect(page.getByText(/Lists and holdings columns are not imported/)).toBeVisible()
     },
   },
 ]
