@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openSheet, seedFilterDataset, sheet, type SfeSeed } from './lib/sfe.ts'
 import { noHorizontalScroll, openSignedIn, settled } from './lib/sl.ts'
+import { stateTests } from './lib/state-tests.ts'
 
 const PHONE = { width: 360, height: 740 }
 
@@ -18,53 +19,71 @@ const overflowing = (page: Page) =>
       .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} right=${Math.round(el.getBoundingClientRect().right)}`)
   })
 
+/** Dataset SF-A with a long theme on PTT, so a badge has to truncate. */
+async function seedLongTheme(): Promise<SfeSeed> {
+  const seed = await seedFilterDataset()
+  await seed.api.patchStock(seed.stocks['PTT']!.id, { themes: ['Dividend', 'Very long theme name that fills a badge!'] })
+  return seed
+}
+
+const LONG = encodeURIComponent('Very long theme name that fills a badge!')
+type PhonePage = { name: string; path: string; sheet?: true }
+const PAGES: PhonePage[] = [
+  { name: 'stocks filtered with long badges', path: `/stocks?q=ptt&market=TH&economicCycle=Cyclical&economicCycle=&themes=${LONG}&valueChainPosition=None` },
+  { name: 'stocks no match', path: '/stocks?q=zzz' },
+  { name: 'stocks address note', path: '/stocks?market=Bitcoin&sort=price' },
+  { name: 'list filtered', path: '/lists/CORE?held=yes' },
+  { name: 'concentration filtered', path: `/concentration?scope=all&lens=gicsSector&measure=count&market=TH&themes=${LONG}` },
+  { name: 'import / export', path: '/import-export' },
+  // The sheet from the stocks page
+  { name: 'filters sheet', path: `/stocks?q=ptt&market=TH&economicCycle=Cyclical&economicCycle=&themes=${LONG}&valueChainPosition=None`, sheet: true },
+]
+
 test.describe('360 px layout of search, filters and export', () => {
+  test.use({ viewport: PHONE, hasTouch: true })
+
+  stateTests({
+    id: 'TC-E-521',
+    title: 'no page-level horizontal scroll and nothing past the viewport; the sheet is a bottom sheet with its footer in view',
+    states: PAGES,
+    seed: seedLongTheme,
+    enter: async (page, state, seed) => {
+      await openSignedIn(page, seed.user, '/stocks')
+      await page.goto(state.path.replace('CORE', seed.core.id))
+      await settled(page)
+    },
+    check: async (page, state) => {
+      const wide: string[] = []
+      if (!state.sheet) {
+        if (!(await noHorizontalScroll(page))) wide.push(`${state.name}: page scrolls`)
+        const past = await overflowing(page)
+        if (past.length > 0) wide.push(`${state.name}: ${past.slice(0, 3).join(' | ')}`)
+      } else {
+        // A bottom sheet no taller than 85% of the screen, scrolling inside, footer visible
+        await openSheet(page)
+        const dialog = sheet(page)
+        await expect(dialog).toHaveAttribute('data-side', 'bottom')
+        const box = (await dialog.boundingBox())!
+        if (box.height > PHONE.height * 0.85 + 1) wide.push(`sheet is ${Math.round(box.height)} px tall of ${PHONE.height}`)
+        if (box.width > PHONE.width + 1) wide.push(`sheet is ${Math.round(box.width)} px wide`)
+        const footer = dialog.getByRole('button', { name: /^Show \d+ stocks?$/ })
+        await expect(footer).toBeInViewport({ ratio: 1 }) // waits for the slide-in to finish
+        const footerBox = (await footer.boundingBox())!
+        if (footerBox.y + footerBox.height > PHONE.height + 1) wide.push('the sheet footer is below the screen')
+        if (!(await noHorizontalScroll(page))) wide.push('sheet: page scrolls')
+        await dialog.getByRole('button', { name: /^Themes/ }).scrollIntoViewIfNeeded()
+      }
+
+      expect(wide).toEqual([])
+    },
+  })
+})
+
+test.describe('360 px layout rules of search, filters and export', () => {
   test.use({ viewport: PHONE, hasTouch: true })
   let seed: SfeSeed
   test.beforeAll(async () => {
-    seed = await seedFilterDataset()
-    // A long theme, so a badge has to truncate
-    await seed.api.patchStock(seed.stocks['PTT']!.id, { themes: ['Dividend', 'Very long theme name that fills a badge!'] })
-  })
-
-  const LONG = encodeURIComponent('Very long theme name that fills a badge!')
-  const PAGES: [string, string][] = [
-    ['stocks filtered with long badges', `/stocks?q=ptt&market=TH&economicCycle=Cyclical&economicCycle=&themes=${LONG}&valueChainPosition=None`],
-    ['stocks no match', '/stocks?q=zzz'],
-    ['stocks address note', '/stocks?market=Bitcoin&sort=price'],
-    ['list filtered', '/lists/CORE?held=yes'],
-    ['concentration filtered', `/concentration?scope=all&lens=gicsSector&measure=count&market=TH&themes=${LONG}`],
-    ['import / export', '/import-export'],
-  ]
-
-  test('TC-E-521: no page-level horizontal scroll and nothing past the viewport; the sheet is a bottom sheet with its footer in view', async ({ page }) => {
-    test.setTimeout(240_000)
-    await openSignedIn(page, seed.user, '/stocks')
-    const wide: string[] = []
-    for (const [name, path] of PAGES) {
-      await page.goto(path.replace('CORE', seed.core.id))
-      await settled(page)
-      if (!(await noHorizontalScroll(page))) wide.push(`${name}: page scrolls`)
-      const past = await overflowing(page)
-      if (past.length > 0) wide.push(`${name}: ${past.slice(0, 3).join(' | ')}`)
-    }
-
-    // The sheet from the stocks page: a bottom sheet no taller than 85% of the screen, scrolling inside, footer visible
-    await page.goto(PAGES[0]![1])
-    await settled(page)
-    await openSheet(page)
-    const dialog = sheet(page)
-    await expect(dialog).toHaveAttribute('data-side', 'bottom')
-    const box = (await dialog.boundingBox())!
-    if (box.height > PHONE.height * 0.85 + 1) wide.push(`sheet is ${Math.round(box.height)} px tall of ${PHONE.height}`)
-    if (box.width > PHONE.width + 1) wide.push(`sheet is ${Math.round(box.width)} px wide`)
-    const footer = dialog.getByRole('button', { name: /^Show \d+ stocks?$/ })
-    await expect(footer).toBeInViewport({ ratio: 1 }) // waits for the slide-in to finish
-    const footerBox = (await footer.boundingBox())!
-    if (footerBox.y + footerBox.height > PHONE.height + 1) wide.push('the sheet footer is below the screen')
-    if (!(await noHorizontalScroll(page))) wide.push('sheet: page scrolls')
-    await dialog.getByRole('button', { name: /^Themes/ }).scrollIntoViewIfNeeded()
-    expect(wide).toEqual([])
+    seed = await seedLongTheme()
   })
 
   test('TC-E-521: the controls a thumb has to hit are at least 24 px (WCAG 2.2) and the toolbar rows wrap as designed', async ({ page }) => {
