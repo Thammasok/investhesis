@@ -289,7 +289,7 @@ unit:
   Every other state must pass on its own; that is a coverage gain, not a change.
 - agent: software-tester-automation
 - depends_on: [T-003]
-- status: backlog
+- status: doing
 - size: M
 ```
 
