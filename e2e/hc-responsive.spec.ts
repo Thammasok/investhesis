@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { groupRow } from './lib/hc.ts'
 import { enterHc, HC_STATES, seedForHoldings, type HcCtx } from './lib/states.ts'
+import { stateTests } from './lib/state-tests.ts'
 import { noHorizontalScroll, openSignedIn, settled, th } from './lib/sl.ts'
 
 const PHONE = { width: 360, height: 740 }
@@ -21,26 +22,33 @@ const overflowing = (page: Page) =>
 
 test.describe('360 px layout of holdings and concentration', () => {
   test.use({ viewport: PHONE, hasTouch: true })
+
+  stateTests({
+    id: 'TC-E-417',
+    title: 'no page-level horizontal scroll and nothing past the viewport',
+    states: HC_STATES,
+    seed: seedForHoldings,
+    enter: (page, state, ctx) => enterHc(page, state, ctx),
+    check: async (page, state) => {
+      const wide: string[] = []
+      if (!(await noHorizontalScroll(page))) wide.push(`${state.name}: page scrolls`)
+      const past = await overflowing(page)
+      if (past.length > 0) wide.push(`${state.name}: ${past.slice(0, 3).join(' | ')}`)
+
+      expect(wide).toEqual([])
+    },
+  })
+})
+
+test.describe('360 px layout rules of holdings and concentration', () => {
+  test.use({ viewport: PHONE, hasTouch: true })
   let ctx: HcCtx
   test.beforeAll(async () => {
     ctx = await seedForHoldings()
   })
 
-  test('TC-E-417: no page-level horizontal scroll and nothing past the viewport in any state', async ({ page }) => {
-    test.setTimeout(300_000)
-    const wide: string[] = []
-    for (const state of HC_STATES) {
-      await enterHc(page, state, ctx)
-      if (!(await noHorizontalScroll(page))) wide.push(`${state.name}: page scrolls`)
-      const past = await overflowing(page)
-      if (past.length > 0) wide.push(`${state.name}: ${past.slice(0, 3).join(' | ')}`)
-    }
-
-    expect(wide).toEqual([])
-  })
-
   test('TC-E-417: the concentration layout rules: stacked full-width controls, folded columns, badge under the share', async ({ page }) => {
-    // Arrange: no rate (an earlier state of this file's data may have saved one), so only the two THB holdings are valued
+    // Arrange: no rate, so only the two THB holdings are valued
     await ctx.api.saveSettings({ usdThbRate: null })
     await openSignedIn(page, ctx.user, '/concentration?scope=held')
     await settled(page)
