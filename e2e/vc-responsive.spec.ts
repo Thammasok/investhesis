@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { noHorizontalScroll, openSignedIn, settled, us } from './lib/sl.ts'
 import { chainCard, laneIn, openChains, chainMenu, editChain, renameDialog, nameBox, seedChainsDataset, ZONE } from './lib/vc.ts'
 import { overflowing } from './lib/tl.ts'
+import { stateTests } from './lib/state-tests.ts'
 
 test.use({ timezoneId: ZONE })
 
@@ -36,7 +37,6 @@ async function boxes(page: Page, title: string) {
 
 for (const [w, h] of [[360, 740], [320, 640]] as const) {
   test(`TC-E-920: at ${w} px nothing scrolls sideways, lanes stack in order, buttons wrap and every control is big enough`, async ({ page }) => {
-    test.setTimeout(180_000)
     const seed = await seedLong()
     await small(page, w, h)
     await openChains(page, seed.user)
@@ -94,15 +94,44 @@ for (const [w, h] of [[360, 740], [320, 640]] as const) {
   })
 }
 
-test('TC-E-921: the lanes share a row from 768 px and stack below it, with the extra areas full width', async ({ page }) => {
-  test.setTimeout(120_000)
-  const seed = await seedChainsDataset()
-  await openSignedIn(page, seed.user, '/chains')
-  await settled(page)
+type Width = { name: string; width: number; collapsed?: true }
+const WIDTHS: Width[] = [
+  ...[767, 768, 1024, 1440].map((width) => ({ name: `${width} px`, width })),
+  // A collapsed sidebar does not break the grid
+  { name: '1024 px with the sidebar collapsed', width: 1024, collapsed: true },
+]
 
-  for (const width of [767, 768, 1024, 1440]) {
-    await small(page, width, 900)
+stateTests({
+  id: 'TC-E-921',
+  title: 'the lanes share a row from 768 px and stack below it, with the extra areas full width',
+  states: WIDTHS,
+  seed: seedChainsDataset,
+  enter: async (page, state, seed) => {
+    await openSignedIn(page, seed.user, '/chains')
     await settled(page)
+    await small(page, state.width, 900)
+    await settled(page)
+  },
+  check: async (page, { width, collapsed }) => {
+    if (collapsed) {
+      await page.getByRole('button', { name: 'Toggle Sidebar' }).click()
+      await page.waitForTimeout(400)
+      const b = await boxes(page, 'AI & Semis')
+      expect(Math.abs(b['Upstream']!.y - b['Downstream']!.y)).toBeLessThan(2)
+      expect(b['Downstream']!.x).toBeGreaterThan(b['Midstream']!.x)
+      // No overlap between the lanes and the buttons
+      const overlaps = await page.evaluate(() => {
+        let n = 0
+        const lane = [...document.querySelectorAll('[data-slot="card"] section')].map((el) => el.getBoundingClientRect())
+        for (let i = 0; i < lane.length; i++) for (let j = i + 1; j < lane.length; j++) {
+          const a = lane[i]!, c = lane[j]!
+          if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) n++
+        }
+        return n
+      })
+      expect(overlaps).toBe(0)
+      return
+    }
     const b = await boxes(page, 'AI & Semis')
     const lanes = ['Upstream', 'Midstream', 'Downstream'].map((n) => b[n]!)
     if (width < 768) {
@@ -121,32 +150,13 @@ test('TC-E-921: the lanes share a row from 768 px and stack below it, with the e
       expect(extra.width).toBeGreaterThan(card!.width * 0.8)
     }
     expect(await noHorizontalScroll(page)).toBe(true)
-  }
-  // A collapsed sidebar does not break the grid
-  await small(page, 1024, 900)
-  await page.getByRole('button', { name: 'Toggle Sidebar' }).click()
-  await page.waitForTimeout(400)
-  const b = await boxes(page, 'AI & Semis')
-  expect(Math.abs(b['Upstream']!.y - b['Downstream']!.y)).toBeLessThan(2)
-  expect(b['Downstream']!.x).toBeGreaterThan(b['Midstream']!.x)
-  // No overlap between the lanes and the buttons
-  const overlaps = await page.evaluate(() => {
-    let n = 0
-    const lane = [...document.querySelectorAll('[data-slot="card"] section')].map((el) => el.getBoundingClientRect())
-    for (let i = 0; i < lane.length; i++) for (let j = i + 1; j < lane.length; j++) {
-      const a = lane[i]!, c = lane[j]!
-      if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) n++
-    }
-    return n
-  })
-  expect(overlaps).toBe(0)
+  },
 })
 
 // Finding F-VC-2 (fixed in value-chains v2.0 T-007): a chain name with no break opportunity (60 emoji, a 60 character word)
 // widened the card header's grid column past the screen, so the header buttons sat off screen (right edge about 886 px at
 // 360 px). The header is now a wrapping flex row whose title has `min-w-0`, so the buttons wrap under it and stay on screen.
 test('TC-E-920: a name with no break opportunity keeps the chain header and its buttons on screen', async ({ page }) => {
-  test.setTimeout(120_000)
   const seed = await seedChainsDataset()
   for (const [i, name] of UNBROKEN.entries()) await seed.api.stock(us(`UB${i}`, { name: 'Unbroken', valueChain: name, valueChainPosition: 'Upstream' }))
   await small(page, 360, 740)
@@ -157,7 +167,6 @@ test('TC-E-920: a name with no break opportunity keeps the chain header and its 
 // Finding F-VC-3: the link buttons inside the notes ("Show them", "Set rate on Concentration") are 20 px tall
 // (`h-auto p-0` on the link variant), under the 24 x 24 CSS px minimum of the case.
 test.fail('TC-E-920: the link buttons in the notes are at least 24 px high [F-VC-3]', async ({ page }) => {
-  test.setTimeout(120_000)
   const seed = await seedChainsDataset()
   await small(page, 360, 740)
   await openChains(page, seed.user)
