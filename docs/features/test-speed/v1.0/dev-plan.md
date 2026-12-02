@@ -316,7 +316,7 @@ comparison in [T-010](#t-010--automate-tests--faster-test-suite).
   sfe-responsive. (tl-responsive was the T-003 pilot.)
 - agent: software-tester-automation
 - depends_on: [T-003]
-- status: doing
+- status: review
 - size: M
 ```
 
@@ -432,7 +432,7 @@ unit:
   docs/features/test-speed/v1.0/timings.md.
 - agent: software-tester-automation
 - depends_on: [T-002, T-004, T-005]
-- status: backlog
+- status: doing
 - size: M
 ```
 
