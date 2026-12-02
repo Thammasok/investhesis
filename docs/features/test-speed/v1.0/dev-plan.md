@@ -216,7 +216,7 @@ unit:
   prove the fixture wiring end to end.
 - agent: software-tester-automation
 - depends_on: [T-001]
-- status: doing
+- status: review
 - size: M
 ```
 
