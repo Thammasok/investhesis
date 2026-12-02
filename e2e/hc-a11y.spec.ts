@@ -2,57 +2,57 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { applyScheme, groupRow, SCHEMES } from './lib/hc.ts'
+import { applyScheme, groupRow, SCHEMES, type Scheme } from './lib/hc.ts'
 import { measureContrast } from './lib/contrast.ts'
 import { enterHc, HC_STATES, seedForHoldings, type HcCtx, type HcState } from './lib/states.ts'
+import { stateTests } from './lib/state-tests.ts'
 
 const named = (name: string): HcState => HC_STATES.find((s) => s.name === name) as HcState
 
 test.describe('axe on every holdings and concentration state', () => {
-  let ctx: HcCtx
-  test.beforeAll(async () => {
-    ctx = await seedForHoldings()
-  })
-
-  for (const scheme of SCHEMES) {
-    test(`TC-E-415: no axe violations on any holdings or concentration state in ${scheme} mode`, async ({ page }) => {
-      test.setTimeout(420_000)
+  stateTests({
+    id: 'TC-E-415',
+    title: 'no axe violations on a holdings or concentration state',
+    states: HC_STATES,
+    variants: SCHEMES,
+    seed: seedForHoldings,
+    enter: async (page, state, ctx, scheme) => {
+      // Dialogs scroll inside; axe cannot decide contrast for text clipped by the scroll area, so the
+      // form states are taken in a viewport tall enough to show everything.
+      await page.setViewportSize(/^(stock-new-|stock-edit)/.test(state.name) ? { width: 1280, height: 2600 } : { width: 1280, height: 800 })
+      await enterHc(page, state, ctx)
+      await applyScheme(page, scheme as Scheme)
+    },
+    check: async (page, state) => {
       const findings: string[] = []
       const unresolved: string[] = []
-      for (const state of HC_STATES) {
-        // Dialogs scroll inside; axe cannot decide contrast for text clipped by the scroll area, so the
-        // form states are taken in a viewport tall enough to show everything.
-        await page.setViewportSize(/^(stock-new-|stock-edit)/.test(state.name) ? { width: 1280, height: 2600 } : { width: 1280, height: 800 })
-        await enterHc(page, state, ctx)
-        await applyScheme(page, scheme)
-        // Finding F-5 (app shell, not this slice): the account-menu trigger's aria-label ("Account menu") does not contain
-        // its visible text (the email), which wcag21a `label-content-name-mismatch` reports on every signed-in page.
-        const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('[aria-label="Account menu"]').analyze()
-        for (const v of result.violations) findings.push(`${state.name}: ${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')} ${JSON.stringify(v.nodes[0]?.any[0]?.data ?? {})}`)
-        // A contrast result axe could not decide must not hide a tinted control; behind a dialog scrim it cannot
-        // decide for the page, so overlay states check the overlay itself.
-        const overlay = /dialog|^stock-new-/.test(state.name)
-        const undecided = overlay
-          ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="dialog-content"]').analyze()).incomplete
-          : result.incomplete
-        for (const v of undecided.filter((i) => i.id === 'color-contrast')) for (const n of v.nodes) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
-        // Landmarks, a table caption on the concentration table, unique ids.
-        if (state.name.startsWith('concentration-') && (await page.getByRole('table').count()) > 0) {
-          await expect(page.getByRole('table')).toHaveAccessibleName(/^Stocks grouped by /)
-        }
-        const ids = await page.evaluate(() => {
-          const all = [...document.querySelectorAll('[id]')].map((e) => e.id)
-          return all.filter((id, i) => all.indexOf(id) !== i)
-        })
-        if (ids.length > 0) findings.push(`${state.name}: duplicate ids ${ids.join(', ')}`)
-        // Finding F-6 (app shell): SidebarInset and AppLayout both render a <main>, so there are two; not counted here.
-        if ((await page.locator('main').count()) === 0) findings.push(`${state.name}: no main landmark`)
+      // Finding F-5 (app shell, not this slice): the account-menu trigger's aria-label ("Account menu") does not contain
+      // its visible text (the email), which wcag21a `label-content-name-mismatch` reports on every signed-in page.
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('[aria-label="Account menu"]').analyze()
+      for (const v of result.violations) findings.push(`${state.name}: ${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')} ${JSON.stringify(v.nodes[0]?.any[0]?.data ?? {})}`)
+      // A contrast result axe could not decide must not hide a tinted control; behind a dialog scrim it cannot
+      // decide for the page, so overlay states check the overlay itself.
+      const overlay = /dialog|^stock-new-/.test(state.name)
+      const undecided = overlay
+        ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="dialog-content"]').analyze()).incomplete
+        : result.incomplete
+      for (const v of undecided.filter((i) => i.id === 'color-contrast')) for (const n of v.nodes) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
+      // Landmarks, a table caption on the concentration table, unique ids.
+      if (state.name.startsWith('concentration-') && (await page.getByRole('table').count()) > 0) {
+        await expect(page.getByRole('table')).toHaveAccessibleName(/^Stocks grouped by /)
       }
+      const ids = await page.evaluate(() => {
+        const all = [...document.querySelectorAll('[id]')].map((e) => e.id)
+        return all.filter((id, i) => all.indexOf(id) !== i)
+      })
+      if (ids.length > 0) findings.push(`${state.name}: duplicate ids ${ids.join(', ')}`)
+      // Finding F-6 (app shell): SidebarInset and AppLayout both render a <main>, so there are two; not counted here.
+      if ((await page.locator('main').count()) === 0) findings.push(`${state.name}: no main landmark`)
 
       expect(findings).toEqual([])
       expect(unresolved).toEqual([])
-    })
-  }
+    },
+  })
 })
 
 type Probe = {
