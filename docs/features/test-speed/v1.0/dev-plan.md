@@ -316,7 +316,11 @@ comparison in [T-010](#t-010--automate-tests--faster-test-suite).
   sfe-responsive. (tl-responsive was the T-003 pilot.)
 - agent: software-tester-automation
 - depends_on: [T-003]
-- status: doing
+- status: blocked
+- blocked_reason: >
+  Full gate red only on TC-E-1009 [F-I18N-5], a pinned expected failure that passes when axe
+  runs while the account menu still animates (parallel load). Fixing it means retiring the
+  pin, which is the owner's call. The split itself is done (38a808a..0ca09cf).
 - size: M
 ```
 
