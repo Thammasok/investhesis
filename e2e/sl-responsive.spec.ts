@@ -16,44 +16,68 @@ import {
   us,
 } from './lib/sl.ts'
 import { enter, seedForScreens, STATES, type Ctx } from './lib/states.ts'
+import { stateTests } from './lib/state-tests.ts'
 
 const PHONE = { width: 360, height: 640 }
+
+type PhoneState = { name: string; fresh?: boolean; enter: (page: Page, ctx: Ctx) => Promise<void> }
+
+/** Every shared screen state, then the 35-stock table, the list menu and the 320 px smoke, each its own test. */
+const PHONE_STATES: PhoneState[] = [
+  ...STATES.map((state) => ({ name: state.name, fresh: state.fresh, enter: (page: Page, ctx: Ctx) => enter(page, state, ctx) })),
+  {
+    name: 'stocks-35',
+    enter: async (page, ctx) => {
+      await openSignedIn(page, ctx.user, '/stocks')
+      await settled(page)
+      expect(await page.locator('tbody tr').count()).toBeGreaterThanOrEqual(35)
+    },
+  },
+  {
+    name: 'list-detail-menu-open',
+    enter: async (page, ctx) => {
+      await openSignedIn(page, ctx.user, '/stocks')
+      await settled(page)
+      await page.goto(`/lists/${ctx.core.id}`)
+      await page.getByRole('button', { name: 'More actions' }).click()
+      await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible()
+    },
+  },
+  ...['/stocks', '/stocks/new', '/stocks/:nvda', '/lists', '/import-export/import'].map(
+    (path): PhoneState => ({
+      name: `320:${path}`,
+      enter: async (page, ctx) => {
+        await openSignedIn(page, ctx.user, '/stocks')
+        await settled(page)
+        await page.setViewportSize({ width: 320, height: 568 })
+        await page.goto(path.replace(':nvda', ctx.nvda.id))
+        await settled(page)
+      },
+    }),
+  ),
+]
 
 test.describe('360 px layout', () => {
   test.use({ viewport: PHONE, hasTouch: true })
 
-  test('TC-E-118: no page-level horizontal scroll on any screen or state at 360 px (and 320 px smoke)', async ({ page }) => {
-    test.setTimeout(240_000)
-    // Arrange: the shared screen states, plus 35 stocks for the table
-    const ctx: Ctx = { ...(await seedForScreens()), empty: await newUser('e2e-sl-empty') }
-    for (let from = 0; from < 32; from += 8) {
-      await Promise.all(Array.from({ length: 8 }, (_, i) => ctx.api.stock(us(`P${String(from + i).padStart(3, '0')}`, { name: `Phone width company ${from + i} with a long name` }))))
-    }
-    const wide: string[] = []
-
-    // Act + Assert: every state
-    for (const state of STATES) {
-      await enter(page, state, ctx)
+  stateTests({
+    id: 'TC-E-118',
+    title: 'no page-level horizontal scroll at 360 px (and 320 px smoke)',
+    states: PHONE_STATES,
+    // The shared screen states, plus 35 stocks for the table
+    seed: async () => {
+      const ctx: Ctx = { ...(await seedForScreens()), empty: await newUser('e2e-sl-empty') }
+      for (let from = 0; from < 32; from += 8) {
+        await Promise.all(Array.from({ length: 8 }, (_, i) => ctx.api.stock(us(`P${String(from + i).padStart(3, '0')}`, { name: `Phone width company ${from + i} with a long name` }))))
+      }
+      return ctx
+    },
+    enter: (page, state, ctx) => state.enter(page, ctx),
+    check: async (page, state) => {
+      const wide: string[] = []
       if (!(await noHorizontalScroll(page))) wide.push(state.name)
-    }
-    await openSignedIn(page, ctx.user, '/stocks')
-    await settled(page)
-    expect(await page.locator('tbody tr').count()).toBeGreaterThanOrEqual(35)
-    if (!(await noHorizontalScroll(page))) wide.push('stocks-35')
-    await page.goto(`/lists/${ctx.core.id}`)
-    await page.getByRole('button', { name: 'More actions' }).click()
-    await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible()
-    if (!(await noHorizontalScroll(page))) wide.push('list-detail-menu-open')
-    await page.keyboard.press('Escape')
-
-    // Act + Assert: the 320 px smoke
-    await page.setViewportSize({ width: 320, height: 568 })
-    for (const path of ['/stocks', '/stocks/new', `/stocks/${ctx.nvda.id}`, '/lists', '/import-export/import']) {
-      await page.goto(path)
-      await settled(page)
-      if (!(await noHorizontalScroll(page))) wide.push(`320:${path}`)
-    }
-    expect(wide).toEqual([])
+      expect(wide).toEqual([])
+    },
   })
 
   test('TC-E-118: the specified phone layout rules hold (sticky ticker, stacked actions, one-column form, preview columns, menu)', async ({ page }) => {
