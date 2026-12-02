@@ -178,6 +178,9 @@ importers:
       '@types/node':
         specifier: 24.19.2
         version: 24.19.2
+      oxlint:
+        specifier: 1.92.0
+        version: 1.92.0
       supabase:
         specifier: 3.2.0
         version: 3.2.0
