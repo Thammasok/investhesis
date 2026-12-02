@@ -140,7 +140,7 @@ on a clean `main`; if it is red, the test-gate rule applies before anything else
   e2e/lib/projects.ts so they can be unit tested.
 - agent: software-tester-automation
 - depends_on: [T-001]
-- status: doing
+- status: review
 - size: S
 ```
 
@@ -216,7 +216,7 @@ unit:
   prove the fixture wiring end to end.
 - agent: software-tester-automation
 - depends_on: [T-001]
-- status: backlog
+- status: doing
 - size: M
 ```
 
