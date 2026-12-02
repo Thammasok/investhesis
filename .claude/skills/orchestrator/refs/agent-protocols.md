@@ -100,7 +100,7 @@ Response if blocked:
 
 ### Expected Completions
 - All TC-* test cases written and passing
-- No broken tests: the final full-suite gate is green
+- No broken existing tests: baseline and final full-suite gates both green
 - Self-review against acceptance criteria completed
 - Test results summary included in done report
 
@@ -148,19 +148,16 @@ Response if blocked:
 ## reviewer (Human)
 
 ### Review Prompt Format
-Asked once per feature, only after the full suite passed on the current HEAD (the rule in
-`.claude/rules/test-gate.md`: "no approval request without a green full suite"), and
-never per task. Blockers go to the human separately, as soon as they happen (SKILL.md, Blockers).
-
 ```
-⏸ HUMAN REVIEW REQUIRED — [feature] v[plan version]
+⏸ HUMAN REVIEW REQUIRED — T-XXX
 
-Tasks: T-001 … T-00N
-What was done, per task:
-- T-XXX [title]: [summary] — commits [...] — final gate green at <sha>
+[title]
 
-Feature gate report:
-[Full-suite results on HEAD, format in .claude/rules/test-gate.md]
+What was done:
+[Summary of implementation]
+
+Gate report:
+[Baseline + final full-suite results, format in .claude/rules/test-gate.md]
 
 Please verify:
 - [ ] Code is readable and follows project conventions
@@ -170,18 +167,17 @@ Please verify:
 - [ ] Documentation updated if needed
 
 Commands:
-  approve                → mark every task done
-  approve T-XXX          → mark that task done
+  approve T-XXX          → mark done, unblock dependents
   reject T-XXX: [notes]  → send back for rework with notes
 ```
 
 ### What Orchestrator Does with Response
 
-**approve / approve T-XXX:**
-- Status → `done` (all `review` tasks, or the one named)
-- Update `dev-plan.md`
-- When every task is `done`: plan front matter `done` per `.claude/rules/git.md` (tag flow, ask
-  the owner first)
+**approve T-XXX:**
+- Status → `done`
+- Update `dev-plan.html`
+- Check if any blocked or backlog tasks are now unblocked
+- Resume pipeline loop
 
 **reject T-XXX: [notes]:**
 - Add `review_notes` field to task
@@ -192,8 +188,6 @@ Commands:
   Review feedback: [notes]
   [original brief below]
   ```
-- Rework runs through the loop without pauses; then the feature review repeats with a fresh
-  full-suite run
 
 ---
 
