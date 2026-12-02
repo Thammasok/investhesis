@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { measureContrast } from './lib/contrast.ts'
 import { apiAs, newUser, openSignedIn, settled, us } from './lib/sl.ts'
 import { enter, seedForScreens, STATES, type Ctx } from './lib/states.ts'
+import { stateTests } from './lib/state-tests.ts'
 
 const SCHEMES = ['light', 'dark'] as const
 type Scheme = (typeof SCHEMES)[number]
@@ -15,12 +16,10 @@ async function applyScheme(page: Page, scheme: Scheme) {
   expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(scheme === 'dark')
 }
 
-let ctx: Ctx
-test.beforeAll(async () => {
-  ctx = { ...(await seedForScreens()), empty: await newUser('e2e-sl-empty') }
-})
-
 const stateNamed = (name: string) => STATES.find((s) => s.name === name)!
+
+/** The data every state reads: once per worker, plus once per test of a state that writes (`fresh`). */
+const seedScreens = async (): Promise<Ctx> => ({ ...(await seedForScreens()), empty: await newUser('e2e-sl-empty') })
 
 /**
  * Findings F-2 (light) and F-3 (dark): the delete confirm buttons are the one place axe reports a
@@ -29,53 +28,63 @@ const stateNamed = (name: string) => STATES.find((s) => s.name === name)!
 const isDeleteConfirm = (html: string) => html.includes('data-slot="alert-dialog-action"')
 
 test.describe('axe on every screen and state', () => {
-  for (const scheme of SCHEMES) {
-    test(`TC-E-124: no axe violations on any stock-lists screen or state in ${scheme} mode`, async ({ page }) => {
-      test.setTimeout(240_000)
+  stateTests({
+    id: 'TC-E-124',
+    title: 'no axe violations on a stock-lists screen or state',
+    states: STATES,
+    variants: SCHEMES,
+    seed: seedScreens,
+    enter: async (page, state, ctx, scheme) => {
+      // The Add stock and import dialogs scroll inside; axe cannot decide contrast for text clipped by that
+      // scroll area, so those states are taken in a viewport tall enough to show the whole dialog.
+      await page.setViewportSize(/^(stock-new-|import-step)/.test(state.name) ? { width: 1280, height: 2600 } : { width: 1280, height: 720 })
+      await enter(page, state, ctx)
+      await applyScheme(page, scheme as Scheme)
+    },
+    check: async (page, state) => {
       const findings: string[] = []
       const unresolved: string[] = []
-      for (const state of STATES) {
-        // The Add stock and import dialogs scroll inside; axe cannot decide contrast for text clipped by that
-        // scroll area, so those states are taken in a viewport tall enough to show the whole dialog.
-        await page.setViewportSize(/^(stock-new-|import-step)/.test(state.name) ? { width: 1280, height: 2600 } : { width: 1280, height: 720 })
-        await enter(page, state, ctx)
-        await applyScheme(page, scheme)
-        const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
-        for (const v of result.violations) {
-          const nodes = v.nodes.filter((n) => !(v.id === 'color-contrast' && isDeleteConfirm(n.html)))
-          if (nodes.length > 0) findings.push(`${state.name}: ${v.id} (${nodes.length}): ${nodes[0]?.target.join(' ')} ${JSON.stringify(nodes[0]?.any[0]?.data ?? {})}`)
-        }
-        // A contrast result axe could not decide must not hide a tinted control. Behind a dialog scrim axe cannot
-        // decide for the page, so for overlay states only the overlay itself is checked (and must be decided).
-        const overlay = /dialog|popover|^stock-new-|^import-step/.test(state.name)
-        const undecided = overlay
-          ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="alert-dialog-content"], [data-slot="dialog-content"], [data-slot="popover-content"]').analyze()).incomplete
-          : result.incomplete
-        for (const v of undecided.filter((i) => i.id === 'color-contrast')) {
-          for (const n of v.nodes) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
-        }
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+      for (const v of result.violations) {
+        const nodes = v.nodes.filter((n) => !(v.id === 'color-contrast' && isDeleteConfirm(n.html)))
+        if (nodes.length > 0) findings.push(`${state.name}: ${v.id} (${nodes.length}): ${nodes[0]?.target.join(' ')} ${JSON.stringify(nodes[0]?.any[0]?.data ?? {})}`)
+      }
+      // A contrast result axe could not decide must not hide a tinted control. Behind a dialog scrim axe cannot
+      // decide for the page, so for overlay states only the overlay itself is checked (and must be decided).
+      const overlay = /dialog|popover|^stock-new-|^import-step/.test(state.name)
+      const undecided = overlay
+        ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="alert-dialog-content"], [data-slot="dialog-content"], [data-slot="popover-content"]').analyze()).incomplete
+        : result.incomplete
+      for (const v of undecided.filter((i) => i.id === 'color-contrast')) {
+        for (const n of v.nodes) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
       }
 
       expect(findings).toEqual([])
       expect(unresolved).toEqual([])
-    })
-  }
+    },
+  })
 
   // Findings F-2 (light) and F-3 (dark); the matching TC-E-125 cases hold the measured ratios.
   // F-3 is fixed for the resting and focused buttons by the dark theme tokens (their pins are gone); only
-  // the hover state is still pinned, in TC-E-125 below.
+  // the hover state is still pinned, in TC-E-125 below. F-2 is pinned on each delete dialog in light mode.
   for (const scheme of SCHEMES) {
-    const run = scheme === 'light' ? test.fail : test
-    run(`TC-E-124 [${scheme === 'light' ? 'F-2' : 'F-3'}]: the delete confirm buttons have no axe contrast violation in ${scheme} mode`, async ({ page }) => {
-      const violations: string[] = []
-      for (const name of ['stock-delete-dialog', 'list-delete-dialog']) {
-        await enter(page, stateNamed(name), ctx)
+    stateTests({
+      id: `TC-E-124 [${scheme === 'light' ? 'F-2' : 'F-3'}]`,
+      title: `the delete confirm button has no axe contrast violation in ${scheme} mode`,
+      states: ['stock-delete-dialog', 'list-delete-dialog'].map(stateNamed),
+      seed: seedScreens,
+      fails: () => scheme === 'light',
+      enter: async (page, state, ctx) => {
+        await enter(page, state, ctx)
         await applyScheme(page, scheme)
+      },
+      check: async (page, state) => {
+        const violations: string[] = []
         const result = await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="alert-dialog-content"]').analyze()
-        violations.push(...result.violations.map((v) => `${name}: ${v.id}`))
-      }
+        violations.push(...result.violations.map((v) => `${state.name}: ${v.id}`))
 
-      expect(violations).toEqual([])
+        expect(violations).toEqual([])
+      },
     })
   }
 })
@@ -139,6 +148,11 @@ const PROBES: Probe[] = [
 ]
 
 test.describe('measured contrast of tinted destructive controls', () => {
+  let ctx: Ctx
+  test.beforeAll(async () => {
+    ctx = await seedScreens()
+  })
+
   for (const probe of PROBES) {
     for (const scheme of SCHEMES) {
       const known = probe.known?.[scheme]
@@ -167,7 +181,6 @@ test.describe('measured contrast of tinted destructive controls', () => {
 
 test.describe('stocks table with 200 stocks', () => {
   test('TC-E-126: renders and re-sorts 200 stocks within 200 ms (median of 5, no CPU throttling)', async ({ page }) => {
-    test.setTimeout(180_000)
     // Arrange: 200 stocks through the API
     const user = await newUser()
     const api = await apiAs(user)
