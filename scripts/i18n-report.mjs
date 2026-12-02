@@ -50,9 +50,9 @@ if (existsSync(pw)) {
       for (const t of spec.tests) {
         const last = t.results.at(-1)?.status
         const status = t.status === 'expected' && t.expectedStatus === 'failed' ? 'expected-fail' : t.status === 'expected' ? 'pass' : t.status === 'skipped' ? 'skip' : 'fail'
-        add(`e2e/${spec.file ?? file}`, spec.title, last === undefined ? 'skip' : status)
+        add(`e2e/${file}`, spec.title, last === undefined ? 'skip' : status)
       }
-    for (const s of suite.suites ?? []) walk(s, suite.file ?? file)
+    for (const s of suite.suites ?? []) walk(s, file)
   }
   for (const s of JSON.parse(readFileSync(pw, 'utf8')).suites) walk(s, s.file)
 }

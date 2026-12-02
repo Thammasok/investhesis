@@ -51,9 +51,9 @@ if (existsSync(pwFile)) {
         tests++
         const last = t.results.at(-1)?.status
         const status = last === undefined || t.status === 'skipped' ? 'skip' : t.status === 'expected' ? (t.expectedStatus === 'failed' ? 'expected-fail' : 'pass') : 'fail'
-        add(`e2e/${spec.file ?? file}`, spec.title, status)
+        add(`e2e/${file}`, spec.title, status)
       }
-    for (const s of suite.suites ?? []) walk(s, suite.file ?? file)
+    for (const s of suite.suites ?? []) walk(s, file)
   }
   for (const s of report.suites) walk(s, s.file)
   e2e = { tests, stats: report.stats, wallSeconds: Math.round((report.stats?.duration ?? 0) / 1000) }
