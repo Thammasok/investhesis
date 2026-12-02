@@ -34,7 +34,10 @@ test.describe('direct sign-up call', () => {
     const gmail = `e2e-306-${Date.now()}@gmail.com`
     await page.goto('/auth/sign-in')
     const key = publishableKey()
-    const before = psql('select count(*) from auth.users;').out
+    // Count only this test's addresses: other workers create their own users at the same time,
+    // so a count over all of auth.users would change under them (found by test-speed T-002).
+    const ours = [fresh, gmail, existing.email]
+    const before = ours.map(userCount)
 
     // Act: the public anon key is in every browser bundle, so call the endpoint as a page would
     const results = await page.evaluate(
@@ -57,7 +60,8 @@ test.describe('direct sign-up call', () => {
       expect(r.status).toBe(422)
       expect(r.body.error_code).toBe('signup_disabled')
     }
-    expect(psql('select count(*) from auth.users;').out).toBe(before)
+    expect(ours.map(userCount)).toEqual(before)
+    expect(before).toEqual([0, 0, 1])
     expect(userCount(fresh)).toBe(0)
     expect(userCount(gmail)).toBe(0)
     expect(await mailFor(fresh, { timeoutMs: 1500 })).toHaveLength(0)
