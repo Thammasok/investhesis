@@ -25,6 +25,8 @@ export type Ctx = Seeded & { empty: TestUser }
 
 export type State = {
   name: string
+  /** The state writes data (test-speed audit), so a split state test seeds its own user instead of the worker's. */
+  fresh?: boolean
   /** Puts the page in the state; signed in as the seeded user unless `empty`. */
   run: (page: Page, ctx: Ctx) => Promise<void>
   empty?: boolean
@@ -134,6 +136,7 @@ export const STATES: State[] = [
   },
   {
     name: 'import-step3-summary',
+    fresh: true,
     run: async (page) => {
       await toReview(page)
       await chooseTarget(page, 'New list…')
@@ -174,6 +177,8 @@ export async function seedForHoldings(): Promise<HcCtx> {
 
 export type HcState = {
   name: string
+  /** The state writes data (test-speed audit), so a split state test seeds its own user instead of the worker's. */
+  fresh?: boolean
   who?: 'empty' | 'noHeld'
   /** Puts the page in the state. */
   run: (page: Page, ctx: HcCtx) => Promise<void>
@@ -269,6 +274,7 @@ export const HC_STATES: HcState[] = [
   // Last: it saves the rate, which later states would otherwise start from.
   {
     name: 'settings-dialog-with-rate',
+    fresh: true,
     run: async (page, c) => {
       await c.api.saveSettings({ usdThbRate: '36.25' })
       await page.goto('/concentration?measure=value')
@@ -307,6 +313,8 @@ export async function seedForTheses(): Promise<TlCtx> {
 
 export type TlState = {
   name: string
+  /** The state writes data (test-speed audit), so a split state test seeds its own user instead of the worker's. */
+  fresh?: boolean
   /** A held request never settles, so the page cannot be waited on to be idle. */
   noSettle?: boolean
   run: (page: Page, ctx: TlCtx) => Promise<void>
@@ -381,6 +389,7 @@ export const TL_STATES: TlState[] = [
   // Last: it deletes an entry (a fresh one, so the states above keep their data) to show the Undo toast.
   {
     name: 'undo-toast-visible',
+    fresh: true,
     run: async (page, c) => {
       const doomed = await c.api.addThesis(c.nvda.id, { type: 'review', date: '2024-01-02', note: 'Short-lived entry' })
       await page.goto(`/stocks/${c.nvda.id}`)
@@ -418,6 +427,8 @@ export async function seedForChains(): Promise<VcCtx> {
 
 export type VcState = {
   name: string
+  /** The state writes data (test-speed audit), so a split state test seeds its own user instead of the worker's. */
+  fresh?: boolean
   who?: 'noRate' | 'plain' | 'empty'
   /** The state needs a route handler (a held or failing answer), so it is dropped before the next one. */
   run: (page: Page, ctx: VcCtx) => Promise<void>
@@ -474,6 +485,7 @@ export const VC_STATES: VcState[] = [
   },
   {
     name: 'rename-dialog-gone-alert',
+    fresh: true,
     run: async (page, c) => {
       await openRenameDialog(page, 'Oil & Gas')
       // Another tab deletes the chain first; the dialog then meets a 404. Restore it for the states after this one.
@@ -575,6 +587,8 @@ export const VCG_STATES: VcState[] = [
 
 export type SfeState = {
   name: string
+  /** The state writes data (test-speed audit), so a split state test seeds its own user instead of the worker's. */
+  fresh?: boolean
   /** A state in front of a scrim: the page behind it cannot be judged, so the overlay is checked by itself. */
   overlay?: boolean
   run: (page: Page, seed: SfeSeed, csv: string) => Promise<void>
