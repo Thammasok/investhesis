@@ -316,11 +316,7 @@ comparison in [T-010](#t-010--automate-tests--faster-test-suite).
   sfe-responsive. (tl-responsive was the T-003 pilot.)
 - agent: software-tester-automation
 - depends_on: [T-003]
-- status: blocked
-- blocked_reason: >
-  Full gate red only on TC-E-1009 [F-I18N-5], a pinned expected failure that passes when axe
-  runs while the account menu still animates (parallel load). Fixing it means retiring the
-  pin, which is the owner's call. The split itself is done (38a808a..0ca09cf).
+- status: doing
 - size: M
 ```
 
@@ -421,7 +417,12 @@ unit:
 - title: Tune workers and make the parallel suite stable
 - description: >
   With T-002, T-004 and T-005 in, fix every parallel-only failure at its cause (listed by T-001
-  and found now). Typical fixes: wait for the right signal instead of a fixed time, give a
+  and found now). Owner decision 2026-12-03: F-I18N-5 is retired (TC-E-1009 waits for the
+  account menu to finish opening; the pin is removed in T-005's unblock).
+  Owner decision 2026-12-03: also split the Thai and graph state loops (i18n-a11y,
+  i18n-responsive, vcg-a11y, vcg-responsive) with stateTests, under the same rules as T-004:
+  same checks, pins on exactly the states they concern, no test over 60 s, same verdicts.
+  Typical fixes: wait for the right signal instead of a fixed time, give a
   test its own data, move a test to @serial or final with the reason in a comment. Raising a
   timeout, adding retries or loosening an assertion is not a fix (NFR-003, NFR-005).
   Then measure pnpm test:e2e at E2E_WORKERS 4 and 6 (3 runs each), and set the default to the
