@@ -127,8 +127,11 @@ on a clean `main`; if it is red, the test-gate rule applies before anything else
 - description: >
   Implement ADR-001, ADR-002 and ADR-005 of design.md in e2e/playwright.config.ts.
   Projects: 'parallel' (fullyParallel, grepInvert @serial, ignores the final files);
-  'serial' (workers 1, grep @serial); 'final' (workers 1, testMatch zz-api-logs and vc-perf,
-  dependencies ['parallel', 'serial']).
+  'serial' (workers 1, grep @serial); 'final' (workers 1, testMatch zz-api-logs, vc-perf,
+  vcg-perf and i18n-perf, dependencies ['parallel', 'serial']; owner-accepted G-1 of test-cases.md).
+  Empty E2E_WORKERS counts as unset; a padded or non-integer value is refused (G-9).
+  A static check (e2e/lib/serial-scan.test.ts, run by test:e2e-lib) fails when a test reaching
+  the mock pair is not tagged @serial (G-2).
   Global workers come from E2E_WORKERS (positive integer, default 4 until T-007 sets the final
   default). An invalid value fails at config load with a message naming E2E_WORKERS.
   Tag the tests T-001 confirmed as @serial with { tag: '@serial' }; the titles keep their TC-
@@ -144,7 +147,7 @@ on a clean `main`; if it is red, the test-gate rule applies before anything else
 #### Acceptance criteria
 
 - [ ] `pnpm exec playwright test --config e2e/playwright.config.ts --list` shows each test in
-      exactly one project. `zz-api-logs` and `vc-perf` are only in `final`, and the `@serial`
+      exactly one project. `zz-api-logs`, `vc-perf`, `vcg-perf` and `i18n-perf` are only in `final`, and the `@serial`
       tests are only in `serial`.
 - [ ] `E2E_WORKERS=1 pnpm test:e2e` runs everything on one worker, as today.
 - [ ] `E2E_WORKERS=abc pnpm test:e2e` stops before any test with a message naming
@@ -185,10 +188,10 @@ unit:
     scenario: the final files are listed once
     given: the FINAL_SPECS constant
     when: read
-    then: exactly zz-api-logs.spec.ts and vc-perf.spec.ts
+    then: exactly zz-api-logs.spec.ts, vc-perf.spec.ts, vcg-perf.spec.ts and i18n-perf.spec.ts
     test_data:
       input: FINAL_SPECS
-      expected: "['zz-api-logs.spec.ts', 'vc-perf.spec.ts']"
+      expected: "['zz-api-logs.spec.ts', 'vc-perf.spec.ts', 'vcg-perf.spec.ts', 'i18n-perf.spec.ts']"
 ```
 
 **Notes**: when `final` is skipped because a dependency failed, the report scripts print

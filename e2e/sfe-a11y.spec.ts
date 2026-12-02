@@ -87,6 +87,8 @@ const PROBES: Probe[] = [
 ]
 
 test.describe('measured contrast of the filter and export controls', () => {
+  // One worker for the whole block: the afterAll writes what every test of it measured (the project is fullyParallel).
+  test.describe.configure({ mode: 'default' })
   let seed: SfeSeed
   const measured: Record<string, number> = {}
   test.beforeAll(async () => {

@@ -94,6 +94,8 @@ async function audit<S extends { name: string }>(page: Page, group: string, user
 }
 
 test.describe('coupling audit: which screen states write data', () => {
+  // One worker for the whole block: the afterAll writes what every test of it measured (the project is fullyParallel).
+  test.describe.configure({ mode: 'default' })
   test.setTimeout(900_000)
 
   test('stock lists (STATES)', async ({ page }) => {

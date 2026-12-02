@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test'
 import { accountButton, apiCalls, percentile, recordRequests, userWithLanguage } from './lib/i18n.ts'
 import { openSignedIn, settled, th, us } from './lib/sl.ts'
 
-// i18n v2.0 T-008 (TC-E-1016). Like vc-perf.spec.ts this is a wall-clock measurement: the suite runs one worker, so it
-// runs alone, and it keeps to one file so a busy neighbour cannot be in the same interval.
+// i18n v2.0 T-008 (TC-E-1016). Like vc-perf.spec.ts this is a wall-clock measurement: it is in the `final` project
+// (FINAL_SPECS in lib/projects.ts), which runs on one worker after every other test, so no busy neighbour shares the
+// interval.
 // A wrong locator should fail in seconds, not wait out the test timeout.
 test.use({ locale: 'en-US', actionTimeout: 15_000 })
 

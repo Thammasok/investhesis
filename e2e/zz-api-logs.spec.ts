@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
-// Runs last (files run in name order, one worker): the log holds everything the API printed while the
-// sign-in, session and API specs above ran (TC-E-010 and TC-E-021 among them).
+// Runs last: it is in the `final` project, which starts after `parallel` and `serial` and runs its files in name order
+// on one worker, so the log holds everything the API printed while every other spec ran (TC-E-010 and TC-E-021 among
+// them).
 test('TC-E-023: the API output never contains a token or a password', () => {
   const log = readFileSync(join(__dirname, '.output/dev-server.log'), 'utf8')
 
