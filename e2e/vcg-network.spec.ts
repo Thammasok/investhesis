@@ -83,7 +83,11 @@ async function journey(page: Page, user: { email: string }, api: { stocks: () =>
   await expect(gview(page)).toHaveAccessibleName('Graph of Energy')
   await applyTheme(page, 'dark')
   await viewMode(page, 'Lanes').click()
+  // The press is applied through the address; until Lanes is drawn the Graph button still reads pressed and a click on it is ignored.
+  await expect(viewMode(page, 'Lanes')).toHaveAttribute('aria-pressed', 'true')
   await viewMode(page, 'Graph').click()
+  await expect(viewMode(page, 'Graph')).toHaveAttribute('aria-pressed', 'true')
+  await expect(gview(page)).toBeVisible()
   await page.setViewportSize({ width: 600, height: 800 })
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.reload()

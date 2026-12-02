@@ -319,7 +319,7 @@ test.describe('import', () => {
     expect(expectedNames.every(Boolean)).toBe(true)
     const csvBytes = readFileSync((await csvDownload.path())!)
     expect([...csvBytes.subarray(0, 3)]).toEqual(BOM)
-    expect(csvBytes.toString('utf8').slice(1).split(/\r?\n/)[0]!.split(',')).toHaveLength(19)
+    expect(csvBytes.toString('utf8').slice(1).split(/\r?\n/)[0]!.split(',')).toHaveLength(20)
     const book = new ExcelJS.Workbook()
     await book.xlsx.load(readFileSync((await xlsxDownload.path())!))
     expect(book.worksheets[0]!.getRow(1).values).toEqual([undefined, ...HEADERS])

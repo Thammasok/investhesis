@@ -457,9 +457,10 @@ describe('chains rename over HTTP', () => {
     const csv = (await app.inject({ url: '/exports/backup.csv' })).payload
     expect(json.formatVersion).toBe(before.formatVersion)
     expect(Object.keys(json)).toEqual(Object.keys(before))
-    const energy = json.stocks.filter((s: { valueChain: string | null }) => s.valueChain === 'Energy')
+    const energyId = json.chains.find((c: { name: string }) => c.name === 'Energy').id
+    const energy = json.stocks.filter((s: { chains: { chainId: string }[] }) => s.chains.some((c) => c.chainId === energyId))
     expect(energy.map((s: { ticker: string }) => s.ticker).sort()).toEqual(['BCP', 'PTT', 'PTTEP'])
-    const strip = (s: Record<string, unknown>) => ({ ...s, valueChain: null, updatedAt: null, lensSources: null })
+    const strip = (s: Record<string, unknown>) => ({ ...s, updatedAt: null, lensSources: null })
     expect(json.stocks.map(strip)).toEqual(before.stocks.map(strip))
     const lines = csv.replace(/^﻿/, '').split('\r\n')
     const col = (lines[0] as string).split(',').indexOf('value_chain')

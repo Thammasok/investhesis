@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MESSAGES } from './messages.ts'
 import { StockInput } from './stock-schema.ts'
 import { TEMPLATE_COLUMNS, canonicaliseRow, type RowResult } from './template.ts'
 import { LENS_VALUES } from './vocabulary.ts'
@@ -17,7 +18,7 @@ const errorPaths = (cells: Record<string, string>) => {
 }
 
 describe('TEMPLATE_COLUMNS', () => {
-  it('TC-U-128: 19 columns in FR-015 order, multi exactly for the list columns', () => {
+  it('TC-U-128: 20 columns in FR-015 order, multi exactly for the list columns', () => {
     expect(TEMPLATE_COLUMNS.map((c) => c.header)).toEqual([
       'ticker',
       'market',
@@ -28,6 +29,7 @@ describe('TEMPLATE_COLUMNS', () => {
       'gics_sector',
       'value_chain',
       'value_chain_position',
+      'value_chains',
       'size',
       'style',
       'economic_cycle',
@@ -41,15 +43,16 @@ describe('TEMPLATE_COLUMNS', () => {
     ])
     expect(TEMPLATE_COLUMNS.filter((c) => c.kind === 'multi').map((c) => c.header)).toEqual([
       'index_membership',
+      'value_chains',
       'customers',
       'revenue_types',
       'themes',
     ])
-    expect(new Set(TEMPLATE_COLUMNS.map((c) => c.header)).size).toBe(19)
+    expect(new Set(TEMPLATE_COLUMNS.map((c) => c.header)).size).toBe(20)
   })
 
   it('TC-U-128: every field (and thField) is a StockInput key', () => {
-    const keys = Object.keys(StockInput.parse(minimalUs))
+    const keys = Object.keys(StockInput.parse({ ...minimalUs, chains: [] }))
     const used = TEMPLATE_COLUMNS.flatMap((c) => ('thField' in c ? [c.field, c.thField] : [c.field]))
     expect(used.filter((f) => !keys.includes(f))).toEqual([])
   })
@@ -238,5 +241,44 @@ describe('canonicaliseRow', () => {
 
   it('TC-U-019: the same problem is not reported twice', () => {
     expect(errorPaths({ ...minimalUs, customers: 'x;y' })).toEqual(['customers'])
+  })
+})
+
+describe('canonicaliseRow chains (v2.0)', () => {
+  const cellsOf = (extra: Record<string, string>) => canonicaliseRow({ ...minimalUs, ...extra })
+
+  it('TC-U-1350: merges the old pair and the list column', () => {
+    const r = cellsOf({
+      value_chain: 'AI & Semis',
+      value_chain_position: 'Upstream',
+      value_chains: 'Gaming > Midstream; ai & semis > Downstream',
+    })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.chains).toEqual([
+      { name: 'Gaming', position: 'Midstream' },
+      { name: 'ai & semis', position: 'Downstream' },
+    ])
+    expect(r.warnings).toEqual([MESSAGES.chainPositionConflict('AI & Semis')])
+  })
+
+  it('TC-U-1350: the old pair alone is one chain; the same position raises no warning', () => {
+    const one = cellsOf({ value_chain: 'EV', value_chain_position: 'Downstream' })
+    expect(one.ok && one.chains).toEqual([{ name: 'EV', position: 'Downstream' }])
+    const same = cellsOf({ value_chain: 'EV', value_chains: 'ev > None' })
+    expect(same.ok && same.warnings).toEqual([])
+    expect(same.ok && same.chains).toEqual([{ name: 'ev', position: null }])
+  })
+
+  it('TC-U-1351: a bad cell makes an error row', () => {
+    const bad = cellsOf({ value_chains: 'Chips > Sideways' })
+    expect(bad.ok).toBe(false)
+    expect(!bad.ok && bad.errors).toEqual([
+      { path: 'chains', column: 'value_chains', message: MESSAGES.chainUnknownPosition('Sideways') },
+    ])
+    const many = cellsOf({ value_chains: Array.from({ length: 21 }, (_, i) => `Chain ${i}`).join('; ') })
+    expect(!many.ok && many.errors).toEqual([{ path: 'chains', column: 'value_chains', message: MESSAGES.stockChainLimit }])
+    const twenty = cellsOf({ value_chains: Array.from({ length: 20 }, (_, i) => `Chain ${i}`).join('; ') })
+    expect(twenty.ok).toBe(true)
   })
 })

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page, type Request } from '@playwright/test'
+import { BackupV3 } from '../packages/domain/src/index.ts'
 import { groupRow, openAs as openConcentration } from './lib/hc.ts'
 import { closeSheet, openSheet, pick, resultLine, searchBox, tableTickers } from './lib/sfe.ts'
 import { apiAs, choose, importButton, newUser, noHorizontalScroll, openSignedIn, pickFile, settled, summaryLine, th, toast, us, chooseTarget } from './lib/sl.ts'
@@ -404,11 +405,12 @@ test('TC-E-927: backups and the stock CSV carry the new name and nothing else ch
     const [file] = await Promise.all([page.waitForEvent('download'), trigger()])
     return readFileSync((await file.path())!, 'utf8')
   }
-  const json = JSON.parse(await get(() => page.getByRole('button', { name: 'Download JSON' }).click())) as typeof before
+  const json = BackupV3.parse(JSON.parse(await get(() => page.getByRole('button', { name: 'Download JSON' }).click())))
   const csv = await get(() => page.getByRole('button', { name: 'Download CSV' }).click())
-  const energy = json.stocks.filter((s) => s.valueChain === 'Energy').map((s) => s.ticker).sort()
+  const energyId = json.chains.find((c) => c.name === 'Energy')?.id
+  const energy = json.stocks.filter((s) => s.chains.some((c) => c.chainId === energyId)).map((s) => s.ticker).sort()
   expect(energy).toEqual(['BCP', 'PTT', 'PTTEP'])
-  const strip = (s: Record<string, unknown>) => ({ ...s, valueChain: null, updatedAt: null, lensSources: null })
+  const strip = (s: Record<string, unknown>) => ({ ...s, updatedAt: null, lensSources: null })
   expect(json.formatVersion).toBe(before.formatVersion)
   expect(json.stocks.map(strip)).toEqual(before.stocks.map(strip))
   expect(csv.split('\r\n').filter((l) => l.includes('Energy'))).toHaveLength(3)

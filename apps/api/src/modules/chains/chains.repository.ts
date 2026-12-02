@@ -212,3 +212,14 @@ export async function mirrorLegacyColumns(db: DbOrTx, userId: string, stockIds: 
     from want w
     where s.id = w.id and (s.value_chain is distinct from w.name or s.value_chain_position is distinct from w.position)`)
 }
+
+export type MembershipRecord = { chainId: string; stockId: string; position: Position | null; addedAt: string }
+
+/** Every membership of the user, in chain order (the backup). */
+export const listAllMemberships = (db: DbOrTx, userId: string) =>
+  many<MembershipRecord>(
+    db,
+    sql`select cs.chain_id as "chainId", cs.stock_id as "stockId", cs.position, ${iso('cs.added_at')} as "addedAt"
+      from app.chain_stocks cs join app.chains c on c.id = cs.chain_id
+      where cs.user_id = ${userId} order by c.sort_order, cs.added_at, cs.stock_id`,
+  )

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV1, BackupV2 } from '@investhesis/domain'
+import { BackupV1, BackupV3 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 
@@ -26,7 +26,7 @@ const list = async (app: FastifyInstance, s: string): Promise<Json[]> => (await 
 const backup = async (app: FastifyInstance = t.app) => {
   const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
   expect(res.statusCode).toBe(200)
-  return { res, body: BackupV2.parse(res.json()) }
+  return { res, body: BackupV3.parse(res.json()) }
 }
 
 describe('backup version 2: thesis entries', () => {
@@ -43,7 +43,7 @@ describe('backup version 2: thesis entries', () => {
     await entry(appV, sv, { note: 'not yours' })
 
     const { body } = await backup(app)
-    expect(body.formatVersion).toBe(2)
+    expect(body.formatVersion).toBe(3)
     expect(body.theses).toHaveLength(4)
     const expected = [] as Json[]
     for (const s of [nvda, ptt].sort()) expected.push(...(await list(app, s)))
@@ -51,8 +51,10 @@ describe('backup version 2: thesis entries', () => {
     expect(body.theses.map((e) => e.note)).not.toContain('not yours')
     expect(body.stocks.map((s) => s.ticker).sort()).toEqual(['B732N', 'B732P'])
     // Everything but the version and the entries is what version 1 held.
-    const { theses: _theses, ...rest } = body
-    expect(BackupV1.safeParse({ ...rest, formatVersion: 1 }).success).toBe(true)
+    // Version 3 moved the chain fields into `chains`; put the two old fields back to compare.
+    const { theses: _theses, chains: _chains, ...rest } = body
+    const stocks = rest.stocks.map(({ chains: _c, ...s }) => ({ ...s, valueChain: null, valueChainPosition: null }))
+    expect(BackupV1.safeParse({ ...rest, stocks, formatVersion: 1 }).success).toBe(true)
   })
 
   it('TC-A-733 backup.csv is byte-identical before and after entries are added', async () => {

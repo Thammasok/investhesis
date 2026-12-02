@@ -5,13 +5,13 @@ import ExcelJS from 'exceljs'
 const EXAMPLES: Record<(typeof TEMPLATE_COLUMNS)[number]['header'], string>[] = [
   {
     ticker: 'NVDA', market: 'US', exchange: 'NASDAQ', name: 'NVIDIA Corporation', index_membership: 'S&P 500;Nasdaq-100',
-    sector: 'Information Technology', gics_sector: '', value_chain: 'AI chips', value_chain_position: 'Midstream', size: 'Mega',
+    sector: 'Information Technology', gics_sector: '', value_chain: 'AI chips', value_chain_position: 'Midstream', value_chains: 'AI chips > Midstream; Data centres', size: 'Mega',
     style: 'Growth', economic_cycle: 'Sensitive', lynch_type: 'Fast Grower', life_cycle: 'Growth', customers: 'B2B',
     revenue_types: 'Product sale', moat: 'Intangibles', themes: 'AI;Semiconductors', volatility: 'High',
   },
   {
     ticker: 'PTTEP', market: 'TH', exchange: 'SET', name: 'บริษัท ปตท. สำรวจและผลิตปิโตรเลียม จำกัด (มหาชน)', index_membership: 'SET50',
-    sector: 'Resources', gics_sector: 'Energy', value_chain: 'Oil and gas', value_chain_position: 'Upstream', size: 'Large',
+    sector: 'Resources', gics_sector: 'Energy', value_chain: 'Oil and gas', value_chain_position: 'Upstream', value_chains: 'Oil and gas > Upstream; LNG > Midstream', size: 'Large',
     style: 'Dividend', economic_cycle: 'Cyclical', lynch_type: 'Stalwart', life_cycle: 'Mature', customers: 'B2B',
     revenue_types: 'Product sale', moat: 'Cost advantage', themes: 'Energy', volatility: 'Mid',
   },

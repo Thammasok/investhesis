@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { BackupV2 } from '@investhesis/domain'
+import { BackupV3 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedList, seedMembership, seedStock } from '../../../test/seed.ts'
 
@@ -42,7 +42,7 @@ describe('backup snapshot', () => {
     }
     const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
     expect(res.statusCode).toBe(200)
-    const body = BackupV2.parse(res.json())
+    const body = BackupV3.parse(res.json())
     const stockIds = new Set(body.stocks.map((s) => s.id))
     expect(late).not.toBe('')
     for (const l of body.lists) for (const id of l.stockIds) expect(stockIds.has(id), `${id} is in a list but not in the stocks`).toBe(true)
@@ -50,7 +50,7 @@ describe('backup snapshot', () => {
     expect(body.lists[0]?.stockIds.sort()).toEqual([a, b].sort())
 
     // The next export sees it.
-    const next = BackupV2.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const next = BackupV3.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(next.stocks.map((s) => s.ticker)).toContain('LATE')
   })
 
@@ -65,9 +65,9 @@ describe('backup snapshot', () => {
         [user, stockId],
       )
     }
-    const body = BackupV2.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const body = BackupV3.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(body.theses).toEqual([])
-    const next = BackupV2.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const next = BackupV3.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(next.theses.map((e) => e.note)).toEqual(['late entry'])
   })
 
@@ -83,12 +83,12 @@ describe('backup snapshot', () => {
       await t.handle.pool.query("insert into app.theses (user_id, stock_id, type, entry_date, note) values ($1, $2, 'buy', '2026-01-11', 'late on a new stock')", [user, late])
       await t.handle.pool.query("insert into app.theses (user_id, stock_id, type, entry_date, note) values ($1, $2, 'buy', '2026-01-12', 'late on an old stock')", [user, early])
     }
-    const body = BackupV2.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const body = BackupV3.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(late).not.toBe('')
     const stockIds = new Set(body.stocks.map((s) => s.id))
     for (const e of body.theses) expect(stockIds.has(e.stockId), `${e.note} has no stock in the file`).toBe(true)
     expect(body.theses.map((e) => e.note)).toEqual(['early'])
-    const next = BackupV2.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const next = BackupV3.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(next.theses.map((e) => e.note).sort()).toEqual(['early', 'late on a new stock', 'late on an old stock'])
   })
 })

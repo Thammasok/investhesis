@@ -38,6 +38,7 @@ describe('POST /imports/preview headers', () => {
       counts: { new: 1, duplicate: 0, error: 0 },
       headerWarnings: ['Unknown column "notes" ignored'],
       ignoredColumns: [],
+      newChains: [],
       rows: [{ rowNumber: 2, ticker: 'AAPL', market: 'US', name: 'Apple Inc.', status: 'new', errors: [] }],
     })
   })
@@ -276,7 +277,7 @@ describe('GET /imports/template.*', () => {
     expect(csvRes.headers['content-disposition']).toBe('attachment; filename="investhesis-stocks-template.csv"')
     expect([...csvRes.rawPayload.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
     expect(csvRes.body.replace(/^﻿/, '').split(/\r?\n/)[0]).toBe(TEMPLATE_COLUMNS.map((c) => c.header).join(','))
-    expect(HEADERS).toHaveLength(19)
+    expect(HEADERS).toHaveLength(20)
 
     const xlsxRes = await app.inject({ method: 'GET', url: '/imports/template.xlsx' })
     expect(xlsxRes.statusCode).toBe(200)

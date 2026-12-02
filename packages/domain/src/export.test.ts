@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Backup, BackupV1, BackupV2, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
+import { Backup, BackupV1, BackupV2, BackupV3, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
 import { canonicaliseRow, TEMPLATE_COLUMNS } from './template.ts'
 import { StockInput } from './stock-schema.ts'
 
@@ -33,10 +33,10 @@ const base = (over: Partial<ExportableStock>): ExportableStock => ({
 const col = (row: string[], header: string) => row[EXPORT_COLUMNS.indexOf(header)]
 
 describe('EXPORT_COLUMNS and exportRow', () => {
-  it('TC-U-520: the template headers, then the five export-only columns', () => {
-    expect(EXPORT_COLUMNS).toHaveLength(24)
-    expect(EXPORT_COLUMNS.slice(0, 19)).toEqual(TEMPLATE_COLUMNS.map((c) => c.header))
-    expect(EXPORT_COLUMNS.slice(19)).toEqual(['lists', 'held', 'shares', 'average_cost', 'cost_currency'])
+  it('TC-U-520: the template headers (now 20), then the five export-only columns', () => {
+    expect(EXPORT_COLUMNS).toHaveLength(25)
+    expect(EXPORT_COLUMNS.slice(0, 20)).toEqual(TEMPLATE_COLUMNS.map((c) => c.header))
+    expect(EXPORT_COLUMNS.slice(20)).toEqual(['lists', 'held', 'shares', 'average_cost', 'cost_currency'])
   })
 
   it('TC-U-521: a US stock puts GICS in sector and leaves gics_sector empty', () => {
@@ -44,7 +44,7 @@ describe('EXPORT_COLUMNS and exportRow', () => {
       base({ gicsSector: 'Information Technology', indexMembership: ['S&P 500', 'Nasdaq-100'] }),
       new Map(),
     )
-    expect(row).toHaveLength(24)
+    expect(row).toHaveLength(25)
     expect(col(row, 'sector')).toBe('Information Technology')
     expect(col(row, 'gics_sector')).toBe('')
     expect(col(row, 'index_membership')).toBe('S&P 500;Nasdaq-100')
@@ -83,8 +83,7 @@ describe('EXPORT_COLUMNS and exportRow', () => {
   it('TC-U-529: exportRow fed through canonicaliseRow gives the same StockInput (US and TH)', () => {
     const us = base({
       gicsSector: 'Information Technology',
-      valueChain: 'Chips',
-      valueChainPosition: 'Upstream',
+      chains: [{ chainId: 'c1', name: 'Chips', order: 0, position: 'Upstream' }],
       size: 'Mega',
       style: 'Growth',
       economicCycle: 'Cyclical',
@@ -104,8 +103,7 @@ describe('EXPORT_COLUMNS and exportRow', () => {
       name: 'PTT Exploration, "PTTEP"',
       setIndustryGroup: 'Resources',
       gicsSector: 'Energy',
-      valueChain: 'Oil and gas',
-      valueChainPosition: 'Upstream',
+      chains: [{ chainId: 'c2', name: 'Oil and gas', order: 0, position: 'Upstream' }],
       size: 'Large',
       style: 'Dividend',
       economicCycle: 'Cyclical',
@@ -124,8 +122,12 @@ describe('EXPORT_COLUMNS and exportRow', () => {
       const result = canonicaliseRow(cells)
       expect(result.ok).toBe(true)
       if (!result.ok) return
-      const { id: _i, createdAt: _c, holding: _h, listIds: _l, chains: _ch, ...expected } = stock
-      expect(result.input).toEqual(StockInput.parse(expected))
+      const { id: _i, createdAt: _c, holding: _h, listIds: _l, chains, ...expected } = stock
+      const first = chains[0]
+      expect(result.input).toEqual(
+        StockInput.parse({ ...expected, valueChain: first?.name ?? null, valueChainPosition: first?.position ?? null }),
+      )
+      expect(result.chains).toEqual(chains.map((c) => ({ name: c.name, position: c.position })))
     }
   })
 })
@@ -227,12 +229,29 @@ describe('BackupV2', () => {
 
   it('TC-U-709: accepts theses and keeps the strict rule', () => {
     expect(BackupV2.safeParse(v2).success).toBe(true)
-    expect(Backup).toBe(BackupV2)
+    expect(Backup).toBe(BackupV3)
     const extra = BackupV2.safeParse({ ...v2, theses: [{ ...thesis, userId: 'x' }] })
     expect(extra.error?.issues[0]?.path).toEqual(['theses', 0, 'userId'])
     const { theses: _theses, ...v1Shape } = { ...v2, formatVersion: 1 }
     expect(BackupV1.safeParse(v1Shape).success).toBe(true)
     expect(BackupV1.safeParse(v2).success).toBe(false)
     expect(BackupV2.safeParse({ ...v2, theses: [{ ...thesis, type: 'hold' }] }).success).toBe(false)
+  })
+})
+
+describe('value chains columns (v2.0)', () => {
+  it('TC-U-1352: exportRow writes the first chain into the old columns and all into value_chains', () => {
+    const chains = [
+      { chainId: 'b', name: 'Cloud', order: 0, position: null },
+      { chainId: 'a', name: 'AI & Semis', order: 1, position: 'Upstream' as const },
+    ]
+    const row = exportRow(base({ chains }), new Map())
+    expect([col(row, 'value_chain'), col(row, 'value_chain_position'), col(row, 'value_chains')]).toEqual([
+      'Cloud',
+      '',
+      'Cloud; AI & Semis > Upstream',
+    ])
+    const none = exportRow(base({}), new Map())
+    expect([col(none, 'value_chain'), col(none, 'value_chain_position'), col(none, 'value_chains')]).toEqual(['', '', ''])
   })
 })

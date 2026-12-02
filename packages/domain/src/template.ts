@@ -1,6 +1,7 @@
 import { ALL_EXCHANGES, ALL_INDEXES, LENS_VALUES, MARKETS, type Market } from './vocabulary.ts'
 import { MESSAGES } from './messages.ts'
 import { StockInput } from './stock-schema.ts'
+import { CHAIN_LIMITS, chainKey, parseChainCell, type StockChainRef } from './chains.ts'
 
 export type TemplateColumn = {
   header: string
@@ -21,6 +22,7 @@ export const TEMPLATE_COLUMNS = [
   { header: 'gics_sector', field: 'gicsSector', kind: 'single' },
   { header: 'value_chain', field: 'valueChain', kind: 'single' },
   { header: 'value_chain_position', field: 'valueChainPosition', kind: 'single' },
+  { header: 'value_chains', field: 'chains', kind: 'multi' },
   { header: 'size', field: 'size', kind: 'single' },
   { header: 'style', field: 'style', kind: 'single' },
   { header: 'economic_cycle', field: 'economicCycle', kind: 'single' },
@@ -41,7 +43,13 @@ export type FieldError = {
   message: string
 }
 
-export type RowResult = { ok: true; input: StockInput } | { ok: false; errors: FieldError[] }
+/**
+ * `chains` is the row's memberships: the `value_chains` cell first, then the old name and position pair when that chain
+ * is not already listed (union by `chainKey`). `warnings` are messages that do not fail the row.
+ */
+export type RowResult =
+  | { ok: true; input: StockInput; chains: StockChainRef[]; warnings: string[] }
+  | { ok: false; errors: FieldError[] }
 
 /** Value lists used to put a cell into its canonical spelling, by StockInput key. */
 const CANONICAL: Partial<Record<keyof StockInput, readonly string[]>> = {
@@ -97,6 +105,8 @@ export function canonicaliseRow(cells: Readonly<Record<string, string>>): RowRes
     } else if (column.header === 'gics_sector') {
       if (market !== 'TH') continue
       raw[column.field] = text === '' ? null : canonical(column.field, text)
+    } else if (column.header === 'value_chains') {
+      continue
     } else if (column.kind === 'multi') {
       raw[column.field] = text
         .split(';')
@@ -112,10 +122,33 @@ export function canonicaliseRow(cells: Readonly<Record<string, string>>): RowRes
   for (const key of ['ticker', 'name', 'market', 'exchange']) if (raw[key] === null) raw[key] = undefined
 
   const parsed = StockInput.safeParse(raw)
-  if (parsed.success) return { ok: true, input: parsed.data }
-
   const errors: FieldError[] = []
   const seen = new Set<string>()
+  const warnings: string[] = []
+  const chains: StockChainRef[] = []
+
+  const cellChains = parseChainCell(cell('value_chains'))
+  for (const message of cellChains.errors) errors.push({ path: 'chains', column: 'value_chains', message })
+  const positions = new Map<string, StockChainRef['position']>()
+  for (const ref of cellChains.refs) {
+    const key = chainKey(ref.name)
+    if (positions.has(key)) continue // the first mention of a chain in the cell wins
+    positions.set(key, ref.position)
+    chains.push({ name: ref.name, position: ref.position })
+  }
+  if (parsed.success && parsed.data.valueChain) {
+    const { valueChain: name, valueChainPosition } = parsed.data
+    const position = valueChainPosition && valueChainPosition !== 'None' ? (valueChainPosition as StockChainRef['position']) : null
+    const key = chainKey(name)
+    if (!positions.has(key)) chains.push({ name, position })
+    else if (positions.get(key) !== position) warnings.push(MESSAGES.chainPositionConflict(name))
+  }
+  if (chains.length > CHAIN_LIMITS.chainsPerStock && errors.length === 0) {
+    errors.push({ path: 'chains', column: 'value_chains', message: MESSAGES.stockChainLimit })
+  }
+  if (parsed.success && errors.length === 0) return { ok: true, input: parsed.data, chains, warnings }
+  if (parsed.success) return { ok: false, errors }
+
   for (const issue of parsed.error.issues) {
     const path = String(issue.path[0] ?? '')
     const message = issue.message || MESSAGES.rowBadValue

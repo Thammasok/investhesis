@@ -26,6 +26,7 @@ const PreviewOut = z.object({
   counts: z.object({ new: z.number().int(), duplicate: z.number().int(), error: z.number().int() }),
   headerWarnings: z.array(z.string()),
   ignoredColumns: z.array(z.string()),
+  newChains: z.array(z.string()),
   rows: z.array(
     z.object({
       rowNumber: z.number().int(),
@@ -35,6 +36,7 @@ const PreviewOut = z.object({
       status: z.enum(['new', 'duplicate', 'error']),
       existingStockId: z.uuid().optional(),
       errors: z.array(RowError),
+      warnings: z.array(z.string()).optional(),
     }),
   ),
 })
@@ -61,6 +63,7 @@ const ConfirmOut = z.object({
   skipped: z.number().int(),
   failed: z.number().int(),
   addedToList: z.number().int(),
+  chainsCreated: z.number().int(),
   errorRows: z.array(z.object({ rowNumber: z.number().int(), cells: z.record(z.string(), z.string()), errors: z.array(RowError) })),
 })
 

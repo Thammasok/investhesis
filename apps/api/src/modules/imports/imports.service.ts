@@ -13,9 +13,9 @@ import { AppError } from '../../lib/app-error.ts'
 import { uuidv7 } from '../../lib/ids.ts'
 import * as listRepo from '../lists/lists.repository.ts'
 import * as stocks from '../stocks/stocks.repository.ts'
-import { chainsRepo } from '../chains/chain-refs.ts'
-import { resolveChains } from '../chains/chain-refs.ts'
-import { legacyRefs, setStockChains, sourcesFor, toNewStock } from '../stocks/stocks.service.ts'
+import { chainsRepo, replaceMemberships, resolveChains } from '../chains/chain-refs.ts'
+import { lockChains } from '../chains/chain-lock.ts'
+import { sourcesFor, toNewStock } from '../stocks/stocks.service.ts'
 import { readImportFile, type FileRow } from './file-reader.ts'
 
 const REQUIRED = ['ticker', 'market', 'exchange', 'name']
@@ -31,6 +31,8 @@ export type PreviewRow = {
   status: 'new' | 'duplicate' | 'error'
   existingStockId?: string
   errors: Pick<FieldError, 'path' | 'message'>[]
+  /** Notes that do not fail the row (a chain named twice with two positions); absent when there are none. */
+  warnings?: string[]
 }
 
 export type Preview = {
@@ -40,6 +42,8 @@ export type Preview = {
   headerWarnings: string[]
   /** Export-only columns found in the file, as written and in file order; they are not imported. */
   ignoredColumns: string[]
+  /** Chain names no chain of the user matches by `chainKey`, first spelling, in file order (rows that can be imported). */
+  newChains: string[]
   rows: PreviewRow[]
 }
 
@@ -87,7 +91,7 @@ export const cellsOf = (row: FileRow, index: ReadonlyMap<string, number>): Recor
   Object.fromEntries([...index].map(([header, i]) => [header, row.cells[i] ?? '']))
 
 type RowError = Pick<FieldError, 'path' | 'message'>
-type Analysed = { row: FileRow; cells: Record<string, string>; input?: StockInput; errors: RowError[] }
+type Analysed = { row: FileRow; cells: Record<string, string>; input?: StockInput; chains: StockChainRef[]; warnings: string[]; errors: RowError[] }
 
 /** Reads the file and validates every row, including repeats of an earlier row's (market, ticker) (FR-016..FR-019). */
 async function analyseFile(fileName: string, bytes: Buffer) {
@@ -98,12 +102,12 @@ async function analyseFile(fileName: string, bytes: Buffer) {
   const rows = file.rows.map((row): Analysed => {
     const cells = cellsOf(row, index)
     const result = canonicaliseRow(cells)
-    if (!result.ok) return { row, cells, errors: result.errors.map(({ path, message }) => ({ path, message })) }
+    if (!result.ok) return { row, cells, chains: [], warnings: [], errors: result.errors.map(({ path, message }) => ({ path, message })) }
     const key = `${result.input.market}/${result.input.ticker}`
     const earlier = firstSeen.get(key)
-    if (earlier !== undefined) return { row, cells, errors: [{ path: 'ticker', message: `repeats row ${earlier} in this file` }] }
+    if (earlier !== undefined) return { row, cells, chains: [], warnings: [], errors: [{ path: 'ticker', message: `repeats row ${earlier} in this file` }] }
     firstSeen.set(key, row.rowNumber)
-    return { row, cells, input: result.input, errors: [] }
+    return { row, cells, input: result.input, chains: result.chains, warnings: result.warnings, errors: [] }
   })
   return { file, warnings, ignoredColumns, rows }
 }
@@ -114,15 +118,26 @@ export async function previewImport(db: Db, userId: string, fileName: string, by
   const saved = new Map(
     (await stocks.findByMarketTickers(db, userId, analysed.flatMap((a) => (a.input ? [a.input] : [])))).map((s) => [`${s.market}/${s.ticker}`, s.id]),
   )
+  const known = new Set((await chainsRepo.listChains(db, userId)).map((c) => c.nameKey))
+  const newChains: string[] = []
+  for (const { chains } of analysed) {
+    for (const ref of chains) {
+      const name = String((ref as { name?: string }).name ?? '')
+      const key = chainKey(name)
+      if (name === '' || known.has(key)) continue
+      known.add(key)
+      newChains.push(name)
+    }
+  }
   const counts = { new: 0, duplicate: 0, error: 0 }
-  const rows = analysed.map(({ row, cells, input, errors }): PreviewRow => {
+  const rows = analysed.map(({ row, cells, input, errors, warnings: rowWarnings }): PreviewRow => {
     if (!input) {
       counts.error++
       const trimmed = (h: string) => (cells[h] ?? '').trim()
       return { rowNumber: row.rowNumber, ticker: trimmed('ticker'), market: trimmed('market'), name: trimmed('name'), status: 'error', errors }
     }
     const { ticker, market, name } = input
-    const base = { rowNumber: row.rowNumber, ticker, market, name, errors: [] }
+    const base = { rowNumber: row.rowNumber, ticker, market, name, errors: [], ...(rowWarnings.length > 0 && { warnings: rowWarnings }) }
     const existingStockId = saved.get(`${market}/${ticker}`)
     if (existingStockId) {
       counts.duplicate++
@@ -131,7 +146,7 @@ export async function previewImport(db: Db, userId: string, fileName: string, by
     counts.new++
     return { ...base, status: 'new' }
   })
-  return { fileName, format: file.format, counts, headerWarnings: warnings, ignoredColumns, rows }
+  return { fileName, format: file.format, counts, headerWarnings: warnings, ignoredColumns, newChains, rows }
 }
 
 export type ImportOptions = { duplicateMode: 'skip' | 'update'; listId: string } | { duplicateMode: 'skip' | 'update'; newListName: string }
@@ -143,6 +158,7 @@ export type ImportResult = {
   skipped: number
   failed: number
   addedToList: number
+  chainsCreated: number
   errorRows: { rowNumber: number; cells: Record<string, string>; errors: RowError[] }[]
 }
 
@@ -193,28 +209,15 @@ function mergeUpdate(saved: stocks.StockRow, input: StockInput): stocks.StockCha
 
 type ChainRef = StockChainRef
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+const refKey = (ref: ChainRef): string => ('chainId' in ref ? `id:${String(ref.chainId)}` : `n:${chainKey(String(ref.name))}`)
 
-/** The chains a row names (its legacy pair for now), or undefined when its chain cell is empty. */
-const chainRefsOf = (input: StockInput): StockChainRef[] | undefined => {
-  const refs = input.chains ?? legacyRefs(input.valueChain, input.valueChainPosition)
-  return refs.length > 0 ? refs : undefined
-}
-
-/** New stocks start with no memberships: resolve every name once (file order), then insert per chain and mirror once. */
-async function writeNewMemberships(tx: Tx, userId: string, rows: readonly { stockId: string; ref: ChainRef }[]): Promise<void> {
+/** New stocks start with no memberships: insert per chain (ids already resolved) and mirror the old columns once. */
+async function writeNewMemberships(tx: Tx, userId: string, rows: readonly { stockId: string; chainId: string; position: ChainRef['position'] }[]): Promise<void> {
   if (rows.length === 0) return
-  const refKey = (ref: ChainRef): string => ('chainId' in ref ? `id:${String(ref.chainId)}` : `n:${chainKey(String(ref.name))}`)
-  const distinct = new Map<string, ChainRef>()
-  for (const { ref } of rows) if (!distinct.has(refKey(ref))) distinct.set(refKey(ref), ref)
-  const ids = await resolveChains(tx, userId, [...distinct.values()])
-  const idOf = new Map([...distinct.keys()].map((k, i) => [k, ids[i] as string]))
   const byChain = new Map<string, { stockId: string; position: ChainRef['position'] }[]>()
-  for (const { stockId, ref } of rows) {
-    const id = idOf.get(refKey(ref)) as string
-    byChain.set(id, [...(byChain.get(id) ?? []), { stockId, position: ref.position }])
-  }
+  for (const { stockId, chainId, position } of rows) byChain.set(chainId, [...(byChain.get(chainId) ?? []), { stockId, position }])
   for (const [chainId, members] of byChain) await chainsRepo.insertMembers(tx, userId, chainId, members)
-  await chainsRepo.mirrorLegacyColumns(tx, userId, rows.map((r) => r.stockId))
+  await chainsRepo.mirrorLegacyColumns(tx, userId, [...new Set(rows.map((r) => r.stockId))])
 }
 
 const chunks = <T>(xs: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, (i + 1) * n))
@@ -231,6 +234,7 @@ export async function confirmImport(
   const { rows } = await analyseFile(fileName, bytes)
   const errorRows = rows.flatMap((r) => (r.input ? [] : [{ rowNumber: r.row.rowNumber, cells: r.cells, errors: r.errors }]))
   const valid = rows.flatMap((r) => (r.input ? [r.input] : []))
+  const refsByKey = new Map<string, StockChainRef[]>(rows.flatMap((r) => (r.input ? [[`${r.input.market}/${r.input.ticker}`, r.chains] as const] : [])))
   if (valid.length === 0) throw new AppError({ status: 422, code: 'nothing_to_import', detail: 'Every row has an error, so nothing was imported' })
   const key = (s: { market: string; ticker: string }) => `${s.market}/${s.ticker}`
 
@@ -254,16 +258,38 @@ export async function confirmImport(
 
     const saved = new Map((await stocks.findByMarketTickers(tx, userId, valid, { lock: true })).map((s) => [key(s), s]))
     const fresh = valid.filter((v) => !saved.has(key(v)))
+    const refsOf = (input: StockInput): StockChainRef[] => refsByKey.get(key(input)) ?? []
+
+    // Chains the writing rows name (new stocks, and duplicates in update mode), resolved or created once in file order.
+    // The stock rows are locked first, as every other write does, so the two locks are always taken in the same order.
+    const writing = new Set([...fresh, ...(options.duplicateMode === 'update' ? valid.filter((v) => saved.has(key(v))) : [])])
+    const distinct = new Map<string, ChainRef>()
+    for (const input of valid) if (writing.has(input)) for (const ref of refsOf(input)) if (!distinct.has(refKey(ref))) distinct.set(refKey(ref), ref)
+    await lockChains(tx, userId)
+    const chainsBefore = (await chainsRepo.listChains(tx, userId)).length
+    const ids = await resolveChains(tx, userId, [...distinct.values()])
+    const chainsCreated = (await chainsRepo.listChains(tx, userId)).length - chainsBefore
+    const idOf = new Map([...distinct.keys()].map((k, i) => [k, ids[i] as string]))
+    const idFor = (ref: ChainRef) => idOf.get(refKey(ref)) as string
+    // A row saved by someone else between the read and the insert becomes an update row; its chains are resolved here.
+    const idForLate = async (ref: ChainRef): Promise<string> => {
+      const known = idOf.get(refKey(ref))
+      if (known) return known
+      const [id] = await resolveChains(tx, userId, [ref])
+      idOf.set(refKey(ref), id as string)
+      return id as string
+    }
+
     const created = new Set<string>()
     const memberIds: string[] = []
-    const newChainRows: { stockId: string; ref: ChainRef }[] = []
+    const newChainRows: { stockId: string; chainId: string; position: ChainRef['position'] }[] = []
     const inputByKey = new Map(fresh.map((v) => [key(v), v]))
     for (const batch of chunks(fresh, BATCH)) {
       for (const row of await repo.insertMany(tx, userId, batch.map(toNewStock))) {
         created.add(key(row))
         memberIds.push(row.id)
         const input = inputByKey.get(key(row))
-        for (const ref of (input && chainRefsOf(input)) ?? []) newChainRows.push({ stockId: row.id, ref })
+        for (const ref of input ? refsOf(input) : []) newChainRows.push({ stockId: row.id, chainId: idFor(ref), position: ref.position })
       }
     }
     await writeNewMemberships(tx, userId, newChainRows)
@@ -284,12 +310,17 @@ export async function confirmImport(
       const changes = mergeUpdate(existing, input)
       if (changes && !(await repo.updateStock(tx, userId, existing.id, changes))) throw new Error('stock vanished under lock')
       // A non-empty chain cell replaces the stock's whole set of chains.
-      const refs = chainRefsOf(input)
-      if (refs && (await setStockChains(tx, userId, existing.id, refs)) && !changes) await stocks.touchStock(tx, userId, existing.id)
+      const refs = refsOf(input)
+      if (refs.length > 0) {
+        const wanted = []
+        for (const r of refs) wanted.push({ chainId: await idForLate(r), position: r.position })
+        const { changed } = await replaceMemberships(tx, userId, existing.id, wanted)
+        if (changed && !changes) await stocks.touchStock(tx, userId, existing.id)
+      }
       updated++
     }
 
     const addedToList = await repo.addMemberships(tx, userId, targetList.id, memberIds)
-    return { targetList, created: created.size, updated, skipped, failed: errorRows.length, addedToList, errorRows }
+    return { targetList, created: created.size, updated, skipped, failed: errorRows.length, addedToList, chainsCreated, errorRows }
   })
 }

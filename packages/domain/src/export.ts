@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { FilterableStock } from './filters.ts'
 import { rejectUnknownKeys } from './stock-schema.ts'
+import { formatChainCell } from './chains.ts'
 import { THESIS_TYPES } from './theses.ts'
 import { TEMPLATE_COLUMNS } from './template.ts'
 
@@ -25,6 +26,9 @@ export function exportRow(stock: ExportableStock, listNamesById: ReadonlyMap<str
   const cells = TEMPLATE_COLUMNS.map((column) => {
     if (column.header === 'sector') return (stock.market === 'TH' ? stock.setIndustryGroup : stock.gicsSector) ?? ''
     if (column.header === 'gics_sector') return stock.market === 'TH' ? (stock.gicsSector ?? '') : ''
+    if (column.header === 'value_chain') return stock.chains[0]?.name ?? ''
+    if (column.header === 'value_chain_position') return stock.chains[0]?.position ?? ''
+    if (column.header === 'value_chains') return formatChainCell(stock.chains)
     const value = stock[column.field as keyof ExportableStock]
     if (Array.isArray(value)) return value.join(';')
     return typeof value === 'string' ? value : ''
@@ -151,9 +155,6 @@ export const BackupV2 = z.strictObject({
 export type BackupV2 = z.output<typeof BackupV2>
 
 /** The current backup version. */
-export const Backup = BackupV2
-export type Backup = BackupV2
-
 // Value Chains v2.0 (FR-216): chains are rows of their own and each stock lists its memberships.
 const { valueChain: _chain, valueChainPosition: _position, ...backupStockShapeV3 } = backupStockShape
 const BackupStockV3Shape = {
@@ -191,3 +192,7 @@ export const BackupV3 = z.strictObject({
   theses: z.array(BackupThesis),
 })
 export type BackupV3 = z.output<typeof BackupV3>
+
+/** The current backup version. */
+export const Backup = BackupV3
+export type Backup = BackupV3
