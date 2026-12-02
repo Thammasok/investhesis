@@ -81,7 +81,11 @@ test.describe('axe on every state in Thai', () => {
     await settled(page)
     await switchInPlace(page, lng)
     await page.getByRole('button', { name: lng === 'th' ? 'เมนูบัญชี' : 'Account menu' }).click()
-    await expect(page.getByRole('menu')).toBeVisible()
+    const menu = page.getByRole('menu')
+    await expect(menu).toHaveAttribute('data-state', 'open')
+    // Axe reads computed colours, so it must not run while the menu still fades and zooms in: wait for every
+    // animation on the menu and inside it to finish.
+    await menu.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
     let axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).include('[role="menu"]')
     // The signed-in user's summary (avatar initials) is not part of the Language group.
     if (skipSummary) axe = axe.exclude('[data-slot="avatar"]')
@@ -93,7 +97,7 @@ test.describe('axe on every state in Thai', () => {
     test(`TC-E-1009 (proposed): with the account menu open the Language group adds no violation in ${lng}`, async ({ page }) => {
       expect(await menuAxe(page, lng, true)).toEqual([])
     })
-    test.fail(`TC-E-1009 [F-I18N-5]: the open account menu has no axe violation in ${lng} (the avatar initials in the menu summary fail contrast)`, async ({ page }) => {
+    test(`TC-E-1009: the open account menu, avatar initials included, has no axe violation in ${lng}`, async ({ page }) => {
       expect(await menuAxe(page, lng, false)).toEqual([])
     })
   }
