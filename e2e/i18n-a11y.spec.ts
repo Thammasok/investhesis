@@ -5,6 +5,7 @@ import { applyScheme, SCHEMES, type Scheme } from './lib/hc.ts'
 import { pickLanguage, pressToggle, switchInPlace, userWithLanguage, type Lng } from './lib/i18n.ts'
 import { enter, enterHc, enterTl, enterVc, HC_STATES, seedForHoldings, seedForScreens, seedForTheses, seedForChains, STATES, TL_STATES, VC_STATES, type Ctx, type HcCtx, type TlCtx, type VcCtx } from './lib/states.ts'
 import { apiAs, newUser, openSignedIn, settled, us } from './lib/sl.ts'
+import { stateTests } from './lib/state-tests.ts'
 
 // i18n v2.0 T-008 (TC-E-1009, 1010). The existing state walkers build each state in English; the Thai walk then
 // re-words the page in place, so dialogs, errors and open menus are checked in Thai without a second set of selectors.
@@ -61,7 +62,6 @@ test.describe('axe on every state in Thai', () => {
   }, () => () => false, /dialog|sheet/)
 
   test('TC-E-1009: the auth pages and their language toggle have no violation in Thai in light and dark', async ({ page }) => {
-    test.setTimeout(240_000)
     const findings: string[] = []
     for (const scheme of SCHEMES) {
       for (const path of ['/auth/sign-in', '/auth/forgot-password', '/auth/check-email', '/auth/link-expired', '/auth/reset-password', '/auth/nowhere']) {
@@ -103,8 +103,8 @@ test.describe('axe on every state in Thai', () => {
   }
 })
 
-/** One test per scheme: build each state in English, re-word it in Thai, run axe. */
-function describe_<C, S extends { name: string }>(
+/** One test per state and scheme: build the state in English, re-word it in Thai, run axe (test-speed T-007). */
+function describe_<C, S extends { name: string; fresh?: boolean }>(
   label: string,
   seed: () => Promise<{ ctx: C }>,
   states: S[],
@@ -113,27 +113,24 @@ function describe_<C, S extends { name: string }>(
   overlayPattern: RegExp,
 ) {
   test.describe(label, () => {
-    let ctx: C
-    test.beforeAll(async () => {
-      ctx = (await seed()).ctx
+    stateTests({
+      id: 'TC-E-1009',
+      title: `no axe violation on a ${label} state in Thai`,
+      states,
+      variants: SCHEMES,
+      seed: async () => (await seed()).ctx,
+      userOf: (ctx) => (ctx as { user: { id: string } }).user.id,
+      enter: async (page, state, ctx, scheme) => {
+        await enterState(page, state, ctx)
+        await switchInPlace(page, 'th')
+        await applyScheme(page, scheme as Scheme)
+      },
+      check: async (page, state, _ctx, scheme) => {
+        const r = await scan(page, state.name, overlayPattern.test(state.name), known(scheme as Scheme, state.name))
+        expect(r.findings).toEqual([])
+        expect(r.unresolved).toEqual([])
+      },
     })
-    for (const scheme of SCHEMES) {
-      test(`TC-E-1009: no axe violation on any ${label} state in Thai in ${scheme} mode`, async ({ page }) => {
-        test.setTimeout(420_000)
-        const findings: string[] = []
-        const unresolved: string[] = []
-        for (const state of states) {
-          await enterState(page, state, ctx)
-          await switchInPlace(page, 'th')
-          await applyScheme(page, scheme)
-          const r = await scan(page, state.name, overlayPattern.test(state.name), known(scheme, state.name))
-          findings.push(...r.findings)
-          unresolved.push(...r.unresolved)
-        }
-        expect(findings).toEqual([])
-        expect(unresolved).toEqual([])
-      })
-    }
   })
 }
 
@@ -216,7 +213,6 @@ test.describe('contrast does not depend on the language', () => {
 
   for (const scheme of SCHEMES) {
     test(`TC-E-1010: pressed and unpressed toggle, menu radios, over badge, errors and Not set meet AA in ${scheme} mode, with the same figures in Thai and English`, async ({ page }) => {
-      test.setTimeout(240_000)
       const crowded = await newUser('e2e-i18n-contrast')
       const api = await apiAs(crowded)
       for (const t of ['A1', 'A2', 'A3']) await api.stock(us(t, { gicsSector: 'Energy' }))
@@ -235,7 +231,6 @@ test.describe('contrast does not depend on the language', () => {
   }
 
   test('TC-E-1010: the Retry action of the failed-save toast meets AA in both themes and languages', async ({ page }) => {
-    test.setTimeout(150_000)
     const { user } = await userWithLanguage(null)
     const results: string[] = []
     for (const scheme of SCHEMES) {
