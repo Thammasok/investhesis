@@ -43,7 +43,7 @@ Switch timing (TC-E-1016, 30 switches, 50 stocks): median 25.4 ms, p95 77.1 ms, 
 | F-I18N-2 | web types | i18next's types accept `t('stocks:count', {})` (a plural key without `count`), so the designed type error does not exist. Unknown keys and namespaces are errors. | `TC-C-1039 [F-I18N-2]` |
 | F-I18N-3 | auth pages | A fresh auth page focuses its h1 (`AuthHeading`), so the first Tab goes to the email field and the toggle (above the h1) is reached with Shift+Tab, not first as TC-E-1014 expects. | `TC-E-1014 [F-I18N-3]` |
 | F-I18N-4 | fonts | The toggle spells its Thai option in Thai (`ไทย`) on every auth page, so an English-only session that passes through them still requests the Thai font file. The proposed expectation holds once no `ไทย` is on screen (signed-in pages with the menu closed), which a passing case proves. | `TC-E-1015 [F-I18N-4]` |
-| F-I18N-5 | account menu | The avatar initials in the open account menu's summary fail contrast (4.01:1 in light mode; 1.56:1 measured in the dark English run). Not Thai-specific; the earlier slices never opened the menu under axe (their F-5 excludes the trigger). The Language group itself adds no violation. | `TC-E-1009 [F-I18N-5]` (Thai and English) |
+| F-I18N-5 | account menu | **Closed 2026-12-03, retired by the owner as a false finding.** The reported low contrast of the avatar initials in the open account menu's summary (4.01:1 light, 1.56:1 dark English) was axe reading colours while the menu's open animation (fade and zoom) was still running; with every animation of the menu finished there is no violation (test-speed T-001, 8 of 8). TC-E-1009 now waits for the menu's animations to finish before axe runs, and the pin is removed (test-speed T-005). | none (was `TC-E-1009 [F-I18N-5]`) |
 
 ## Defects found and fixed (separate commits)
 
@@ -148,7 +148,7 @@ Switch timing (TC-E-1016, 30 switches, 50 stocks): median 25.4 ms, p95 77.1 ms, 
 | TC-E-1006 | 1 | pass | e2e/i18n-data.spec.ts |
 | TC-E-1007 | 1 | pass | e2e/i18n-data.spec.ts |
 | TC-E-1008 | 1 | pass | e2e/i18n-data.spec.ts |
-| TC-E-1009 | 13 | pass + expected failure | e2e/i18n-a11y.spec.ts |
+| TC-E-1009 | 13 | pass (was pass + expected failure until F-I18N-5 was retired on 2026-12-03) | e2e/i18n-a11y.spec.ts |
 | TC-E-1010 | 3 | pass | e2e/i18n-a11y.spec.ts |
 | TC-E-1011 | 4 | pass | e2e/i18n-responsive.spec.ts |
 | TC-E-1012 | 1 | pass | e2e/i18n-responsive.spec.ts |
