@@ -60,6 +60,11 @@ export type StateTestsOptions<S extends { name: string; fresh?: boolean }, C> = 
   /** The checks, run on the page once it is in the state. */
   check: (page: Page, state: S, ctx: C, variant: string | undefined) => Promise<void>
   variants?: readonly string[]
+  /**
+   * The states (and variants) a known finding makes fail: those tests are declared with `test.fail`, so the pin sits on
+   * exactly the states it concerns and every other state must pass on its own. The finding id belongs in `id`.
+   */
+  fails?: (state: S, variant: string | undefined) => boolean
 }
 
 const defaultUser = (ctx: unknown) => {
@@ -70,7 +75,7 @@ const defaultUser = (ctx: unknown) => {
 
 /** Declares one test per state × variant in the current file or describe block. */
 export function stateTests<S extends { name: string; fresh?: boolean }, C>(options: StateTestsOptions<S, C>) {
-  const { id, title, states, seed, enter, check, variants } = options
+  const { id, title, states, seed, enter, check, variants, fails } = options
   const userOf = options.userOf ?? defaultUser
   const plan = planStateTests(states, variants)
 
@@ -90,8 +95,9 @@ export function stateTests<S extends { name: string; fresh?: boolean }, C>(optio
 
   for (const entry of plan) {
     const name = stateTestTitle(id, title, entry)
+    const declare = fails?.(entry.state, entry.variant) ? test.fail : test
     // A test asks only for the fixture it reads, so a fresh state does not seed the worker and the reverse.
-    if (entry.fresh) test(name, async ({ page, freshSeed }) => run(page, entry, freshSeed))
-    else test(name, async ({ page, workerSeed }) => run(page, entry, workerSeed))
+    if (entry.fresh) declare(name, async ({ page, freshSeed }) => run(page, entry, freshSeed))
+    else declare(name, async ({ page, workerSeed }) => run(page, entry, workerSeed))
   }
 }
