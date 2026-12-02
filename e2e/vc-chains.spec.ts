@@ -4,7 +4,7 @@ import { BackupV3 } from '../packages/domain/src/index.ts'
 import { groupRow, openAs as openConcentration } from './lib/hc.ts'
 import { closeSheet, openSheet, pick, resultLine, searchBox, tableTickers } from './lib/sfe.ts'
 import { apiAs, choose, importButton, newUser, noHorizontalScroll, openSignedIn, pickFile, settled, summaryLine, th, toast, us, chooseTarget } from './lib/sl.ts'
-import { chainCard, chainIdOf, chainSummary, chainTitles, laneIn, laneTickers, openChains, pickScope, renameTo, seedChainsDataset, tickersInView, ZONE } from './lib/vc.ts'
+import { chainCard, chainIdOf, chainSummary, chainTitles, laneIn, laneTickers, openChains, pickScope, renameDialog, renameTo, seedChainsDataset, tickersInView, ZONE } from './lib/vc.ts'
 
 test.use({ timezoneId: ZONE })
 
@@ -369,9 +369,15 @@ test.describe('names in Thai, history, exports and loading', () => {
 })
 
 test('TC-E-926: view changes are replaces, a rename adds no history entry, and Back and Forward keep the view', async ({ page }) => {
-  test.setTimeout(120_000)
   const seed = await seedChainsDataset()
-  await openChains(page, seed.user)
+  // Reach /chains through the app's own navigation, so the entry before it is /stocks. Opened directly, the entry before
+  // it would be the sign-in helper's guest page, whose redirectIfSignedIn loader sends Back to /stocks and drops the
+  // Forward entry; under parallel load that redirect could land before Forward (test-speed T-001 audit).
+  await openSignedIn(page, seed.user, '/stocks')
+  await settled(page)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Value chains' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Value chains' })).toBeVisible()
+  await settled(page)
 
   await pickScope(page, /^Held stocks/)
   await openSheet(page)
@@ -382,15 +388,48 @@ test('TC-E-926: view changes are replaces, a rename adds no history entry, and B
   // Held, US and "a" leave only the AI & Semis chain in view; rename it
   await renameTo(page, 'AI & Semis', 'AI and Semis')
   await expect(toast(page, /Saved AI and Semis/)).toBeVisible()
+  // The re-read after the rename has finished (Back during it is finding F-VC-4, pinned below).
+  await settled(page)
   const here = page.url()
 
   await page.goBack()
-  expect(new URL(page.url()).pathname).not.toBe('/chains')
+  await expect(page).toHaveURL(/\/stocks$/)
+  await settled(page)
   await page.goForward()
   await expect(page).toHaveURL(here)
   await settled(page)
-  const names = await chainTitles(page)
-  expect(names).toEqual(['AI and Semis'])
+  expect(await chainTitles(page)).toEqual(['AI and Semis'])
+})
+
+// Finding F-VC-4: Back and then Forward while the re-read after a rename is still running leave /chains showing the old
+// name for good. The Back navigation cancels the re-read; Forward then lands on /chains before /stocks has loaded, so
+// the router sees no path change and revalidateOnSubmitOrPathChange skips the loader. The re-read is held here until
+// Forward is done, so the race is the same on every run (test-speed T-007; seen 3 of 12 on 4 workers before).
+test.fail('TC-E-926 [F-VC-4]: Back and Forward during the re-read after a rename still show the new name', async ({ page }) => {
+  const seed = await seedChainsDataset()
+  await openSignedIn(page, seed.user, '/stocks')
+  await settled(page)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Value chains' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Value chains' })).toBeVisible()
+  await settled(page)
+  await renameTo(page, 'AI & Semis', 'AI and Semis', { submit: false })
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/api/chains', async (route) => {
+    if (route.request().method() === 'GET') await held
+    await route.continue().catch(() => {}) // a cancelled re-read has no page to answer
+  })
+
+  await renameDialog(page).getByRole('button', { name: 'Save' }).click()
+  await expect(toast(page, /Saved AI and Semis/)).toBeVisible()
+  await page.goBack()
+  await page.goForward()
+  await expect(page).toHaveURL(/\/chains$/)
+  release()
+  await page.unrouteAll({ behavior: 'wait' })
+  await settled(page)
+
+  await expect.poll(() => chainTitles(page)).toEqual(['AI and Semis', 'Oil & Gas'])
 })
 
 test('TC-E-927: backups and the stock CSV carry the new name and nothing else changes, and a re-import keeps it', async ({ page }) => {

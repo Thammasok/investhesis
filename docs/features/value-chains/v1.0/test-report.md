@@ -127,7 +127,7 @@ One API test (TC-A-917, 30 rounds of opposite merges) timed out at the 5 s defau
 | TC-E-923 | 1 | pass | e2e/vc-perf.spec.ts |
 | TC-E-924 | 1 | pass | e2e/vc-privacy.spec.ts |
 | TC-E-925 | 1 | pass | e2e/vc-chains.spec.ts |
-| TC-E-926 | 1 | pass | e2e/vc-chains.spec.ts |
+| TC-E-926 | 2 | pass + expected failure | e2e/vc-chains.spec.ts |
 | TC-E-927 | 1 | pass | e2e/vc-chains.spec.ts |
 | TC-E-928 | 1 | pass | e2e/vc-chains.spec.ts |
 | TC-U-900 | 1 | pass | src/chains.test.ts |
@@ -187,6 +187,7 @@ These are real product findings, pinned with `test.fail` and a finding id so the
 | F-VC-1 | TC-E-919 (dark mode) | The keyboard focus ring of the outline **Rename** button measures 2.68:1 (needs 3:1): the outline variant's dark border wins over `focus-visible:border-ring`, as noted for the Settings button of `/concentration`. The entry link and the Stocks link pass in both schemes, and Rename passes in light mode. |
 | F-VC-2 | TC-E-920 | A chain name with no break opportunity (60 emoji, a 60-character word) widens the chain card header's grid column to the name's width (right edge about 886 px at 360 px). The Rename and Stocks buttons are then off screen although the page itself does not scroll. `break-words` does not shrink a grid track; `min-w-0` or `wrap-anywhere` on the title would. Names that can wrap (spaces, Thai, markup) are fine. |
 | F-VC-3 | TC-E-920 | The link buttons in the notes ("Show them", "Set rate on Concentration") are 20 px high (`h-auto p-0`), under the 24 x 24 px minimum of the case. |
+| F-VC-4 | TC-E-926 (`[F-VC-4]` case) | Found by test-speed T-007 (3 of 12 runs on 4 workers). Back and then Forward while the re-read after a rename is still running leave `/chains` showing the old name until a reload. Back cancels the re-read; Forward lands on `/chains` before `/stocks` has loaded, so the router sees no path change and `revalidateOnSubmitOrPathChange` skips the loader. The pinned case holds `GET /chains` until Forward is done, so it fails the same way on every run; the main TC-E-926 case waits for the re-read before Back. |
 
 ## Cases tested as the code behaves (the case said "proposed" or was silent)
 
