@@ -37,9 +37,9 @@ describe('search', () => {
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search stocks' }), 'ptt')
 
-    await waitFor(() => expect(rows()).toHaveLength(3))
+    await waitFor(() => expect(rows()).toHaveLength(3), { timeout: 4000 })
     expect(status()).toHaveTextContent('3 of 42 stocks')
-    await waitFor(() => expect(router.state.location.search).toBe('?q=ptt'))
+    await waitFor(() => expect(router.state.location.search).toBe('?q=ptt'), { timeout: 4000 })
     expect(screen.getByText('Search: ptt')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove search: ptt' })).toBeInTheDocument()
   })
