@@ -1,53 +1,52 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { focusRingContrast, measureContrast } from './lib/contrast.ts'
-import { applyScheme, SCHEMES } from './lib/hc.ts'
+import { applyScheme, SCHEMES, type Scheme } from './lib/hc.ts'
 import { enterTl, seedForTheses, TL_STATES, type TlCtx } from './lib/states.ts'
+import { stateTests } from './lib/state-tests.ts'
 import { ADVICE, entryCards, entryDialog, noteBox, sectionCard, ZONE } from './lib/tl.ts'
 import { settled } from './lib/sl.ts'
 
 test.use({ timezoneId: ZONE })
 
 test.describe('axe on every thesis state', () => {
-  let ctx: TlCtx
-  test.beforeAll(async () => {
-    ctx = await seedForTheses()
-  })
-  test.afterEach(async ({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
-
-  for (const scheme of SCHEMES) {
-    test(`TC-E-712: no axe violations on any thesis state in ${scheme} mode`, async ({ page }) => {
-      test.setTimeout(240_000)
+  stateTests({
+    id: 'TC-E-712',
+    title: 'no axe violations on a thesis state',
+    states: TL_STATES,
+    variants: SCHEMES,
+    seed: seedForTheses,
+    enter: async (page, state, ctx, scheme) => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await enterTl(page, state, ctx)
+      await applyScheme(page, scheme as Scheme)
+    },
+    check: async (page, state, _ctx, scheme) => {
       const findings: string[] = []
       const unresolved: string[] = []
-      for (const state of TL_STATES) {
-        await page.setViewportSize({ width: 1280, height: 900 })
-        await enterTl(page, state, ctx)
-        await applyScheme(page, scheme)
-        // Finding F-5 (app shell, not this slice): the account menu's aria-label does not contain its visible text,
-        // which wcag21a `label-content-name-mismatch` reports on every signed-in page.
-        const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('[aria-label="Account menu"]').analyze()
-        // Known finding F-2 (stock-lists report; the solid destructive confirm is tinted, white text on bg-destructive/10 =
-        // 1.24:1): it now shows on the thesis delete confirms too. Only that node is left out here; see the owner's decision.
-        const knownF2 = (v: { id: string; nodes: { target: unknown[] }[] }) => scheme === 'light' && /confirm$/.test(state.name) && v.id === 'color-contrast' && v.nodes.every((n) => n.target.join(' ').includes('bg-destructive'))
-        for (const v of result.violations.filter((v) => !knownF2(v))) findings.push(`${state.name}: ${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')} ${JSON.stringify(v.nodes[0]?.any[0]?.data ?? {})}`)
-        // Behind a dialog's scrim axe cannot decide the page's contrast, so overlay states check the overlay itself.
-        const overlay = /dialog|confirm/.test(state.name)
-        const undecided = overlay
-          ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="dialog-content"], [data-slot="alert-dialog-content"]').analyze()).incomplete
-          : result.incomplete
-        for (const v of undecided.filter((i) => i.id === 'color-contrast')) for (const n of v.nodes) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
-        const ids = await page.evaluate(() => {
-          const all = [...document.querySelectorAll('[id]')].map((e) => e.id)
-          return all.filter((id, i) => all.indexOf(id) !== i)
-        })
-        if (ids.length > 0) findings.push(`${state.name}: duplicate ids ${ids.join(', ')}`)
-      }
+      // Finding F-5 (app shell, not this slice): the account menu's aria-label does not contain its visible text,
+      // which wcag21a `label-content-name-mismatch` reports on every signed-in page.
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('[aria-label="Account menu"]').analyze()
+      // Known finding F-2 (stock-lists report; the solid destructive confirm is tinted, white text on bg-destructive/10 =
+      // 1.24:1): it now shows on the thesis delete confirms too. Only that node is left out here; see the owner's decision.
+      const knownF2 = (v: { id: string; nodes: { target: unknown[] }[] }) => scheme === 'light' && /confirm$/.test(state.name) && v.id === 'color-contrast' && v.nodes.every((n) => n.target.join(' ').includes('bg-destructive'))
+      for (const v of result.violations.filter((v) => !knownF2(v))) findings.push(`${state.name}: ${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')} ${JSON.stringify(v.nodes[0]?.any[0]?.data ?? {})}`)
+      // Behind a dialog's scrim axe cannot decide the page's contrast, so overlay states check the overlay itself.
+      const overlay = /dialog|confirm/.test(state.name)
+      const undecided = overlay
+        ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="dialog-content"], [data-slot="alert-dialog-content"]').analyze()).incomplete
+        : result.incomplete
+      for (const v of undecided.filter((i) => i.id === 'color-contrast')) for (const n of v.nodes) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
+      const ids = await page.evaluate(() => {
+        const all = [...document.querySelectorAll('[id]')].map((e) => e.id)
+        return all.filter((id, i) => all.indexOf(id) !== i)
+      })
+      if (ids.length > 0) findings.push(`${state.name}: duplicate ids ${ids.join(', ')}`)
 
       expect(findings).toEqual([])
       expect(unresolved).toEqual([])
-    })
-  }
+    },
+  })
 })
 
 type Probe = { label: string; state: string; find: (page: Page) => Locator; min: 4.5 | 3; /** Known finding F-2: the destructive confirm in light mode. */ skipIn?: ('light' | 'dark')[] }
@@ -75,30 +74,28 @@ test.describe('measured contrast of the thesis section and dialogs', () => {
   })
   test.afterEach(async ({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
 
-  for (const scheme of SCHEMES) {
-    test(`TC-E-713: text on the thesis section and the confirms measures at least 4.5:1 in ${scheme} mode`, async ({ page }) => {
-      test.setTimeout(240_000)
-      const measured: Record<string, number> = {}
-      const failures: string[] = []
-      let current = ''
-      for (const probe of PROBES) {
-        if (probe.state !== current) {
-          current = probe.state
-          const state = TL_STATES.find((s) => s.name === probe.state)!
-          await enterTl(page, state, ctx)
-          await applyScheme(page, scheme)
-        }
-        if (probe.skipIn?.includes(scheme)) continue
+  // One test per probe and scheme; a probe left out in a scheme (finding F-2) has no test there, as the loop skipped it.
+  for (const probe of PROBES) {
+    for (const scheme of SCHEMES) {
+      if (probe.skipIn?.includes(scheme)) continue
+      test(`TC-E-713: ${probe.label} measures at least ${probe.min}:1 in ${scheme} mode`, async ({ page }) => {
+        // Arrange
+        await enterTl(page, TL_STATES.find((s) => s.name === probe.state)!, ctx)
+        await applyScheme(page, scheme)
         const target = probe.find(page)
         await expect(target.first(), probe.label).toBeVisible()
-        const result = await measureContrast(target.first())
-        measured[probe.label] = result.ratio
-        if (result.ratio < probe.min) failures.push(`${probe.label}: ${result.ratio}:1 < ${probe.min}:1 (${result.fg} on ${result.bg})`)
-      }
-      console.log(`TC-E-713 ${scheme}: ${JSON.stringify(measured)}`)
-      expect(failures).toEqual([])
-    })
 
+        // Act
+        const result = await measureContrast(target.first())
+        console.log(`TC-E-713 ${scheme} ${probe.label}: ${result.ratio}:1 (${result.fg} on ${result.bg})`)
+
+        // Assert
+        expect(result.ratio, `${probe.label}: ${result.ratio}:1 < ${probe.min}:1 (${result.fg} on ${result.bg})`).toBeGreaterThanOrEqual(probe.min)
+      })
+    }
+  }
+
+  for (const scheme of SCHEMES) {
     test(`TC-E-713: the over-limit counter is told apart by weight and text, and measures at least 4.5:1, in ${scheme} mode`, async ({ page }) => {
       await enterTl(page, TL_STATES.find((s) => s.name === 'add-dialog-clean')!, ctx)
       await applyScheme(page, scheme)
