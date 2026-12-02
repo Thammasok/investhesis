@@ -70,7 +70,7 @@ with `test.fail` and a finding id, and reported to the owner. It is not fixed in
   confirmed @serial tests, and the parallel-only failures with their causes.
 - agent: software-tester-automation
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -483,7 +483,7 @@ unit:
   Ids TC-A-12xx (command and script level) and TC-E-12xx (whole-suite runs).
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: doing
 - size: S
 ```
 
