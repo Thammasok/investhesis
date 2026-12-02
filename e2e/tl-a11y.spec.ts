@@ -67,33 +67,43 @@ const PROBES: Probe[] = [
   { label: 'stock delete confirm text on its fill (rest)', state: 'stock-delete-confirm', min: 4.5, skipIn: ['light'], find: (p) => p.getByRole('alertdialog').getByRole('button', { name: 'Delete' }) },
 ]
 
+test.describe('measured contrast of the thesis section and dialogs, per state', () => {
+  // One test per state and scheme; each measures the probes taken on that state. A state whose probes are all left out
+  // in a scheme (finding F-2, the destructive confirms in light mode) has no test in that scheme.
+  for (const scheme of SCHEMES) {
+    const probesOf = (name: string) => PROBES.filter((p) => p.state === name && !p.skipIn?.includes(scheme))
+    stateTests({
+      id: 'TC-E-713',
+      title: `text on the thesis section and the confirms measures at least 4.5:1 in ${scheme} mode`,
+      states: TL_STATES.filter((s) => probesOf(s.name).length > 0),
+      seed: seedForTheses,
+      enter: async (page, state, ctx) => {
+        await enterTl(page, state, ctx)
+        await applyScheme(page, scheme)
+      },
+      check: async (page, state) => {
+        const measured: Record<string, number> = {}
+        const failures: string[] = []
+        for (const probe of probesOf(state.name)) {
+          const target = probe.find(page)
+          await expect(target.first(), probe.label).toBeVisible()
+          const result = await measureContrast(target.first())
+          measured[probe.label] = result.ratio
+          if (result.ratio < probe.min) failures.push(`${probe.label}: ${result.ratio}:1 < ${probe.min}:1 (${result.fg} on ${result.bg})`)
+        }
+        console.log(`TC-E-713 ${scheme} ${state.name}: ${JSON.stringify(measured)}`)
+        expect(failures).toEqual([])
+      },
+    })
+  }
+})
+
 test.describe('measured contrast of the thesis section and dialogs', () => {
   let ctx: TlCtx
   test.beforeAll(async () => {
     ctx = await seedForTheses()
   })
   test.afterEach(async ({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
-
-  // One test per probe and scheme; a probe left out in a scheme (finding F-2) has no test there, as the loop skipped it.
-  for (const probe of PROBES) {
-    for (const scheme of SCHEMES) {
-      if (probe.skipIn?.includes(scheme)) continue
-      test(`TC-E-713: ${probe.label} measures at least ${probe.min}:1 in ${scheme} mode`, async ({ page }) => {
-        // Arrange
-        await enterTl(page, TL_STATES.find((s) => s.name === probe.state)!, ctx)
-        await applyScheme(page, scheme)
-        const target = probe.find(page)
-        await expect(target.first(), probe.label).toBeVisible()
-
-        // Act
-        const result = await measureContrast(target.first())
-        console.log(`TC-E-713 ${scheme} ${probe.label}: ${result.ratio}:1 (${result.fg} on ${result.bg})`)
-
-        // Assert
-        expect(result.ratio, `${probe.label}: ${result.ratio}:1 < ${probe.min}:1 (${result.fg} on ${result.bg})`).toBeGreaterThanOrEqual(probe.min)
-      })
-    }
-  }
 
   for (const scheme of SCHEMES) {
     test(`TC-E-713: the over-limit counter is told apart by weight and text, and measures at least 4.5:1, in ${scheme} mode`, async ({ page }) => {

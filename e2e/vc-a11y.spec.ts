@@ -96,37 +96,45 @@ const PROBES: Probe[] = [
   { label: 'merge primary button', state: 'rename-dialog-merge-step', min: 4.5, find: (p) => dialogOf(p).getByRole('button', { name: /^Merge \d+ stocks$/ }) },
 ]
 
+test.describe('measured contrast of the value chains page and dialog, per state', () => {
+  // One test per state and scheme; each measures the probes taken on that state.
+  stateTests({
+    id: 'TC-E-919',
+    title: 'text on the page and the dialog measures at least 4.5:1',
+    states: VC_STATES.filter((s) => PROBES.some((p) => p.state === s.name)),
+    variants: SCHEMES,
+    seed: seedForChains,
+    enter: async (page, state, ctx, scheme) => {
+      await enterVc(page, state, ctx)
+      await applyScheme(page, scheme as Scheme)
+    },
+    check: async (page, state, _ctx, scheme) => {
+      const measured: Record<string, number> = {}
+      const failures: string[] = []
+      for (const probe of PROBES.filter((p) => p.state === state.name)) {
+        const target = probe.find(page).first()
+        await expect(target, probe.label).toBeVisible()
+        if (probe.hover) {
+          await probe.hover(page).hover()
+          await page.waitForTimeout(350)
+        }
+        const result = await measureContrast(target)
+        if (probe.hover) await page.mouse.move(0, 0)
+        measured[probe.label] = result.ratio
+        if (result.ratio < probe.min) failures.push(`${probe.label}: ${result.ratio}:1 < ${probe.min}:1 (${result.fg} on ${result.bg})`)
+      }
+      console.log(`TC-E-919 ${scheme} ${state.name}: ${JSON.stringify(measured)}`)
+      expect(failures).toEqual([])
+    },
+  })
+})
+
 test.describe('measured contrast of the value chains page and dialog', () => {
   let ctx: VcCtx
   test.beforeAll(async () => {
     ctx = await seedForChains()
   })
   test.afterEach(async ({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
-
-  // One test per probe and scheme.
-  for (const probe of PROBES) {
-    for (const scheme of SCHEMES) {
-      test(`TC-E-919: ${probe.label} measures at least ${probe.min}:1 in ${scheme} mode`, async ({ page }) => {
-        // Arrange: a state that writes data (fresh) gets its own seed, so no other probe sees what it wrote
-        const state = VC_STATES.find((s) => s.name === probe.state)!
-        await enterVc(page, state, state.fresh ? await seedForChains() : ctx)
-        await applyScheme(page, scheme)
-        const target = probe.find(page).first()
-        await expect(target, probe.label).toBeVisible()
-
-        // Act
-        if (probe.hover) {
-          await probe.hover(page).hover()
-          await page.waitForTimeout(350)
-        }
-        const result = await measureContrast(target)
-        console.log(`TC-E-919 ${scheme} ${probe.label}: ${result.ratio}:1 (${result.fg} on ${result.bg})`)
-
-        // Assert
-        expect(result.ratio, `${probe.label}: ${result.ratio}:1 < ${probe.min}:1 (${result.fg} on ${result.bg})`).toBeGreaterThanOrEqual(probe.min)
-      })
-    }
-  }
 
   for (const scheme of SCHEMES) {
     test(`TC-E-919: the keyboard focus ring of an entry and of the Stocks link reaches 3:1 in ${scheme} mode`, async ({ page }) => {
