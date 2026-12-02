@@ -70,7 +70,7 @@ with `test.fail` and a finding id, and reported to the owner. It is not fixed in
   confirmed @serial tests, and the parallel-only failures with their causes.
 - agent: software-tester-automation
 - depends_on: []
-- status: doing
+- status: review
 - size: M
 ```
 
