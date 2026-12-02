@@ -1,57 +1,57 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { focusRingContrast, measureContrast } from './lib/contrast.ts'
-import { applyScheme, SCHEMES } from './lib/hc.ts'
+import { applyScheme, SCHEMES, type Scheme } from './lib/hc.ts'
 import { enterVc, seedForChains, VC_STATES, type VcCtx } from './lib/states.ts'
+import { stateTests } from './lib/state-tests.ts'
 import { chainCard, chainSummary, laneIn, ZONE } from './lib/vc.ts'
 
 test.use({ timezoneId: ZONE })
 
 test.describe('axe on every value chains state', () => {
-  let ctx: VcCtx
-  test.beforeAll(async () => {
-    ctx = await seedForChains()
-  })
-  test.afterEach(async ({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
-
-  for (const scheme of SCHEMES) {
-    test(`TC-E-918: no axe violations on any value chains state in ${scheme} mode`, async ({ page }) => {
-      test.setTimeout(300_000)
+  stateTests({
+    id: 'TC-E-918',
+    title: 'no axe violations on a value chains state',
+    states: VC_STATES,
+    variants: SCHEMES,
+    seed: seedForChains,
+    enter: async (page, state, ctx, scheme) => {
+      await enterVc(page, state, ctx)
+      await applyScheme(page, scheme as Scheme)
+    },
+    check: async (page, state) => {
       const findings: string[] = []
       const unresolved: string[] = []
-      for (const state of VC_STATES) {
-        await enterVc(page, state, ctx)
-        await applyScheme(page, scheme)
-        // Finding F-5 (app shell, not this slice): the account menu's aria-label does not contain its visible text.
-        const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('[aria-label="Account menu"]').analyze()
-        for (const v of result.violations) findings.push(`${state.name}: ${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')} ${JSON.stringify(v.nodes[0]?.any[0]?.data ?? {})}`)
-        // Behind a dialog's scrim axe cannot decide the page's contrast, so overlay states check the overlay itself.
-        const overlay = /dialog|sheet/.test(state.name)
-        const undecided = overlay
-          ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="dialog-content"], [data-slot="sheet-content"]').analyze()).incomplete
-          : result.incomplete
-        for (const v of undecided.filter((i) => i.id === 'color-contrast')) for (const n of v.nodes) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
-        const ids = await page.evaluate(() => {
-          const all = [...document.querySelectorAll('[id]')].map((e) => e.id)
-          return all.filter((id, i) => all.indexOf(id) !== i)
-        })
-        if (ids.length > 0) findings.push(`${state.name}: duplicate ids ${ids.join(', ')}`)
-        // Every region and list has a name or is a plain list; headings stay in order
-        const structure = await page.evaluate(() => {
-          const unnamed = [...document.querySelectorAll('section[aria-labelledby], [role="region"]')].filter((el) => {
-            const by = el.getAttribute('aria-labelledby')
-            return !el.getAttribute('aria-label') && !(by && document.getElementById(by)?.textContent?.trim())
-          }).length
-          const levels = [...document.querySelectorAll('main h1, main h2, main h3, section h1, section h2, section h3')].map((h) => Number(h.tagName.slice(1)))
-          const skipped = levels.some((l, i) => i > 0 && l - (levels[i - 1] as number) > 1)
-          return { unnamed, skipped }
-        })
-        if (structure.unnamed > 0 || structure.skipped) findings.push(`${state.name}: structure ${JSON.stringify(structure)}`)
-      }
+      // Finding F-5 (app shell, not this slice): the account menu's aria-label does not contain its visible text.
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('[aria-label="Account menu"]').analyze()
+      for (const v of result.violations) findings.push(`${state.name}: ${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')} ${JSON.stringify(v.nodes[0]?.any[0]?.data ?? {})}`)
+      // Behind a dialog's scrim axe cannot decide the page's contrast, so overlay states check the overlay itself.
+      const overlay = /dialog|sheet/.test(state.name)
+      const undecided = overlay
+        ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="dialog-content"], [data-slot="sheet-content"]').analyze()).incomplete
+        : result.incomplete
+      for (const v of undecided.filter((i) => i.id === 'color-contrast')) for (const n of v.nodes) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
+      const ids = await page.evaluate(() => {
+        const all = [...document.querySelectorAll('[id]')].map((e) => e.id)
+        return all.filter((id, i) => all.indexOf(id) !== i)
+      })
+      if (ids.length > 0) findings.push(`${state.name}: duplicate ids ${ids.join(', ')}`)
+      // Every region and list has a name or is a plain list; headings stay in order
+      const structure = await page.evaluate(() => {
+        const unnamed = [...document.querySelectorAll('section[aria-labelledby], [role="region"]')].filter((el) => {
+          const by = el.getAttribute('aria-labelledby')
+          return !el.getAttribute('aria-label') && !(by && document.getElementById(by)?.textContent?.trim())
+        }).length
+        const levels = [...document.querySelectorAll('main h1, main h2, main h3, section h1, section h2, section h3')].map((h) => Number(h.tagName.slice(1)))
+        const skipped = levels.some((l, i) => i > 0 && l - (levels[i - 1] as number) > 1)
+        return { unnamed, skipped }
+      })
+      if (structure.unnamed > 0 || structure.skipped) findings.push(`${state.name}: structure ${JSON.stringify(structure)}`)
+
       expect(findings).toEqual([])
       expect(unresolved).toEqual([])
-    })
-  }
+    },
+  })
 })
 
 type Probe = {
@@ -103,35 +103,33 @@ test.describe('measured contrast of the value chains page and dialog', () => {
   })
   test.afterEach(async ({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
 
-  for (const scheme of SCHEMES) {
-    test(`TC-E-919: text on the page and the dialog measures at least 4.5:1 in ${scheme} mode`, async ({ page }) => {
-      test.setTimeout(300_000)
-      const measured: Record<string, number> = {}
-      const failures: string[] = []
-      let current = ''
-      for (const probe of PROBES) {
-        if (probe.state !== current) {
-          current = probe.state
-          await enterVc(page, VC_STATES.find((s) => s.name === probe.state)!, ctx)
-          await applyScheme(page, scheme)
-        }
+  // One test per probe and scheme.
+  for (const probe of PROBES) {
+    for (const scheme of SCHEMES) {
+      test(`TC-E-919: ${probe.label} measures at least ${probe.min}:1 in ${scheme} mode`, async ({ page }) => {
+        // Arrange: a state that writes data (fresh) gets its own seed, so no other probe sees what it wrote
+        const state = VC_STATES.find((s) => s.name === probe.state)!
+        await enterVc(page, state, state.fresh ? await seedForChains() : ctx)
+        await applyScheme(page, scheme)
         const target = probe.find(page).first()
         await expect(target, probe.label).toBeVisible()
+
+        // Act
         if (probe.hover) {
           await probe.hover(page).hover()
           await page.waitForTimeout(350)
         }
         const result = await measureContrast(target)
-        if (probe.hover) await page.mouse.move(0, 0)
-        measured[probe.label] = result.ratio
-        if (result.ratio < probe.min) failures.push(`${probe.label}: ${result.ratio}:1 < ${probe.min}:1 (${result.fg} on ${result.bg})`)
-      }
-      console.log(`TC-E-919 ${scheme}: ${JSON.stringify(measured)}`)
-      expect(failures).toEqual([])
-    })
+        console.log(`TC-E-919 ${scheme} ${probe.label}: ${result.ratio}:1 (${result.fg} on ${result.bg})`)
 
+        // Assert
+        expect(result.ratio, `${probe.label}: ${result.ratio}:1 < ${probe.min}:1 (${result.fg} on ${result.bg})`).toBeGreaterThanOrEqual(probe.min)
+      })
+    }
+  }
+
+  for (const scheme of SCHEMES) {
     test(`TC-E-919: the keyboard focus ring of an entry and of the Stocks link reaches 3:1 in ${scheme} mode`, async ({ page }) => {
-      test.setTimeout(120_000)
       await enterVc(page, VC_STATES.find((s) => s.name === 'page-filled')!, ctx)
       await applyScheme(page, scheme)
       await page.keyboard.press('Tab') // keyboard modality, so :focus-visible applies
@@ -154,7 +152,6 @@ test.describe('measured contrast of the value chains page and dialog', () => {
     // border wins over focus-visible:border-ring, as on the Settings button of /concentration). Left to the owner.
     const rename = scheme === 'dark' ? test.fail : test
     rename(`TC-E-919: the keyboard focus ring of the outline button (See concentration) reaches 3:1 in ${scheme} mode${scheme === 'dark' ? ' [F-VC-1]' : ''}`, async ({ page }) => {
-      test.setTimeout(120_000)
       await enterVc(page, VC_STATES.find((s) => s.name === 'page-filled')!, ctx)
       await applyScheme(page, scheme)
       await page.keyboard.press('Tab')
