@@ -542,7 +542,7 @@ unit:
   backup.csv and the web CSV use the new columns. Covers FR-214, FR-216.
 - agent: software-engineer-backend
 - depends_on: [T-004]
-- status: backlog
+- status: doing
 - size: L
 ```
 
@@ -817,7 +817,7 @@ unit:
   FR-210, NFR-207, NFR-208.
 - agent: react-vite-developer
 - depends_on: [T-007]
-- status: doing
+- status: review
 - size: M
 ```
 
