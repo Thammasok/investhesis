@@ -3,52 +3,57 @@ import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { measureContrast, focusRingContrast } from './lib/contrast.ts'
-import { applyScheme, SCHEMES } from './lib/hc.ts'
+import { applyScheme, SCHEMES, type Scheme } from './lib/hc.ts'
 import { closeSheet, openAs, openSheet, searchBox, section, seedFilterDataset, sheet, type SfeSeed } from './lib/sfe.ts'
-import { openSignedIn, settled } from './lib/sl.ts'
+import { apiAs, openSignedIn, settled } from './lib/sl.ts'
 import { SFE_STATES } from './lib/states.ts'
+import { stateTests } from './lib/state-tests.ts'
+
+/** Dataset SF-A and the CSV backup of it (the import preview state picks that file). */
+type SfeA11yCtx = { seed: SfeSeed; csv: string }
+async function seedWithBackup(): Promise<SfeA11yCtx> {
+  const seed = await seedFilterDataset()
+  const csv = (await (await apiAs(seed.user)).backup('csv')).text
+  return { seed, csv }
+}
 
 test.describe('axe on every search, filter and export state', () => {
-  let seed: SfeSeed
-  let csv: string
-  test.beforeAll(async () => {
-    seed = await seedFilterDataset()
-    const api = await (await import('./lib/sl.ts')).apiAs(seed.user)
-    csv = (await api.backup('csv')).text
-  })
-
-  for (const scheme of SCHEMES) {
-    test(`TC-E-519: no axe violations on any search, filter or export state in ${scheme} mode`, async ({ page }) => {
-      test.setTimeout(420_000)
+  stateTests({
+    id: 'TC-E-519',
+    title: 'no axe violations on a search, filter or export state',
+    states: SFE_STATES,
+    variants: SCHEMES,
+    seed: seedWithBackup,
+    userOf: (ctx) => ctx.seed.user.id,
+    enter: async (page, state, { seed, csv }, scheme) => {
       await openSignedIn(page, seed.user, '/stocks')
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await state.run(page, seed, csv)
+      await applyScheme(page, scheme as Scheme)
+    },
+    check: async (page, state) => {
       const findings: string[] = []
       const unresolved: string[] = []
-      for (const state of SFE_STATES) {
-        await page.unroute('**/api/exports/backup.csv').catch(() => {})
-        await page.setViewportSize({ width: 1280, height: 900 })
-        await state.run(page, seed, csv)
-        await applyScheme(page, scheme)
-        // Finding F-5 (app shell, not this slice): the account menu's aria-label does not contain its visible text.
-        // A modal sheet or menu hides the page behind it and traps focus (Radix); axe's `aria-hidden-focus` reads that
-        // hidden page as focusable content and cannot know the trap, so it is not asked of an overlay state.
-        const rules = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('[aria-label="Account menu"]')
-        const result = await (state.overlay ? rules.disableRules(['aria-hidden-focus']) : rules).analyze()
-        for (const v of result.violations) findings.push(`${state.name}: ${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')} ${JSON.stringify(v.nodes[0]?.any[0]?.data ?? {})}`)
-        const undecided = state.overlay
-          ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="sheet-content"], [data-slot="dropdown-menu-content"], [data-slot="dialog-content"]').analyze()).incomplete
-          : result.incomplete
-        for (const v of undecided.filter((i) => i.id === 'color-contrast')) for (const n of v.nodes) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
-        const ids = await page.evaluate(() => {
-          const all = [...document.querySelectorAll('[id]')].map((e) => e.id)
-          return all.filter((id, i) => all.indexOf(id) !== i)
-        })
-        if (ids.length > 0) findings.push(`${state.name}: duplicate ids ${ids.join(', ')}`)
-        await page.keyboard.press('Escape')
-      }
+      // Finding F-5 (app shell, not this slice): the account menu's aria-label does not contain its visible text.
+      // A modal sheet or menu hides the page behind it and traps focus (Radix); axe's `aria-hidden-focus` reads that
+      // hidden page as focusable content and cannot know the trap, so it is not asked of an overlay state.
+      const rules = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('[aria-label="Account menu"]')
+      const result = await (state.overlay ? rules.disableRules(['aria-hidden-focus']) : rules).analyze()
+      for (const v of result.violations) findings.push(`${state.name}: ${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(' ')} ${JSON.stringify(v.nodes[0]?.any[0]?.data ?? {})}`)
+      const undecided = state.overlay
+        ? (await new AxeBuilder({ page }).withTags(['wcag2aa']).include('[data-slot="sheet-content"], [data-slot="dropdown-menu-content"], [data-slot="dialog-content"]').analyze()).incomplete
+        : result.incomplete
+      for (const v of undecided.filter((i) => i.id === 'color-contrast')) for (const n of v.nodes) unresolved.push(`${state.name}: ${n.target.join(' ')}`)
+      const ids = await page.evaluate(() => {
+        const all = [...document.querySelectorAll('[id]')].map((e) => e.id)
+        return all.filter((id, i) => all.indexOf(id) !== i)
+      })
+      if (ids.length > 0) findings.push(`${state.name}: duplicate ids ${ids.join(', ')}`)
+
       expect(findings).toEqual([])
       expect(unresolved).toEqual([])
-    })
-  }
+    },
+  })
 })
 
 type Probe = {
