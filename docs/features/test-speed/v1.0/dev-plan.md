@@ -348,7 +348,7 @@ comparison in [T-010](#t-010--automate-tests--faster-test-suite).
   resolveSpecs is pure and lives in scripts/lib/quick-map.ts.
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: review
 - size: S
 ```
 
@@ -357,6 +357,9 @@ comparison in [T-010](#t-010--automate-tests--faster-test-suite).
 - [ ] A change only in `apps/web/src/features/chains/` runs the web Vitest files related to it
       and `vc-*.spec.ts`, and finishes in under 90 s with the stack running
       ([NFR-006](requirements.md#nfr-006)).
+      Measured 2026-12-03 (4 workers, stack running): 118 s. Not met until T-005 splits
+      `vc-a11y` TC-E-918: its light and dark loops (42 s and 41 s) run one after the other on one
+      worker and are the critical path.
 - [ ] A change only in `docs/` runs nothing and exits 0 with "nothing to test".
 - [ ] A change in `apps/web/src/components/layout/` prints the shared-code line.
 - [ ] A failing Vitest or Playwright test makes the command exit non-zero.
