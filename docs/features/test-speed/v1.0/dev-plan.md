@@ -70,7 +70,7 @@ with `test.fail` and a finding id, and reported to the owner. It is not fixed in
   confirmed @serial tests, and the parallel-only failures with their causes.
 - agent: software-tester-automation
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -140,7 +140,7 @@ on a clean `main`; if it is red, the test-gate rule applies before anything else
   e2e/lib/projects.ts so they can be unit tested.
 - agent: software-tester-automation
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: S
 ```
 
@@ -216,7 +216,7 @@ unit:
   prove the fixture wiring end to end.
 - agent: software-tester-automation
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -289,7 +289,7 @@ unit:
   Every other state must pass on its own; that is a coverage gain, not a change.
 - agent: software-tester-automation
 - depends_on: [T-003]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -352,7 +352,7 @@ comparison in [T-010](#t-010--automate-tests--faster-test-suite).
   resolveSpecs is pure and lives in scripts/lib/quick-map.ts.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
