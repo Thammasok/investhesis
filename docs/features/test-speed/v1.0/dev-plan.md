@@ -348,7 +348,7 @@ comparison in [T-010](#t-010--automate-tests--faster-test-suite).
   resolveSpecs is pure and lives in scripts/lib/quick-map.ts.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: doing
 - size: S
 ```
 
