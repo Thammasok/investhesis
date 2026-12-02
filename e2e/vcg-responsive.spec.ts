@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { apiAs, newUser, noHorizontalScroll, openSignedIn, settled, us } from './lib/sl.ts'
 import { chainIdOf, seedBigChains, ZONE } from './lib/vc.ts'
+import { stateTests } from './lib/state-tests.ts'
 import { box, CHUNK_URL, frame, gnav, gpick, gview, openGraph, seedChainsDataset, seedVcgD, seedVcgE, viewMode, waitFit } from './lib/vcg.ts'
 
 test.use({ timezoneId: ZONE, actionTimeout: 15_000 })
@@ -14,7 +15,6 @@ const NOTE = 'The graph needs a wider screen. Showing lanes.'
 const chunks = (seen: Request[]) => seen.filter((r) => CHUNK_URL.test(r.url())).length
 
 test('TC-E-1118: below 768 px the Lanes show with a note and no canvas chunk, at 768 the Graph, and a resize switches in place', async ({ page }) => {
-  test.setTimeout(240_000)
   const seed = await seedChainsDataset()
   const seen: Request[] = []
   page.on('request', (r) => seen.push(r))
@@ -58,7 +58,6 @@ test('TC-E-1118: below 768 px the Lanes show with a note and no canvas chunk, at
 })
 
 test('TC-E-1118: the chunk is fetched only when the screen grows', async ({ page }) => {
-  test.setTimeout(180_000)
   const seed = await seedChainsDataset()
   const seen: Request[] = []
   page.on('request', (r) => seen.push(r))
@@ -71,14 +70,24 @@ test('TC-E-1118: the chunk is fetched only when the screen grows', async ({ page
   expect(chunks(seen)).toBeGreaterThan(0)
 })
 
-test('TC-E-1119: grid columns, canvas height and page height hold at 768, 1024 and 1440', async ({ page }) => {
-  test.setTimeout(300_000)
-  const seed = await seedChainsDataset()
-  await seedVcgE(seed.user)
-  await seedVcgD(seed.user)
-  for (const [w, list] of [[768, 208], [1024, 240], [1440, 240]] as const) {
+// One test per width (test-speed T-007), on a worker seed: the checks only read.
+const WIDTHS = ([[768, 208], [1024, 240], [1440, 240]] as const).map(([width, list]) => ({ name: `${width} px`, width, list }))
+
+stateTests({
+  id: 'TC-E-1119',
+  title: 'grid columns, canvas height and page height hold',
+  states: WIDTHS,
+  seed: async () => {
+    const seed = await seedChainsDataset()
+    await seedVcgE(seed.user)
+    await seedVcgD(seed.user)
+    return seed
+  },
+  enter: async (page, { width: w }, seed) => {
     await sizeTo(page, w, 900)
     await openGraph(page, seed.user, '&chain=solo')
+  },
+  check: async (page, { width: w, list }) => {
     const grid = await gnav(page).evaluate((nav) => getComputedStyle(nav.parentElement!).gridTemplateColumns.split(' ').map(parseFloat))
     expect(Math.round(grid[0]!), `list column at ${w}`).toBe(list)
     expect(await noHorizontalScroll(page)).toBe(true)
@@ -99,11 +108,10 @@ test('TC-E-1119: grid columns, canvas height and page height hold at 768, 1024 a
       const overflow = await gnav(page).evaluate((nav) => ({ scrolls: nav.scrollHeight > nav.clientHeight, overflowY: getComputedStyle(nav).overflowY }))
       expect(overflow.overflowY).toBe('auto')
     }
-  }
+  },
 })
 
 test('TC-E-1125: every empty state shows the v1.0 card with the switch and never asks for the canvas', async ({ page }) => {
-  test.setTimeout(240_000)
   const seen: Request[] = []
   page.on('request', (r) => seen.push(r))
   const check = async (title: string) => {
@@ -146,7 +154,6 @@ test('TC-E-1125: every empty state shows the v1.0 card with the switch and never
 })
 
 test('TC-E-1129: node text stays in its box at 1 and 1.5, controls stay in the page at 200 %, and a focused node is clear of the corners', async ({ page }) => {
-  test.setTimeout(300_000)
   const seed = await seedVcgD()
   await seedVcgE(seed.user)
   await sizeTo(page, 1280, 800)
@@ -206,7 +213,6 @@ test('TC-E-1129: node text stays in its box at 1 and 1.5, controls stay in the p
 })
 
 test('TC-E-1120: the current chain of a long list is scrolled into view, a pick keeps focus and the list scroll, a middle click opens a tab', async ({ page, context }) => {
-  test.setTimeout(240_000)
   const user = await newUser('e2e-vcg-list')
   const { api } = await seedBigChains(user)
   await sizeTo(page, 1280, 800)
