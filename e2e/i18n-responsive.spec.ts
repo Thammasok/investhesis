@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { pressToggle, switchInPlace, userWithLanguage } from './lib/i18n.ts'
 import { enter, enterHc, enterTl, enterVc, HC_STATES, seedForChains, seedForHoldings, seedForScreens, seedForTheses, STATES, TL_STATES, VC_STATES, type Ctx } from './lib/states.ts'
 import { newUser, noHorizontalScroll, openSignedIn, settled, us } from './lib/sl.ts'
+import { stateTests } from './lib/state-tests.ts'
 
 // i18n v2.0 T-008 (TC-E-1011, 1012, 1019). Thai at 360 px: no sideways scroll, no clipped text, no clipped tone marks.
 // A wrong locator should fail in seconds, not wait out the test timeout.
@@ -78,41 +79,60 @@ test.describe('Thai at 360 px', () => {
   test.use({ viewport: PHONE, hasTouch: true })
   test.afterEach(async ({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
 
-  test('TC-E-1011: the stock-lists states have no overflow and no clipped text in Thai', async ({ page }) => {
-    test.setTimeout(420_000)
-    const ctx: Ctx = { ...(await seedForScreens()), empty: await newUser('e2e-i18n-rs-empty') }
+  // One test per state (test-speed T-007): the state is built in English, then re-worded in Thai and measured.
+  const phoneCheck = (prefix: string) => async (page: Page, state: { name: string }) => {
     const problems: string[] = []
-    for (const state of STATES) {
+    await checkPage(page, `${prefix}${state.name}`, problems)
+    expect(problems).toEqual([])
+  }
+
+  stateTests({
+    id: 'TC-E-1011',
+    title: 'a stock-lists state has no overflow and no clipped text in Thai',
+    states: STATES,
+    seed: async (): Promise<Ctx> => ({ ...(await seedForScreens()), empty: await newUser('e2e-i18n-rs-empty') }),
+    enter: async (page, state, ctx) => {
       await enter(page, state, ctx)
       await switchInPlace(page, 'th')
-      await checkPage(page, state.name, problems)
-    }
-    expect(problems).toEqual([])
+    },
+    check: phoneCheck(''),
   })
 
-  test('TC-E-1011: the holdings, thesis and value chain states have no overflow and no clipped text in Thai', async ({ page }) => {
-    test.setTimeout(600_000)
-    const problems: string[] = []
-    const hc = await seedForHoldings()
-    for (const state of HC_STATES) {
-      await enterHc(page, state, hc)
+  stateTests({
+    id: 'TC-E-1011',
+    title: 'a holdings state has no overflow and no clipped text in Thai',
+    states: HC_STATES,
+    seed: seedForHoldings,
+    enter: async (page, state, ctx) => {
+      await enterHc(page, state, ctx)
       await switchInPlace(page, 'th')
-      await checkPage(page, `hc ${state.name}`, problems)
-    }
-    const tl = await seedForTheses()
-    for (const state of TL_STATES) {
-      await enterTl(page, state, tl)
+    },
+    check: phoneCheck('hc '),
+  })
+
+  stateTests({
+    id: 'TC-E-1011',
+    title: 'a thesis state has no overflow and no clipped text in Thai',
+    states: TL_STATES,
+    seed: seedForTheses,
+    enter: async (page, state, ctx) => {
+      await enterTl(page, state, ctx)
       await switchInPlace(page, 'th')
-      await checkPage(page, `tl ${state.name}`, problems)
-    }
-    const vc = await seedForChains()
-    for (const state of VC_STATES) {
-      await enterVc(page, state, vc)
+    },
+    check: phoneCheck('tl '),
+  })
+
+  stateTests({
+    id: 'TC-E-1011',
+    title: 'a value chain state has no overflow and no clipped text in Thai',
+    states: VC_STATES,
+    seed: seedForChains,
+    enter: async (page, state, ctx) => {
+      await enterVc(page, state, ctx)
       await page.setViewportSize(PHONE)
       await switchInPlace(page, 'th')
-      await checkPage(page, `vc ${state.name}`, problems)
-    }
-    expect(problems).toEqual([])
+    },
+    check: phoneCheck('vc '),
   })
 
   test('TC-E-1011: the auth pages keep the brand and the toggle on one line and fit the phone', async ({ page }) => {
@@ -130,7 +150,6 @@ test.describe('Thai at 360 px', () => {
   })
 
   test('TC-E-1011: the Filters sheet, the account menu and the sidebar sheet fit the phone in Thai, and badges and the menu summary keep their tone marks', async ({ page }) => {
-    test.setTimeout(150_000)
     const { user, api } = await userWithLanguage('th')
     await api.stock(us('AAPL', { name: 'Apple Inc', gicsSector: 'Information Technology', style: 'Growth', themes: ['AI', 'Cloud'] }))
     await api.stock(us('NVDA', { name: 'NVIDIA Corporation', gicsSector: 'Information Technology', holding: { shares: '5', averageCost: '100' } }))
@@ -179,7 +198,6 @@ test.describe('Thai at desktop width', () => {
   test('TC-E-1012: nav labels fit the sidebar, table headers wrap, sheet headings wrap, nothing overlaps', async ({ page }) => {
     // Deviation: the app's sidebar is off-canvas (no icon-only mode), so there are no collapsed-sidebar tooltips to show;
     // the labels are checked in the expanded sidebar instead.
-    test.setTimeout(150_000)
     const { user, api } = await userWithLanguage('th')
     for (const t of ['AAA', 'BBB']) await api.stock(us(t, { gicsSector: 'Energy', size: 'Mega', style: 'Dividend' }))
     await openSignedIn(page, user, '/stocks')
