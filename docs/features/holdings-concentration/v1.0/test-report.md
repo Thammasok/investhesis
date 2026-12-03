@@ -94,6 +94,14 @@ Not fixed, for the owner (outside this slice or a global design decision):
   violations everywhere else; Stock Lists' TC-E-124 never ran `wcag21a`, so it did not see it. Changing the label
   would break the exact-name queries of three web tests, so it is left to the owner.
 
+- **HF-8 (found by TC-E-414 on 8 workers, test-speed T-007; pinned as `TC-E-407 [HF-8]` with `test.fail`).**
+  Saving the settings and then changing Group by, Scope or Measure while the re-read after the save is still
+  running leaves `/concentration` on the old settings until a reload (seen: "No exchange rate saved" and Value at
+  cost disabled after a rate was saved). The query-only navigation cancels the re-read, and the route's
+  `shouldRevalidate` does not re-read on a query change (the same cause as F-6 of value-chains v1.1 and F-VC-4).
+  The pinned case holds `GET /settings` until Group by has changed, so it fails on every run; TC-E-414 waits for
+  the saved rate on screen before it changes a control.
+
 ## Deviations from test-cases.md
 
 - **TC-E-421** aborts the write instead of going offline (HF-5).
@@ -199,7 +207,7 @@ both). A `TC-U-4xx` case is covered where its title says so.
 | TC-E-404 | 1 | pass | e2e/hc-holdings.spec.ts |
 | TC-E-405 | 1 | pass | e2e/hc-holdings.spec.ts |
 | TC-E-406 | 1 | pass | e2e/hc-concentration.spec.ts |
-| TC-E-407 | 1 | pass | e2e/hc-concentration.spec.ts |
+| TC-E-407 | 2 | pass + expected failure | e2e/hc-concentration.spec.ts |
 | TC-E-408 | 1 | pass | e2e/hc-concentration.spec.ts |
 | TC-E-409 | 1 | pass | e2e/hc-concentration.spec.ts |
 | TC-E-410 | 1 | pass | e2e/hc-concentration.spec.ts |

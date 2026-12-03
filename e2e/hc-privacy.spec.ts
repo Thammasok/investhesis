@@ -131,6 +131,9 @@ test.describe('privacy and isolation in the browser', () => {
     await page.getByLabel('Exchange rate, THB per 1 USD').fill(RATE)
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
     await expect(toast(page, 'Settings saved')).toBeVisible()
+    // The settings line shows the rate once the re-read after the save is in. Changing a control before that cancels the
+    // re-read and leaves the page without the rate (finding HF-8, pinned in hc-concentration; seen here on 8 workers).
+    await expect(page.getByText(`1 USD = ${RATE} THB`, { exact: false })).toBeVisible()
     await pickOption(page, 'Group by', 'Style')
     await pickOption(page, 'Scope', /^Held stocks/)
     await page.getByRole('radio', { name: 'Value at cost' }).click()
