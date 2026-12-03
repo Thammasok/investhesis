@@ -1,0 +1,29 @@
+{
+  "description": "Verdict changes against baseline-verdicts.json that the owner decided on (test-speed NFR-004). pnpm test:report:speed accepts exactly these; any other change fails it.",
+  "changes": [
+    {
+      "id": "TC-E-1009",
+      "from": "expected-fail",
+      "to": "pass",
+      "reason": "F-I18N-5 retired: a measuring artefact of axe running during the menu's open animation (owner, 2026-12-03, T-007)"
+    },
+    {
+      "id": "TC-E-407",
+      "from": "pass",
+      "to": "expected-fail",
+      "reason": "new pinned finding HF-8 (holdings-concentration test report), found under parallel load (T-007)"
+    },
+    {
+      "id": "TC-E-926",
+      "from": "pass",
+      "to": "expected-fail",
+      "reason": "new pinned finding F-VC-4 (value-chains v1.0 test report): stale chain titles after Back during the post-rename re-read (T-007)"
+    },
+    {
+      "id": "TC-E-1110",
+      "from": "pass",
+      "to": "expected-fail",
+      "reason": "new pinned finding F-VC-5 (value-chains v1.1 test report): the chain menu's focus return selects the name box (T-007)"
+    }
+  ]
+}
