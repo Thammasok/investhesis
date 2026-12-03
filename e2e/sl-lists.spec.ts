@@ -190,6 +190,9 @@ test.describe('lists', () => {
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('link', { name: 'Watching' })).toBeVisible()
+    // The picker closes with an animation and, when its content unmounts, returns focus to Add to list. Moving focus
+    // before that let it be pulled back, so Enter reopened the picker instead of removing (seen on 4 and 6 workers).
+    await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0)
 
     // Act 3: remove with Enter, undo with the toast shortcut
     await page.getByRole('button', { name: 'Remove from Watching' }).focus()
