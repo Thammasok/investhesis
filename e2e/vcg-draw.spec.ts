@@ -161,6 +161,9 @@ test('TC-E-1104: scope, filters, search and picks send no request and keep the c
   await expect(gview(page)).toHaveAccessibleName('Graph of Oil & Gas')
   await gpick(page, 'AI & Semis').click()
   await viewMode(page, 'Lanes').click()
+  // A click on Graph is ignored while Graph still shows as pressed (by design), so wait until the switch has taken
+  // Lanes; under load the second click came before that and the page stayed on Lanes.
+  await expect(viewMode(page, 'Lanes')).toHaveAttribute('aria-pressed', 'true')
   await viewMode(page, 'Graph').click()
   await expect(gview(page)).toBeVisible()
   expect(seen.map((r) => `${r.method()} ${new URL(r.url()).pathname}`)).toEqual([])
