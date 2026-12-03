@@ -45,7 +45,7 @@ TC-E cases are driven by `scripts/gate-timing.mjs` and `scripts/test-speed-repor
   may start.
 - **Suite**: whole `pnpm test:e2e` or full-gate runs.
 
-**Priority.** P1 is the gate's own promise (no coverage lost, under 10 minutes, stable). P2 is
+**Priority.** P1 is the gate's own promise (no coverage lost, a median under 13 minutes, stable). P2 is
 regression of the infrastructure rules. P3 is an edge case.
 
 **Technique.** EP, BVA, DT (decision table), ST (state transition), EG (error guessing), UC (use
@@ -128,10 +128,12 @@ middle value. Every run's step times are written to `timings.md` with the date, 
 
 **Boundaries.**
 
-- `E2E_WORKERS`: 1 is the smallest valid value. The default is 4 until T-007, and 6 is also
-  measured.
-- Gate: median under 600 s, maximum run 660 s (NFR-001).
-- E2E: median under 420 s (NFR-002).
+- `E2E_WORKERS`: 1 is the smallest valid value. The default is 4 (kept by the owner on
+  2026-12-03), and 6 and 8 were also measured.
+- Gate: median under 780 s, maximum run 840 s (NFR-001; first 600 s and 660 s, relaxed by the
+  owner on 2026-12-03).
+- E2E: median under 650 s (NFR-002; first 420 s, relaxed on 2026-12-03 after T-007 measured 612 s
+  on 4 workers, 549 s on 6 and about 550 s on 8).
 - Quick check: under 90 s (NFR-006).
 - Single test: at most 60 s (the default timeout, T-004).
 - Stability: 5 green runs in a row (NFR-003).
@@ -151,7 +153,7 @@ middle value. Every run's step times are written to `timings.md` with the date, 
 - **Happy path (UC-001).**
   1. The owner runs the seven gate commands, unchanged.
   2. `pnpm test:e2e` runs `parallel` and `serial` at the same time, then `final`.
-  3. Every id keeps its verdict, and the gate ends in under 10 minutes.
+  3. Every id keeps its verdict, and the gate ends in under 13 minutes (median).
 - **Alternative flows.**
   - `E2E_WORKERS=1` runs everything on one worker, as before (debugging).
   - `E2E_WORKERS=6` runs on 6 workers.
@@ -797,13 +799,13 @@ unless the case says otherwise. Where several cases need the same runs, the runs
 - **Input:** `pnpm test:e2e`, timed from command start to exit (this includes `db-start.mjs` and
   server start-up).
 - **Expected:**
-  - The median of the first 3 green runs is under 420 s.
+  - The median of the first 3 green runs is under 650 s (first 420 s; owner, 2026-12-03).
   - Every run is green.
   - `timings.md` records each run with the time per project (from the start and end of the first
     and last test in `report.json`).
 - **Mock needed:** none.
-- **Measured:** the first 3 of the 5 runs of TC-E-1204. Compare the median with 420 s. T-007
-  also records 3 runs at 4 and at 6 workers.
+- **Measured:** the first 3 of the 5 runs of TC-E-1204. Compare the median with 650 s. T-007
+  also records 3 runs at 4, 6 and 8 workers.
 
 ### TC-E-1203
 
@@ -817,12 +819,12 @@ unless the case says otherwise. Where several cases need the same runs, the runs
 - **Expected:**
   - All 3 runs are green.
   - The median total (from the start of `pnpm db:start` to the end of `pnpm test:e2e`) is under
-    600 s.
-  - No run is over 660 s.
+    780 s (13 min; first 600 s, owner, 2026-12-03).
+  - No run is over 840 s (14 min; first 660 s).
   - Each step's time is recorded. `test:supabase` is still about 107 s (the waits are kept,
     FR-003).
 - **Mock needed:** none.
-- **Measured:** 3 runs back to back. Compare the median with 600 s and the maximum with 660 s.
+- **Measured:** 3 runs back to back. Compare the median with 780 s and the maximum with 840 s.
   Record them in `timings.md`.
 
 ### TC-E-1204
@@ -984,7 +986,8 @@ unless the case says otherwise. Where several cases need the same runs, the runs
 - **Input:** the `duration` of every result.
 - **Expected:**
   - No test in `parallel` or `serial` takes over 60 s. The baseline's longest was `TC-E-415` at
-    53 s as one loop.
+    53 s as one loop. (The 60 s bound is unchanged by the owner's 2026-12-03 decision, which
+    relaxed only the wall-time targets of NFR-001 and NFR-002.)
   - The 10 longest tests are listed in `timings.md`, so a new long test is visible.
 - **Mock needed:** none.
 - **Measured:** 5 runs. Compare the maximum duration with 60 000 ms, and record the top 10.
@@ -1021,8 +1024,8 @@ unless the case says otherwise. Where several cases need the same runs, the runs
 | FR-006 coupling audit, couplings removed or serialised | TC-U-1201..1203, TC-A-1200, TC-A-1202, TC-A-1213, TC-E-1210, TC-E-1214 | Unit, Script, Command, Suite |
 | FR-007 quick check | TC-U-1213..1217, TC-A-1214, TC-A-1216..1223 | Unit, Command |
 | FR-008 gate commands unchanged, two tiers documented | TC-A-1206, TC-A-1224 | Command, Script |
-| NFR-001 gate median < 10 min, max ≤ 11 min | TC-E-1203 | Suite (3 runs) |
-| NFR-002 E2E median < 7 min | TC-E-1202, TC-E-1213 | Suite (3 runs) |
+| NFR-001 gate median < 13 min, max ≤ 14 min (relaxed 2026-12-03) | TC-E-1203 | Suite (3 runs) |
+| NFR-002 E2E median < 650 s (relaxed 2026-12-03) | TC-E-1202, TC-E-1213 | Suite (3 runs) |
 | NFR-003 5 green runs, retries 0 | TC-A-1203, TC-A-1209, TC-E-1204, TC-E-1206, TC-E-1211 | Script, Suite (5 runs) |
 | NFR-004 every baseline id, same verdict, expected failures kept | TC-A-1212, TC-A-1225, TC-E-1200, TC-E-1201, TC-E-1205 | Script, Suite |
 | NFR-005 timing thresholds kept, moved not loosened | TC-A-1201, TC-A-1209, TC-A-1223, TC-E-1206, TC-E-1207, TC-E-1208 | Script, Suite |
@@ -1078,7 +1081,7 @@ Every FR-001..008 and NFR-001..006 has at least one case.
     i18n walks (`i18n-a11y` `TC-E-1009/1010`, `i18n-responsive` `TC-E-1011/1012`), which re-walk
     the existing lists in Thai.
   - If they stay as single loops they may be the longest tests left, and they could break
-    TC-E-1213's 60 s and the 420 s target.
+    TC-E-1213's 60 s and the 420 s target (650 s since the owner's 2026-12-03 decision).
   - The owner should decide whether T-005 (or a new task) splits them too.
 - **G-4: `--only-changed` intersects with the file filter.**
   - Design ADR-004 runs the mapped specs "plus `--only-changed=main`". Playwright applies its

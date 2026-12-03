@@ -426,18 +426,18 @@ unit:
   test its own data, move a test to @serial or final with the reason in a comment. Raising a
   timeout, adding retries or loosening an assertion is not a fix (NFR-003, NFR-005).
   Then measure pnpm test:e2e at E2E_WORKERS 4 and 6 (3 runs each), and set the default to the
-  smallest count whose median meets NFR-002 (under 420 s). Run the suite 5 times in a row at
+  smallest count whose median meets NFR-002. Run the suite 5 times in a row at
   that default, all green.
+  Owner decision 2026-12-03: the measured medians were 612 s (4 workers), 549 s (6) and about
+  550 s (8, CPU-bound), none under the first 420 s. NFR-002 is now "median under 650 s" and
+  NFR-001 "gate median under 13 min, no run over 14 min"; the default stays 4 to leave CPU for
+  other work. Also fix the parallel-only failures seen in the measurement runs (TC-E-1110,
+  TC-E-123, TC-E-1104, TC-E-720), each proven with --repeat-each (8 or more) at 6 workers.
   Record the runs (date, workers, wall time, pass counts) in
   docs/features/test-speed/v1.0/timings.md.
 - agent: software-tester-automation
 - depends_on: [T-002, T-004, T-005]
-- status: blocked
-- blocked_reason: >
-  No worker count meets NFR-002 (420 s). Medians on 2026-12-03 at a9a1437: 612 s at 4 workers, 549 s at 6,
-  494 s at 8 (every 8-worker run failed, so final never ran). The machine is CPU bound from 6 workers on
-  (summed test time 2000 s at 4, 2600 s at 6, 3100-3500 s at 8). Owner decision needed: the target, the
-  machine, or a larger change such as running E2E on a production build. Runs in timings.md.
+- status: doing
 - size: M
 ```
 
@@ -445,7 +445,8 @@ unit:
 
 - [ ] `timings.md` lists at least 3 runs at 4 workers and 3 at 6, with wall times, and the chosen
       default with the reason.
-- [ ] The chosen default's median `pnpm test:e2e` is under 420 s ([NFR-002](requirements.md#nfr-002)).
+- [ ] The default (4, owner decision 2026-12-03) has a median `pnpm test:e2e` under 650 s
+      ([NFR-002](requirements.md#nfr-002), relaxed from 420 s).
 - [ ] 5 consecutive full E2E runs at the default are green with `retries: 0`
       ([NFR-003](requirements.md#nfr-003)).
 - [ ] No timeout was raised and no threshold loosened. `git diff` of `e2e/` shows no larger
@@ -537,8 +538,8 @@ unit:
 - [ ] All TC from T-009 automated and passing, or pinned with a finding id and listed in the
       report.
 - [ ] `pnpm test:report:speed` shows every baseline TC id present with an unchanged verdict.
-- [ ] Three full-gate runs recorded: the median is under 10 min and none is over 11 min
-      ([NFR-001](requirements.md#nfr-001)).
+- [ ] Three full-gate runs recorded: the median is under 13 min and none is over 14 min
+      ([NFR-001](requirements.md#nfr-001), relaxed from 10 and 11 min by the owner on 2026-12-03).
 - [ ] Test report produced with pass/fail per TC id.
 
 **Notes**: report "T-010 done" with the full test report when all TCs pass.

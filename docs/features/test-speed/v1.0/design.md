@@ -7,7 +7,7 @@ requires: requirements.md
 
 # System Design: Faster Test Suite
 
-The gate goes under 10 minutes by changing only the E2E layer:
+The gate goes under 13 minutes (median; first target 10, relaxed by the owner on 2026-12-03) by changing only the E2E layer:
 
 1. Run the E2E files on several Playwright workers instead of one.
 2. Fence off the few tests that share state.
@@ -27,13 +27,15 @@ Measured on 2026-11-27 (warm caches, stack already running):
 | `pnpm test:supabase` | 107 s | same (out of scope) |
 | `pnpm lint`, `pnpm typecheck`, `pnpm build` | about 4 s (warm), up to about 60 s cold | same |
 | `pnpm test` | about 21 s | same |
-| `pnpm test:e2e` | 1,296 s | **under 420 s** ([NFR-002](requirements.md#nfr-002)) |
-| **Total** | about 25 min | **under 10 min** ([NFR-001](requirements.md#nfr-001)) |
+| `pnpm test:e2e` | 1,296 s | **median under 650 s** ([NFR-002](requirements.md#nfr-002); first 420 s, measured 612 s on 4 workers) |
+| **Total** | about 25 min | **median under 13 min, no run over 14** ([NFR-001](requirements.md#nfr-001); first 10 min) |
 
 E2E work today is 1,278 s of test time on one worker. On 4 workers that is about 320 s. Add
 about 100 s of extra seeding, since each worker seeds its own data, and about 40 s of server
 start-up and warm-up. That gives an estimated 6–7 minutes. With 6 workers the estimate is about
 5 minutes. The worker count is chosen by measurement in the dev plan, not fixed here.
+
+Owner decision, 2026-12-03: the targets were relaxed after T-007 measured `pnpm test:e2e` medians of 612 s on 4 workers, 549 s on 6 and about 550 s on 8 (CPU-bound from 6 workers on; [timings.md](timings.md)). The estimate above did not hold: the browsers saturate the CPU, so the summed test time grows with the worker count (about 2,000 s on 4 workers, 2,600 s on 6, 3,100 to 3,500 s on 8).
 
 ## Architecture Overview
 
@@ -133,7 +135,7 @@ There is no API or schema change. The developer-facing interface:
 | ADR-002: Parallelism unit | (a) parallel files only; (b) `fullyParallel` (parallel tests) | **(b)** on `parallel` | The five a11y files take 670 s and would each sit on one worker under (a), so E2E could not go below about 200 s for `sl-a11y` alone, and the spread would be uneven. Per-test spreading is needed once the loops are split. |
 | ADR-003: Seeded data for split state tests | (a) seed per test; (b) seed once per worker (worker fixture); (c) (b) plus a fresh seed for states that write | **(c)** | (a) adds about 1–2 s × about 300 tests. (b) alone lets a writing state change what a later state sees. (c) keeps the cost low and the states independent. The audit proves independence by running every non-fresh state and comparing the user's `GET /exports/backup.json` before and after. |
 | ADR-004: Choosing E2E specs for the quick check | (a) `--only-changed` alone; (b) a path → spec map; (c) run everything | **(b) + (a)** | Specs do not import app code, so `--only-changed` misses a change in `apps/web/src` or `apps/api/src`. It does catch changed specs and `e2e/lib`. A short map in the repo is explicit and reviewable. Unmapped shared code (layout, `lib/`, domain) is reported, not guessed. |
-| ADR-005: Default worker count | 2, 4, 6, 8 | **Measured in the dev plan, starting at 4** | The same machine runs Docker Supabase and two Vite + API pairs, and CPU starvation is the main flake risk ([NFR-003](requirements.md#nfr-003)). The plan picks the smallest count that meets [NFR-002](requirements.md#nfr-002) with 5 green runs in a row. |
+| ADR-005: Default worker count | 2, 4, 6, 8 | **Measured in the dev plan, starting at 4** | The same machine runs Docker Supabase and two Vite + API pairs, and CPU starvation is the main flake risk ([NFR-003](requirements.md#nfr-003)). The plan picks the smallest count that meets [NFR-002](requirements.md#nfr-002) with 5 green runs in a row. **Owner decision, 2026-12-03: the default stays 4**, to leave CPU for other work on the machine; 6 was faster (549 s median against 612 s) but is CPU-bound and failed more often. |
 | ADR-006: Auth rate limit | Raise it for tests; mint sessions via the Admin API; leave it | **Leave it** | Not hit (probe 2026-11-27). [OQ-1](requirements.md#oq-1) closed. |
 
 ## Risks
