@@ -437,7 +437,7 @@ unit:
   docs/features/test-speed/v1.0/timings.md.
 - agent: software-tester-automation
 - depends_on: [T-002, T-004, T-005]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -468,7 +468,7 @@ unit:
   points at CLAUDE.md, without rewriting its Pacta table (carried work).
 - agent: software-tester-automation
 - depends_on: [T-006, T-007]
-- status: review
+- status: done
 - size: S
 ```
 
