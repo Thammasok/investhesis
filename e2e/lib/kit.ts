@@ -37,7 +37,9 @@ export async function openSignedIn(page: Page, user: { email: string; password?:
  */
 export async function storeSession(page: Page, user: { email: string; password?: string }) {
   const { session } = await signedIn(user.email, user.password ?? PASSWORD)
-  const once = `${Date.now()}-${Math.random()}`
+  // Letters only: the privacy specs search the whole of the tab's storage for amounts such as "850", and a random number
+  // in this harness key held one by chance (TC-E-1116, T-010 gate run).
+  const once = `${Date.now()}${Math.random()}`.replace(/\D/g, '').replace(/\d/g, (d) => 'abcdefghij'[Number(d)]!)
   await page.addInitScript(
     ([key, value, id]) => {
       if (window.top !== window || !/^https?:$/.test(location.protocol)) return
