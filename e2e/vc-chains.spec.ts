@@ -388,23 +388,24 @@ test('TC-E-926: view changes are replaces, a rename adds no history entry, and B
   // Held, US and "a" leave only the AI & Semis chain in view; rename it
   await renameTo(page, 'AI & Semis', 'AI and Semis')
   await expect(toast(page, /Saved AI and Semis/)).toBeVisible()
-  // The re-read after the rename has finished (Back during it is finding F-VC-4, pinned below).
-  await settled(page)
+  // The new name is on screen once the re-read after the rename is in (Back during that re-read is finding F-VC-4,
+  // pinned below). A load state is no signal here: the page never reloads, so networkidle has long been reached.
+  await expect.poll(() => chainTitles(page)).toEqual(['AI and Semis'])
   const here = page.url()
 
   await page.goBack()
   await expect(page).toHaveURL(/\/stocks$/)
-  await settled(page)
+  await expect(page.getByRole('heading', { level: 1, name: 'Stocks' })).toBeVisible()
   await page.goForward()
   await expect(page).toHaveURL(here)
-  await settled(page)
-  expect(await chainTitles(page)).toEqual(['AI and Semis'])
+  await expect.poll(() => chainTitles(page)).toEqual(['AI and Semis'])
 })
 
 // Finding F-VC-4: Back and then Forward while the re-read after a rename is still running leave /chains showing the old
 // name for good. The Back navigation cancels the re-read; Forward then lands on /chains before /stocks has loaded, so
-// the router sees no path change and revalidateOnSubmitOrPathChange skips the loader. The re-read is held here until
-// Forward is done, so the race is the same on every run (test-speed T-007; seen 3 of 12 on 4 workers before).
+// the router sees no path change and revalidateOnSubmitOrPathChange skips the loader. Every API read (the re-read and
+// /stocks' own) is held here until Forward is done, so the race is the same on every run (test-speed T-007; seen 3 of
+// 12 on 4 workers before).
 test.fail('TC-E-926 [F-VC-4]: Back and Forward during the re-read after a rename still show the new name', async ({ page }) => {
   const seed = await seedChainsDataset()
   await openSignedIn(page, seed.user, '/stocks')
@@ -415,9 +416,9 @@ test.fail('TC-E-926 [F-VC-4]: Back and Forward during the re-read after a rename
   await renameTo(page, 'AI & Semis', 'AI and Semis', { submit: false })
   let release = () => {}
   const held = new Promise<void>((done) => (release = done))
-  await page.route('**/api/chains', async (route) => {
+  await page.route('**/api/**', async (route) => {
     if (route.request().method() === 'GET') await held
-    await route.continue().catch(() => {}) // a cancelled re-read has no page to answer
+    await route.continue().catch(() => {}) // a cancelled read has no page to answer
   })
 
   await renameDialog(page).getByRole('button', { name: 'Save' }).click()
@@ -427,7 +428,6 @@ test.fail('TC-E-926 [F-VC-4]: Back and Forward during the re-read after a rename
   await expect(page).toHaveURL(/\/chains$/)
   release()
   await page.unrouteAll({ behavior: 'wait' })
-  await settled(page)
 
   await expect.poll(() => chainTitles(page)).toEqual(['AI and Semis', 'Oil & Gas'])
 })
