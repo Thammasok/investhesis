@@ -37,6 +37,15 @@ credentials, or an environment problem you can't fix. Mark the task `blocked` wi
 Known findings pinned with `it.fails` / `test.fail` (listed in a test report) are expected and
 pass the suite; leave them unless the task is about that finding.
 
+## Quick check while developing
+
+During step 2, `pnpm test:quick [ref]` (default `main`) runs only the Vitest files related to the
+changed files and the E2E specs they select, on the `parallel` and `serial` projects. It is a fast
+first tier, not a gate: it never runs `final`, `test:supabase`, lint, typecheck or build, and when
+it prints `shared code changed: run the full gate before review` it has not covered everything.
+The full suite below is still required before any review. What it selects, its exit codes, the
+E2E projects and `E2E_WORKERS` are in `CLAUDE.md` ("Commands" and "Tests and the Investhesis gate").
+
 ## The full suite (Investhesis gate)
 
 Run from the repo root, in this order (stop at the first failing step, fix, restart the list):
