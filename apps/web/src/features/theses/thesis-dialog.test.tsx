@@ -203,7 +203,14 @@ describe('thesis dialog: failures keep the input', () => {
     await user.click(within(dialog()).getByRole('radio', { name: 'Update' }))
     await user.type(field(/^Thesis/), 'Keep me')
     await user.type(field(/^Invalidation/), 'And me')
-    const submit = () => user.click(within(dialog()).getByRole('button', { name: 'Add entry' }))
+    // The dialog ignores a submit while the previous one is still pending, and the alert text of the first failure is
+    // already on screen during the second, so wait for the button to be idle before each submit (under load the third
+    // click came while the second call was pending and was dropped).
+    const submit = async () => {
+      const button = within(dialog()).getByRole('button', { name: 'Add entry' })
+      await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'))
+      await user.click(button)
+    }
 
     for (const calls of [1, 2]) {
       await submit()
