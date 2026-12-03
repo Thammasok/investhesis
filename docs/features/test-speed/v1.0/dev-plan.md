@@ -188,10 +188,10 @@ unit:
     scenario: the final files are listed once
     given: the FINAL_SPECS constant
     when: read
-    then: exactly zz-api-logs.spec.ts, vc-perf.spec.ts, vcg-perf.spec.ts and i18n-perf.spec.ts
+    then: exactly zz-api-logs.spec.ts, vc-perf.spec.ts, vcg-perf.spec.ts, i18n-perf.spec.ts and (T-007) sl-perf.spec.ts
     test_data:
       input: FINAL_SPECS
-      expected: "['zz-api-logs.spec.ts', 'vc-perf.spec.ts', 'vcg-perf.spec.ts', 'i18n-perf.spec.ts']"
+      expected: "['zz-api-logs.spec.ts', 'vc-perf.spec.ts', 'vcg-perf.spec.ts', 'i18n-perf.spec.ts', 'sl-perf.spec.ts']"
 ```
 
 **Notes**: when `final` is skipped because a dependency failed, the report scripts print

@@ -247,7 +247,7 @@ Generated; `tests` is the number of automated tests carrying the id. Results com
 | TC-E-123 | 1 | pass | e2e/sl-lists.spec.ts |
 | TC-E-124 | 4 | pass + expected failure | e2e/sl-a11y.spec.ts |
 | TC-E-125 | 32 | pass + expected failure | e2e/sl-a11y.spec.ts |
-| TC-E-126 | 1 | pass | e2e/sl-a11y.spec.ts |
+| TC-E-126 | 1 | pass | e2e/sl-perf.spec.ts |
 | TC-E-127 | 1 | pass | e2e/sl-import.spec.ts |
 | TC-E-128 | 1 | pass | e2e/sl-import.spec.ts |
 | TC-E-129 | 1 | pass | e2e/sl-resilience.spec.ts |
