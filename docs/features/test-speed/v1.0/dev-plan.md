@@ -437,7 +437,7 @@ unit:
   docs/features/test-speed/v1.0/timings.md.
 - agent: software-tester-automation
 - depends_on: [T-002, T-004, T-005]
-- status: doing
+- status: review
 - size: M
 ```
 
