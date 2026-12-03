@@ -153,7 +153,7 @@ Root cause found; fixed in T-009 (commit `033d610`, test-only: `applyScheme` now
 | TC-E-1107 | 1 | pass | e2e/vcg-interact.spec.ts |
 | TC-E-1108 | 1 | pass | e2e/vcg-interact.spec.ts |
 | TC-E-1109 | 1 | pass | e2e/vcg-interact.spec.ts |
-| TC-E-1110 | 1 | pass | e2e/vcg-rename.spec.ts |
+| TC-E-1110 | 2 | pass + expected failure (F-VC-5, see the value-chains v1.0 report) | e2e/vcg-rename.spec.ts |
 | TC-E-1111 | 2 | pass | e2e/vcg-a11y.spec.ts |
 | TC-E-1112 | 2 | pass | e2e/vcg-a11y.spec.ts |
 | TC-E-1113 | 1 | pass | e2e/vcg-a11y.spec.ts |

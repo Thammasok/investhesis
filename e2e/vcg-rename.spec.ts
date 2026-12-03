@@ -27,6 +27,12 @@ test('TC-E-1110: rename from the graph header keeps the chain selected, with its
   await page.keyboard.press('Enter') // opens the menu on Edit chain
   await page.keyboard.press('Enter')
   await expect(renameDialog(page)).toBeVisible()
+  // The chain menu that opened the dialog closes with an animation. When its content unmounts, the menu sends focus
+  // back to its trigger and the dialog's focus trap returns it to the name box with the text selected, so letters
+  // typed before that are lost (finding F-VC-5, pinned below; under load the chain was saved as "mis"). Type once the
+  // menu content has left the page and the name box has focus.
+  await expect(page.locator('[data-slot="dropdown-menu-content"]')).toHaveCount(0)
+  await expect(nameBox(page)).toBeFocused()
   await page.keyboard.press('ControlOrMeta+A')
   await page.keyboard.type('AI and Semis')
   await page.keyboard.press('Enter')
@@ -45,6 +51,8 @@ test('TC-E-1110: rename from the graph header keeps the chain selected, with its
   const mark = seen.length
   await gpick(page, 'Oil & Gas').click()
   await viewMode(page, 'Lanes').click()
+  // Graph is ignored while it still shows as pressed (by design), so wait for the switch to have taken Lanes.
+  await expect(viewMode(page, 'Lanes')).toHaveAttribute('aria-pressed', 'true')
   await viewMode(page, 'Graph').click()
   await expect(gview(page)).toHaveAccessibleName('Graph of Oil & Gas')
   expect(seen.length).toBe(mark)
@@ -128,4 +136,30 @@ test('TC-E-1128: a chain deleted in another tab gives the 404, then the first re
   await expect(page.getByText(/The chosen chain is not in this view/)).toHaveCount(0)
   await settled(page)
   void openSignedIn
+})
+
+// Finding F-VC-5: when Edit chain is chosen from the chain menu, the menu's close animation ends after the dialog has
+// opened; the menu then focuses its trigger (Radix onCloseAutoFocus) and the dialog's focus trap moves focus back to the
+// name box with select(), so text typed during the animation is replaced by the next key. The animations are slowed
+// to a twentieth through the DevTools protocol so the first half of the name is typed while the menu is still closing
+// on every run (test-speed T-007; seen as "mis" and "I and Semis" on 6 workers).
+test.fail('TC-E-1110 [F-VC-5]: a name typed while the chain menu is still closing is kept whole', async ({ page }) => {
+  const seed = await seedChainsDataset()
+  await openGraph(page, seed.user)
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Animation.enable')
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.05 })
+
+  await chainMenu(page, 'AI & Semis').focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(renameDialog(page)).toBeVisible()
+  await expect(nameBox(page)).toBeFocused()
+  await expect(page.locator('[data-slot="dropdown-menu-content"]')).toHaveCount(1)
+  await page.keyboard.press('ControlOrMeta+A')
+  await page.keyboard.type('AI and')
+  await expect(page.locator('[data-slot="dropdown-menu-content"]')).toHaveCount(0)
+  await page.keyboard.type(' Semis')
+
+  await expect(nameBox(page)).toHaveValue('AI and Semis')
 })
