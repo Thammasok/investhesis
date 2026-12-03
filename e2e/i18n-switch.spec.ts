@@ -52,26 +52,32 @@ test.describe('switching and saving', () => {
     await api.stock(us('AAA'))
     const a = await (await browser.newContext({ locale: 'en-US' })).newPage()
     const b = await (await browser.newContext({ locale: 'en-US' })).newPage()
-    const signIn = async (p: Page, lng: 'en' | 'th') => {
-      await p.goto('/auth/sign-in')
-      await fillSignInIn(p, user.email, user.password, lng)
+    // Contexts made with browser.newContext outlive the test; left open, these two signed-in pages stayed in the worker's
+    // browser for the rest of the run (seen on one worker as extra pages in a later test's trace, test-speed TS-1).
+    try {
+      const signIn = async (p: Page, lng: 'en' | 'th') => {
+        await p.goto('/auth/sign-in')
+        await fillSignInIn(p, user.email, user.password, lng)
+      }
+      await signIn(a, 'en')
+      await stocksHeading(a, 'Stocks')
+      await pickLanguage(a, 'ไทย')
+      await expect.poll(() => accountLanguage(api)).toBe('th')
+
+      await signIn(b, 'en')
+      await stocksHeading(b, 'หุ้น')
+      await pickLanguage(b, 'English')
+      await expect.poll(() => accountLanguage(api)).toBe('en')
+
+      await expect(a.getByRole('heading', { level: 1, name: 'หุ้น' })).toBeVisible()
+      await a.getByRole('button', { name: 'เมนูบัญชี' }).click()
+      await a.getByRole('menuitem', { name: 'ออกจากระบบ' }).click()
+      await expect(a).toHaveURL(/\/auth\/sign-in/)
+      await fillSignInIn(a, user.email, user.password, await storedLanguage(a) === 'th' ? 'th' : 'en')
+      await stocksHeading(a, 'Stocks')
+    } finally {
+      await Promise.all([a.context().close(), b.context().close()])
     }
-    await signIn(a, 'en')
-    await stocksHeading(a, 'Stocks')
-    await pickLanguage(a, 'ไทย')
-    await expect.poll(() => accountLanguage(api)).toBe('th')
-
-    await signIn(b, 'en')
-    await stocksHeading(b, 'หุ้น')
-    await pickLanguage(b, 'English')
-    await expect.poll(() => accountLanguage(api)).toBe('en')
-
-    await expect(a.getByRole('heading', { level: 1, name: 'หุ้น' })).toBeVisible()
-    await a.getByRole('button', { name: 'เมนูบัญชี' }).click()
-    await a.getByRole('menuitem', { name: 'ออกจากระบบ' }).click()
-    await expect(a).toHaveURL(/\/auth\/sign-in/)
-    await fillSignInIn(a, user.email, user.password, await storedLanguage(a) === 'th' ? 'th' : 'en')
-    await stocksHeading(a, 'Stocks')
   })
 
   test('TC-E-1004: a blocked save keeps Thai, raises the toast each time, and a reload keeps the browser language while the account is unchanged', async ({ page }) => {
