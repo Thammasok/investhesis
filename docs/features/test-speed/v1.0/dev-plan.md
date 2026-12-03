@@ -468,7 +468,7 @@ unit:
   points at CLAUDE.md, without rewriting its Pacta table (carried work).
 - agent: software-tester-automation
 - depends_on: [T-006, T-007]
-- status: backlog
+- status: doing
 - size: S
 ```
 
