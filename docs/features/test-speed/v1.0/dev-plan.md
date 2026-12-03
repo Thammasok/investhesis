@@ -529,12 +529,7 @@ unit:
   Run everything and write docs/features/test-speed/v1.0/test-report.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009]
-- status: blocked
-- blocked_reason: >
-  Every T-009 case is automated (test-report.md); 54 of 58 pass. Owner decisions needed on the four that fail:
-  NFR-001 (gate median 829 s, max 874 s at 4 workers) and NFR-002 (E2E median 665 s) not met (TC-E-1203, TC-E-1202);
-  NFR-006 quick check 101-103 s (TC-A-1215); and finding TS-1, three TC-E-520 timeouts in the one-worker fallback run
-  (TC-E-1205), cause not found. Also TS-2: two timing-sensitive web Vitest tests seen failing outside the gate.
+- status: doing
 - size: M
 ```
 
@@ -543,8 +538,8 @@ unit:
 - [ ] All TC from T-009 automated and passing, or pinned with a finding id and listed in the
       report.
 - [ ] `pnpm test:report:speed` shows every baseline TC id present with an unchanged verdict.
-- [ ] Three full-gate runs recorded: the median is under 13 min and none is over 14 min
-      ([NFR-001](requirements.md#nfr-001), relaxed from 10 and 11 min by the owner on 2026-12-03).
+- [ ] Three full-gate runs recorded: the median is under 14 min and none is over 15 min
+      ([NFR-001](requirements.md#nfr-001), relaxed from 10 and 11, then 13 and 14 min; owner decision 2026-12-03).
 - [ ] Test report produced with pass/fail per TC id.
 
 **Notes**: report "T-010 done" with the full test report when all TCs pass.

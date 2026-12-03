@@ -7,7 +7,7 @@ requires: requirements.md
 
 # System Design: Faster Test Suite
 
-The gate goes under 13 minutes (median; first target 10, relaxed by the owner on 2026-12-03) by changing only the E2E layer:
+The gate goes under 14 minutes (median; first target 10, relaxed to 13 and then 14 by the owner on 2026-12-03) by changing only the E2E layer:
 
 1. Run the E2E files on several Playwright workers instead of one.
 2. Fence off the few tests that share state.
@@ -27,8 +27,8 @@ Measured on 2026-11-27 (warm caches, stack already running):
 | `pnpm test:supabase` | 107 s | same (out of scope) |
 | `pnpm lint`, `pnpm typecheck`, `pnpm build` | about 4 s (warm), up to about 60 s cold | same |
 | `pnpm test` | about 21 s | same |
-| `pnpm test:e2e` | 1,296 s | **median under 650 s** ([NFR-002](requirements.md#nfr-002); first 420 s, measured 612 s on 4 workers) |
-| **Total** | about 25 min (2026-11-27; the T-001 baseline gate on 2026-12-02 took about 44 min) | **median under 13 min, no run over 14** ([NFR-001](requirements.md#nfr-001); first 10 min) |
+| `pnpm test:e2e` | 1,296 s | **median under 700 s** ([NFR-002](requirements.md#nfr-002); first 420 s, then 650 s; owner decision 2026-12-03 after T-010 measured 665 s) |
+| **Total** | about 25 min (2026-11-27; the T-001 baseline gate on 2026-12-02 took about 44 min) | **median under 14 min, no run over 15** ([NFR-001](requirements.md#nfr-001); owner decision 2026-12-03 after T-010 measured 829 s median; first 10 min) |
 
 E2E work today is 1,278 s of test time on one worker. On 4 workers that is about 320 s. Add
 about 100 s of extra seeding, since each worker seeds its own data, and about 40 s of server

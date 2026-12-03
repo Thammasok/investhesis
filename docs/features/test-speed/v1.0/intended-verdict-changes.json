@@ -1,5 +1,6 @@
 {
   "description": "Verdict changes against baseline-verdicts.json that the owner decided on (test-speed NFR-004). pnpm test:report:speed accepts exactly these; any other change fails it.",
+  "decided": "owner decision 2026-12-03 (all four entries); the time targets the speed report applies (gate median under 840 s, no run over 900 s, E2E median under 700 s, quick check under 110 s) are also an owner decision of 2026-12-03, in scripts/test-speed-report.mjs and scripts/test-speed-checks.mjs.",
   "changes": [
     {
       "id": "TC-E-1009",

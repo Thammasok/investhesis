@@ -33,7 +33,8 @@ TC-E cases are driven by `scripts/gate-timing.mjs` and `scripts/test-speed-repor
 The owner's decisions and the built code changed some expectations. Each changed case says so in place.
 
 - **Targets relaxed** (owner, 2026-12-03): gate median under 13 min and no run over 14 min (NFR-001), E2E median
-  under 650 s (NFR-002), `E2E_WORKERS` default 4. Already applied to the cases below.
+  under 650 s (NFR-002), `E2E_WORKERS` default 4. Relaxed again after T-010's measurements (owner decision 2026-12-03): gate median
+  under 14 min and no run over 15 min, E2E median under 700 s, quick check under 110 s (NFR-006). Applied below.
 - **Final holds five specs** (T-002, T-007): `zz-api-logs`, `vc-perf`, `vcg-perf`, `i18n-perf` and `sl-perf`
   (TC-E-126 moved there). G-1 closed. TC-A-1201, TC-A-1209.
 - **Intended verdict changes** (owner, 2026-12-03), listed in
@@ -70,7 +71,7 @@ The owner's decisions and the built code changed some expectations. Each changed
   may start.
 - **Suite**: whole `pnpm test:e2e` or full-gate runs.
 
-**Priority.** P1 is the gate's own promise (no coverage lost, a median under 13 minutes, stable). P2 is
+**Priority.** P1 is the gate's own promise (no coverage lost, a median under 14 minutes, stable). P2 is
 regression of the infrastructure rules. P3 is an edge case.
 
 **Technique.** EP, BVA, DT (decision table), ST (state transition), EG (error guessing), UC (use
@@ -155,11 +156,11 @@ middle value. Every run's step times are written to `timings.md` with the date, 
 
 - `E2E_WORKERS`: 1 is the smallest valid value. The default is 4 (kept by the owner on
   2026-12-03), and 6 and 8 were also measured.
-- Gate: median under 780 s, maximum run 840 s (NFR-001; first 600 s and 660 s, relaxed by the
+- Gate: median under 840 s, maximum run 900 s (NFR-001; owner decision 2026-12-03; before that 780 s and 840 s, first 600 s and 660 s, relaxed by the
   owner on 2026-12-03).
-- E2E: median under 650 s (NFR-002; first 420 s, relaxed on 2026-12-03 after T-007 measured 612 s
+- E2E: median under 700 s (NFR-002; owner decision 2026-12-03; before that 650 s, first 420 s, relaxed on 2026-12-03 after T-007 measured 612 s
   on 4 workers, 549 s on 6 and about 550 s on 8).
-- Quick check: under 90 s (NFR-006).
+- Quick check: under 110 s (NFR-006; owner decision 2026-12-03, first 90 s).
 - Single test: at most 60 s (the default timeout, T-004).
 - Stability: 5 green runs in a row (NFR-003).
 
@@ -178,7 +179,7 @@ middle value. Every run's step times are written to `timings.md` with the date, 
 - **Happy path (UC-001).**
   1. The owner runs the seven gate commands, unchanged.
   2. `pnpm test:e2e` runs `parallel` and `serial` at the same time, then `final`.
-  3. Every id keeps its verdict, and the gate ends in under 13 minutes (median).
+  3. Every id keeps its verdict, and the gate ends in under 14 minutes (median).
 - **Alternative flows.**
   - `E2E_WORKERS=1` runs everything on one worker, as before (debugging).
   - `E2E_WORKERS=6` runs on 6 workers.
@@ -557,11 +558,11 @@ to Playwright, as printed by the command.
     `db-start.mjs` like `test:e2e` does).
 - **Input:** `pnpm test:quick`, timed per the timing protocol.
 - **Expected:**
-  - Setting (a): every run is under 90 s.
+  - Setting (a): every run is under 110 s (owner decision 2026-12-03; first 90 s).
   - Setting (b): this is recorded, not judged. NFR-006 says "already started or started by the
     command", and a cold Docker start is outside the 90 s (see G-5).
 - **Mock needed:** none.
-- **Measured:** 3 runs in setting (a). Compare the maximum with 90 s. Record 1 run in setting (b)
+- **Measured:** 3 runs in setting (a). Compare the maximum with 110 s. Record 1 run in setting (b)
   in `timings.md`.
 
 ### TC-A-1216
@@ -832,12 +833,12 @@ unless the case says otherwise. Where several cases need the same runs, the runs
 - **Input:** `pnpm test:e2e`, timed from command start to exit (this includes `db-start.mjs` and
   server start-up).
 - **Expected:**
-  - The median of the first 3 green runs is under 650 s (first 420 s; owner, 2026-12-03).
+  - The median of the 3 green gate runs' E2E step is under 700 s (owner decision 2026-12-03; first 420 s, then 650 s).
   - Every run is green.
   - `timings.md` records each run with the time per project (from the start and end of the first
     and last test in `report.json`).
 - **Mock needed:** none.
-- **Measured:** the first 3 of the 5 runs of TC-E-1204. Compare the median with 650 s. T-007
+- **Measured:** the first 3 of the 5 runs of TC-E-1204. Compare the median with 700 s. T-007
   also records 3 runs at 4, 6 and 8 workers.
 
 ### TC-E-1203
@@ -852,12 +853,12 @@ unless the case says otherwise. Where several cases need the same runs, the runs
 - **Expected:**
   - All 3 runs are green.
   - The median total (from the start of `pnpm db:start` to the end of `pnpm test:e2e`) is under
-    780 s (13 min; first 600 s, owner, 2026-12-03).
-  - No run is over 840 s (14 min; first 660 s).
+    840 s (14 min; owner decision 2026-12-03; first 600 s, then 780 s).
+  - No run is over 900 s (15 min; first 660 s, then 840 s).
   - Each step's time is recorded. `test:supabase` is still about 107 s (the waits are kept,
     FR-003).
 - **Mock needed:** none.
-- **Measured:** 3 runs back to back. Compare the median with 780 s and the maximum with 840 s.
+- **Measured:** 3 runs back to back. Compare the median with 840 s and the maximum with 900 s.
   Record them in `timings.md`.
 
 ### TC-E-1204
@@ -1060,12 +1061,12 @@ unless the case says otherwise. Where several cases need the same runs, the runs
 | FR-006 coupling audit, couplings removed or serialised | TC-U-1201..1203, TC-A-1200, TC-A-1202, TC-A-1213, TC-E-1210, TC-E-1214 | Unit, Script, Command, Suite |
 | FR-007 quick check | TC-U-1213..1217, TC-A-1214, TC-A-1216..1223 | Unit, Command |
 | FR-008 gate commands unchanged, two tiers documented | TC-A-1206, TC-A-1224 | Command, Script |
-| NFR-001 gate median < 13 min, max ≤ 14 min (relaxed 2026-12-03) | TC-E-1203 | Suite (3 runs) |
-| NFR-002 E2E median < 650 s (relaxed 2026-12-03) | TC-E-1202, TC-E-1213 | Suite (3 runs) |
+| NFR-001 gate median < 14 min, max ≤ 15 min (owner decision 2026-12-03) | TC-E-1203 | Suite (3 runs) |
+| NFR-002 E2E median < 700 s (owner decision 2026-12-03) | TC-E-1202, TC-E-1213 | Suite (3 runs) |
 | NFR-003 5 green runs, retries 0 | TC-A-1203, TC-A-1209, TC-E-1204, TC-E-1206, TC-E-1211 | Script, Suite (5 runs) |
 | NFR-004 every baseline id, same verdict, expected failures kept | TC-A-1212, TC-A-1225, TC-E-1200, TC-E-1201, TC-E-1205 | Script, Suite |
 | NFR-005 timing thresholds kept, moved not loosened | TC-A-1201, TC-A-1209, TC-A-1223, TC-E-1206, TC-E-1207, TC-E-1208 | Script, Suite |
-| NFR-006 quick check < 90 s | TC-A-1215 | Command (3 runs) |
+| NFR-006 quick check < 110 s (owner decision 2026-12-03) | TC-A-1215 | Command (3 runs) |
 | UC-001 / UC-002 / UC-003 | TC-E-1203 / TC-A-1214, TC-A-1215 / TC-A-1207, TC-A-1211, TC-E-1212 | |
 
 Every FR-001..008 and NFR-001..006 has at least one case.
@@ -1097,7 +1098,7 @@ Every FR-001..008 and NFR-001..006 has at least one case.
 
 Status on 2026-12-03 (T-010): G-1 closed (five final specs), G-2 closed (TC-E-1022 is `@serial`, the scan in
 `e2e/lib/serial-scan.test.ts` enforces the rule), G-3 closed (the Thai and graph loops were split in T-007), G-4 closed
-(T-006 builds the union itself), G-5 accepted (90 s with the stack running; a cold stack is recorded only), G-6 closed
+(T-006 builds the union itself), G-5 accepted (the target, 110 s since the owner decision 2026-12-03, applies with the stack running; a cold stack is recorded only), G-6 closed
 (own file list, `vitest related`), G-7, G-8 and G-11 accepted as proposed, G-9 and G-10 as built. See "Changes since
 the draft" at the top.
 

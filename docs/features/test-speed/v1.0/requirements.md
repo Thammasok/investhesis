@@ -9,7 +9,7 @@ source: owner request 2026-11-27 ("automation testing is slow"); measured run of
 
 The Investhesis gate (`CLAUDE.md`, "Tests and the Investhesis gate") takes about 25 minutes, and
 the owner runs it before and after every development task. This slice makes the **full gate finish
-in under 13 minutes** (median; first target 10 minutes, relaxed by the owner on 2026-12-03) without removing, skipping or weakening any test. It also adds a quick check
+in under 14 minutes** (median; first target 10 minutes, relaxed to 13 and then to 14 by the owner on 2026-12-03) without removing, skipping or weakening any test. It also adds a quick check
 to run while developing.
 
 This is test infrastructure only. No product screen, API route or schema changes, so there is no
@@ -37,7 +37,7 @@ Inside E2E:
 
 ## Decisions taken for this slice
 
-- **Target: the full gate median under 13 minutes, no run over 14** on the owner's development
+- **Target: the full gate median under 14 minutes, no run over 15** (second relaxation, owner decision 2026-12-03, after T-010 measured a median of 829 s) on the owner's development
   machine (10 CPU cores, Docker running local Supabase). The first target (owner, 2026-11-27) was
   10 minutes with E2E under 7. Owner decision, 2026-12-03: the targets were relaxed after T-007 measured `pnpm test:e2e` medians of 612 s on 4 workers, 549 s on 6 and about 550 s on 8 (CPU-bound from 6 workers on; [timings.md](timings.md)).
 - **The full gate keeps every test.** Speed comes from parallel execution and from splitting long
@@ -58,7 +58,7 @@ Inside E2E:
 ### UC-001
 
 **Run the full gate fast**: before handing a task to review, the developer runs the full gate
-with the same commands as today and gets the verdict in under 13 minutes (median).
+with the same commands as today and gets the verdict in under 14 minutes (median).
 
 ### UC-002
 
@@ -150,16 +150,16 @@ describe the two tiers.
 
 ### NFR-001
 
-**Performance**: the full gate SHALL finish with a median under 13 minutes of wall time on the
-owner's machine, and no run over 14 minutes (relaxed from 10 and 11 minutes, owner, 2026-12-03).
+**Performance**: the full gate SHALL finish with a median under 14 minutes of wall time on the
+owner's machine, and no run over 15 minutes (relaxed from 10 and 11, then 13 and 14 minutes; owner decision 2026-12-03: T-010 measured 827, 829 and 874 s at 4 workers).
 
 - Measurement: from `pnpm db:start` to the end of `pnpm test:e2e`, with a running Docker and a
   warm `node_modules`.
-- The run SHALL be measured three times; the median SHALL be under 13 minutes and no run over 14.
+- The run SHALL be measured three times; the median SHALL be under 14 minutes and no run over 15.
 
 ### NFR-002
 
-**Performance**: `pnpm test:e2e` on its own SHALL have a median wall time under 650 s, measured
+**Performance**: `pnpm test:e2e` on its own SHALL have a median wall time under 700 s (owner decision 2026-12-03; 650 s before, first 7 minutes; T-010 measured 665 s), measured
 like [NFR-001](#nfr-001) (relaxed from 7 minutes). Owner decision, 2026-12-03: the targets were relaxed after T-007 measured `pnpm test:e2e` medians of 612 s on 4 workers, 549 s on 6 and about 550 s on 8 (CPU-bound from 6 workers on; [timings.md](timings.md)).
 
 ### NFR-003
@@ -183,7 +183,7 @@ thresholds.
 
 ### NFR-006
 
-**Quick check speed**: the quick check ([FR-007](#fr-007)) SHALL finish in under 90 seconds when the
+**Quick check speed**: the quick check ([FR-007](#fr-007)) SHALL finish in under 110 seconds (owner decision 2026-12-03; first 90 s, T-010 measured 98 to 103 s) when the
 change touches one web feature folder, with the local stack and the E2E servers already started or
 started by the command.
 
