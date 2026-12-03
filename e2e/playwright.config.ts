@@ -38,8 +38,9 @@ export default defineConfig({
     locale: 'en-US',
   },
   projects: [
-    { name: 'parallel', use: chrome, fullyParallel: true, testIgnore: FINAL_SPEC_PATTERN, grepInvert: SERIAL },
+    // 'serial' is listed first so its one worker starts beside the parallel ones instead of after them.
     { name: 'serial', use: chrome, workers: 1, testIgnore: FINAL_SPEC_PATTERN, grep: SERIAL },
+    { name: 'parallel', use: chrome, fullyParallel: true, testIgnore: FINAL_SPEC_PATTERN, grepInvert: SERIAL },
     { name: 'final', use: chrome, workers: 1, testMatch: FINAL_SPEC_PATTERN, dependencies: ['parallel', 'serial'] },
   ],
   webServer: [
