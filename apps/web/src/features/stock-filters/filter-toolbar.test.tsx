@@ -40,7 +40,9 @@ describe('search', () => {
     await waitFor(() => expect(rows()).toHaveLength(3), { timeout: 4000 })
     expect(status()).toHaveTextContent('3 of 42 stocks')
     await waitFor(() => expect(router.state.location.search).toBe('?q=ptt'), { timeout: 4000 })
-    expect(screen.getByText('Search: ptt')).toBeInTheDocument()
+    // The badge renders from the address once the router has committed it, which can be a render after the address
+    // check above: wait for it rather than read it at once.
+    expect(await screen.findByText('Search: ptt', {}, { timeout: 4000 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove search: ptt' })).toBeInTheDocument()
   })
 
