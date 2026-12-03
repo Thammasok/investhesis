@@ -1,7 +1,8 @@
 ---
 version: 1.0
-status: draft
+status: approved
 date: 2026-12-02
+updated: 2026-12-03 (T-010, owner decisions applied, see "Changes since the draft")
 requires: requirements.md, design.md, dev-plan.md
 task: T-009
 ---
@@ -26,6 +27,30 @@ TC-E cases are driven by `scripts/gate-timing.mjs` and `scripts/test-speed-repor
 
 **ID scheme.** i18n v2.0 owns 10xx and value chains v1.1 owns 11xx. This slice uses 12xx:
 `TC-U-1201..1217` in the tasks, plus `TC-A` and `TC-E` from 1200 in their own series.
+
+## Changes since the draft (2026-12-03, T-010)
+
+The owner's decisions and the built code changed some expectations. Each changed case says so in place.
+
+- **Targets relaxed** (owner, 2026-12-03): gate median under 13 min and no run over 14 min (NFR-001), E2E median
+  under 650 s (NFR-002), `E2E_WORKERS` default 4. Already applied to the cases below.
+- **Final holds five specs** (T-002, T-007): `zz-api-logs`, `vc-perf`, `vcg-perf`, `i18n-perf` and `sl-perf`
+  (TC-E-126 moved there). G-1 closed. TC-A-1201, TC-A-1209.
+- **Intended verdict changes** (owner, 2026-12-03), listed in
+  [intended-verdict-changes.json](intended-verdict-changes.json) and accepted by `pnpm test:report:speed`: F-I18N-5
+  retired, so TC-E-1009 is a plain pass (baseline: expected failure); new pinned findings HF-8 (TC-E-407), F-VC-4
+  (TC-E-926) and F-VC-5 (TC-E-1110) give those ids an expected failure (baseline: pass). TC-A-1212, TC-E-1200, TC-E-1201.
+- **Report comparison noise** (found in T-004, decided in T-010): a feature report's `pass (withheld part: F-…)` counts
+  as `pass`; ids a feature report prints that no test carries in the baseline (TC-A-1000 reused from TC-U-1002,
+  TC-A-317 checked by hand, other NOT AUTOMATED rows) and ids newer than the baseline are reported as `new`, never as a
+  failure. TC-A-1212 S6, TC-E-1201.
+- **Accepted defaults from §7**: a pinned `test.fail` that starts passing fails the speed report (G-8, S4/S5); the
+  baseline is T-001's `baseline-verdicts.json` (G-7); `test:report:vcg` and `test:report:i18n` are included (G-11).
+- **T-006 departures**: a test-only file selects no E2E spec (TC-U-1216 wins over TC-A-1220 row 5); the quick check
+  runs `vitest related --run <changed files>` with its own file list, not `--changed` (TC-A-1218, G-6).
+- **Proposed values confirmed by the built code**: a padded `E2E_WORKERS` is refused and an empty one is unset (G-9);
+  an invalid ref fails before any runner, both runners run when the first fails, a final-only or `test:supabase`-only
+  change prints "covered only by the full gate", and every state test carries a `seed-user` annotation (G-10).
 
 ## 0. Inputs, assumptions and conventions
 
@@ -218,8 +243,8 @@ spec files and real runs. They do not repeat the pure-function cases.
 - **Input:** the same `--list --reporter=json` output (`config.projects[]` and `suites`).
 - **Expected:**
   - `final` lists only tests from the files in `FINAL_SPECS`: `zz-api-logs.spec.ts`,
-    `vc-perf.spec.ts`, plus any wall-clock spec the owner adds (see section 7, G-1). It holds
-    every test of those files.
+    `vc-perf.spec.ts`, `vcg-perf.spec.ts`, `i18n-perf.spec.ts` and `sl-perf.spec.ts` (changed 2026-12-03: G-1
+    closed in T-002 and T-007, TC-E-126 moved to `sl-perf`). It holds every test of those files.
   - `final` has `dependencies` equal to `['parallel', 'serial']` (order free) and `workers: 1`.
   - `parallel` and `serial` hold no test from those files.
 - **Mock needed:** none.
@@ -282,7 +307,7 @@ spec files and real runs. They do not repeat the pure-function cases.
   - ` 6 ` (padded)
 - **Expected:**
   - `config.workers` is the default, 1, 4, 6 and 10 respectively.
-  - The padded value is either read as 6 or refused like TC-A-1205 (**proposed: refused**, so
+  - The padded value is either read as 6 or refused like TC-A-1205 (**refused**, decided by T-002's `workersFrom`, so
     the rule stays "a positive integer string").
   - The exit code is 0 for every accepted value.
 - **Mock needed:** none.
@@ -306,7 +331,7 @@ spec files and real runs. They do not repeat the pure-function cases.
   - stderr contains `E2E_WORKERS` and the bad value.
   - No test is run: no `report.json` is written, or it lists 0 results.
   - No server is left listening on 5173, 3000, 5273 or 3100 after exit.
-  - The empty value: **proposed** treated as unset (default, the run proceeds), since shells
+  - The empty value: treated as unset (decided by T-002's `workersFrom`) (default, the run proceeds), since shells
     often export empty variables. In that case it is checked with `--list` instead of a run.
 - **Mock needed:** none.
 - **Measured:** 1 run per value. Check the exit code, a stderr regex `/E2E_WORKERS/`, the
@@ -471,8 +496,8 @@ spec files and real runs. They do not repeat the pure-function cases.
   | S2 | C missing | exit 1, `C missing` |
   | S3 | A fail | exit 1, `A pass -> fail` |
   | S4 | B passes (`test.fail` that passed, reported as fail) | exit 1, `B expected-fail -> fail` |
-  | S5 | B is a plain pass (its `test.fail` removed) | exit 1, `B expected-fail -> pass` (**proposed**: a fixed finding is a decision for the owner, not a silent change) |
-  | S6 | an extra id E (pass) not in the baseline | exit 0, `E new` listed (**proposed**) |
+  | S5 | B is a plain pass (its `test.fail` removed) | exit 1, `B expected-fail -> pass`; exit 0 with `B intended expected-fail -> pass` when [intended-verdict-changes.json](intended-verdict-changes.json) names B with that change (owner decision 2026-12-03: F-I18N-5 retired, TC-E-1009) |
+  | S6 | an extra id E (pass) not in the baseline | exit 0, `E new` listed (accepted 2026-12-03) |
   | S7 | A split into 4 state tests, all pass | exit 0, A `same`, tests 4 |
 - **Expected:** the table. Every row of the output starts with the id.
 - **Mock needed:** fixture JSON.
@@ -584,7 +609,8 @@ to Playwright, as printed by the command.
 - **Input:** a change to `packages/domain/src/chains.ts`, then `pnpm test:quick`.
 - **Expected:**
   - Vitest runs in `@investhesis/domain`, `@investhesis/api` and `@investhesis/web`, each with
-    `--changed <ref>`.
+    `vitest related --run <changed files>` (changed 2026-12-03, T-006 departure: the command builds its own file
+    list, so untracked files are included; it does not use `--changed`).
   - The shared-code line is printed unless the map has a `packages/domain/` entry.
   - The exit code is 0.
 - **Mock needed:** none.
@@ -626,7 +652,9 @@ to Playwright, as printed by the command.
   4. a new untracked file `thesis-extra.ts`
   5. deleted (`git rm thesis-static.test.ts`, not committed)
 - **Expected:**
-  - Every row selects `@investhesis/web` and the `tl-*` specs.
+  - Rows 1 to 4 select `@investhesis/web` and the `tl-*` specs. Row 5 (a deleted test file) selects
+    `@investhesis/web` and no E2E spec (changed 2026-12-03, T-006 departure: a test-only change selects no spec,
+    TC-U-1216).
   - In row 4, Vitest picks up the related files, or at least the web package runs. Note that
     `vitest --changed` may not see untracked files. If it does not, the command must still name
     the file and run the package (see G-6).
@@ -688,8 +716,8 @@ to Playwright, as printed by the command.
 - **Expected:**
   - No `final` test runs.
   - `test:supabase` is not started.
-  - The command prints that the change is covered only by the full gate. **(proposed)**: the
-    shared-code line, or a line naming the final project.
+  - The command prints the line `covered only by the full gate:` naming the file (with `(final project)` or
+    `(test:supabase)`), as built in T-006.
   - The exit code is 0.
 - **Mock needed:** none.
 - **Measured:** 3 runs. Check the `report.json` projects and the output.
@@ -758,7 +786,10 @@ unless the case says otherwise. Where several cases need the same runs, the runs
 - **Expected:**
   - Every id in `baseline-verdicts.json` is present.
   - Each verdict is unchanged: `pass` stays `pass`, `expected-fail` stays `expected-fail` with
-    the same finding id in the title, and `skip` stays `skip`.
+    the same finding id in the title, and `skip` stays `skip`, except the four owner-decided changes of
+    [intended-verdict-changes.json](intended-verdict-changes.json) (TC-E-1009 to pass; TC-E-407, TC-E-926, TC-E-1110
+    to expected failure; 2026-12-03), which must have happened exactly as listed.
+  - Ids newer than the baseline are listed as `new` and do not fail the run (2026-12-03).
   - The ids include the Vitest ids, the `test:supabase` ids and the E2E ids.
   - The exit code is 0.
   - The E2E test count may grow (design §Risks). It is printed, not compared.
@@ -783,7 +814,9 @@ unless the case says otherwise. Where several cases need the same runs, the runs
   - `test:report:auth`
 - **Expected:**
   - Each script exits as it did at `BASE`.
-  - Each id it prints has the baseline verdict.
+  - Each id it prints has the baseline verdict (or the intended one). A printed `pass (withheld part: …)` is a
+    pass; an id the baseline has no test for (TC-A-1000 reused, TC-A-317 manual, NOT AUTOMATED rows) is not
+    compared (2026-12-03).
   - No id is printed twice. A split TC is one row, with its tests column showing the number of
     state tests.
 - **Mock needed:** none.
@@ -915,7 +948,10 @@ unless the case says otherwise. Where several cases need the same runs, the runs
   FR-005
 - **Pre:** a scratch clone. A temporary spec `e2e/aa-probe.spec.ts` holds one test
   `TC-E-9999: probe` that fails. It is never committed.
-- **Input:** `pnpm test:e2e`, then `pnpm test:report:vc` and `pnpm test:report:speed`.
+- **Input:** `pnpm test:e2e aa-probe zz-api-logs vc-perf vcg-perf i18n-perf sl-perf` in the scratch clone (naming the
+  final files makes Playwright run their dependency projects `parallel` and `serial` in full, so this is the whole
+  suite plus the probe; T-010), then `pnpm test:report:vc`, the user-auth v1.0 report (which owns the `zz-api-logs` id TC-E-023) and
+  `pnpm test:report:speed --no-features` on that report.
 - **Expected:**
   - `test:e2e` exits non-zero.
   - Every `final` test is `skipped` in `report.json`.
@@ -1058,6 +1094,12 @@ Every FR-001..008 and NFR-001..006 has at least one case.
 | No loosening (static) | – | ✓ | – | – |
 
 ## 7. Gaps, contradictions and proposed values for the owner
+
+Status on 2026-12-03 (T-010): G-1 closed (five final specs), G-2 closed (TC-E-1022 is `@serial`, the scan in
+`e2e/lib/serial-scan.test.ts` enforces the rule), G-3 closed (the Thai and graph loops were split in T-007), G-4 closed
+(T-006 builds the union itself), G-5 accepted (90 s with the stack running; a cold stack is recorded only), G-6 closed
+(own file list, `vitest related`), G-7, G-8 and G-11 accepted as proposed, G-9 and G-10 as built. See "Changes since
+the draft" at the top.
 
 - **G-1: more wall-clock tests than `final` holds.**
   - NFR-005 and design §Coupling audit name only `vc-perf` (`TC-E-923`), and TC-U-1207 fixes
