@@ -14,6 +14,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FINAL_SPECS } from '../e2e/lib/projects.ts'
+import { EXIT_E2E_ACTIVE, busyMessage, findE2eRun } from './lib/e2e-lock.ts'
 import { expandSpecs, importsOf, resolveSpecs, specsImporting } from './lib/quick-map.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -28,6 +29,13 @@ const PACKAGES = [
 
 const started = Date.now()
 const ref = process.argv[2] ?? 'main'
+
+// Never beside an E2E run (test-gate.md): its browsers, servers and database load made the Vitest suites time out.
+const e2eRun = findE2eRun(root)
+if (e2eRun) {
+  console.error(busyMessage('test:quick', e2eRun))
+  process.exit(EXIT_E2E_ACTIVE)
+}
 
 function git(...args) {
   const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' })
