@@ -111,7 +111,7 @@ function writeTimings(all) {
   const gates = series.filter((r) => r.kind === 'gate' && r.green)
   const e2e = series.filter((r) => r.green).map((r) => r.steps.find((s) => s.name === 'test:e2e')?.seconds).filter((x) => x !== undefined)
   const summary = gates.length
-    ? `\nAt \`${latest}\`: green full-gate runs: ${gates.length}; median total ${fmt(med(gates.map((r) => r.totalSeconds)))} s (target under 780 s), max ${fmt(Math.max(...gates.map((r) => r.totalSeconds)))} s (target at most 840 s). Median \`test:e2e\` over green runs: ${fmt(med(e2e))} s (target under 650 s).\n`
+    ? `\nAt \`${latest}\`: green full-gate runs: ${gates.length}; median total ${fmt(med(gates.map((r) => r.totalSeconds)))} s (target under 840 s), max ${fmt(Math.max(...gates.map((r) => r.totalSeconds)))} s (target at most 900 s). Median \`test:e2e\` over green runs: ${fmt(med(e2e))} s (target under 700 s).\n`
     : ''
   const block = `<!-- gate-timing:start (written by scripts/gate-timing.mjs from e2e/.output/speed/gate-runs.json) -->\nSeconds per step, wall time from the child process (✗ = the step failed and the run stopped there).\n\n${head}\n${rows.join('\n')}\n${summary}<!-- gate-timing:end -->`
   const text = readFileSync(timingsFile, 'utf8')

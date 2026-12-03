@@ -9,7 +9,7 @@
 // removed at the end), so the developer's tree is never touched. The quick-check selection cases put stub `pnpm` and
 // `node` commands first on PATH, which record what test:quick would run and exit as told, so the selection and the exit
 // codes are checked without running the suites; TC-A-1214, 1215, 1216 and one row of 1219 run for real.
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -24,6 +24,9 @@ const checksFile = join(speedDir, 'checks.json')
 const SHARED = 'shared code changed: run the full gate before review'
 const PORTS = [5173, 3000, 5273, 3100]
 mkdirSync(speedDir, { recursive: true })
+// Keep the machine from idling to sleep during the long runs (macOS; a closed lid still sleeps it, which stalled the
+// one-worker run of TS-1).
+if (process.platform === 'darwin') spawn('caffeinate', ['-i', '-s', '-w', String(process.pid)], { stdio: 'ignore', detached: true }).unref()
 
 // --- recording ------------------------------------------------------------------------------------------------------
 /** @type {Record<string, {ok: boolean, parts: string[]}>} */
@@ -171,6 +174,7 @@ const groups = {
     appendLine(dir, chains)
     commitAll(dir, 'probe: chains')
     const r = quickReal(dir)
+    writeFileSync(join(speedDir, 'quick-run-0.log'), r.out)
     const report = existsSync(join(dir, 'e2e/.output/report.json')) ? readJson(join(dir, 'e2e/.output/report.json')) : { suites: [] }
     const ran = flatTests(report)
     const projects = [...new Set(ran.map((t) => t.project))].sort()
@@ -180,8 +184,10 @@ const groups = {
     for (let i = 0; i < 3; i++) {
       const t = quickReal(dir)
       times.push({ seconds: t.seconds, code: t.code })
+      writeFileSync(join(speedDir, `quick-run-${i + 1}.log`), t.out)
     }
-    check('TC-A-1215', times.every((t) => t.code === 0 && t.seconds < 90), `stack running, servers started by the command: ${times.map((t) => `${t.seconds.toFixed(1)} s (exit ${t.code})`).join(', ')}; max ${Math.max(...times.map((t) => t.seconds)).toFixed(1)} s (target under 90 s)`)
+    // NFR-006: under 110 s (owner decision 2026-12-03; first 90 s).
+    check('TC-A-1215', times.every((t) => t.code === 0 && t.seconds < 110), `stack running, servers started by the command: ${times.map((t) => `${t.seconds.toFixed(1)} s (exit ${t.code})`).join(', ')}; max ${Math.max(...times.map((t) => t.seconds)).toFixed(1)} s (target under 110 s)`)
     writeFileSync(join(speedDir, 'quick-timings.json'), JSON.stringify({ at: new Date().toISOString(), sha, change: chains, runs: times }, null, 2))
 
     // TC-A-1216 (real): docs only.
@@ -411,7 +417,8 @@ const groups = {
     cpSync(join(root, 'e2e/.output/report.json'), join(out, 'report.json'))
     const report = readJson(join(out, 'report.json'))
     const all = flatTests(report)
-    const indices = new Set(all.flatMap((t) => t.results.map((x) => x.parallelIndex ?? x.workerIndex)).filter((x) => x !== undefined))
+    // A skipped test has no worker (index -1), so only results that ran count.
+    const indices = new Set(all.flatMap((t) => t.results.map((x) => x.parallelIndex ?? x.workerIndex)).filter((x) => x !== undefined && x >= 0))
     const overlap = overlapping(intervals(all))
     const parity = run(`"${process.execPath}" --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-speed-report.mjs --no-features --playwright ${join(out, 'report.json')} --vitest-dir ${join(root, 'e2e/.output/vitest')}`)
     const e2eIds = Object.keys(collectVerdicts({ playwright: report })).length

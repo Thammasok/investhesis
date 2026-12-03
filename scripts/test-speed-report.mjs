@@ -21,6 +21,11 @@ import { byId, collectVerdicts, compareWithBaseline, featureRows, median, parity
 import { finalProblems, flatTests, intervals, logRequests, longestTests, outcomesOf, retryProblems, serialProblems, stdoutOf, writesOutside } from './lib/speed-runs.ts'
 
 const root = join(import.meta.dirname, '..')
+// Targets (owner decision 2026-12-03, second relaxation): NFR-001 gate median under 14 min and no run over 15 min,
+// NFR-002 E2E median under 700 s.
+const GATE_MEDIAN = 840
+const GATE_MAX = 900
+const E2E_MEDIAN = 700
 const feature = join(root, 'docs/features/test-speed/v1.0')
 const args = process.argv.slice(2)
 const opt = (name, fallback) => (args.includes(name) ? resolve(args[args.indexOf(name) + 1]) : fallback)
@@ -105,8 +110,8 @@ if (gates.length > 0) {
   const e2e = gates.map((r) => stepOf(r, 'test:e2e')?.seconds ?? NaN)
   const totals = gates.map((r) => r.totalSeconds)
   const green = gates.every((r) => r.green)
-  add('TC-E-1202', 'gate-runs', green && gates.length === 3 && median(e2e) < 650 ? 'pass' : 'fail', `test:e2e ${e2e.map(s).join(', ')}; median ${s(median(e2e))} (target < 650 s)`)
-  add('TC-E-1203', 'gate-runs', green && gates.length === 3 && median(totals) < 780 && Math.max(...totals) <= 840 ? 'pass' : 'fail', `totals ${totals.map(s).join(', ')}; median ${s(median(totals))} (< 780 s), max ${s(Math.max(...totals))} (<= 840 s); ${gates.filter((r) => r.green).length}/${gates.length} green`)
+  add('TC-E-1202', 'gate-runs', green && gates.length === 3 && median(e2e) < E2E_MEDIAN ? 'pass' : 'fail', `test:e2e ${e2e.map(s).join(', ')}; median ${s(median(e2e))} (target < ${E2E_MEDIAN} s)`)
+  add('TC-E-1203', 'gate-runs', green && gates.length === 3 && median(totals) < GATE_MEDIAN && Math.max(...totals) <= GATE_MAX ? 'pass' : 'fail', `totals ${totals.map(s).join(', ')}; median ${s(median(totals))} (< ${GATE_MEDIAN} s), max ${s(Math.max(...totals))} (<= ${GATE_MAX} s); ${gates.filter((r) => r.green).length}/${gates.length} green`)
 }
 
 // The E2E runs at the default worker count (gate or e2e-only), most recent last.
