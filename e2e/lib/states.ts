@@ -331,7 +331,10 @@ export const TL_STATES: TlState[] = [
     run: async (page, c) => {
       await page.route(thesesUrl(c), () => {}) // never answered
       await page.goto(`/stocks/${c.nvda.id}`)
-      await expect(page.locator('[aria-busy="true"]')).toBeVisible()
+      // The thesis section's own busy block: the page skeleton shown while the route loads is also aria-busy, and under
+      // load it was the one found, so the state was taken before the section existed (test-speed T-007, TC-E-720).
+      const section = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { level: 2, name: 'Thesis' }) })
+      await expect(section.locator('[aria-busy="true"]')).toBeVisible()
     },
   },
   {
