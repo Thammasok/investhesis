@@ -116,7 +116,10 @@ test.describe('the page and its links', () => {
     await pick(page, 'Market', /^US, /)
     await closeSheet(page)
     await searchBox(page).fill('t')
-    await expect.poll(() => new URL(page.url()).search).toContain('scope=')
+    // Wait for the search itself: scope= was already in the address, so reading the view then could catch it before the
+    // search applied (ASML Holding has no "t"; found under 4 workers in T-010).
+    await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('t')
+    await expect.poll(async () => (await tickersInView(page)).sort()).toEqual(['TSM'])
     const address = new URL(page.url())
     expect([...address.searchParams.keys()].sort()).toEqual(['market', 'q', 'scope'])
     const shown = (await tickersInView(page)).sort()
