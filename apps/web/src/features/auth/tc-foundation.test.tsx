@@ -1,12 +1,13 @@
 /// <reference types="node" />
 import { spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { createApiClient } from '@/lib/api-client'
 import { createRoutes } from '@/routers/router'
 import { emptyApi } from '@/test/stub-api'
@@ -41,15 +42,18 @@ function walk(dir: string): string[] {
 }
 
 describe('TC-C-001 only the adapter imports the Supabase SDK', () => {
-  const fixture = path.join(SRC, 'features/auth/fixture-tc-c-001.ts')
-  afterEach(() => rmSync(fixture, { force: true }))
+  // The fixture lives outside src/: the static scans of other test files walk src/ at the same
+  // time, and a file deleted between their readdir and readFile failed them with ENOENT.
+  const dir = mkdtempSync(path.join(tmpdir(), 'tc-c-001-'))
+  const fixture = path.join(dir, 'fixture-tc-c-001.ts')
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
   it('TC-C-001: oxlint rejects a second importer with no-restricted-imports', () => {
     // Arrange
     writeFileSync(fixture, `import { createClient } from '@supabase/supabase-js'\nexport const c = createClient\n`)
 
     // Act
-    const run = spawnSync('pnpm', ['exec', 'oxlint', fixture], { cwd: WEB_ROOT, encoding: 'utf8' })
+    const run = spawnSync('pnpm', ['exec', 'oxlint', '-c', '.oxlintrc.json', fixture], { cwd: WEB_ROOT, encoding: 'utf8' })
 
     // Assert
     expect(run.status).not.toBe(0)
@@ -58,7 +62,7 @@ describe('TC-C-001 only the adapter imports the Supabase SDK', () => {
 
   it('TC-C-001: the only source file that imports the SDK is supabase-auth-client.ts', () => {
     const importers = walk(SRC)
-      .filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.(ts|tsx)$/.test(f) && f !== fixture)
+      .filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.(ts|tsx)$/.test(f))
       .filter((f) => /from ['"]@supabase\/supabase-js['"]/.test(readFileSync(f, 'utf8')))
       .map((f) => path.relative(SRC, f))
     expect(importers).toEqual(['features/auth/supabase-auth-client.ts'])
