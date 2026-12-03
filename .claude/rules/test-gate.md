@@ -46,6 +46,17 @@ it prints `shared code changed: run the full gate before review` it has not cove
 The full suite below is still required before any review. What it selects, its exit codes, the
 E2E projects and `E2E_WORKERS` are in `CLAUDE.md` ("Commands" and "Tests and the Investhesis gate").
 
+## Never beside an E2E run
+
+Never run the unit suites (`pnpm test`, `pnpm test:report:unit`, a package's `vitest`) or `pnpm test:quick` while
+an E2E run (`pnpm test:e2e`, test:quick's own E2E step, any `playwright test`) is active on the machine, and never
+start an E2E run beside them. Its four browser workers, their servers and the shared Postgres made the Vitest suites
+5-8x slower (2026-12-04): form tests hit the 5 s timeout, `findBy` gave up on the skeleton, wall-clock checks broke.
+That is an environment problem, not flakiness to fix in the tests. Every Playwright run holds
+`e2e/.output/e2e-run.lock` (written in `e2e/global-setup.ts`, removed at its end or on Ctrl+C; a lock whose PID is gone
+or is not Playwright counts as stale), and test:quick, `pnpm test` and `pnpm test:report:unit` refuse to start with
+exit code 3 while it is held. Wait for the run to finish; delete the file only when no E2E run is going.
+
 ## The full suite (Investhesis gate)
 
 Run from the repo root, in this order (stop at the first failing step, fix, restart the list):
