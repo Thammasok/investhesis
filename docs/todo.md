@@ -7,7 +7,7 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
 | Value Chains — Managed chains and membership editing | v2.0 | [dev-plan.md](features/value-chains/v2.0/dev-plan.md) | todo | Dev plan approved | 2026-11-30 |
-| Faster Test Suite (gate under 10 min) | v1.0 | [dev-plan.md](features/test-speed/v1.0/dev-plan.md) | doing | T-001, T-009 started | 2026-12-02 |
+| Faster Test Suite (gate under 10 min) | v1.0 | [dev-plan.md](features/test-speed/v1.0/dev-plan.md) | doing | All tasks approved; tag pending owner | 2026-12-04 |
 | Thai and English UI (react-i18next) | v2.0 | [dev-plan.md](features/i18n/v2.0/dev-plan.md) | done | Released as v0.8.0 | 2026-11-28 |
 | Value Chains — Graph view (React Flow) | v1.1 | [dev-plan.md](features/value-chains/v1.1/dev-plan.md) | todo | Dev plan approved | 2026-11-27 |
 | Value Chains | v1.0 | [dev-plan.md](features/value-chains/v1.0/dev-plan.md) | done | Released as v0.7.0 | 2026-11-26 |
