@@ -23,10 +23,20 @@ export const makeUser = (prefix = 'e2e') => adminCreateUser(newEmail(prefix))
  * UI), then opens `path`. Use it when sign-in itself is not the thing under test.
  */
 export async function openSignedIn(page: Page, user: { email: string; password?: string }, path = '/stocks') {
+  const session = await storeSession(page, user)
+  await page.goto(path)
+  return session
+}
+
+/**
+ * Like `openSignedIn` without opening a page of the app afterwards: the session is stored and the page stays on the
+ * guest page it was stored from. For callers whose next step is a full navigation of their own (the screen-state
+ * walkers), so the app is not loaded once more just to be left at once.
+ */
+export async function storeSession(page: Page, user: { email: string; password?: string }) {
   const { session } = await signedIn(user.email, user.password ?? PASSWORD)
   await page.goto('/auth/forgot-password')
   await page.evaluate(([key, value]) => localStorage.setItem(key as string, value as string), [STORAGE_KEY, JSON.stringify(session)])
-  await page.goto(path)
   return session
 }
 

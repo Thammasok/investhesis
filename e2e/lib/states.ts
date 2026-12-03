@@ -4,7 +4,7 @@ import { seedHoldingsDataset, type HcSeed } from './hc.ts'
 import { openSheet, section, type SfeSeed } from './sfe.ts'
 import { seedChainsDataset, type VcSeed } from './vc.ts'
 import { seedVcgD } from './vcg.ts'
-import { apiAs, chooseTarget, fillStockForm, newUser, openSignedIn, pickFile, saveStock, settled, th, us, type Api, type TestUser } from './sl.ts'
+import { apiAs, chooseTarget, fillStockForm, newUser, pickFile, saveStock, settled, storeSession, th, us, type Api, type TestUser } from './sl.ts'
 
 /** A user with data every screen needs: stocks (one with a sector and no cycle, so a Default badge), lists. */
 export async function seedForScreens() {
@@ -149,8 +149,8 @@ export const STATES: State[] = [
 
 /** Signs the browser in as the seeded or the empty user for a state. */
 export async function enter(page: Page, state: State, ctx: Ctx) {
-  await openSignedIn(page, state.empty ? ctx.empty : ctx.user, '/stocks')
-  await settled(page)
+  // Every state's run starts with a navigation of its own, so the session is only stored here (test-speed T-007).
+  await storeSession(page, state.empty ? ctx.empty : ctx.user)
   await state.run(page, ctx)
   await settled(page)
 }
@@ -287,8 +287,7 @@ export const HC_STATES: HcState[] = [
 /** Signs the browser in as the user a state needs and runs it. */
 export async function enterHc(page: Page, state: HcState, ctx: HcCtx) {
   const user = state.who === 'empty' ? ctx.empty : state.who === 'noHeld' ? ctx.noHeld : ctx.user
-  await openSignedIn(page, user, '/stocks')
-  await settled(page)
+  await storeSession(page, user)
   await state.run(page, ctx)
   await settled(page)
 }
@@ -404,8 +403,7 @@ export const TL_STATES: TlState[] = [
 /** Signs the browser in as the seeded user and runs a state (routes of an earlier state are dropped first). */
 export async function enterTl(page: Page, state: TlState, ctx: TlCtx) {
   await page.unrouteAll({ behavior: 'ignoreErrors' })
-  await openSignedIn(page, ctx.user, '/stocks')
-  await settled(page)
+  await storeSession(page, ctx.user)
   await state.run(page, ctx)
   if (!state.noSettle) await settled(page)
 }
@@ -516,8 +514,7 @@ export async function enterVc(page: Page, state: VcState, ctx: VcCtx) {
   await page.unrouteAll({ behavior: 'ignoreErrors' })
   await page.setViewportSize({ width: 1280, height: 900 })
   const user = state.who === 'noRate' ? ctx.noRate.user : state.who === 'plain' ? ctx.plain : state.who === 'empty' ? ctx.empty : ctx.user
-  await openSignedIn(page, user, '/stocks')
-  await settled(page)
+  await storeSession(page, user)
   await state.run(page, ctx)
   await settled(page)
 }
