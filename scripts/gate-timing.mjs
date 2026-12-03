@@ -104,12 +104,14 @@ function writeTimings(all) {
   const rows = all.runs.map((r) => {
     const by = Object.fromEntries(r.steps.map((s) => [s.name, s]))
     const cells = names.map((n) => (by[n] ? `${fmt(by[n].seconds)}${by[n].code === 0 ? '' : ' ✗'}` : '–'))
-    return `| ${r.id} | ${r.start.slice(0, 16).replace('T', ' ')} | \`${r.sha}\`${r.dirty ? ' (dirty)' : ''} | ${r.workers} | ${cells.join(' | ')} | ${fmt(r.totalSeconds)} | ${r.green ? 'green' : `red at ${r.steps.at(-1).name}`} |`
+    return `| ${r.id} | ${r.start.slice(0, 16).replace('T', ' ')} | \`${r.sha}\`${r.dirty ? ' (dirty)' : ''} | ${r.workers} | ${cells.join(' | ')} | ${fmt(r.totalSeconds)} | ${r.interrupted ? `interrupted: ${r.interrupted}` : r.green ? 'green' : `red at ${r.steps.at(-1).name}`} |`
   })
-  const gates = all.runs.filter((r) => r.kind === 'gate' && r.green)
-  const e2e = all.runs.filter((r) => r.green).map((r) => r.steps.find((s) => s.name === 'test:e2e')?.seconds).filter((x) => x !== undefined)
+  const latest = all.runs.filter((r) => !r.interrupted).at(-1)?.sha
+  const series = all.runs.filter((r) => r.sha === latest && !r.interrupted)
+  const gates = series.filter((r) => r.kind === 'gate' && r.green)
+  const e2e = series.filter((r) => r.green).map((r) => r.steps.find((s) => s.name === 'test:e2e')?.seconds).filter((x) => x !== undefined)
   const summary = gates.length
-    ? `\nGreen full-gate runs: ${gates.length}; median total ${fmt(med(gates.map((r) => r.totalSeconds)))} s (target under 780 s), max ${fmt(Math.max(...gates.map((r) => r.totalSeconds)))} s (target at most 840 s). Median \`test:e2e\` over green runs: ${fmt(med(e2e))} s (target under 650 s).\n`
+    ? `\nAt \`${latest}\`: green full-gate runs: ${gates.length}; median total ${fmt(med(gates.map((r) => r.totalSeconds)))} s (target under 780 s), max ${fmt(Math.max(...gates.map((r) => r.totalSeconds)))} s (target at most 840 s). Median \`test:e2e\` over green runs: ${fmt(med(e2e))} s (target under 650 s).\n`
     : ''
   const block = `<!-- gate-timing:start (written by scripts/gate-timing.mjs from e2e/.output/speed/gate-runs.json) -->\nSeconds per step, wall time from the child process (✗ = the step failed and the run stopped there).\n\n${head}\n${rows.join('\n')}\n${summary}<!-- gate-timing:end -->`
   const text = readFileSync(timingsFile, 'utf8')
@@ -119,6 +121,9 @@ function writeTimings(all) {
 }
 
 mkdirSync(speedDir, { recursive: true })
+// Keep the machine from idling to sleep while the series runs (macOS; a closed lid on battery still sleeps, and such a
+// run is then marked `interrupted` in gate-runs.json by hand, with the reason, and left out of the series).
+if (process.platform === 'darwin') spawn('caffeinate', ['-i', '-s', '-w', String(process.pid)], { stdio: 'ignore', detached: true }).unref()
 console.log(`gate-timing: ${runs} run(s) of ${steps.map((s) => s.name).join(', ')} at ${sha}${dirty ? ' (dirty tree)' : ''}`)
 
 if (flag('--warm')) {

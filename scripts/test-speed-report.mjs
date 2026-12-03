@@ -85,12 +85,19 @@ const checks = existsSync(checksFile) ? readJson(checksFile).checks : {}
 for (const [id, c] of Object.entries(checks)) add(id, 'test-speed-checks', c.ok ? 'pass' : 'fail', c.detail)
 
 const runsFile = join(root, 'e2e/.output/speed/gate-runs.json')
-const allRuns = existsSync(runsFile) ? readJson(runsFile).runs : []
+// The series is every recorded run at the commit of the latest one, leaving out runs marked `interrupted` (an
+// environment stop such as the machine going to sleep, with the reason); commits after it must touch docs/ only.
+const recorded = existsSync(runsFile) ? readJson(runsFile).runs : []
+const seriesSha = recorded.filter((r) => !r.interrupted).at(-1)?.sha
+const allRuns = recorded.filter((r) => !r.interrupted && r.sha === seriesSha)
+const sinceSeries = seriesSha ? spawnSync('git', ['diff', '--name-only', `${seriesSha}..HEAD`], { cwd: root, encoding: 'utf8' }).stdout.split('\n').filter(Boolean) : []
+const codeSince = sinceSeries.filter((f) => !f.startsWith('docs/'))
+if (seriesSha) console.log(`\nRecorded runs: ${allRuns.length} at ${seriesSha}${codeSince.length ? ` (NOT HEAD: ${codeSince.length} non-docs files changed since)` : ' (HEAD, or only docs/ changed since)'}; ${recorded.filter((r) => r.interrupted).length} interrupted run(s) left out.`)
 const reportOf = (run) => (existsSync(join(root, run.dir, 'report.json')) ? readJson(join(root, run.dir, 'report.json')) : null)
 const stepOf = (run, name) => run.steps.find((s) => s.name === name)
 const s = (x) => `${Math.round(x)} s`
 
-add('TC-E-1200', 'parity', parity.ok && allRuns.at(-1)?.green ? 'pass' : 'fail', `parity ${parity.ok ? 'ok' : 'failed'}; last recorded run ${allRuns.at(-1)?.id ?? 'none'} ${allRuns.at(-1)?.green ? 'green' : 'not green'}`)
+add('TC-E-1200', 'parity', parity.ok && allRuns.at(-1)?.green && codeSince.length === 0 ? 'pass' : 'fail', `parity ${parity.ok ? 'ok' : 'failed'}; last recorded run ${allRuns.at(-1)?.id ?? 'none'} ${allRuns.at(-1)?.green ? 'green' : 'not green'}`)
 if (defaultInputs && !args.includes('--no-features')) add('TC-E-1201', 'feature reports', featuresOk ? 'pass' : 'fail', `${FEATURE_SCRIPTS.length} scripts`)
 
 const gates = allRuns.filter((r) => r.kind === 'gate').slice(-3)
