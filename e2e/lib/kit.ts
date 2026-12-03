@@ -29,14 +29,25 @@ export async function openSignedIn(page: Page, user: { email: string; password?:
 }
 
 /**
- * Like `openSignedIn` without opening a page of the app afterwards: the session is stored and the page stays on the
- * guest page it was stored from. For callers whose next step is a full navigation of their own (the screen-state
- * walkers), so the app is not loaded once more just to be left at once.
+ * Stores a freshly signed-in session for the page's next navigation, without loading a page: an init script writes it
+ * to localStorage before the app's own scripts run, once per call in this tab (the tab's sessionStorage remembers which
+ * calls it applied). A later reload, a sign-out or another call's session are therefore not overwritten, as when the
+ * session was written from a guest page first (test-speed T-007: that extra page load was one per signed-in test).
+ * The next step must be a navigation, as in `openSignedIn` or a screen state's own `run`.
  */
 export async function storeSession(page: Page, user: { email: string; password?: string }) {
   const { session } = await signedIn(user.email, user.password ?? PASSWORD)
-  await page.goto('/auth/forgot-password')
-  await page.evaluate(([key, value]) => localStorage.setItem(key as string, value as string), [STORAGE_KEY, JSON.stringify(session)])
+  const once = `${Date.now()}-${Math.random()}`
+  await page.addInitScript(
+    ([key, value, id]) => {
+      if (window.top !== window || !/^https?:$/.test(location.protocol)) return
+      const applied: string[] = JSON.parse(sessionStorage.getItem('e2e-sessions-applied') ?? '[]')
+      if (applied.includes(id)) return
+      localStorage.setItem(key, value)
+      sessionStorage.setItem('e2e-sessions-applied', JSON.stringify([...applied, id]))
+    },
+    [STORAGE_KEY, JSON.stringify(session), once] as const,
+  )
   return session
 }
 
