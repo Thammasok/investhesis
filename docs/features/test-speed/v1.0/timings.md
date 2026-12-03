@@ -91,3 +91,29 @@ Longest tests over the five runs (no test in `parallel` or `serial` over 60 s, T
   skeleton is one; the state now waits for the busy block inside the Thesis card (`afa100f`).
 
 Each fix passed `--repeat-each` 16 to 24 times at 6 workers (TC-E-720 also 24 times at 8).
+
+## Full-gate runs (T-010)
+
+`scripts/gate-timing.mjs` on 2026-12-03 (dates in UTC; +07 is 7 hours later). The series that counts is the three gate runs and two E2E-only runs at `9f29189`; the earlier runs are kept for the record (why each was left out: [test-report.md](test-report.md#timed-series-nfr-001-nfr-002-nfr-003)).
+
+<!-- gate-timing:start (written by scripts/gate-timing.mjs from e2e/.output/speed/gate-runs.json) -->
+Seconds per step, wall time from the child process (✗ = the step failed and the run stopped there).
+
+| Run | Date | Commit | Workers | db:start+reset | test:supabase | lint | typecheck | test | build | test:e2e | Total | Result |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gate-1 | 2026-12-03 08:11 | `1fd5c09` | default (4) | 18 | 111 | 0 | 2 | 44 | 2 | 702 | 878 | green |
+| gate-2 | 2026-12-03 08:26 | `1fd5c09` | default (4) | 11 | 111 | 0 | 2 | 43 | 2 | 696 | 863 | green |
+| gate-3 | 2026-12-03 08:40 | `1fd5c09` | default (4) | 10 | 110 | 0 | 2 | 42 | 1 | 649 ✗ | 815 | red at test:e2e |
+| gate-4 | 2026-12-03 08:56 | `958f0e9` | default (4) | 16 | 111 | 0 | 2 | 43 | 2 | 658 | 830 | green |
+| gate-5 | 2026-12-03 09:10 | `958f0e9` | default (4) | 9 | 110 | 0 | 2 | 41 | 2 | 670 | 834 | green |
+| gate-6 | 2026-12-03 09:23 | `958f0e9` | default (4) | 9 | 111 | 0 | 1 | 197 ✗ | – | – | 319 | interrupted: the machine slept (lid closed, pmset log: Clamshell Sleep 16:26:27, maintenance sleep 16:26:45-16:29:14 +07) during the test step, which then timed out |
+| gate-7 | 2026-12-03 10:56 | `e1a7e64` | default (4) | 31 | 111 | 0 | 1 | 39 | 2 | 606 ✗ | 790 | red at test:e2e |
+| gate-8 | 2026-12-03 11:09 | `e1a7e64` | default (4) | 9 | – | – | – | – | – | – | 9 | interrupted: stopped by hand in test:supabase: gate-7 failed TC-E-902 (a test race), so the series at this commit was abandoned |
+| gate-9 | 2026-12-03 11:11 | `9f29189` | default (4) | 16 | 110 | 0 | 2 | 39 | 2 | 659 | 827 | green |
+| gate-10 | 2026-12-03 11:25 | `9f29189` | default (4) | 10 | 110 | 0 | 1 | 41 | 2 | 665 | 829 | green |
+| gate-11 | 2026-12-03 11:39 | `9f29189` | default (4) | 10 | 110 | 0 | 2 | 42 | 2 | 709 | 874 | green |
+| e2e-1 | 2026-12-03 11:53 | `9f29189` | default (4) | – | – | – | – | – | – | 709 | 709 | green |
+| e2e-2 | 2026-12-03 12:05 | `9f29189` | default (4) | – | – | – | – | – | – | 650 | 650 | green |
+
+At `9f29189`: green full-gate runs: 3; median total 829 s (target under 780 s), max 874 s (target at most 840 s). Median `test:e2e` over green runs: 665 s (target under 650 s).
+<!-- gate-timing:end -->
