@@ -432,7 +432,12 @@ unit:
   docs/features/test-speed/v1.0/timings.md.
 - agent: software-tester-automation
 - depends_on: [T-002, T-004, T-005]
-- status: doing
+- status: blocked
+- blocked_reason: >
+  No worker count meets NFR-002 (420 s). Medians on 2026-12-03 at a9a1437: 612 s at 4 workers, 549 s at 6,
+  494 s at 8 (every 8-worker run failed, so final never ran). The machine is CPU bound from 6 workers on
+  (summed test time 2000 s at 4, 2600 s at 6, 3100-3500 s at 8). Owner decision needed: the target, the
+  machine, or a larger change such as running E2E on a production build. Runs in timings.md.
 - size: M
 ```
 
