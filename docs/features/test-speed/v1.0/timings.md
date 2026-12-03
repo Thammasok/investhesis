@@ -94,7 +94,7 @@ Each fix passed `--repeat-each` 16 to 24 times at 6 workers (TC-E-720 also 24 ti
 
 ## Full-gate runs (T-010)
 
-`scripts/gate-timing.mjs` on 2026-12-03 (dates in UTC; +07 is 7 hours later). The series that counts is the three gate runs and two E2E-only runs at `9f29189`; the earlier runs are kept for the record (why each was left out: [test-report.md](test-report.md#timed-series-nfr-001-nfr-002-nfr-003)).
+`scripts/gate-timing.mjs` on 2026-12-03 (dates in UTC; +07 is 7 hours later). The series that counts is the three gate runs and two E2E-only runs at `1e4e575`, judged against the targets of the owner decision 2026-12-03 (gate median under 840 s, no run over 900 s, E2E median under 700 s); the series at `9f29189` (median 829 s, E2E 665 s) missed the targets of that time and led to that decision. The earlier runs are kept for the record (why each was left out: [test-report.md](test-report.md#timed-series-nfr-001-nfr-002-nfr-003)).
 
 <!-- gate-timing:start (written by scripts/gate-timing.mjs from e2e/.output/speed/gate-runs.json) -->
 Seconds per step, wall time from the child process (✗ = the step failed and the run stopped there).
@@ -114,6 +114,11 @@ Seconds per step, wall time from the child process (✗ = the step failed and th
 | gate-11 | 2026-12-03 11:39 | `9f29189` | default (4) | 10 | 110 | 0 | 2 | 42 | 2 | 709 | 874 | green |
 | e2e-1 | 2026-12-03 11:53 | `9f29189` | default (4) | – | – | – | – | – | – | 709 | 709 | green |
 | e2e-2 | 2026-12-03 12:05 | `9f29189` | default (4) | – | – | – | – | – | – | 650 | 650 | green |
+| gate-12 | 2026-12-03 14:04 | `1e4e575` | default (4) | 18 | 111 | 0 | 1 | 50 | 2 | 648 | 830 | green |
+| gate-13 | 2026-12-03 14:18 | `1e4e575` | default (4) | 9 | 111 | 0 | 1 | 50 | 1 | 641 | 813 | green |
+| gate-14 | 2026-12-03 14:31 | `1e4e575` | default (4) | 9 | 110 | 0 | 1 | 48 | 1 | 640 | 811 | green |
+| e2e-3 | 2026-12-03 14:45 | `1e4e575` | default (4) | – | – | – | – | – | – | 644 | 644 | green |
+| e2e-4 | 2026-12-03 14:56 | `1e4e575` | default (4) | – | – | – | – | – | – | 638 | 638 | green |
 
-At `9f29189`: green full-gate runs: 3; median total 829 s (target under 780 s), max 874 s (target at most 840 s). Median `test:e2e` over green runs: 665 s (target under 650 s).
+At `1e4e575`: green full-gate runs: 3; median total 813 s (target under 840 s), max 830 s (target at most 900 s). Median `test:e2e` over green runs: 641 s (target under 700 s).
 <!-- gate-timing:end -->
