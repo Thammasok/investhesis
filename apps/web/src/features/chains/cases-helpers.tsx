@@ -84,7 +84,8 @@ export function serverApi(initial: Stock[], settings: unknown = RATE_SETTINGS, l
   const seen = new Map<string, ServerChain>()
   for (const stock of rows)
     for (const c of stock.chains) if (!seen.has(c.chainId)) seen.set(c.chainId, { id: c.chainId, name: c.name, description: null, order: c.order })
-  let chainRows: ServerChain[] = [...seen.values(), ...extra].map((c, i) => ({ ...c, order: i }))
+  // Stable sort: stocks made with the one-chain shorthand all say order 0, so first seen stays first.
+  let chainRows: ServerChain[] = [...[...seen.values()].sort((a, b) => a.order - b.order), ...extra].map((c, i) => ({ ...c, order: i }))
   const stub = new StubApi({ 'GET /lists': { items: lists }, 'GET /settings': settings })
   const renumber = () => (chainRows = [...chainRows].sort((a, b) => a.order - b.order).map((c, order) => ({ ...c, order })))
   const view = (c: ServerChain) => ({ ...c, stockCount: rows.filter((r) => r.chains.some((m) => m.chainId === c.id)).length, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' })
@@ -266,4 +267,33 @@ export async function typeName(dialog: HTMLElement, text: string) {
   await userEvent.clear(input)
   if (text) await userEvent.type(input, text)
   return input
+}
+
+/** Dataset VCM-A of the v2.0 test-cases.md: four chains (EV Batteries empty) and a stock in two chains. */
+export const VCM = { ai: 'AI & Semis', oil: 'Oil & Gas', gaming: 'Gaming', ev: 'EV Batteries' } as const
+type VcmPosition = 'Upstream' | 'Midstream' | 'Downstream' | 'Integrated' | null
+const m = (name: string, order: number, position: VcmPosition) => ({ chainId: chainIdFor(name), name, order, position })
+export function vcmA(): Stock[] {
+  const ai = (p: VcmPosition) => m(VCM.ai, 0, p)
+  const oil = (p: VcmPosition) => m(VCM.oil, 1, p)
+  const gaming = (p: VcmPosition) => m(VCM.gaming, 2, p)
+  return [
+    stockOf('NVDA', { name: 'NVIDIA Corporation', holding: held('10', '100.00', 'USD'), chains: [ai('Upstream'), gaming('Midstream')] }),
+    stockOf('TSM', { name: 'Taiwan Semiconductor', holding: held('200', '100.00', 'THB'), chains: [ai('Midstream')] }),
+    stockOf('ASML', { name: 'ASML Holding', chains: [ai('Upstream')] }),
+    stockOf('MSFT', { name: 'Microsoft Corporation', holding: held(null, null, 'USD'), chains: [ai('Downstream')] }),
+    stockOf('INTC', { name: 'Intel Corporation', chains: [ai('Integrated')] }),
+    stockOf('AMAT', { name: 'Applied Materials', holding: held('1', '50.00', 'USD'), chains: [ai('Integrated')] }),
+    stockOf('PTT', { name: 'PTT Public Company', ...TH, holding: held('100', '400.00', 'THB'), chains: [oil('Midstream')] }),
+    stockOf('PTTEP', { name: 'PTT Exploration', ...TH, chains: [oil('Upstream')] }),
+    stockOf('BCP', { name: 'Bangchak', ...TH, chains: [oil(null)] }),
+    stockOf('GAME', { name: 'Game Studio', chains: [gaming('Downstream')] }),
+    stockOf('AAPL', { name: 'Apple Inc' }),
+    stockOf('KO', { name: 'Coca-Cola' }),
+  ]
+}
+/** A `serverApi` over VCM-A with the empty chain EV Batteries and a three-line description on AI & Semis. */
+export function vcmServer(settings: unknown = RATE_SETTINGS) {
+  const stub = serverApi(vcmA(), settings, LISTS, [{ id: chainIdFor(VCM.ev), name: VCM.ev, description: null, order: 3 }])
+  return stub
 }

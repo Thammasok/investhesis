@@ -1,6 +1,6 @@
 import type { ChainArea } from '@investhesis/domain'
 import { ChartPieIcon } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useFetcher, useFetchers, useLoaderData, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -208,8 +208,9 @@ export function Component() {
     // The next chain in view takes the focus (the one before it when it was the last); with none, the page heading.
     // It was found when the dialog opened: the re-read may have dropped the deleted chain already.
     const next = neighbour.current
-    ask(next ? { id: next, on: 'heading' } : null)
-    if (!next) document.querySelector<HTMLElement>('h1')?.focus()
+    // With no chain left the request names none, so the page falls back to its h1 once the re-read is in (Radix would
+    // otherwise hand focus back to the removed menu button after this).
+    ask({ id: next ?? '', on: 'heading' })
     if (graphAsked && !isMobile) {
       if (next) setPendingChain(next)
       else if (view.chain !== null) writeAddress({ chain: null })
@@ -317,8 +318,10 @@ export function Component() {
       }
     />
   )
+  // Keyed, so the dialogs (and the fetchers inside them) survive the page switching between its states: deleting the
+  // last chain turns the page into an empty state, and an unmounted dialog would never raise its Undo toast.
   const dialogs = (
-    <>
+    <Fragment key="dialogs">
       <ChainDialog
         open={dialog.open}
         onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
@@ -348,7 +351,7 @@ export function Component() {
       <div aria-live="polite" className="sr-only">
         {announcement}
       </div>
-    </>
+    </Fragment>
   )
 
   if (stocks.length === 0 && saved.length === 0) {
