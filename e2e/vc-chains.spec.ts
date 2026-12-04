@@ -405,12 +405,11 @@ test('TC-E-926: view changes are replaces, a rename adds no history entry, and B
   await expect.poll(() => chainTitles(page)).toEqual(['AI and Semis'])
 })
 
-// Finding F-VC-4: Back and then Forward while the re-read after a rename is still running leave /chains showing the old
-// name for good. The Back navigation cancels the re-read; Forward then lands on /chains before /stocks has loaded, so
-// the router sees no path change and revalidateOnSubmitOrPathChange skips the loader. Every API read (the re-read and
-// /stocks' own) is held here until Forward is done, so the race is the same on every run (test-speed T-007; seen 3 of
-// 12 on 4 workers before).
-test.fail('TC-E-926 [F-VC-4]: Back and Forward during the re-read after a rename still show the new name', async ({ page }) => {
+// Finding F-VC-4 (fixed): Back and then Forward while the re-read after a rename is still running left /chains showing the old
+// name for good. The Back navigation cancels the re-read; Forward lands on /chains before /stocks has loaded, so the router saw
+// no path change. revalidateOnSubmitOrPathChange now re-reads when the next address is the current one. Every API read is held
+// here until Forward is done, so the race is the same on every run (seen 3 of 12 on 4 workers before).
+test('TC-E-926 [F-VC-4]: Back and Forward during the re-read after a rename still show the new name', async ({ page }) => {
   const seed = await seedChainsDataset()
   await openSignedIn(page, seed.user, '/stocks')
   await settled(page)

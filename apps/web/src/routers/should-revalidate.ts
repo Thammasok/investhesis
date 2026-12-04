@@ -1,16 +1,27 @@
 import type { ShouldRevalidateFunction } from 'react-router'
 
+/** When the last `popstate` fired. It runs before the router's own listener, so a loader asked in the same turn can tell a history step. */
+let lastPopAt = -Infinity
+if (typeof window !== 'undefined') window.addEventListener('popstate', () => (lastPopAt = performance.now()), { capture: true })
+const justStepped = () => performance.now() - lastPopAt < 50
+
 /**
  * Re-read a page's data only after a form submission or when the path changes. The view state
  * (sort, search, filters, grouping) lives in the query string and is applied in the browser, so
  * changing only the query must send no request (NFR-001).
+ *
+ * A history step (Back or Forward) onto the very address the page is already on re-reads too (F-VC-4): that is what Forward is
+ * when a Back was still loading its page. The Back had cancelled the re-read after a save, so the data on screen was the one
+ * from before the save, and the router saw neither a submit nor a path change. Only a history step counts: the pages also write
+ * their own address (`replace`) with the same text, which must send no request.
  */
 export const revalidateOnSubmitOrPathChange: ShouldRevalidateFunction = ({
   currentUrl,
   nextUrl,
   formMethod,
   defaultShouldRevalidate,
-}) => (formMethod || currentUrl.pathname !== nextUrl.pathname ? defaultShouldRevalidate : false)
+}) =>
+  formMethod || (currentUrl.href === nextUrl.href && justStepped()) || currentUrl.pathname !== nextUrl.pathname ? defaultShouldRevalidate : false
 
 /**
  * `revalidateOnSubmitOrPathChange`, except that a save made while the browser is offline re-reads nothing: the write failed
