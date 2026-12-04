@@ -250,6 +250,8 @@ describe('TC-C-1320..1322 the entry menu and the area buttons', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'Downstream' }))
     await userEvent.click(within(header).getByRole('button', { name: 'Add 1 stock' }))
     await waitFor(() => expect(stub.callsTo(`POST /chains/${AI}/stocks`)[0]?.body).toEqual({ stockIds: ['s-AAPL'], position: 'Downstream' }))
+    // The dialog closes once the write and the re-read are in; until then it hides the page behind it.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(within(chainRegion(VCM.oil)).queryByRole('region', { name: /^Integrated/ })).toBeNull()
   })
 })
