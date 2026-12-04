@@ -11,3 +11,10 @@ export const revalidateOnSubmitOrPathChange: ShouldRevalidateFunction = ({
   formMethod,
   defaultShouldRevalidate,
 }) => (formMethod || currentUrl.pathname !== nextUrl.pathname ? defaultShouldRevalidate : false)
+
+/**
+ * `revalidateOnSubmitOrPathChange`, except that a save made while the browser is offline re-reads nothing: the write failed
+ * and a re-read could only fail too, which would replace the page (and the dialog with the investor's text) by the error page.
+ */
+export const revalidateOnSubmitWhenOnline: ShouldRevalidateFunction = (args) =>
+  args.formMethod && typeof navigator !== 'undefined' && navigator.onLine === false ? false : revalidateOnSubmitOrPathChange(args)
