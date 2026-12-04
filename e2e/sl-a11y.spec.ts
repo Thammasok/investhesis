@@ -22,8 +22,8 @@ const stateNamed = (name: string) => STATES.find((s) => s.name === name)!
 const seedScreens = async (): Promise<Ctx> => ({ ...(await seedForScreens()), empty: await newUser('e2e-sl-empty') })
 
 /**
- * Findings F-2 (light) and F-3 (dark): the delete confirm buttons are the one place axe reports a
- * contrast failure, so they are pinned below and left out of the general scan. Anything else fails it.
+ * The delete confirm buttons are checked on their own below (finding F-2, light, was fixed in value-chains v2.0 T-012: the
+ * solid classes now carry important copies, so the pale tint no longer wins). Anything else fails the general scan.
  */
 const isDeleteConfirm = (html: string) => html.includes('data-slot="alert-dialog-action"')
 
@@ -64,16 +64,14 @@ test.describe('axe on every screen and state', () => {
     },
   })
 
-  // Findings F-2 (light) and F-3 (dark); the matching TC-E-125 cases hold the measured ratios.
-  // F-3 is fixed for the resting and focused buttons by the dark theme tokens (their pins are gone); only
-  // the hover state is still pinned, in TC-E-125 below. F-2 is pinned on each delete dialog in light mode.
+  // F-2 (light) is fixed and F-3 (dark) is fixed for the resting and focused buttons; only the dark hover state is still
+  // pinned, in TC-E-125 below.
   for (const scheme of SCHEMES) {
     stateTests({
-      id: `TC-E-124 [${scheme === 'light' ? 'F-2' : 'F-3'}]`,
+      id: 'TC-E-124',
       title: `the delete confirm button has no axe contrast violation in ${scheme} mode`,
       states: ['stock-delete-dialog', 'list-delete-dialog'].map(stateNamed),
       seed: seedScreens,
-      fails: () => scheme === 'light',
       enter: async (page, state, ctx) => {
         await enter(page, state, ctx)
         await applyScheme(page, scheme)
@@ -107,23 +105,21 @@ const focusVisible = async (page: Page, target: Locator) => {
 }
 
 const PROBES: Probe[] = [
-  { label: 'delete-stock confirm button (rest)', state: 'stock-delete-dialog', find: dialogDelete, known: { light: 'F-2: 1.25:1' } },
+  { label: 'delete-stock confirm button (rest)', state: 'stock-delete-dialog', find: dialogDelete },
   { label: 'delete-stock confirm button (hover)', state: 'stock-delete-dialog', find: dialogDelete, act: hover, known: { dark: 'F-3: 3.55:1' } },
   {
     label: 'delete-stock confirm button (focus-visible)',
     state: 'stock-delete-dialog',
     find: dialogDelete,
     act: focusVisible,
-    known: { light: 'F-2: 1.25:1' },
   },
-  { label: 'delete-list confirm button (rest)', state: 'list-delete-dialog', find: dialogDelete, known: { light: 'F-2: 1.25:1' } },
+  { label: 'delete-list confirm button (rest)', state: 'list-delete-dialog', find: dialogDelete },
   { label: 'delete-list confirm button (hover)', state: 'list-delete-dialog', find: dialogDelete, act: hover, known: { dark: 'F-3: 3.55:1' } },
   {
     label: 'delete-list confirm button (focus-visible)',
     state: 'list-delete-dialog',
     find: dialogDelete,
     act: focusVisible,
-    known: { light: 'F-2: 1.25:1' },
   },
   {
     label: 'destructive menu item (highlighted)',
