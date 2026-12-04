@@ -27,6 +27,16 @@ import { ScopeSelect } from '@/features/stock-filters/scope-select'
 import { stocksInScope } from '@/features/stock-filters/scope'
 import { useStockFilters } from '@/features/stock-filters/use-stock-filters'
 
+/**
+ * Sonner hands focus back to whatever was focused before its toast when the toast loses focus. An Undo press moves focus
+ * out of the toast, so the page's own focus request would be overridden; blurring first lets Sonner restore its element
+ * at once, and the page places focus once the re-read is in.
+ */
+const afterToastFocus = (run: () => void) => {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  run()
+}
+
 /** Parameters of this page that the filters leave alone. */
 const KEEP = ['scope', 'view', 'chain'] as const
 
@@ -175,7 +185,7 @@ export function Component() {
       duration: 5000,
       action: {
         label: t('results.undo'),
-        onClick: () => submitStock({ intent: 'undo-add', chainId: result.chainId, stockIds: result.added, position: positionOfArea(result.area) }),
+        onClick: () => afterToastFocus(() => submitStock({ intent: 'undo-add', chainId: result.chainId, stockIds: result.added, position: positionOfArea(result.area) })),
       },
     })
   }
@@ -194,7 +204,7 @@ export function Component() {
         duration: 5000,
         action: {
           label: t('results.undo'),
-          onClick: () => submitStock({ intent: 'undo-remove', chainId: data.chainId, stockId: data.stockId, position: positionOfArea(data.area) }),
+          onClick: () => afterToastFocus(() => submitStock({ intent: 'undo-remove', chainId: data.chainId, stockId: data.stockId, position: positionOfArea(data.area) })),
         },
       })
     } else if (data.intent === 'undo-remove') {
@@ -203,7 +213,9 @@ export function Component() {
       ask({ on: 'area', chain: data.chainId, area: data.area })
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [stocker.data])
+  // The fetcher's state is a dependency too: in a browser the first render that carries the answer can be dropped, and an
+  // effect keyed on the data alone then never saw it (the guard above makes the extra runs harmless).
+  }, [stocker.data, stocker.state])
   const deleted = (result: ChainDeleted) => {
     // The next chain in view takes the focus (the one before it when it was the last); with none, the page heading.
     // It was found when the dialog opened: the re-read may have dropped the deleted chain already.
@@ -219,7 +231,7 @@ export function Component() {
       result.stockCount === 0
         ? t('results.deleted', { name: result.name })
         : t('results.deletedStocks', { name: result.name, count: result.stockCount }),
-      { duration: 5000, action: { label: t('results.undo'), onClick: () => undoDelete(result.snapshot) } },
+      { duration: 5000, action: { label: t('results.undo'), onClick: () => afterToastFocus(() => undoDelete(result.snapshot)) } },
     )
   }
 
