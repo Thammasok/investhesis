@@ -235,6 +235,8 @@ test.describe('Graph actions, description clamp, empty states and history', () =
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete chain' }).click()
     await toastOf(page, /^Deleted Oil & Gas/).getByRole('button', { name: 'Undo' }).click()
     await expect(entryOf(page, seed.id[VCM.oil] as string, seed.stocks['PTT']?.id as string)).toHaveCount(0)
+    // The restore must have landed before leaving: a navigation cancels the request still in flight (a flake seen in the gate).
+    await expect.poll(async () => (await seed.chains.chains()).some((c) => c.id === seed.id[VCM.oil])).toBe(true)
     await page.goto('/chains')
     await expect(page.getByRole('region', { name: VCM.oil })).toBeVisible()
     await seed.chains.deleteChain(seed.id[VCM.ev] as string)
