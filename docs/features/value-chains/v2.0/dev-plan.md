@@ -1096,7 +1096,7 @@ unit:
   docs/features/value-chains/v2.0/test-report.md; update CLAUDE.md for the tests and commands.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009, T-010, T-011]
-- status: backlog
+- status: doing
 - size: L
 ```
 
