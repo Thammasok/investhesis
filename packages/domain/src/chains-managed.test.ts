@@ -80,7 +80,7 @@ describe('managed chain schemas', () => {
     expect(issuesOf(byName)[0]).toMatchObject({ path: [1], message: MESSAGES.chainDuplicateRef })
     const many = StockChains.safeParse(Array.from({ length: 21 }, (_, i) => ({ name: `C${i}`, position: null })))
     expect(issuesOf(many)[0]).toMatchObject({ path: [], message: MESSAGES.stockChainLimit })
-    expect(issuesOf(StockChains.safeParse([{ chainId: c1, name: 'X', position: null }]))[0]?.path).toEqual([0])
+    expect(issuesOf(StockChains.safeParse([{ chainId: c1, name: 'X', position: null }]))[0]?.path).toEqual([0, 'name'])
     expect(StockChains.safeParse(Array.from({ length: 20 }, (_, i) => ({ name: `C${i}`, position: null }))).success).toBe(true)
     expect(StockChains.parse([])).toEqual([])
   })

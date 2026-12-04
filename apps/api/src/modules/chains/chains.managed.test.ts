@@ -195,12 +195,11 @@ describe('chain memberships', () => {
     const userId = newUserId()
     const a = await mk(userId, 'AI & Semis', 0)
     const ids = await t.handle.db.transaction((tx) =>
-      resolveChains(tx, userId, [{ name: 'ai & semis' }, { name: 'Gaming' }, { chainId: a }, { name: 'Cloud' }]),
+      resolveChains(tx, userId, [{ name: 'ai & semis' }, { name: 'Gaming' }, { name: 'Cloud' }]),
     )
     const rows = await orders(userId)
     expect(ids[0]).toBe(a)
-    expect(ids[2]).toBe(a)
-    expect(rows).toEqual([[a, 0], [ids[1], 1], [ids[3], 2]])
+    expect(rows).toEqual([[a, 0], [ids[1], 1], [ids[2], 2]])
     expect((await q<{ name: string }>('select name from app.chains where id = $1', [ids[1]]))[0]?.name).toBe('Gaming')
     await expect(t.handle.db.transaction((tx) => resolveChains(tx, userId, [{ name: 'Fresh' }, { chainId: a }, { chainId: uuidv7() }]))).rejects.toMatchObject({
       status: 400,

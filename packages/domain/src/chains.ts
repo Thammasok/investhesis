@@ -246,10 +246,18 @@ export const ChainRestore = strict({
 })
 export type ChainRestore = z.output<typeof ChainRestore>
 
-export const StockChainRef = z.union([
-  strict({ chainId: z.uuid(), position: PositionField }),
-  strict({ name: ChainName, position: PositionField }),
-])
+const chainRefShape = { chainId: z.uuid().optional(), name: ChainName.optional(), position: PositionField }
+
+/** A chain by id or by name (exactly one of them), with a position. A bad part is reported at its own key. */
+export const StockChainRef = strict(chainRefShape)
+  .superRefine((v, ctx) => {
+    const hasId = v.chainId !== undefined
+    const hasName = v.name !== undefined
+    if (hasId === hasName) {
+      ctx.addIssue({ code: 'custom', path: [hasId ? 'name' : 'chainId'], message: hasId ? MESSAGES.chainRefBoth : MESSAGES.required })
+    }
+  })
+  .transform((v) => v as { chainId: string; position: Position | null } | { name: string; position: Position | null })
 export type StockChainRef = z.output<typeof StockChainRef>
 
 /** 0..20 refs; no two refs may name the same chain (by id, or by `chainKey` of the name). */
@@ -259,7 +267,9 @@ export const StockChains = z
   .superRefine((refs, ctx) => {
     const seen = new Set<string>()
     refs.forEach((ref, index) => {
-      const key = 'chainId' in ref ? `id:${ref.chainId}` : `key:${chainKey(ref.name)}`
+      // An element that already failed (neither id nor name) is reported by its own issue.
+      const key = 'chainId' in ref && ref.chainId !== undefined ? `id:${ref.chainId}` : 'name' in ref && typeof ref.name === 'string' ? `key:${chainKey(ref.name)}` : null
+      if (key === null) return
       if (seen.has(key)) ctx.addIssue({ code: 'custom', path: [index], message: MESSAGES.chainDuplicateRef })
       seen.add(key)
     })
@@ -300,6 +310,11 @@ export function parseChainCell(text: string): { refs: ChainCellRef[]; errors: st
     const tail = at < 0 ? '' : part.slice(at + 1).trim()
     if (name === '') {
       errors.push(MESSAGES.required)
+      continue
+    }
+    const checked = ChainName.safeParse(name)
+    if (!checked.success) {
+      errors.push(checked.error.issues[0]?.message ?? MESSAGES.valueChainLength)
       continue
     }
     const parsed = positionOf(tail)

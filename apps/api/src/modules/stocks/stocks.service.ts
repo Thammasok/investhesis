@@ -5,6 +5,7 @@ import { AppError, type FieldError } from '../../lib/app-error.ts'
 import { uuidv7 } from '../../lib/ids.ts'
 import { resolveChains, replaceMemberships } from '../chains/chain-refs.ts'
 import { addMemberships, findOwnedList, pgError } from '../lists/lists.repository.ts'
+import { lockChains } from '../chains/chain-lock.ts'
 import * as repo from './stocks.repository.ts'
 
 type Market = 'US' | 'TH'
@@ -157,7 +158,11 @@ export async function updateStock(db: Db, userId: string, id: string, patch: Sto
   const otherTouched = [...touched].some((k) => !chainKeys.has(k))
 
   const saved = await db.transaction(async (tx) => {
-    const setChanged = refs === undefined ? false : await setStockChains(tx, userId, id, refs)
+    // A stock deleted since it was read makes the membership insert break its foreign key: the stock is gone, so 404.
+    const setChanged = refs === undefined ? false : await setStockChains(tx, userId, id, refs).catch((e: unknown) => {
+      if (pgError(e)?.code === '23503') throw notFound()
+      throw e
+    })
     // A stock write moves updated_at; a chains-only write does so only when the set changed.
     if (otherTouched || touched.size === 0 || setChanged) {
       const updated = await repo.updateStock(tx, userId, id, {
@@ -182,5 +187,10 @@ export async function updateStock(db: Db, userId: string, id: string, patch: Sto
 }
 
 export async function deleteStock(db: Db, userId: string, id: string): Promise<void> {
-  if (!(await repo.deleteStock(db, userId, id))) throw notFound()
+  // The delete cascades into the stock's memberships; taking the chain lock first keeps it from deadlocking with a chain write.
+  const deleted = await db.transaction(async (tx) => {
+    await lockChains(tx, userId)
+    return repo.deleteStock(tx, userId, id)
+  })
+  if (!deleted) throw notFound()
 }

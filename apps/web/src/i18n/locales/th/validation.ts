@@ -29,6 +29,7 @@ export default {
   "chainLimit": "มีห่วงโซ่ได้ไม่เกิน 200 ห่วงโซ่",
   "stockChainLimit": "หุ้นหนึ่งตัวอยู่ได้ไม่เกิน 20 ห่วงโซ่",
   "chainDescriptionLength": "ต้องยาวไม่เกิน 500 ตัวอักษร",
+  "chainRefBoth": "ระบุรหัสห่วงโซ่หรือชื่อห่วงโซ่อย่างใดอย่างหนึ่ง ไม่ใช่ทั้งสองอย่าง",
   "chainDuplicateRef": "ระบุห่วงโซ่ที่อยู่ในรายการแล้ว",
   "chainUnknownPosition": "\"{{text}}\" ไม่ใช่ตำแหน่ง (ใช้ Upstream, Midstream, Downstream, Integrated หรือ None)",
   "chainPositionConflict": "\"{{name}}\" มีสองตำแหน่งที่ต่างกัน จึงใช้ตามคอลัมน์ห่วงโซ่คุณค่า",

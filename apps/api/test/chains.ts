@@ -110,3 +110,28 @@ export async function seedVcA(handle: DbHandle, userId: string) {
   for (const t of ['ASML', 'TSM', 'PTTEP']) await seedMembership(handle, userId, core, ids[t] as string)
   return { ids, core }
 }
+
+/** A managed chain (value-chains v2.0) at `order`, with an optional description. Returns its id. */
+export async function seedManagedChain(handle: DbHandle, userId: string, name: string, order: number, description: string | null = null): Promise<string> {
+  const id = uuidv7()
+  await handle.pool.query('insert into app.chains (id, user_id, name, name_key, description, sort_order) values ($1,$2,$3,$4,$5,$6)', [id, userId, name, chainKey(name), description, order])
+  return id
+}
+
+/** A membership of a stock in a chain, at a position (null = no position). */
+export async function seedMembership(handle: DbHandle, userId: string, chainId: string, stockId: string, position: string | null = null): Promise<void> {
+  await handle.pool.query('insert into app.chain_stocks (chain_id, stock_id, user_id, position) values ($1,$2,$3,$4)', [chainId, stockId, userId, position])
+}
+
+/** Every chain row of a user in order, with its memberships, to compare before and after (ids and timestamps included). */
+export async function chainSnapshot(handle: DbHandle, userId: string) {
+  const chains = (await handle.pool.query('select * from app.chains where user_id = $1 order by sort_order', [userId])).rows
+  const members = (await handle.pool.query('select * from app.chain_stocks where user_id = $1 order by chain_id, stock_id', [userId])).rows
+  return { chains, members }
+}
+
+/** A value that must exist: throws when it is missing, so a test reads `must(list[0]).id` and never uses `!`. */
+export function must<T>(value: T | undefined | null): T {
+  if (value === undefined || value === null) throw new Error('expected a value')
+  return value
+}

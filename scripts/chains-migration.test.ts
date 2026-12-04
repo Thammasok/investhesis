@@ -173,7 +173,7 @@ describe('value chains T-002: conversion of populated data', () => {
     }
   })
 
-  it('TC-A-1301 the first migration changes no stock row', () => {
+  it('TC-A-1300 the first migration changes no stock row (the figures above are computed on the same rows)', () => {
     expect(replay.stocks).toMatch(/^\d+\|[0-9a-f]{32}$/)
   })
 
@@ -190,14 +190,14 @@ describe('value chains T-002: conversion of populated data', () => {
     expect(replay.drop.sources).toEqual(['moat'])
   })
 
-  it('TC-A-1303 the real database has no old columns', () => {
+  it('TC-A-1304 the real database has no old columns after both migrations', () => {
     const cols = psql(`select count(*) from information_schema.columns where table_schema='app' and table_name='stocks' and column_name in ('value_chain','value_chain_position');`)
     expect(cols.out).toBe('0')
   })
 })
 
 describe('value chains T-002: the tables are private to the API role', () => {
-  it('TC-A-1302 row level security is on, no policy exists, the columns match design.md', () => {
+  it('TC-A-1305 row level security is on, no policy exists, the columns match design.md', () => {
     const rls = psql(`select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'app' and relname in ('chains','chain_stocks') and relrowsecurity order by 1;`)
     const policies = psql(`select count(*) from pg_policies where schemaname = 'app' and tablename in ('chains','chain_stocks');`)
     const cols = psql(`select table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable from information_schema.columns where table_schema = 'app' and table_name in ('chains','chain_stocks') order by 1;`)
@@ -226,13 +226,13 @@ describe('value chains T-002: the tables are private to the API role', () => {
     ['authenticated', 'app.chains'],
     ['anon', 'app.chain_stocks'],
     ['authenticated', 'app.chain_stocks'],
-  ])('TC-A-1303 SET ROLE %s then select from %s fails with permission denied for schema app', (role, table) => {
+  ])('TC-A-1305 SET ROLE %s then select from %s fails with permission denied for schema app', (role, table) => {
     const r = psql(`\\set ON_ERROR_STOP on\nset role ${role}; select * from ${table};`)
     expect(r.status).not.toBe(0)
     expect(r.err).toContain('permission denied for schema app')
   })
 
-  it('TC-A-1304 the Data API never returns a chain row for the publishable key or a signed-in user', async () => {
+  it('TC-A-1305 the Data API never returns a chain row for the publishable key or a signed-in user', async () => {
     const stock = randomUUID()
     const chain = randomUUID()
     const owner = randomUUID()
@@ -253,6 +253,122 @@ describe('value chains T-002: the tables are private to the API role', () => {
       }
     } finally {
       psql(`delete from app.chains where user_id = '${owner}'; delete from app.stocks where user_id = '${owner}';`)
+    }
+  })
+})
+
+describe('value chains T-012: conversion details, a failing migration, the second file and the composite keys', () => {
+  it('TC-A-1301 one chain per user and key, dense order, valid positions, no description, distinct ids, no cross-user rows', () => {
+    const keys = replay.chains.map((c) => `${c.user}|${c.key}`)
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(of(A).map((c) => c.name)).toEqual(expect.arrayContaining(['ai & semis', 'Oil & Gas', 'Zed', 'Alpha', 'beta']))
+    expect(of(A).map((c) => c.name)).not.toContain('AI & Semis')
+    expect(of(B).map((c) => c.order)).toEqual([0])
+    for (const user of [A, B, C]) expect(of(user).map((c) => c.order)).toEqual(of(user).map((_, i) => i))
+    expect(replay.chains.every((c) => c.description === null)).toBe(true)
+    expect(replay.members.every((m) => m.pos === null || ['Upstream', 'Midstream', 'Downstream', 'Integrated'].includes(m.pos))).toBe(true)
+    // a stock with no chain or a blank chain has no membership; every named stock has exactly one
+    const named = seeds.filter((x) => x.chain?.trim())
+    for (const seed of named) expect(replay.members.filter((m) => m.user === seed.user && m.stock === seed.ticker), seed.ticker).toHaveLength(1)
+    for (const m of replay.members) expect(seeds.find((x) => x.ticker === m.stock)?.user).toBe(m.user)
+  })
+
+  it('TC-A-1302 names the domain keeps apart or together stay so within a user (printed differences are findings)', () => {
+    const names = ['ASCII Mixed', 'Ünï Çodé', 'Straße', 'น้ำมัน', 'น้ำมัน'.normalize('NFD'), 'İstanbul Oil', 'ΟΔΟΣ', 'a\u00a0B', 'ǅ']
+    const lowered = psql(names.map((n) => `select lower(btrim(${q(n)}));`).join('\n'))
+    expect(lowered.status, lowered.err).toBe(0)
+    const sql = lowered.out.split('\n')
+    const differences = names.filter((n, i) => sql[i] !== chainKey(n))
+    if (differences.length > 0) console.log(`TC-A-1302 SQL key differs from chainKey for: ${differences.join(' | ')}`)
+    // Within a user, the migration must not create two chains for names the domain treats as one.
+    const domainGroups = new Map<string, string[]>()
+    for (const n of names) domainGroups.set(chainKey(n), [...(domainGroups.get(chainKey(n)) ?? []), n])
+    for (const group of domainGroups.values()) expect(new Set(group.map((n) => sql[names.indexOf(n)])).size, group.join(',')).toBe(1)
+    for (const n of ['ASCII Mixed', 'Ünï Çodé', 'น้ำมัน']) expect(sql[names.indexOf(n)]).toBe(chainKey(n))
+  })
+
+  it('TC-A-1303 a migration that fails halfway leaves the old columns, the stocks and the tables as they were, and a clean run works', () => {
+    const sql = [
+      'begin;',
+      'drop table app.chain_stocks; drop table app.chains;',
+      'alter table app.stocks add column value_chain text, add column value_chain_position text;',
+      ...seeds.slice(0, 4).map(stockInsert),
+      "select 'BEFORE|' || count(*) || '|' || md5(string_agg(id::text || ticker || coalesce(value_chain,''), ',' order by id::text)) from app.stocks where user_id in ('" + A + "');",
+      'create table app.chains (nothing int);', // an incompatible table in the way
+      'savepoint attempt;',
+      MIGRATION,
+      'rollback to savepoint attempt;',
+      "select 'AFTER|' || count(*) || '|' || md5(string_agg(id::text || ticker || coalesce(value_chain,''), ',' order by id::text)) from app.stocks where user_id in ('" + A + "');",
+      "select 'COLS|' || count(*) from information_schema.columns where table_schema = 'app' and table_name = 'stocks' and column_name in ('value_chain','value_chain_position');",
+      "select 'TABLES|' || coalesce(to_regclass('app.chain_stocks')::text, 'none');",
+      'drop table app.chains;', // the fix
+      'savepoint clean;',
+      MIGRATION,
+      "select 'CLEAN|' || count(*) from app.chain_stocks where user_id in ('" + A + "');",
+      'rollback;',
+    ].join('\n')
+    const r = psql(sql)
+    const line = (tag: string) => r.out.split('\n').filter((l) => l.startsWith(tag + '|')).map((l) => l.split('|').slice(1))
+    expect(line('AFTER')[0]).toEqual(line('BEFORE')[0])
+    expect(line('COLS')[0]).toEqual(['2'])
+    expect(line('TABLES')[0]).toEqual(['none'])
+    expect(Number(line('CLEAN')[0]?.[0])).toBeGreaterThan(0)
+  })
+
+  it('TC-A-1304 the second file joins an existing chain by key, appends a new one, and running its conversion again changes nothing', () => {
+    const user = randomUUID()
+    const [s1, s2, s3] = [randomUUID(), randomUUID(), randomUUID()]
+    const [conversion] = DROP_MIGRATION.split('alter table app.stocks drop column')
+    const sql = [
+      '\\set ON_ERROR_STOP on',
+      'begin;',
+      'drop table app.chain_stocks; drop table app.chains;',
+      'alter table app.stocks add column value_chain text, add column value_chain_position text;',
+      stockInsert({ id: s1, user, ticker: 'D1', chain: 'Existing', pos: 'Upstream', at: '2026-01-01T00:00:00Z' }),
+      MIGRATION,
+      // written after the first file: a different case of an existing chain, a new chain, a second new chain
+      stockInsert({ id: s2, user, ticker: 'D2', chain: 'EXISTING', pos: 'Downstream', at: '2026-02-01T00:00:00Z' }),
+      stockInsert({ id: s3, user, ticker: 'D3', chain: 'Brand New', pos: 'None', at: '2026-03-01T00:00:00Z' }),
+      conversion!,
+      "select 'ONE|' || (select count(*) from app.chains where user_id = '" + user + "') || '|' || (select count(*) from app.chain_stocks where user_id = '" + user + "');",
+      conversion!,
+      "select 'TWO|' || (select count(*) from app.chains where user_id = '" + user + "') || '|' || (select count(*) from app.chain_stocks where user_id = '" + user + "');",
+      "select 'CHAIN|' || name || '|' || sort_order from app.chains where user_id = '" + user + "' order by sort_order;",
+      "select 'MEMBER|' || s.ticker || '|' || c.name || '|' || coalesce(m.position, '~') from app.chain_stocks m join app.chains c on c.id = m.chain_id join app.stocks s on s.id = m.stock_id where m.user_id = '" + user + "' order by 1;",
+      'rollback;',
+    ].join('\n')
+    const r = psql(sql)
+    expect(r.status, r.err).toBe(0)
+    const line = (tag: string) => r.out.split('\n').filter((l) => l.startsWith(tag + '|')).map((l) => l.split('|').slice(1))
+    expect(line('ONE')[0]).toEqual(['2', '3'])
+    expect(line('TWO')).toEqual(line('ONE'))
+    expect(line('CHAIN')).toEqual([['Existing', '0'], ['Brand New', '1']])
+    expect(line('MEMBER')).toEqual([['D1', 'Existing', 'Upstream'], ['D2', 'Existing', 'Downstream'], ['D3', 'Brand New', '~']])
+  })
+
+  it('TC-A-1328 a membership can never join two users, and deleting a stock removes its memberships and keeps the chain', () => {
+    const [u, v] = [randomUUID(), randomUUID()]
+    const [su, sv, cu, cv] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()]
+    psql(`insert into app.stocks (id, user_id, market, exchange, currency, ticker, name) values ('${su}', '${u}', 'US', 'NYSE', 'USD', 'XU', 'x'), ('${sv}', '${v}', 'US', 'NYSE', 'USD', 'XV', 'x');
+          insert into app.chains (id, user_id, name, name_key, sort_order) values ('${cu}', '${u}', 'U chain', 'u chain', 0), ('${cv}', '${v}', 'V chain', 'v chain', 0);`)
+    try {
+      const attempts = [
+        `insert into app.chain_stocks (chain_id, stock_id, user_id) values ('${cv}', '${su}', '${u}');`,
+        `insert into app.chain_stocks (chain_id, stock_id, user_id) values ('${cu}', '${sv}', '${u}');`,
+        `insert into app.chain_stocks (chain_id, stock_id, user_id) values ('${cv}', '${su}', '${v}');`,
+      ]
+      for (const attempt of attempts) {
+        const r = psql(`\\set ON_ERROR_STOP on\n${attempt}`)
+        expect(r.status).not.toBe(0)
+        expect(r.err).toContain('violates foreign key constraint')
+      }
+      expect(psql(`select count(*) from app.chain_stocks where user_id in ('${u}', '${v}');`).out).toBe('0')
+      expect(psql(`\\set ON_ERROR_STOP on\ninsert into app.chain_stocks (chain_id, stock_id, user_id) values ('${cu}', '${su}', '${u}');`).status).toBe(0)
+      psql(`delete from app.stocks where id = '${su}';`)
+      expect(psql(`select count(*) from app.chain_stocks where chain_id = '${cu}';`).out).toBe('0')
+      expect(psql(`select count(*) from app.chains where id = '${cu}';`).out).toBe('1')
+    } finally {
+      psql(`delete from app.chains where user_id in ('${u}', '${v}'); delete from app.stocks where user_id in ('${u}', '${v}');`)
     }
   })
 })

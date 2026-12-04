@@ -33,6 +33,7 @@ export const MESSAGES = {
   chainLimit: 'You can have at most 200 chains.',
   stockChainLimit: 'A stock can be in at most 20 chains.',
   chainDescriptionLength: 'must be at most 500 characters',
+  chainRefBoth: 'send either chainId or name, not both',
   chainDuplicateRef: 'names a chain that is already listed',
   chainUnknownPosition: (text: string) =>
     `"${text}" is not a position (use Upstream, Midstream, Downstream, Integrated or None)`,

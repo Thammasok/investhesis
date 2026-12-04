@@ -14,6 +14,11 @@ export type MembershipRef = { chainId: string; position: repo.Position | null }
 
 export const chainLimitError = () => new AppError({ status: 409, code: 'chain_limit', detail: MESSAGES.chainLimit })
 
+/** Two refs that resolve to one chain (an id and a name, say) are a 400 at the later one. */
+function duplicateOf(ids: readonly string[], id: string, index: number): void {
+  if (ids.includes(id)) throw new AppError({ status: 400, code: 'validation_failed', errors: [{ path: `chains.${index}`, message: MESSAGES.chainDuplicateRef }] })
+}
+
 /**
  * Turns refs (ids or names) into chain ids, in ref order. A name matches by `chainKey`; a missing name is created at the
  * end of the order (200 chains at most). An id that is not the user's chain is `400 validation_failed` at
@@ -35,6 +40,7 @@ export async function resolveChains(tx: DbOrTx, userId: string, refs: readonly C
           errors: [{ path: `chains.${index}.chainId`, message: MESSAGES.chainNotFound }],
         })
       }
+      duplicateOf(ids, ref.chainId, index)
       ids.push(ref.chainId)
       continue
     }
@@ -48,6 +54,7 @@ export async function resolveChains(tx: DbOrTx, userId: string, refs: readonly C
       byKey.set(key, id)
       byId.add(id)
     }
+    duplicateOf(ids, id, index)
     ids.push(id)
   }
   return ids
