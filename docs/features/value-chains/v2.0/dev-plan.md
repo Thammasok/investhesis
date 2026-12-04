@@ -998,7 +998,7 @@ unit:
   ADR-204.
 - agent: software-engineer-backend
 - depends_on: [T-005, T-007, T-008, T-009]
-- status: backlog
+- status: doing
 - size: M
 ```
 
