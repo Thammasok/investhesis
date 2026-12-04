@@ -158,13 +158,23 @@ function failureMessage(intent: Intent, error: ApiError, listName: string, ticke
   }
 }
 
-export type StockNewData = { lists: ListSummary[] }
+export type ChainChoice = { id: string; name: string }
 
-/** Loader of `/stocks/new`: the lists the new stock can be put in. */
+export type StockNewData = { lists: ListSummary[]; chains: ChainChoice[] }
+
+const readChains = async (api: ApiClient): Promise<ChainChoice[]> =>
+  (await api.get<{ chains: ChainChoice[] }>('/chains')).chains.map(({ id, name }) => ({ id, name }))
+
+/** Loader of `/stocks/new`: the lists the new stock can be put in and the chains it can join. */
 export const createStockNewLoader = (api: ApiClient) => async (): Promise<StockNewData> => {
-  const lists = await api.get<{ items: ListSummary[] }>('/lists')
-  return { lists: lists.items }
+  const [lists, chains] = await Promise.all([api.get<{ items: ListSummary[] }>('/lists'), readChains(api)])
+  return { lists: lists.items, chains }
 }
+
+export type StockEditData = { chains: ChainChoice[] }
+
+/** Loader of `/stocks/:id/edit`: the chains the stock can join. */
+export const createStockEditLoader = (api: ApiClient) => async (): Promise<StockEditData> => ({ chains: await readChains(api) })
 
 /** What a save that did not succeed tells the form; success redirects instead. */
 export type StockFormResult = {

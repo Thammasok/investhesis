@@ -44,9 +44,15 @@ export function StatusBadge({ status }: { status: PreviewStatus }) {
 function Details({ row }: { row: PreviewRow }) {
   const { t } = useTranslation('imports')
   if (row.status === 'duplicate') return <span>{t('table.alreadySaved')}</span>
-  if (row.errors.length === 0) return null
+  const warnings = row.warnings ?? []
+  if (row.errors.length === 0 && warnings.length === 0) return null
   return (
     <ul className="space-y-0.5">
+      {warnings.map((w) => (
+        <li key={w} className="break-words">
+          {t('table.warning', { message: serverMessageText(w, t) })}
+        </li>
+      ))}
       {row.errors.map((e) => (
         <li key={`${e.path}:${e.message}`} className="break-words">
           {t('table.problem', { path: e.path, message: serverMessageText(e.message, t) })}

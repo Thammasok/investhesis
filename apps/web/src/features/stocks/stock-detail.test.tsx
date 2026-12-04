@@ -60,7 +60,6 @@ describe('stock detail: classification', () => {
     const card = within(lensList())
     for (const label of [
       'Sector',
-      'Value chain',
       'Economic cycle',
       'Size',
       'Style',
@@ -100,7 +99,9 @@ describe('stock detail: classification', () => {
     const card = within(lensList())
     expect(card.getByText('Sector').nextElementSibling).toHaveTextContent('Energy')
     expect(card.getByText('Sector').nextElementSibling).toHaveTextContent('Resources')
-    expect(card.getByText('Value chain').nextElementSibling).toHaveTextContent('Oil & Gas · Upstream')
+    expect(card.queryByText('Value chain')).not.toBeInTheDocument()
+    const chains = within(screen.getByRole('heading', { level: 2, name: 'Value chains' }).closest('[data-slot="card"]') as HTMLElement)
+    expect(chains.getByRole('link', { name: /Oil & Gas/ })).toHaveTextContent('Upstream')
     expect(card.getByText('Customers').nextElementSibling).toHaveTextContent('B2B')
     expect(card.getByText('Revenue types').nextElementSibling).toHaveTextContent('Product sale')
   })
@@ -110,7 +111,7 @@ describe('stock detail: classification', () => {
     renderApp(`/stocks/${msft.id}`, detailApi(msft))
     await screen.findByText('US · NASDAQ · USD')
     expect(screen.queryByText('Default')).not.toBeInTheDocument()
-    expect(within(lensList()).getAllByText('not set')).toHaveLength(12)
+    expect(within(lensList()).getAllByText('not set')).toHaveLength(11)
   })
 
   it('TC-C-101: the breadcrumb and title show the ticker from the loader', async () => {

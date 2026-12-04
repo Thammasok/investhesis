@@ -560,3 +560,23 @@ describe('import wizard: step 3', () => {
     await waitFor(() => expect(stub.callsTo('GET /lists').length).toBeGreaterThan(1))
   })
 })
+
+describe('import preview: new chains', () => {
+  it('TC-U-1396: names new chains, five then "and N more"', async () => {
+    await openWizard(api({ 'POST /imports/preview': preview({ newChains: ['EV', 'Gaming', 'Cloud', 'Ag', 'Rail', 'Ships', 'Air'] }) }))
+    await userEvent.upload(fileInput(), csv())
+    await screen.findByRole('heading', { level: 2, name: 'Review' })
+    const note = screen.getByText(/new chains will be created/).closest('[data-slot="alert"]') as HTMLElement
+    expect(note).toHaveAttribute('role', 'status')
+    expect(note).toHaveTextContent('7 new chains will be created: EV, Gaming, Cloud, Ag, Rail and 2 more.')
+  })
+
+  it('names every chain when there are five or fewer, and shows a row warning', async () => {
+    const rows = [row(2, 'NVDA', 'new', { warnings: ['"AI" has two different positions; the value chains column was used'] })]
+    await openWizard(api({ 'POST /imports/preview': preview({ rows, newChains: ['EV'] }) }))
+    await userEvent.upload(fileInput(), csv())
+    await screen.findByRole('heading', { level: 2, name: 'Review' })
+    expect(screen.getByText('1 new chain will be created: EV.')).toBeInTheDocument()
+    expect(screen.getAllByText(/has two different positions/).length).toBeGreaterThan(0)
+  })
+})

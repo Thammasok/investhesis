@@ -222,6 +222,18 @@ export function ImportWizard({ api, lists, initialListId, inDialog = false }: Im
               </AlertDescription>
             </Alert>
           ) : null}
+          {preview.newChains && preview.newChains.length > 0 ? (
+            <Alert role="status">
+              <InfoIcon aria-hidden="true" />
+              <AlertDescription>
+                <p>
+                  {preview.newChains.length > 5
+                    ? t('imports:newChains.more', { count: preview.newChains.length, names: preview.newChains.slice(0, 5).join(', '), rest: preview.newChains.length - 5 })
+                    : t('imports:newChains.all', { count: preview.newChains.length, names: preview.newChains.join(', ') })}
+                </p>
+              </AlertDescription>
+            </Alert>
+          ) : null}
           <PreviewTable fileName={preview.fileName} rows={preview.rows} />
           <div className="space-y-4">
             <TargetList

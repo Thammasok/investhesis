@@ -3,7 +3,7 @@ import { expect, test, type Page, type Request } from '@playwright/test'
 import { BackupV3 } from '../packages/domain/src/index.ts'
 import { groupRow, openAs as openConcentration } from './lib/hc.ts'
 import { closeSheet, openSheet, pick, resultLine, searchBox, tableTickers } from './lib/sfe.ts'
-import { apiAs, choose, importButton, newUser, noHorizontalScroll, openSignedIn, pickFile, settled, summaryLine, th, toast, us, chooseTarget } from './lib/sl.ts'
+import { apiAs, importButton, newUser, noHorizontalScroll, openSignedIn, pickFile, settled, summaryLine, th, toast, us, chooseTarget } from './lib/sl.ts'
 import { chainCard, chainIdOf, chainSummary, chainTitles, laneIn, laneTickers, openChains, pickScope, renameDialog, renameTo, seedChainsDataset, tickersInView, ZONE } from './lib/vc.ts'
 
 test.use({ timezoneId: ZONE })
@@ -269,7 +269,8 @@ test.describe('data that changes elsewhere, and the states of the page', () => {
 
     // NVDA moved to Downstream through its form
     await page.goto(`/stocks/${id('NVDA')}/edit`)
-    await choose(page, 'valueChainPosition', 'Downstream')
+    await page.getByRole('combobox', { name: /^Position in / }).click()
+    await page.getByRole('option', { name: 'Downstream', exact: true }).click()
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(toast(page, /updated/i).first()).toBeVisible()
     await page.goto('/chains')

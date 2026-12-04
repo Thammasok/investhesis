@@ -62,8 +62,8 @@ export function stocksRoutes(api: ApiClient): RouteObject {
             path: 'edit',
             handle: { crumb: 'common:crumbs.edit' } satisfies RouteHandle,
             lazy: async () => {
-              const [{ createStockUpdateAction }, view] = await Promise.all([data(), import('@/views/stock-edit')])
-              return { Component: view.Component, action: createStockUpdateAction(api) }
+              const [{ createStockUpdateAction, createStockEditLoader }, view] = await Promise.all([data(), import('@/views/stock-edit')])
+              return { Component: view.Component, loader: createStockEditLoader(api), action: createStockUpdateAction(api) }
             },
           },
         ],

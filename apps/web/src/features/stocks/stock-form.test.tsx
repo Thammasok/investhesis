@@ -146,15 +146,15 @@ describe('stock form: validation and submit', () => {
   it('TC-U-096: server field errors appear next to the field named by their path', async () => {
     const api = newApi()
     api.on('POST /stocks', () => {
-      throw new ApiError(400, { code: 'validation_failed', errors: [{ path: 'valueChain', message: 'is required' }] })
+      throw new ApiError(400, { code: 'validation_failed', errors: [{ path: 'name', message: 'is required' }] })
     })
     const { user } = await openNew(api)
     await fillIdentity(user)
     await save(user)
-    const field = await screen.findByRole('textbox', { name: /^Value chain/ })
+    const field = await screen.findByRole('textbox', { name: /^Company name/ })
     await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'))
-    expect(screen.getByText(/Value chain is required/)).toBeInTheDocument()
-    expect(field.getAttribute('aria-describedby')).toContain(screen.getByText(/Value chain is required/).id)
+    expect(screen.getByText(/Company name is required/)).toBeInTheDocument()
+    expect(field.getAttribute('aria-describedby')).toContain(screen.getByText(/Company name is required/).id)
     expect(field).toHaveFocus()
   })
 
@@ -270,25 +270,6 @@ describe('stock form: validation and submit', () => {
     expect(body(api)).toMatchObject({ market: 'TH', gicsSector: 'Energy', setIndustryGroup: 'Resources' })
   })
 
-  it('TC-C-133: Position waits for a chain name and resets when the name is cleared', async () => {
-    const { user } = await openNew()
-    await user.click(combo(/^Position/))
-    const options = await screen.findAllByRole('option')
-    for (const o of options) {
-      const enabled = ['None', 'Not set'].includes(o.textContent ?? '')
-      if (enabled) expect(o).not.toHaveAttribute('data-disabled')
-      else expect(o).toHaveAttribute('data-disabled')
-    }
-    await user.keyboard('{Escape}')
-    const chain = screen.getByRole('textbox', { name: /^Value chain/ })
-    expect(chain).toHaveAttribute('maxlength', '60')
-    await user.type(chain, 'AI & Semis')
-    await pick(user, /^Position/, 'Upstream')
-    expect(combo(/^Position/)).toHaveTextContent('Upstream')
-    await user.clear(chain)
-    expect(combo(/^Position/)).toHaveTextContent('Not set')
-  })
-
   it('TC-C-134: Not set is sent as nothing on create and never as __none__ or an empty string', async () => {
     const { user, api } = await openNew()
     await fillIdentity(user)
@@ -315,7 +296,6 @@ describe('stock form: controls', () => {
     for (const name of [
       /^Ticker/,
       /^Company name/,
-      /^Value chain/,
     ])
       expect(within(form).getByRole('textbox', { name })).toBeInTheDocument()
     for (const name of [
@@ -329,7 +309,6 @@ describe('stock form: controls', () => {
       /^Peter Lynch type/,
       /^Life cycle/,
       /^Moat/,
-      /^Position/,
     ])
       expect(within(form).getByRole('combobox', { name })).toBeInTheDocument()
     for (const name of ['SET50', 'SET100', 'B2B', 'B2C', 'Government', 'Subscription', 'Transaction fee', 'Product sale', 'Ads', 'Rent', 'Interest', 'Core holdings', 'Watching', 'Swing study'])

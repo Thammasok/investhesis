@@ -1,8 +1,17 @@
-import { CURRENCY_BY_MARKET, HoldingInput, MESSAGES, resolveEconomicCycle, StockInput, type GicsSector } from '@investhesis/domain'
+import { CURRENCY_BY_MARKET, HoldingInput, MESSAGES, resolveEconomicCycle, StockInput, type GicsSector, type Position, type StockChainRef } from '@investhesis/domain'
 import { loose, type AnyT } from '@/i18n/loose-t'
 import { serverMessageText } from '@/i18n/messages'
 import { decimalForInput } from '@/lib/number-format'
 import type { Holding, Stock } from './types'
+
+/** One row of the Value chains section: a saved chain (`chainId`) or one to create (`chainId` null, `name` typed). */
+export type ChainRow = { key: string; chainId: string | null; name: string; position: Position | '' }
+
+/** Errors by row index (from `chains.<i>.*`), and the form-level one for the whole list. */
+export type ChainErrors = { rows: Record<number, string>; list?: string }
+
+let rowCounter = 0
+export const newRowKey = () => `row-${++rowCounter}`
 
 /** Form state. Text and single-choice fields use `''` for "not set"; the rest are lists. */
 export type FormValues = {
@@ -21,8 +30,7 @@ export type FormValues = {
   lynchType: string
   lifeCycle: string
   moat: string
-  valueChain: string
-  valueChainPosition: string
+  chains: ChainRow[]
   customers: string[]
   revenueTypes: string[]
   themes: string[]
@@ -54,8 +62,7 @@ export const FIELD_ORDER: readonly FieldName[] = [
   'lynchType',
   'lifeCycle',
   'moat',
-  'valueChain',
-  'valueChainPosition',
+  'chains',
   'customers',
   'revenueTypes',
   'themes',
@@ -81,8 +88,7 @@ export const emptyValues = (): FormValues => ({
   lynchType: '',
   lifeCycle: '',
   moat: '',
-  valueChain: '',
-  valueChainPosition: '',
+  chains: [],
   customers: [],
   revenueTypes: [],
   themes: [],
@@ -112,8 +118,7 @@ export function valuesFromStock(stock: Stock): FormValues {
     lynchType: stock.lynchType ?? '',
     lifeCycle: stock.lifeCycle ?? '',
     moat: stock.moat ?? '',
-    valueChain: stock.valueChain ?? '',
-    valueChainPosition: stock.valueChainPosition ?? '',
+    chains: stock.chains.map((c) => ({ key: newRowKey(), chainId: c.chainId, name: c.name, position: c.position ?? '' })),
     customers: stock.customers,
     revenueTypes: stock.revenueTypes,
     themes: stock.themes,
@@ -148,9 +153,25 @@ export function defaultCycle(gicsSector: string): string {
 const blankToUndefined = (s: string) => (s.trim() === '' ? undefined : s)
 const orNull = (s: string) => (s === '' ? null : s)
 
+/** The refs the rows stand for, in row order; a row with no chain chosen is left out (it is a row error). */
+export function chainRefs(rows: readonly ChainRow[]): StockChainRef[] {
+  return rows.flatMap((r): StockChainRef[] => {
+    const position = r.position === '' ? null : r.position
+    if (r.chainId) return [{ chainId: r.chainId, position }]
+    const name = r.name.trim()
+    return name ? [{ name, position }] : []
+  })
+}
+
+/** The row error for a row with no chain chosen; worded at render. */
+export const CHOOSE_CHAIN = 'choose-chain'
+
+const rowChosen = (r: ChainRow) => Boolean(r.chainId) || r.name.trim() !== ''
+
 /** What `StockInput` is asked to check: blank required fields are `undefined` so they read "is required". */
 function candidate(v: FormValues) {
   return {
+    chains: chainRefs(v.chains),
     market: blankToUndefined(v.market),
     ticker: blankToUndefined(v.ticker),
     exchange: blankToUndefined(v.exchange),
@@ -165,8 +186,6 @@ function candidate(v: FormValues) {
     lynchType: orNull(v.lynchType),
     lifeCycle: orNull(v.lifeCycle),
     moat: orNull(v.moat),
-    valueChain: blankToUndefined(v.valueChain) ?? null,
-    valueChainPosition: orNull(v.valueChainPosition),
     customers: v.customers,
     revenueTypes: v.revenueTypes,
     themes: v.themes,
@@ -183,20 +202,34 @@ export const describeProblem = (field: FieldName, message: string, t: AnyT) =>
   loose(t)('stocks:form.problem', { field: loose(t)(`stocks:fields.${field}`), message: serverMessageText(message, t) })
 
 /** `holding` is `null` while the box is unticked. */
-export type Checked = { ok: true; input: StockInput; holding: Holding | null } | { ok: false; errors: FieldErrors }
+export type Checked = { ok: true; input: StockInput; holding: Holding | null } | { ok: false; errors: FieldErrors; chains: ChainErrors }
 
 /** Validates the whole form with the domain schema. In edit mode this is the stored stock merged with the edits (market and ticker come from the stock). */
 export function checkValues(values: FormValues): Checked {
   const result = StockInput.safeParse(candidate(values))
   const held = values.held ? HoldingInput.safeParse(holdingCandidate(values)) : null
-  if (result.success && (!held || held.success)) {
+  const allChosen = values.chains.every(rowChosen)
+  if (result.success && allChosen && (!held || held.success)) {
     return { ok: true, input: result.data, holding: held?.success ? { shares: held.data.shares ?? null, averageCost: held.data.averageCost ?? null, costCurrency: held.data.costCurrency ?? costCurrencyOf(values) } : null }
   }
   const errors: FieldErrors = {}
+  const chains: ChainErrors = { rows: {} }
+  values.chains.forEach((row, i) => {
+    if (!rowChosen(row)) chains.rows[i] = CHOOSE_CHAIN
+  })
+  // Rows with no chain are not refs, so the domain's indexes count only the chosen ones.
+  const chosen = values.chains.flatMap((row, i) => (rowChosen(row) ? [i] : []))
   for (const issue of result.error?.issues ?? []) {
     const key = issue.path[0]
-    if (isField(key) && !errors[key]) errors[key] = issue.message
+    if (key === 'chains') {
+      const at = issue.path[1]
+      if (typeof at === 'number') {
+        const row = chosen[at]
+        if (row !== undefined && !(row in chains.rows)) chains.rows[row] = issue.message
+      } else chains.list ??= issue.message
+    } else if (isField(key) && !errors[key]) errors[key] = issue.message
   }
+  if (Object.keys(chains.rows).length > 0 || chains.list) errors.chains = chains.list ?? Object.values(chains.rows)[0]
   for (const issue of held?.error?.issues ?? []) {
     const key = HOLDING_FIELD[String(issue.path[0])]
     if (key && !errors[key]) errors[key] = issue.message
@@ -205,7 +238,7 @@ export function checkValues(values: FormValues): Checked {
   for (const key of ['market', 'exchange'] as const) {
     if (errors[key] && !values[key]) errors[key] = MESSAGES.required
   }
-  return { ok: false, errors }
+  return { ok: false, errors, chains }
 }
 
 export const firstInvalid = (errors: FieldErrors): FieldName | undefined => FIELD_ORDER.find((f) => errors[f])
@@ -218,6 +251,8 @@ export function createBody(input: StockInput, values: FormValues, economicCycleC
   // A default shown in the select is never sent: the API derives it from the sector.
   if (!economicCycleChosen) delete body.economicCycle
   body.listIds = values.listIds
+  const refs = chainRefs(values.chains)
+  if (refs.length > 0) body.chains = refs
   if (holding) body.holding = holding
   return body
 }
@@ -228,8 +263,6 @@ const PATCHABLE = [
   'indexMembership',
   'gicsSector',
   'setIndustryGroup',
-  'valueChain',
-  'valueChainPosition',
   'size',
   'style',
   'lynchType',
@@ -256,6 +289,9 @@ export function patchBody(input: StockInput, values: FormValues, stock: Stock, h
     const before = stock[key]
     if (JSON.stringify(next) !== JSON.stringify(before ?? null)) patch[key] = next
   }
+  const nextChains = chainRefs(values.chains)
+  const before = stock.chains.map((c) => ({ chainId: c.chainId, position: c.position }))
+  if (JSON.stringify(nextChains) !== JSON.stringify(before)) patch.chains = nextChains
   const manualBefore = !cycleIsDefault(stock) && stock.economicCycle !== null
   if (values.economicCycle) {
     if (!(manualBefore && stock.economicCycle === values.economicCycle)) patch.economicCycle = values.economicCycle
@@ -274,16 +310,25 @@ export function patchBody(input: StockInput, values: FormValues, stock: Stock, h
 /** Splits a server problem's `errors[]` into field messages and the rest (shown in the form alert). */
 export function splitServerErrors(problems: { path: string; message: string }[]): {
   fields: FieldErrors
+  chains: ChainErrors
   rest: { path: string; message: string }[]
 } {
   const fields: FieldErrors = {}
+  const chains: ChainErrors = { rows: {} }
   const rest: { path: string; message: string }[] = []
   for (const { path, message } of problems) {
     const [head, part] = path.split('.')
+    if (head === 'chains') {
+      const at = Number(part)
+      if (part !== undefined && Number.isInteger(at)) chains.rows[at] ??= message
+      else chains.list ??= message
+      fields.chains ??= message
+      continue
+    }
     const key = head === 'holding' ? HOLDING_FIELD[part ?? ''] : head
     if (isField(key)) {
       if (!fields[key]) fields[key] = message
     } else rest.push({ path, message })
   }
-  return { fields, rest }
+  return { fields, chains, rest }
 }

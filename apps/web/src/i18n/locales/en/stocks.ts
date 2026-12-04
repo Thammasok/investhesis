@@ -26,6 +26,7 @@ export default {
     "lynchType": "Peter Lynch type",
     "lifeCycle": "Life cycle",
     "moat": "Moat",
+    "chains": "Value chains",
     "valueChain": "Value chain",
     "valueChainPosition": "Position",
     "customers": "Customers",
@@ -53,6 +54,28 @@ export default {
       "lists": "Lists",
       "actions": "Actions"
     }
+  },
+  "chainsField": {
+    "title": "Value chains",
+    "description": "The chains this stock works in, and where.",
+    "edit": "Edit chains",
+    "chain": "Chain",
+    "position": "Position",
+    "choose": "Choose a chain",
+    "chooseError": "Choose a chain.",
+    "rowLabel": "Chain, row {{n}}",
+    "rowName": "row {{n}}",
+    "legend": "Value chain {{n}}",
+    "positionIn": "Position in {{chain}}",
+    "remove": "Remove {{chain}}",
+    "removeRow": "Remove row {{n}}",
+    "add": "Add chain",
+    "limit": "A stock can be in up to {{max}} chains.",
+    "empty": "Not in any chain.",
+    "new": "New",
+    "create": "Create “{{text}}”",
+    "search": "Search or type a new chain",
+    "noMatch": "No chains match."
   },
   "detail": {
     "edit": "Edit",

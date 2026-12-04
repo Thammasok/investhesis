@@ -8,7 +8,7 @@ import { useRouteDialogClose } from '@/hooks/use-route-dialog-close'
 /** `/stocks/new`: the Add stock form as a dialog over the Stocks page (rendered by its `<Outlet />`). */
 export function Component() {
   const { t } = useTranslation('stocks')
-  const { lists } = useLoaderData() as StockNewData
+  const { lists, chains } = useLoaderData() as StockNewData
   const close = useRouteDialogClose('/stocks')
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : close())}>
@@ -18,7 +18,7 @@ export function Component() {
           <DialogDescription>{t('new.description')}</DialogDescription>
         </DialogHeader>
         <div className="-mx-4 min-h-0 flex-1 overflow-y-auto px-4">
-          <StockForm mode="create" lists={lists} inDialog onCancel={close} />
+          <StockForm mode="create" lists={lists} chains={chains} inDialog onCancel={close} />
         </div>
       </DialogContent>
     </Dialog>

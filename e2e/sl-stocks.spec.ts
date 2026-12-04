@@ -157,14 +157,14 @@ test.describe('stocks', () => {
     expect(await lensSources()).toMatchObject({ economicCycle: 'default' })
 
     // Act 2: cycle Cyclical
-    await page.getByRole('link', { name: 'Edit' }).click()
+    await page.getByRole('link', { name: 'Edit', exact: true }).click()
     await choose(page, 'economicCycle', 'Cyclical')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(lens(page, 'Economic cycle')).toHaveText('Cyclical')
     expect(await lensSources()).toMatchObject({ economicCycle: 'manual' })
 
     // Act 3: sector to Energy, moat cleared
-    await page.getByRole('link', { name: 'Edit' }).click()
+    await page.getByRole('link', { name: 'Edit', exact: true }).click()
     await choose(page, 'gicsSector', 'Energy')
     await choose(page, 'moat', 'Not set')
     await page.getByRole('button', { name: 'Save changes' }).click()

@@ -50,11 +50,6 @@ export function ClassificationCard({ stock, className }: { stock: Stock; classNa
   const joined = (lens: string, values: string[]): string | undefined =>
     values.length > 0 ? values.map((v) => labels.lensValue(lens, v)).join(', ') : undefined
   const isDefault = (field: string) => stock.lensSources[field] === 'default'
-  const chain = stock.valueChain
-    ? stock.valueChainPosition && stock.valueChainPosition !== 'None'
-      ? `${stock.valueChain} · ${labels.lensValue('valueChainPosition', stock.valueChainPosition)}`
-      : stock.valueChain
-    : undefined
 
   return (
     <Card className={className}>
@@ -75,7 +70,6 @@ export function ClassificationCard({ stock, className }: { stock: Stock; classNa
               </>
             ) : undefined}
           </Row>
-          <Row label={t('fields.valueChain')}>{chain}</Row>
           <Row label={t('fields.economicCycle')}>
             {stock.economicCycle ? (
               <>

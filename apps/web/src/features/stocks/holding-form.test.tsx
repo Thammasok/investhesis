@@ -66,7 +66,7 @@ describe('stock form: holding (create)', () => {
     await tick(user)
     expect(screen.queryByRole('textbox', { name: /^Shares/ })).not.toBeInTheDocument()
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(headings).toEqual(['Add stock', 'Identity', 'Classification', 'Holding', 'Lists'])
+    expect(headings).toEqual(['Add stock', 'Identity', 'Classification', 'Value chains', 'Holding', 'Lists'])
   })
 
   it('TC-U-450: unticked sends no holding; ticked sends strings', async () => {

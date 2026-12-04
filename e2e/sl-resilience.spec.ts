@@ -309,7 +309,7 @@ test.describe('isolation, session and resilience', () => {
     await expect(page.getByRole('dialog', { name: 'Add stock' })).toBeVisible()
     await expect(page.getByRole('dialog').locator(':focus')).toHaveCount(1)
     await visit(() => page.goto(`/stocks/${stock.id}`), 'NVDA', 'Stocks', ['Stocks', 'NVDA'])
-    await visit(() => page.getByRole('link', { name: 'Edit' }).click(), 'Edit NVDA', 'Stocks', ['Stocks', 'NVDA', 'Edit'])
+    await visit(() => page.getByRole('link', { name: 'Edit', exact: true }).click(), 'Edit NVDA', 'Stocks', ['Stocks', 'NVDA', 'Edit'])
     await visit(() => page.goto(`/lists/${list.id}`), 'Core holdings', 'Lists', ['Lists', 'Core holdings'])
     expect(errors).toEqual([])
   })

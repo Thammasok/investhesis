@@ -10,6 +10,8 @@ export type PreviewRow = {
   status: PreviewStatus
   existingStockId?: string
   errors: RowProblem[]
+  /** Notes that do not stop the row, such as two different positions for one chain. */
+  warnings?: string[]
 }
 
 /** `POST /imports/preview` (design.md §API Contracts). */
@@ -20,6 +22,8 @@ export type PreviewResponse = {
   headerWarnings: string[]
   /** Export-only columns found in the file (lists, held, ...); they are not imported. */
   ignoredColumns: string[]
+  /** Chain names in the file that the investor does not have yet; they are created on import. */
+  newChains?: string[]
   rows: PreviewRow[]
 }
 

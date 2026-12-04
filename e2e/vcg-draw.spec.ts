@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { openSheet, closeSheet, pick, searchBox } from './lib/sfe.ts'
-import { choose, openSignedIn, settled, toast } from './lib/sl.ts'
+import { openSignedIn, settled, toast } from './lib/sl.ts'
 import { chainCard, chainSummary, laneIn, ZONE } from './lib/vc.ts'
 import { box, gnav, gpick, gview, openGraph, scaleOf, seedChainsDataset, seedVcgD, stage, stageFigures, stockValues, viewMode, inside } from './lib/vcg.ts'
 import { chainIdOf, pickScope } from './lib/vc.ts'
@@ -259,7 +259,8 @@ test('TC-E-1106: a node opens its stock page, Back restores the chain, and Set p
   await expect(gview(page)).toHaveAccessibleName('Graph of Oil & Gas')
   await page.getByRole('link', { name: 'Set position of BCP' }).click()
   await expect(page).toHaveURL(new RegExp(`/stocks/${seed.stocks['BCP']?.id}/edit$`))
-  await choose(page, 'valueChainPosition', 'Downstream')
+  await page.getByRole('combobox', { name: /^Position in / }).click()
+  await page.getByRole('option', { name: 'Downstream', exact: true }).click()
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(toast(page, /updated/i).first()).toBeVisible()
   await openGraph(page, seed.user, '&chain=oil%20%26%20gas')

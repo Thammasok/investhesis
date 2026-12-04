@@ -272,7 +272,7 @@ test.describe('keyboard only', () => {
     }
 
     // Assert 2
-    const fields = ['stock-exchange', 'stock-name', 'stock-gicsSector', 'stock-economicCycle', 'stock-size', 'stock-style', 'stock-volatility', 'stock-moat', 'stock-valueChain', 'stock-themes', 'Cancel', 'Save stock']
+    const fields = ['stock-exchange', 'stock-name', 'stock-gicsSector', 'stock-economicCycle', 'stock-size', 'stock-style', 'stock-volatility', 'stock-moat', 'stock-themes', 'Add chain', 'Cancel', 'Save stock']
     const positions = fields.map((f) => order.indexOf(f))
     expect(positions.every((p) => p >= 0), JSON.stringify(order)).toBe(true)
     expect(positions).toEqual([...positions].sort((a, b) => a - b))

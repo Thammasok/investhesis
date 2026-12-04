@@ -120,7 +120,7 @@ test.describe('privacy and isolation in the browser', () => {
     await expect(toast(page, 'PRIV added')).toBeVisible()
     await expect(holdingCard(page).getByText(/7,?351\.2468/)).toBeVisible()
     await snapshot()
-    await page.getByRole('link', { name: 'Edit' }).click()
+    await page.getByRole('link', { name: 'Edit', exact: true }).click()
     await page.locator('#stock-name').fill('Privacy Incorporated')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(toast(page, 'PRIV updated')).toBeVisible()

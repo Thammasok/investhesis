@@ -161,7 +161,7 @@ test.describe('search, filters and sort in the address', () => {
     await openAs(page, seed.user)
     await page.goto('/stocks?market=TH')
     await page.getByRole('link', { name: 'PTT', exact: true }).click()
-    await page.getByRole('link', { name: 'Edit' }).click()
+    await page.getByRole('link', { name: 'Edit', exact: true }).click()
     await page.locator('#stock-name').fill('PTT Renamed Public')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(page).toHaveURL(new RegExp(`/stocks/${seed.stocks['PTT']?.id}$`))

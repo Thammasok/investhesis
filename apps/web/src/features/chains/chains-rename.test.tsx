@@ -5,13 +5,13 @@ import { toast } from 'sonner'
 import { ApiError } from '@/lib/api-client'
 import type { Stock } from '@/features/stocks/types'
 import { renderApp } from '@/test/render-app'
-import { chainIdFor, makeList, makeStock } from '@/test/stock-fixtures'
+import { chainIdFor, makeList, makeStock, type StockOverrides } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi, deferred } from '@/test/stub-api'
 import { patches, serverApi } from './cases-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
-const inChain = (name: string, tickers: string[], extra: Partial<Stock> = {}) =>
+const inChain = (name: string, tickers: string[], extra: StockOverrides = {}) =>
   tickers.map((t) => makeStock({ ticker: t, valueChain: name, valueChainPosition: 'Upstream', ...extra }))
 
 const lists = [makeList('L1', 'Core', 2)]

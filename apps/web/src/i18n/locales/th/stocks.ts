@@ -25,6 +25,7 @@ export default {
     "lynchType": "ประเภทหุ้นตาม Peter Lynch",
     "lifeCycle": "วงจรธุรกิจ",
     "moat": "ความได้เปรียบเชิงแข่งขัน (Moat)",
+    "chains": "ห่วงโซ่คุณค่า",
     "valueChain": "ห่วงโซ่คุณค่า",
     "valueChainPosition": "ตำแหน่ง",
     "customers": "ลูกค้า",
@@ -52,6 +53,28 @@ export default {
       "lists": "รายการ",
       "actions": "การดำเนินการ"
     }
+  },
+  "chainsField": {
+    "title": "ห่วงโซ่คุณค่า",
+    "description": "ห่วงโซ่ที่หุ้นนี้อยู่ และอยู่ตำแหน่งใด",
+    "edit": "แก้ไขห่วงโซ่คุณค่า",
+    "chain": "ห่วงโซ่",
+    "position": "ตำแหน่ง",
+    "choose": "เลือกห่วงโซ่",
+    "chooseError": "เลือกห่วงโซ่",
+    "rowLabel": "ห่วงโซ่ แถวที่ {{n}}",
+    "rowName": "แถวที่ {{n}}",
+    "legend": "ห่วงโซ่คุณค่าที่ {{n}}",
+    "positionIn": "ตำแหน่งใน {{chain}}",
+    "remove": "นำ {{chain}} ออก",
+    "removeRow": "นำแถวที่ {{n}} ออก",
+    "add": "เพิ่มห่วงโซ่",
+    "limit": "หุ้นหนึ่งตัวอยู่ได้ไม่เกิน {{max}} ห่วงโซ่",
+    "empty": "ไม่อยู่ในห่วงโซ่ใด",
+    "new": "ใหม่",
+    "create": "สร้าง “{{text}}”",
+    "search": "ค้นหาหรือพิมพ์ห่วงโซ่ใหม่",
+    "noMatch": "ไม่พบห่วงโซ่ที่ตรงกัน"
   },
   "detail": {
     "edit": "แก้ไข",

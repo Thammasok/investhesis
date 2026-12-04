@@ -35,6 +35,10 @@ export default {
     "duplicateColumn": "ข้ามคอลัมน์ซ้ำ \"{{name}}\"",
     "other": "ข้ามบางคอลัมน์ในไฟล์"
   },
+  "newChains": {
+    "all_other": "จะสร้างห่วงโซ่ใหม่ {{count}} รายการ: {{names}}",
+    "more_other": "จะสร้างห่วงโซ่ใหม่ {{count}} รายการ: {{names}} และอีก {{rest}} รายการ"
+  },
   "ignored": {
     "lead": "ไม่นำเข้าคอลัมน์รายการและการถือครอง:",
     "after": "หลังนำเข้า ให้เพิ่มหุ้นลงรายการและระบุการถือครองในแอป"
@@ -89,7 +93,8 @@ export default {
       "error": "ผิดพลาด"
     },
     "alreadySaved": "บันทึกไว้แล้ว",
-    "problem": "{{path}}: {{message}}"
+    "problem": "{{path}}: {{message}}",
+    "warning": "หมายเหตุ: {{message}}"
   },
   "target": {
     "addToList": "เพิ่มลงรายการ",

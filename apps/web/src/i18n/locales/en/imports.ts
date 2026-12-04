@@ -36,6 +36,11 @@ export default {
     "duplicateColumn": "Duplicate column \"{{name}}\" ignored",
     "other": "Some columns in the file were ignored."
   },
+  "newChains": {
+    "all_one": "{{count}} new chain will be created: {{names}}.",
+    "all_other": "{{count}} new chains will be created: {{names}}.",
+    "more_other": "{{count}} new chains will be created: {{names}} and {{rest}} more."
+  },
   "ignored": {
     "lead": "Lists and holdings columns are not imported:",
     "after": "Add the stocks to lists and mark holdings in the app after the import."
@@ -91,7 +96,8 @@ export default {
       "error": "Error"
     },
     "alreadySaved": "Already saved",
-    "problem": "{{path}}: {{message}}"
+    "problem": "{{path}}: {{message}}",
+    "warning": "Note: {{message}}"
   },
   "target": {
     "addToList": "Add to list",

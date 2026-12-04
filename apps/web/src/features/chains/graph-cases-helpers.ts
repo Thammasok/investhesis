@@ -1,6 +1,7 @@
 import { expect } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import type { Stock } from '@/features/stocks/types'
+import type { StockOverrides } from '@/test/stock-fixtures'
 import { held, inChain, stockOf, TH } from './cases-helpers'
 
 export { held, stockOf, TH, inChain }
@@ -30,7 +31,7 @@ export function mediaFor(width: number, opts: { reduce?: boolean } = {}) {
 }
 
 /** Stocks of one chain placed by `[ticker, position, extra]` rows, creation order = row order. */
-export function chainOf(name: string, rows: Array<[string, string | null, Partial<Stock>?]>): Stock[] {
+export function chainOf(name: string, rows: Array<[string, string | null, StockOverrides?]>): Stock[] {
   return rows.map(([ticker, position, extra]) => stockOf(ticker, { name: `${ticker} Inc.`, valueChain: name, valueChainPosition: position, ...extra }))
 }
 

@@ -31,18 +31,20 @@ import {
   patchBody,
   splitServerErrors,
   valuesFromStock,
+  type ChainErrors,
   type FieldErrors,
   type FieldName,
   type FormValues,
 } from '../stock-form-model'
 import type { ListSummary, Stock } from '../types'
+import { ValueChainsField, type ChainChoice } from './value-chains-field'
 import { CheckGroup, FieldMessage, Required, SelectField } from './form-controls'
 import { errorProps } from './form-field-props'
 import { TagInput } from './tag-input'
 
 type StockFormProps =
-  | { mode: 'create'; lists: ListSummary[]; inDialog?: boolean; onCancel?: () => void }
-  | { mode: 'edit'; stock: Stock; inDialog?: never; onCancel?: never }
+  | { mode: 'create'; lists: ListSummary[]; chains: readonly ChainChoice[]; inDialog?: boolean; onCancel?: () => void }
+  | { mode: 'edit'; stock: Stock; chains: readonly ChainChoice[]; inDialog?: never; onCancel?: never }
 
 type FormAlert =
   | { kind: 'exists'; existingStockId: string }
@@ -56,7 +58,7 @@ type Focus = { target: FieldName | 'alert'; n: number }
 const half = 'md:col-span-2'
 
 /** What the form shows for an answer that was not a success. */
-function interpret(result: StockFormResult, mode: StockFormProps['mode']): { alert: FormAlert | null; errors?: FieldErrors; focus: FieldName | 'alert' } {
+function interpret(result: StockFormResult, mode: StockFormProps['mode']): { alert: FormAlert | null; errors?: FieldErrors; chains?: ChainErrors; focus: FieldName | 'alert' } {
   if (result.code === 'stock_exists' && result.existingStockId) {
     return { alert: { kind: 'exists', existingStockId: result.existingStockId }, focus: 'alert' }
   }
@@ -67,10 +69,11 @@ function interpret(result: StockFormResult, mode: StockFormProps['mode']): { ale
     }
   }
   if (result.status === 400 && result.errors.length > 0) {
-    const { fields, rest } = splitServerErrors(result.errors)
+    const { fields, chains, rest } = splitServerErrors(result.errors)
     return {
       alert: rest.length > 0 ? { kind: 'problems', problems: rest } : null,
       errors: fields,
+      chains,
       focus: rest.length > 0 ? 'alert' : (firstInvalid(fields) ?? 'alert'),
     }
   }
@@ -87,6 +90,7 @@ export function StockForm(props: StockFormProps) {
   const sending = useRef(false)
   const [values, setValues] = useState<FormValues>(() => (stock ? valuesFromStock(stock) : emptyValues()))
   const [errors, setErrors] = useState<FieldErrors>({})
+  const [chainErrors, setChainErrors] = useState<ChainErrors>({ rows: {} })
   const [alert, setAlert] = useState<FormAlert | null>(null)
   const [focus, setFocus] = useState<Focus | null>(null)
   const [answered, setAnswered] = useState<unknown>(null)
@@ -99,6 +103,7 @@ export function StockForm(props: StockFormProps) {
   useEffect(() => {
     if (!focus) return
     if (focus.target === 'alert') alertRef.current?.focus()
+    else if (focus.target === 'chains') formRef.current?.querySelector<HTMLElement>('[data-chain-picker][aria-invalid="true"]')?.focus()
     else formRef.current?.querySelector<HTMLElement>(`[data-field="${focus.target}"]`)?.focus()
   }, [focus])
 
@@ -112,6 +117,7 @@ export function StockForm(props: StockFormProps) {
     setAnswered(fetcher.data)
     setAlert(outcome.alert)
     if (outcome.errors) setErrors(outcome.errors)
+    if (outcome.chains) setChainErrors(outcome.chains)
     requestFocus(outcome.focus)
   }
 
@@ -126,16 +132,6 @@ export function StockForm(props: StockFormProps) {
     setErrors(({ market: _m, exchange: _e, indexMembership: _i, setIndustryGroup: _s, ...rest }) => rest)
   }
 
-  const setValueChain = (text: string) => {
-    setValues((v) => ({
-      ...v,
-      valueChain: text,
-      // A position other than None needs a chain name (FR-003); clearing the name resets it.
-      valueChainPosition: text.trim() === '' && v.valueChainPosition !== 'None' ? '' : v.valueChainPosition,
-    }))
-    setErrors(({ valueChain: _c, valueChainPosition: _p, ...rest }) => rest)
-  }
-
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (sending.current) return
@@ -143,11 +139,13 @@ export function StockForm(props: StockFormProps) {
     const checked = checkValues(values)
     if (!checked.ok) {
       setErrors(checked.errors)
+      setChainErrors(checked.chains)
       const first = firstInvalid(checked.errors)
       if (first) requestFocus(first)
       return
     }
     setErrors({})
+    setChainErrors({ rows: {} })
     const body = stock
       ? patchBody(checked.input, values, stock, checked.holding)
       : createBody(checked.input, values, values.economicCycle !== '', checked.holding)
@@ -161,7 +159,6 @@ export function StockForm(props: StockFormProps) {
 
   const exchanges = market ? EXCHANGES_BY_MARKET[market] : []
   const indexes = market ? INDEXES_BY_MARKET[market] : []
-  const chainNamed = values.valueChain.trim() !== ''
   const cycleDefault = values.economicCycle === '' ? defaultCycle(values.gicsSector) : ''
   const lists = props.mode === 'create' ? props.lists : []
   const costCurrency = costCurrencyOf(values)
@@ -376,28 +373,6 @@ export function StockForm(props: StockFormProps) {
               error={errors.lifeCycle}
             />
             <SelectField name="moat" lens="moat" options={LENS_VALUES.moat} value={values.moat} onChange={(v) => set('moat', v)} error={errors.moat} />
-            <Field data-invalid={errors.valueChain ? true : undefined}>
-              <FieldLabel htmlFor="stock-valueChain">{t('fields.valueChain')}</FieldLabel>
-              <Input
-                id="stock-valueChain"
-                data-field="valueChain"
-                value={values.valueChain}
-                onChange={(e) => setValueChain(e.target.value)}
-                maxLength={60}
-                autoComplete="off"
-                {...errorProps('valueChain', errors.valueChain)}
-              />
-              <FieldMessage name="valueChain" error={errors.valueChain} />
-            </Field>
-            <SelectField
-              name="valueChainPosition"
-              lens="valueChainPosition"
-              options={LENS_VALUES.valueChainPosition}
-              value={values.valueChainPosition}
-              onChange={(v) => set('valueChainPosition', v)}
-              disabledOptions={chainNamed ? [] : LENS_VALUES.valueChainPosition.filter((p) => p !== 'None')}
-              error={errors.valueChainPosition}
-            />
             <CheckGroup
               name="customers"
               lens="customers"
@@ -430,6 +405,27 @@ export function StockForm(props: StockFormProps) {
               <FieldMessage name="themes" error={errors.themes} />
             </Field>
           </FieldGroup>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>{t('chainsField.title')}</h2>
+          </CardTitle>
+          <FieldDescription>{t('chainsField.description')}</FieldDescription>
+        </CardHeader>
+        <CardContent>
+          <ValueChainsField
+            rows={values.chains}
+            chains={props.chains}
+            errors={chainErrors}
+            disabled={pending}
+            onChange={(rows) => {
+              set('chains', rows)
+              setChainErrors({ rows: {} })
+            }}
+          />
         </CardContent>
       </Card>
 

@@ -20,9 +20,6 @@ export type Stock = {
   setIndustryGroup: string | null
   /** The stock's chains in chain order. */
   chains: StockChain[]
-  /** The first membership, kept by the API until the web stops reading it. */
-  valueChain: string | null
-  valueChainPosition: string | null
   size: string | null
   style: string | null
   economicCycle: string | null

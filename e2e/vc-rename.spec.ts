@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { apiAs, fillSignIn, lens, newUser, noHorizontalScroll, STORAGE_KEY, toast, us } from './lib/sl.ts'
+import { apiAs, fillSignIn, newUser, noHorizontalScroll, STORAGE_KEY, toast, us } from './lib/sl.ts'
 import { chainCard, chainIdOf, chainSummary, chainTitles, laneIn, laneTickers, nameBox, openChains, chainMenu, editChain, renameDialog, renameTo, seedChainsDataset, ZONE } from './lib/vc.ts'
 
 test.use({ timezoneId: ZONE })
@@ -258,7 +258,7 @@ test.describe('names at the limits, on a phone', () => {
       expect(new URL(href, 'http://x').searchParams.getAll('valueChain')).toEqual([await chainIdOf(api, name)])
       expect((await api.stocks()).map((s) => s.valueChain)).toEqual([name, name])
       await page.goto(`/stocks/${first.id}`)
-      await expect(lens(page, 'Value chain')).toContainText(name)
+      await expect(page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { level: 2, name: 'Value chains' }) })).toContainText(name)
       await page.goto('/chains')
       await expect(page.getByRole('heading', { level: 2 }).filter({ hasText: name }).first()).toBeVisible()
       current = name

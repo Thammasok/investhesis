@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { ApiError } from '@/lib/api-client'
 import type { Holding, ListSummary, Stock } from '@/features/stocks/types'
 import { renderApp } from '@/test/render-app'
-import { chainIdFor, makeList, makeStock } from '@/test/stock-fixtures'
+import { chainIdFor, makeList, makeStock, type StockOverrides } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 
 export const held = (shares: string | null, cost: string | null, costCurrency: Holding['costCurrency'] = 'THB'): Holding => ({ shares, averageCost: cost, costCurrency })
@@ -14,13 +14,13 @@ export const RATE_SETTINGS = { ...DEFAULT_SETTINGS, usdThbRate: '36.500000' }
 let clock = 0
 export const created = () => new Date(Date.UTC(2026, 0, 1) + ++clock * 1000).toISOString()
 
-export const stockOf = (ticker: string, over: Partial<Stock> = {}): Stock => makeStock({ ticker, createdAt: created(), ...over })
+export const stockOf = (ticker: string, over: StockOverrides = {}): Stock => makeStock({ ticker, createdAt: created(), ...over })
 
 /** Dataset VC-A of test-cases.md (twelve stocks, list Core = ASML, TSM, PTTEP). */
 export function vcA(): Stock[] {
   const usd = (shares: string, cost: string) => held(shares, cost, 'USD')
   const core = ['ASML', 'TSM', 'PTTEP']
-  const one = (ticker: string, name: string, chain: string | null, position: string | null, extra: Partial<Stock> = {}) =>
+  const one = (ticker: string, name: string, chain: string | null, position: string | null, extra: StockOverrides = {}) =>
     stockOf(ticker, { name, valueChain: chain, valueChainPosition: position, listIds: core.includes(ticker) ? ['L-core'] : [], ...extra })
   return [
     one('ASML', 'ASML Holding', 'AI & Semis', 'Upstream', { holding: usd('2', '850.00') }),
@@ -249,7 +249,7 @@ export function slowReads(stub: ReturnType<typeof serverApi>, ms: number) {
 }
 
 /** Stocks of one chain, all Upstream, with tickers `<prefix>1..n`. */
-export const inChain = (name: string, prefix: string, n: number, extra: Partial<Stock> = {}) =>
+export const inChain = (name: string, prefix: string, n: number, extra: StockOverrides = {}) =>
   Array.from({ length: n }, (_, i) => stockOf(`${prefix}${i + 1}`, { valueChain: name, valueChainPosition: 'Upstream', ...extra }))
 
 /** The `⋯` menu button of a chain, found inside its region. */
