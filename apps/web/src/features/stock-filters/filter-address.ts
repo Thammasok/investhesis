@@ -1,4 +1,5 @@
 import {
+  CHAIN_POSITIONS,
   STOCK_FILTERS,
   type FilterKey,
   type FilterState,
@@ -37,6 +38,12 @@ function readChainValue(filter: StockFilter, raw: string, chains: readonly Chain
     const at = raw.lastIndexOf(':')
     if (at < 0) {
       notes.push(i18n.t('filters:notes.barePosition', { raw }))
+      return null
+    }
+    const tail = raw.slice(at + 1)
+    // `<id>:` is the chain with no position; any other tail must be one of the four positions.
+    if (tail !== '' && !(CHAIN_POSITIONS as readonly string[]).includes(tail)) {
+      notes.push(i18n.t('filters:notes.badValue', { raw: tail, label }))
       return null
     }
     const id = raw.slice(0, at)
