@@ -32,7 +32,7 @@ export function mediaFor(width: number, opts: { reduce?: boolean } = {}) {
 
 /** Stocks of one chain placed by `[ticker, position, extra]` rows, creation order = row order. */
 export function chainOf(name: string, rows: Array<[string, string | null, StockOverrides?]>): Stock[] {
-  return rows.map(([ticker, position, extra]) => stockOf(ticker, { name: `${ticker} Inc.`, valueChain: name, valueChainPosition: position, ...extra }))
+  return rows.map(([ticker, position, extra]) => stockOf(ticker, { name: `${ticker} Inc.`, valueChain: name, chainPosition: position, ...extra }))
 }
 
 const THB = (shares: string | null, cost: string | null) => held(shares, cost, 'THB')

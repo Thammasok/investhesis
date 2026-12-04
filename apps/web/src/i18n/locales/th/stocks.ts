@@ -26,8 +26,6 @@ export default {
     "lifeCycle": "วงจรธุรกิจ",
     "moat": "ความได้เปรียบเชิงแข่งขัน (Moat)",
     "chains": "ห่วงโซ่คุณค่า",
-    "valueChain": "ห่วงโซ่คุณค่า",
-    "valueChainPosition": "ตำแหน่ง",
     "customers": "ลูกค้า",
     "revenueTypes": "ประเภทรายได้",
     "themes": "ธีม",

@@ -167,7 +167,7 @@ describe('TC-C-1100..1107 address, switch and history', () => {
     const names = ['น้ำมัน', 'A&B/C?d=e#f%20+g', '😀'.repeat(60), '<img src=x onerror=alert(1)>']
     const nfd = 'น้ำมัน'.normalize('NFKD')
     const stocks = [
-      ...[...names, nfd].map((n, i) => stockOf(`Z${i}`, { valueChain: n, valueChainPosition: 'Upstream', createdAt: new Date(2026, 0, 1, 0, 0, 100 - i).toISOString() })),
+      ...[...names, nfd].map((n, i) => stockOf(`Z${i}`, { valueChain: n, chainPosition: 'Upstream', createdAt: new Date(2026, 0, 1, 0, 0, 100 - i).toISOString() })),
     ]
     const { router, unmount } = await openChains('/chains?view=graph', apiOf(stocks))
     expect(within(chainNav()).getAllByRole('link')).toHaveLength(5)

@@ -82,15 +82,10 @@ describe('StockInput', () => {
     expect(paths({ ...us, setIndustryGroup: 'Services' })).toEqual(['setIndustryGroup'])
   })
 
-  it('TC-U-013: a position other than None needs a chain name', () => {
-    expect(paths({ ...us, valueChainPosition: 'Upstream' })).toEqual(['valueChain'])
-    expect(parse({ ...us, valueChainPosition: 'None' }).success).toBe(true)
-  })
-
-  it('TC-U-013: a chain name alone is valid and a position with a name is valid', () => {
-    expect(parse({ ...us, valueChain: 'Oil & Gas' }).success).toBe(true)
-    const r = parse({ ...us, valueChain: ' Oil & Gas ', valueChainPosition: 'Upstream' })
-    expect(r.success && r.data.valueChain).toBe('Oil & Gas')
+  it('TC-U-013: the old value chain fields are unknown keys (chains replace them)', () => {
+    expect(paths({ ...us, valueChain: 'Oil & Gas' })).toEqual(['valueChain'])
+    expect(paths({ ...us, valueChainPosition: 'Upstream' })).toEqual(['valueChainPosition'])
+    expect(parse({ ...us, chains: [{ name: ' Oil & Gas ', position: 'Upstream' }] }).success).toBe(true)
   })
 
   it('TC-U-014: themes are de-duplicated case-insensitively keeping the first spelling', () => {
@@ -135,11 +130,11 @@ describe('StockInput', () => {
   it('TC-U-123: StockInput accepts only the canonical spelling of each lens value', () => {
     const fieldOf = (key: string) => (key === 'gicsSector' ? 'gicsSector' : key)
     for (const [key, values] of Object.entries(LENS_VALUES)) {
+      if (key === 'valueChainPosition') continue // a chain position, not a stock field
       const multi = key === 'customers' || key === 'revenueTypes'
       const base = key === 'setIndustryGroup' ? { ...th, gicsSector: 'Energy' } : us
       const build = (v: string) => ({ ...base, [fieldOf(key)]: multi ? [v] : v })
       for (const v of values) {
-        if (key === 'valueChainPosition' && v !== 'None') continue
         expect(parse(build(v)).success, `${key}=${v}`).toBe(true)
         const lower = v.toLowerCase()
         expect(parse(build(lower)).success, `${key}=${v} lower`).toBe(lower === v)
@@ -209,7 +204,7 @@ describe('StockPatch', () => {
     [{ moat: null }],
     [{ themes: [] }],
     [{ customers: [] }],
-    [{ valueChainPosition: null, valueChain: null }],
+    [{ chains: [] }],
     [{}],
     [{ name: ' New name ', exchange: 'mai' }],
   ])('TC-U-130: %j is accepted', (patch) => {

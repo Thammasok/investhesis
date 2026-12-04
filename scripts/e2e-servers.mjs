@@ -11,6 +11,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const mode = process.argv[2] === 'mock' ? 'mock' : 'supabase'
 // 5173 is where the email links point (site_url). Set E2E_WEB_PORT when another project holds it:
 // the suite then rewrites the origin of the links it opens.
+// Node 26.14.0 aborts the Vite dev server now and then under E2E load ("Lazy deopt after a fast API call with return
+// value is unsupported", in Buffer.byteLength while sending a multi-megabyte module). The flag keeps TurboFan from
+// compiling that fast API call. NODE_OPTIONS does not accept V8 flags, so Vite is started through `node` directly.
+const V8_FLAGS = ['--no-turbo-fast-api-calls']
 const webPort = process.env.E2E_WEB_PORT ?? '5173'
 const mockWebPort = process.env.E2E_MOCK_WEB_PORT ?? '5273'
 
@@ -49,7 +53,7 @@ if (mode === 'supabase') {
   const api = { ...env }
   commands = [
     { args: ['--filter', '@investhesis/api', 'dev'], env: api },
-    { args: ['--filter', '@investhesis/web', 'exec', 'vite', '--port', webPort, '--strictPort'], env: web },
+    { args: ['--filter', '@investhesis/web', 'exec', 'node', ...V8_FLAGS, './node_modules/vite/bin/vite.js', '--port', webPort, '--strictPort'], env: web },
   ]
 } else {
   const api = {
@@ -64,7 +68,7 @@ if (mode === 'supabase') {
   const web = { ...base, VITE_AUTH_MODE: 'mock', API_PROXY_TARGET: 'http://localhost:3100' }
   commands = [
     { args: ['--filter', '@investhesis/api', 'dev'], env: api },
-    { args: ['--filter', '@investhesis/web', 'exec', 'vite', '--port', mockWebPort, '--strictPort'], env: web },
+    { args: ['--filter', '@investhesis/web', 'exec', 'node', ...V8_FLAGS, './node_modules/vite/bin/vite.js', '--port', mockWebPort, '--strictPort'], env: web },
   ]
 }
 

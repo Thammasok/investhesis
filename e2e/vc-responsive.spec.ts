@@ -13,7 +13,7 @@ const UNBROKEN = ['\u{1F600}'.repeat(60), 'w'.repeat(60)]
 
 async function seedLong() {
   const seed = await seedChainsDataset()
-  for (const [i, name] of LONG.entries()) await seed.api.stock(us(`LG${i}`, { name: `${'Long company name '.repeat(8)}`.slice(0, 120), valueChain: name, valueChainPosition: 'Upstream' }))
+  for (const [i, name] of LONG.entries()) await seed.api.stock(us(`LG${i}`, { name: `${'Long company name '.repeat(8)}`.slice(0, 120), valueChain: name, chainPosition: 'Upstream' }))
   return seed
 }
 
@@ -158,7 +158,7 @@ stateTests({
 // 360 px). The header is now a wrapping flex row whose title has `min-w-0`, so the buttons wrap under it and stay on screen.
 test('TC-E-920: a name with no break opportunity keeps the chain header and its buttons on screen', async ({ page }) => {
   const seed = await seedChainsDataset()
-  for (const [i, name] of UNBROKEN.entries()) await seed.api.stock(us(`UB${i}`, { name: 'Unbroken', valueChain: name, valueChainPosition: 'Upstream' }))
+  for (const [i, name] of UNBROKEN.entries()) await seed.api.stock(us(`UB${i}`, { name: 'Unbroken', valueChain: name, chainPosition: 'Upstream' }))
   await small(page, 360, 740)
   await openChains(page, seed.user)
   expect(await overflowing(page)).toEqual([])

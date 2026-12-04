@@ -1,12 +1,5 @@
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import type { DbOrTx } from '../../db/client.ts'
-import { stocks } from '../../db/schema/index.ts'
-
-/** A rename moves `updated_at` of the stocks whose chain name changed (the v1.0 contract). The chains are already renamed. */
-export async function renameRows(db: DbOrTx, userId: string, ids: readonly string[], _to: string): Promise<void> {
-  if (ids.length === 0) return
-  await db.update(stocks).set({ updatedAt: sql`now()` }).where(and(eq(stocks.userId, userId), inArray(stocks.id, [...ids])))
-}
 
 // ---- Managed chains (value-chains v2.0). Every function is scoped by `userId`; callers hold `lockChains`. ----
 
@@ -194,23 +187,6 @@ export async function setStockMemberships(
       on conflict (chain_id, stock_id) do update set position = excluded.position, updated_at = now()
       where app.chain_stocks.position is distinct from excluded.position`)
   }
-}
-
-/**
- * Keeps the old `stocks.value_chain` / `value_chain_position` columns equal to the stock's first membership by chain
- * order (or null). Removed with the columns in T-010; touches no other column.
- */
-export async function mirrorLegacyColumns(db: DbOrTx, userId: string, stockIds: readonly string[]): Promise<void> {
-  if (stockIds.length === 0) return
-  await db.execute(sql`with want as (
-      select s.id,
-        (select c.name from app.chain_stocks cs join app.chains c on c.id = cs.chain_id where cs.stock_id = s.id order by c.sort_order limit 1) as name,
-        (select cs.position from app.chain_stocks cs join app.chains c on c.id = cs.chain_id where cs.stock_id = s.id order by c.sort_order limit 1) as position
-      from app.stocks s where s.user_id = ${userId} and s.id in (${list(stockIds)})
-    )
-    update app.stocks s set value_chain = w.name, value_chain_position = w.position
-    from want w
-    where s.id = w.id and (s.value_chain is distinct from w.name or s.value_chain_position is distinct from w.position)`)
 }
 
 export type MembershipRecord = { chainId: string; stockId: string; position: Position | null; addedAt: string }

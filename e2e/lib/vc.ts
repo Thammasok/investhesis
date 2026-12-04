@@ -33,7 +33,7 @@ export async function seedChainsDataset(opts: VcOptions = {}, user?: TestUser): 
   const api = await apiAs(owner)
   const stocks: Record<string, SavedStock> = {}
   const save = async (key: string, body: Record<string, unknown>) => (stocks[key] = await api.stock(body))
-  const chain = (valueChain: string, valueChainPosition: string) => ({ valueChain, valueChainPosition })
+  const chain = (valueChain: string, chainPosition: string) => ({ valueChain, chainPosition })
   await save('ASML', us('ASML', { name: 'ASML Holding', ...chain('AI & Semis', 'Upstream'), ...usd('2', '850.00') }))
   await save('AMAT', us('AMAT', { name: 'Applied Materials', ...chain('ai & semis', 'Upstream') }))
   await save('TSM', us('TSM', { name: 'Taiwan Semiconductor', exchange: 'NYSE', ...chain('AI & Semis', 'Midstream'), ...usd('10', '100.00') }))
@@ -63,7 +63,7 @@ export async function seedBigChains(user?: TestUser): Promise<{ user: TestUser; 
     th(`C${String(i).padStart(3, '0')}`, {
       name: `Company ${i}`,
       valueChain: `Chain ${String(Math.floor(i / 10) + 1).padStart(2, '0')}`,
-      valueChainPosition: positions[i % 3],
+      chainPosition: positions[i % 3],
       ...(i % 2 === 0 ? thb('10', `${i + 1}.50`) : {}),
     }),
   )

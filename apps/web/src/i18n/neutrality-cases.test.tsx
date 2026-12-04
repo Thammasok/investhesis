@@ -31,7 +31,7 @@ beforeEach(() => {
 
 const ptt = makeStock({
   ticker: 'PTT', name: 'ปตท.', market: 'TH', exchange: 'SET', currency: 'THB', gicsSector: 'Energy', setIndustryGroup: 'Resources', size: 'Large',
-  style: 'Dividend', moat: 'Brand', themes: ['AI'], valueChain: 'AI & Semis', valueChainPosition: 'Upstream', indexMembership: ['SET50'], listIds: ['core'],
+  style: 'Dividend', moat: 'Brand', themes: ['AI'], valueChain: 'AI & Semis', chainPosition: 'Upstream', indexMembership: ['SET50'], listIds: ['core'],
   holding: { shares: '1234.5', averageCost: '34.5', costCurrency: 'THB' },
 })
 const aapl = makeStock({ ticker: 'AAPL', name: 'Apple Inc', gicsSector: 'Information Technology', size: 'Mega', style: 'Growth', listIds: ['core'] })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHAIN_AREAS, ChainRename, chainKey, groupChains, valueAtCost } from './index.ts'
+import { CHAIN_AREAS, chainKey, groupChains, valueAtCost } from './index.ts'
 import type { GroupableStock } from './index.ts'
 
 type Holding = NonNullable<GroupableStock['holding']>
@@ -20,8 +20,6 @@ const stock = (over: Partial<ChainStock> & { ticker?: string } = {}): ChainStock
     gicsSector: null,
     setIndustryGroup: null,
     chains: [],
-    valueChain: null,
-    valueChainPosition: null,
     size: null,
     style: null,
     economicCycle: null,
@@ -171,31 +169,6 @@ describe('chains', () => {
     expect(result.chains).toHaveLength(1)
     expect(result.noChainIds).toEqual(none.map((s) => s.id))
     expect(result.needsRate).toBe(false)
-  })
-
-  it('TC-U-909 ChainRename accepts a valid body and applies the name rules to "to"', () => {
-    expect(ChainRename.parse({ from: 'AI semis', to: '  AI & Semis  ' })).toEqual({
-      from: 'AI semis',
-      to: 'AI & Semis',
-      merge: false,
-    })
-    const paths = (input: unknown) => {
-      const r = ChainRename.safeParse(input)
-      return r.success ? null : r.error.issues.map((i) => i.path.join('.'))
-    }
-    expect(paths({ from: 'x', to: '' })).toEqual(['to'])
-    expect(paths({ from: 'x', to: 'a'.repeat(61) })).toEqual(['to'])
-    expect(paths({ from: 'x', to: '😀'.repeat(60) })).toBeNull()
-  })
-
-  it('TC-U-910 ChainRename rejects a missing from, a non-boolean merge and unknown keys', () => {
-    const paths = (input: unknown) => {
-      const r = ChainRename.safeParse(input)
-      return r.success ? null : r.error.issues.map((i) => i.path.join('.'))
-    }
-    expect(paths({ to: 'X' })).toEqual(['from'])
-    expect(paths({ from: 'A', to: 'X', merge: 'yes' })).toEqual(['merge'])
-    expect(paths({ from: 'A', to: 'X', userId: 'u' })).toEqual(['userId'])
   })
 
   it('TC-U-1370 groupChains follows the list order and shows empty chains when not narrowed', () => {

@@ -17,8 +17,6 @@ export const stocks = app.table('stocks', {
   indexMembership: text('index_membership').array().notNull().default([]),
   gicsSector: text('gics_sector'),
   setIndustryGroup: text('set_industry_group'),
-  valueChain: text('value_chain'),
-  valueChainPosition: text('value_chain_position'),
   size: text('size'),
   style: text('style'),
   economicCycle: text('economic_cycle'),

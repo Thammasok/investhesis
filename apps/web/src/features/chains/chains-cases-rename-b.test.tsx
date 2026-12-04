@@ -178,14 +178,14 @@ describe('buttons, tab order and privacy', () => {
   })
 
   it('TC-C-941 entry links are listed in order, each followed by its menu and no Set position link', async () => {
-    await openChains('/chains', serverApi([stockOf('BCP1', { valueChain: 'Oil', valueChainPosition: 'None' }), stockOf('BCP2', { valueChain: 'Oil', valueChainPosition: 'None' })]))
+    await openChains('/chains', serverApi([stockOf('BCP1', { valueChain: 'Oil', chainPosition: 'None' }), stockOf('BCP2', { valueChain: 'Oil', chainPosition: 'None' })]))
     const links = Array.from(document.querySelectorAll('section ul a')).map((a) => a.getAttribute('href'))
     expect(links).toEqual(['/stocks/s-BCP1', '/stocks/s-BCP2'])
   })
 
   it('TC-C-942 the edit request carries only name and merge, and no amount reaches the screen, a toast or another origin', async () => {
     const secret = held('98765.4321', '12345.6789', 'USD')
-    const stocks = [stockOf('S1', { valueChain: 'Banks', valueChainPosition: 'Upstream', holding: secret }), stockOf('S2', { valueChain: 'Finance', valueChainPosition: 'Upstream', holding: secret })]
+    const stocks = [stockOf('S1', { valueChain: 'Banks', chainPosition: 'Upstream', holding: secret }), stockOf('S2', { valueChain: 'Finance', chainPosition: 'Upstream', holding: secret })]
     const stub = serverApi(stocks, { concentrationThreshold: 40, usdThbRate: '36.123456', usdThbRateUpdatedAt: null })
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
     await openChains('/chains', stub)

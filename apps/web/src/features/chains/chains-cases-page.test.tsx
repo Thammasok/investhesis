@@ -26,7 +26,7 @@ describe('page structure and content', () => {
   })
 
   it('TC-C-901 chains, lanes and notes expose regions, lists and an unbroken heading order', async () => {
-    await openChains('/chains', apiOf([...vcA(), stockOf('LOOSE'), stockOf('USDX', { valueChain: 'AI & Semis', valueChainPosition: 'Upstream', holding: held('1', '1', 'USD') })], { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null }))
+    await openChains('/chains', apiOf([...vcA(), stockOf('LOOSE'), stockOf('USDX', { valueChain: 'AI & Semis', chainPosition: 'Upstream', holding: held('1', '1', 'USD') })], { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null }))
 
     const ai = chainRegion('AI & Semis')
     const lanes = within(ai).getAllByRole('region')
@@ -74,11 +74,11 @@ describe('page structure and content', () => {
       '/chains',
       apiOf(
         [
-          stockOf('DEC', { ...TH, valueChain: 'Decimals', valueChainPosition: 'Upstream', holding: held('3', '0.1') }),
-          stockOf('BIG', { ...TH, valueChain: 'Big', valueChainPosition: 'Upstream', holding: held('9007199254740993', '1') }),
-          stockOf('RATE', { valueChain: 'Rate', valueChainPosition: 'Upstream', holding: usd('1', '0.01') }),
-          stockOf('ONE', { ...TH, valueChain: 'Split', valueChainPosition: 'Upstream', holding: held('1', '1') }),
-          stockOf('FIF', { ...TH, valueChain: 'Split', valueChainPosition: 'Downstream', holding: held('15', '1') }),
+          stockOf('DEC', { ...TH, valueChain: 'Decimals', chainPosition: 'Upstream', holding: held('3', '0.1') }),
+          stockOf('BIG', { ...TH, valueChain: 'Big', chainPosition: 'Upstream', holding: held('9007199254740993', '1') }),
+          stockOf('RATE', { valueChain: 'Rate', chainPosition: 'Upstream', holding: usd('1', '0.01') }),
+          stockOf('ONE', { ...TH, valueChain: 'Split', chainPosition: 'Upstream', holding: held('1', '1') }),
+          stockOf('FIF', { ...TH, valueChain: 'Split', chainPosition: 'Downstream', holding: held('15', '1') }),
         ],
         { concentrationThreshold: 40, usdThbRate: '36.123456', usdThbRateUpdatedAt: null },
       ),
@@ -136,7 +136,7 @@ describe('page structure and content', () => {
     const odd = 'A&B/C?d=e#f%20+g'
     const alerted = vi.spyOn(window, 'alert').mockImplementation(() => {})
     const stocks = [emoji, word, markup, odd].map((chain, i) =>
-      stockOf(`T${i}`, { name: i === 0 ? 'x'.repeat(120) : word, valueChain: chain, valueChainPosition: 'Upstream' }),
+      stockOf(`T${i}`, { name: i === 0 ? 'x'.repeat(120) : word, valueChain: chain, chainPosition: 'Upstream' }),
     )
     await openChains('/chains', apiOf(stocks))
 
@@ -152,10 +152,10 @@ describe('page structure and content', () => {
   it('TC-C-907 the left-out line and the rate note depend on rate and amounts', async () => {
     const usd = held('1', '10', 'USD')
     const base = [
-      stockOf('N1', { ...TH, valueChain: 'X', valueChainPosition: 'Upstream', holding: held(null, null) }),
-      stockOf('N2', { ...TH, valueChain: 'X', valueChainPosition: 'Upstream', holding: held(null, null) }),
-      stockOf('U1', { valueChain: 'X', valueChainPosition: 'Upstream', holding: usd }),
-      stockOf('T1', { ...TH, valueChain: 'X', valueChainPosition: 'Upstream', holding: held('1', '10') }),
+      stockOf('N1', { ...TH, valueChain: 'X', chainPosition: 'Upstream', holding: held(null, null) }),
+      stockOf('N2', { ...TH, valueChain: 'X', chainPosition: 'Upstream', holding: held(null, null) }),
+      stockOf('U1', { valueChain: 'X', chainPosition: 'Upstream', holding: usd }),
+      stockOf('T1', { ...TH, valueChain: 'X', chainPosition: 'Upstream', holding: held('1', '10') }),
     ]
     const noRate = { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null }
 
@@ -174,7 +174,7 @@ describe('page structure and content', () => {
     expect(within(chainRegion('X')).getByText('4 stocks · 4 held · ฿375.00')).toBeInTheDocument()
     b.unmount()
 
-    await openChains('/chains', apiOf([stockOf('N1', { ...TH, valueChain: 'X', valueChainPosition: 'Upstream', holding: held(null, null) })], noRate))
+    await openChains('/chains', apiOf([stockOf('N1', { ...TH, valueChain: 'X', chainPosition: 'Upstream', holding: held(null, null) })], noRate))
     expect(screen.queryByText(/left out of values until you save a rate/)).toBeNull()
     expect(within(chainRegion('X')).getByText('1 held stock has no shares or cost and is left out of the value.')).toBeInTheDocument()
   })
@@ -183,10 +183,10 @@ describe('page structure and content', () => {
     await openChains(
       '/chains',
       apiOf([
-        ...['A', 'B', 'C'].map((t) => stockOf(`C1${t}`, { valueChain: 'C1', valueChainPosition: 'Upstream' })),
-        ...['A', 'B'].map((t) => stockOf(`C2${t}`, { ...TH, valueChain: 'C2', valueChainPosition: 'Upstream', holding: held(null, null) })),
-        stockOf('C3A', { ...TH, valueChain: 'C3', valueChainPosition: 'Upstream', holding: held('1', '10') }),
-        stockOf('C3B', { ...TH, valueChain: 'C3', valueChainPosition: 'Upstream' }),
+        ...['A', 'B', 'C'].map((t) => stockOf(`C1${t}`, { valueChain: 'C1', chainPosition: 'Upstream' })),
+        ...['A', 'B'].map((t) => stockOf(`C2${t}`, { ...TH, valueChain: 'C2', chainPosition: 'Upstream', holding: held(null, null) })),
+        stockOf('C3A', { ...TH, valueChain: 'C3', chainPosition: 'Upstream', holding: held('1', '10') }),
+        stockOf('C3B', { ...TH, valueChain: 'C3', chainPosition: 'Upstream' }),
       ]),
     )
 
@@ -204,11 +204,11 @@ describe('page structure and content', () => {
     await openChains(
       '/chains',
       apiOf([
-        stockOf('XA', { valueChain: 'X', valueChainPosition: 'Upstream' }),
-        stockOf('YA', { valueChain: 'Y', valueChainPosition: 'Integrated' }),
-        stockOf('YB', { valueChain: 'Y', valueChainPosition: 'None' }),
-        stockOf('YC', { valueChain: 'Y', valueChainPosition: null }),
-        stockOf('ZA', { valueChain: 'Z', valueChainPosition: 'Downstream' }),
+        stockOf('XA', { valueChain: 'X', chainPosition: 'Upstream' }),
+        stockOf('YA', { valueChain: 'Y', chainPosition: 'Integrated' }),
+        stockOf('YB', { valueChain: 'Y', chainPosition: 'None' }),
+        stockOf('YC', { valueChain: 'Y', chainPosition: null }),
+        stockOf('ZA', { valueChain: 'Z', chainPosition: 'Downstream' }),
       ]),
     )
 
@@ -230,12 +230,12 @@ describe('page structure and content', () => {
     await openChains(
       '/chains',
       apiOf([
-        stockOf('ZED', { valueChain: 'Oil', valueChainPosition: 'Upstream' }),
-        stockOf('AAA', { valueChain: 'oil', valueChainPosition: 'Upstream' }),
-        stockOf('MMM', { valueChain: 'OIL ', valueChainPosition: 'Upstream' }),
-        stockOf('TWO1', { valueChain: 'AI & Semis', valueChainPosition: 'Upstream' }),
-        stockOf('TWO2', { valueChain: 'ai & semis', valueChainPosition: 'Upstream' }),
-        stockOf('ONE', { valueChain: 'Solo', valueChainPosition: 'Upstream' }),
+        stockOf('ZED', { valueChain: 'Oil', chainPosition: 'Upstream' }),
+        stockOf('AAA', { valueChain: 'oil', chainPosition: 'Upstream' }),
+        stockOf('MMM', { valueChain: 'OIL ', chainPosition: 'Upstream' }),
+        stockOf('TWO1', { valueChain: 'AI & Semis', chainPosition: 'Upstream' }),
+        stockOf('TWO2', { valueChain: 'ai & semis', chainPosition: 'Upstream' }),
+        stockOf('ONE', { valueChain: 'Solo', chainPosition: 'Upstream' }),
       ]),
     )
 
@@ -251,16 +251,16 @@ describe('page structure and content', () => {
     await openChains(
       '/chains',
       apiOf([
-        stockOf('A1', { valueChain: 'AI & Semis', valueChainPosition: 'Upstream' }),
-        stockOf('A2', { valueChain: 'ai & semis', valueChainPosition: 'Upstream' }),
-        stockOf('A3', { valueChain: ' AI & Semis ', valueChainPosition: 'Upstream' }),
-        stockOf('A4', { valueChain: 'AI &  Semis', valueChainPosition: 'Upstream' }),
-        stockOf('T1', { valueChain: 'น้ำมัน', valueChainPosition: 'Upstream' }),
-        stockOf('T2', { valueChain: 'น้ำมัน', valueChainPosition: 'Upstream' }),
-        stockOf('C1', { valueChain: nfc, valueChainPosition: 'Upstream' }),
-        stockOf('C2', { valueChain: nfd, valueChainPosition: 'Upstream' }),
-        stockOf('G1', { valueChain: 'ΟΔΟΣ', valueChainPosition: 'Upstream' }),
-        stockOf('G2', { valueChain: 'οδοσ', valueChainPosition: 'Upstream' }),
+        stockOf('A1', { valueChain: 'AI & Semis', chainPosition: 'Upstream' }),
+        stockOf('A2', { valueChain: 'ai & semis', chainPosition: 'Upstream' }),
+        stockOf('A3', { valueChain: ' AI & Semis ', chainPosition: 'Upstream' }),
+        stockOf('A4', { valueChain: 'AI &  Semis', chainPosition: 'Upstream' }),
+        stockOf('T1', { valueChain: 'น้ำมัน', chainPosition: 'Upstream' }),
+        stockOf('T2', { valueChain: 'น้ำมัน', chainPosition: 'Upstream' }),
+        stockOf('C1', { valueChain: nfc, chainPosition: 'Upstream' }),
+        stockOf('C2', { valueChain: nfd, chainPosition: 'Upstream' }),
+        stockOf('G1', { valueChain: 'ΟΔΟΣ', chainPosition: 'Upstream' }),
+        stockOf('G2', { valueChain: 'οδοσ', chainPosition: 'Upstream' }),
       ]),
     )
 
@@ -279,8 +279,8 @@ describe('page structure and content', () => {
   it('TC-C-912 chains follow the saved order (not size or name), and the order is stable', async () => {
     const names = ['banks', 'Autos', 'Zinc', 'Ünits', 'น้ำมัน']
     const stocks = [
-      ...names.flatMap((n, i) => [1, 2].map((k) => stockOf(`E${i}${k}`, { valueChain: n, valueChainPosition: 'Upstream', ...(k === 1 && { market: 'US' as const }) }))),
-      ...[1, 2, 3, 4, 5].map((k) => stockOf(`O${k}`, { valueChain: 'Oil', valueChainPosition: 'Upstream' })),
+      ...names.flatMap((n, i) => [1, 2].map((k) => stockOf(`E${i}${k}`, { valueChain: n, chainPosition: 'Upstream', ...(k === 1 && { market: 'US' as const }) }))),
+      ...[1, 2, 3, 4, 5].map((k) => stockOf(`O${k}`, { valueChain: 'Oil', chainPosition: 'Upstream' })),
     ]
     await openChains('/chains', apiOf(stocks))
 

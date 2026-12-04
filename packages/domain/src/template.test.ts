@@ -51,10 +51,10 @@ describe('TEMPLATE_COLUMNS', () => {
     expect(new Set(TEMPLATE_COLUMNS.map((c) => c.header)).size).toBe(20)
   })
 
-  it('TC-U-128: every field (and thField) is a StockInput key', () => {
+  it('TC-U-128: every field (and thField) is a StockInput key, except the old chain pair kept as file headers', () => {
     const keys = Object.keys(StockInput.parse({ ...minimalUs, chains: [] }))
     const used = TEMPLATE_COLUMNS.flatMap((c) => ('thField' in c ? [c.field, c.thField] : [c.field]))
-    expect(used.filter((f) => !keys.includes(f))).toEqual([])
+    expect(used.filter((f) => !keys.includes(f))).toEqual(['valueChain', 'valueChainPosition'])
   })
 })
 
@@ -115,8 +115,6 @@ describe('canonicaliseRow', () => {
       indexMembership: [],
       gicsSector: null,
       setIndustryGroup: null,
-      valueChain: null,
-      valueChainPosition: null,
       size: null,
       style: null,
       economicCycle: null,
@@ -145,10 +143,13 @@ describe('canonicaliseRow', () => {
       for (const v of values) {
         for (const cell of [v, v.toLowerCase(), v.toUpperCase(), `  ${v} `]) {
           const cells: Record<string, string> = { ...minimalUs, [header]: cell }
-          if (key === 'valueChainPosition') cells.value_chain = 'Chain'
-          const input = okInput(cells) as Record<string, unknown>
-          const got = input[key]
-          expect(got, `${key}: ${cell}`).toEqual(Array.isArray(got) ? [v] : v)
+          // the old position cell becomes the position of the chain the old name cell names
+          const isPosition = key === 'valueChainPosition'
+          const row = canonicaliseRow(isPosition ? { ...cells, value_chain: 'Chain' } : cells)
+          if (!row.ok) throw new Error(`expected ok, got ${JSON.stringify(row.errors)}`)
+          const got = isPosition ? row.chains : (row.input as Record<string, unknown>)[key]
+          const want = isPosition ? [{ name: 'Chain', position: v === 'None' ? null : v }] : Array.isArray(got) ? [v] : v
+          expect(got, `${key}: ${cell}`).toEqual(want)
         }
       }
     }
@@ -209,9 +210,13 @@ describe('canonicaliseRow', () => {
 
   it('TC-U-126: value chain rules', () => {
     expect(errorPaths({ ...minimalUs, value_chain_position: 'Upstream' })).toEqual(['valueChain'])
-    const nameOnly = okInput({ ...minimalUs, value_chain: 'Oil & Gas' })
-    expect(nameOnly).toMatchObject({ valueChain: 'Oil & Gas', valueChainPosition: null })
-    expect(okInput({ ...minimalUs, value_chain_position: 'none' }).valueChainPosition).toBe('None')
+    const chainsOf = (cells: Record<string, string>) => {
+      const r = canonicaliseRow(cells)
+      return r.ok ? r.chains : null
+    }
+    expect(chainsOf({ ...minimalUs, value_chain: 'Oil & Gas' })).toEqual([{ name: 'Oil & Gas', position: null }])
+    expect(chainsOf({ ...minimalUs, value_chain: 'Oil & Gas', value_chain_position: 'upstream' })).toEqual([{ name: 'Oil & Gas', position: 'Upstream' }])
+    expect(chainsOf({ ...minimalUs, value_chain_position: 'none' })).toEqual([])
   })
 
   it('TC-U-127: text is kept byte for byte, only surrounding spaces are trimmed', () => {

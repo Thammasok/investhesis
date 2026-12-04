@@ -73,7 +73,7 @@ test.describe('export the shown rows', () => {
     await importButton(page).click()
     await expect(summaryLine(page)).toContainText('12 created · 0 skipped · 0 updated · 0 failed')
 
-    const keep = ['ticker', 'market', 'exchange', 'name', 'indexMembership', 'gicsSector', 'setIndustryGroup', 'valueChain', 'valueChainPosition', 'size', 'style', 'economicCycle', 'lynchType', 'lifeCycle', 'customers', 'revenueTypes', 'moat', 'themes', 'volatility']
+    const keep = ['ticker', 'market', 'exchange', 'name', 'indexMembership', 'gicsSector', 'setIndustryGroup', 'valueChain', 'chainPosition', 'size', 'style', 'economicCycle', 'lynchType', 'lifeCycle', 'customers', 'revenueTypes', 'moat', 'themes', 'volatility']
     const view = (xs: Record<string, unknown>[]) => xs.map((s) => Object.fromEntries(keep.map((k) => [k, s[k]]))).sort((a, b) => String(a['ticker']).localeCompare(String(b['ticker'])))
     const before = await (await apiAs(seed.user)).stocks()
     const after = await (await apiAs(fresh)).stocks()

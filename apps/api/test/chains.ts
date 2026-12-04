@@ -1,15 +1,14 @@
-import type { FastifyInstance } from 'fastify'
 import type { DbHandle } from '../src/db/client.ts'
 import { chainKey } from '@investhesis/domain'
-import { mirrorLegacyColumns } from '../src/modules/chains/chains.repository.ts'
 import { uuidv7 } from '../src/lib/ids.ts'
 import { seedStock } from './seed.ts'
 
 export type ChainRow = {
   id: string
   ticker: string
-  value_chain: string | null
-  value_chain_position: string | null
+  /** The stock's first membership by chain order (name and position), or null. */
+  chain: string | null
+  chain_position: string | null
   lens_sources: Record<string, string>
   updated_at: Date
   created_at: Date
@@ -28,7 +27,7 @@ let tick = 0
 
 /**
  * Puts a stock in the chain with that name (created at the end of the order if the user has none with its key, so the
- * first spelling seeded is the title, as in the conversion) and mirrors the old columns, as every v2.0 write does.
+ * first spelling seeded is the title, as in the conversion).
  */
 export async function joinChain(handle: DbHandle, userId: string, stockId: string, name: string, position: string | null): Promise<string> {
   const key = chainKey(name)
@@ -42,7 +41,6 @@ export async function joinChain(handle: DbHandle, userId: string, stockId: strin
   }
   const pos = position === 'None' ? null : position
   await handle.pool.query('insert into app.chain_stocks (chain_id, stock_id, user_id, position) values ($1,$2,$3,$4)', [chainId, stockId, userId, pos])
-  await mirrorLegacyColumns(handle.db, userId, [stockId])
   return chainId
 }
 
@@ -51,8 +49,8 @@ export async function seedChain(handle: DbHandle, userId: string, ticker: string
   const id = await seedStock(handle, userId, ticker)
   const created = o.createdAt ?? new Date(Date.UTC(2026, 0, 1) + ++tick * 1000).toISOString()
   await handle.pool.query(
-    "update app.stocks set value_chain = $2, value_chain_position = $3, lens_sources = $4, updated_at = '2020-01-01', created_at = $5 where id = $1",
-    [id, chain, o.position ?? null, JSON.stringify(o.sources ?? {}), created],
+    "update app.stocks set lens_sources = $2, updated_at = '2020-01-01', created_at = $3 where id = $1",
+    [id, JSON.stringify(o.sources ?? {}), created],
   )
   if (chain !== null) await joinChain(handle, userId, id, chain, o.position ?? null)
   if (o.market === 'TH') await handle.pool.query("update app.stocks set market = 'TH', exchange = 'SET', currency = 'THB' where id = $1", [id])
@@ -71,7 +69,11 @@ export async function seedChain(handle: DbHandle, userId: string, ticker: string
 export const readRows = async (handle: DbHandle, ids: string[]): Promise<ChainRow[]> =>
   (
     await handle.pool.query<ChainRow>(
-      'select id, ticker, value_chain, value_chain_position, lens_sources, updated_at, created_at from app.stocks where id = any($1) order by ticker',
+      `select s.id, s.ticker,
+         (select c.name from app.chain_stocks cs join app.chains c on c.id = cs.chain_id where cs.stock_id = s.id order by c.sort_order limit 1) as chain,
+         (select cs.position from app.chain_stocks cs join app.chains c on c.id = cs.chain_id where cs.stock_id = s.id order by c.sort_order limit 1) as chain_position,
+         s.lens_sources, s.updated_at, s.created_at
+       from app.stocks s where s.id = any($1) order by s.ticker`,
       [ids],
     )
   ).rows
@@ -79,8 +81,6 @@ export const readRows = async (handle: DbHandle, ids: string[]): Promise<ChainRo
 /** Every row of a user, all columns, to compare before and after. */
 export const snapshotOf = async (handle: DbHandle, userId: string) =>
   (await handle.pool.query('select * from app.stocks where user_id = $1 order by id', [userId])).rows
-
-export const renameVia = (app: FastifyInstance, payload: unknown) => app.inject({ method: 'POST', url: '/chains/rename', payload: payload as object })
 
 export const movedAfter2020 = (r: { updated_at: Date } | undefined) => (r?.updated_at.getFullYear() ?? 0) > 2020
 

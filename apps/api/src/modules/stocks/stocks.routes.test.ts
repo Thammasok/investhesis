@@ -52,8 +52,6 @@ describe('POST /stocks', () => {
       indexMembership: [],
       gicsSector: null,
       setIndustryGroup: null,
-      valueChain: null,
-      valueChainPosition: null,
       size: null,
       style: null,
       economicCycle: null,
@@ -118,7 +116,7 @@ describe('POST /stocks', () => {
     expect(bad.statusCode).toBe(400)
     const body = bad.json()
     expect(body.code).toBe('validation_failed')
-    expect(body.errors.map((e: { path: string }) => e.path).sort()).toEqual(['exchange', 'valueChain'])
+    expect(body.errors.map((e: { path: string }) => e.path).sort()).toEqual(['exchange', 'valueChainPosition'])
     const unknown = await create({ ticker: 'BAD2', market: 'US', exchange: 'NYSE', name: 'x', currency: 'THB' })
     expect(unknown.statusCode).toBe(400)
     expect(unknown.json().errors[0].path).toBe('currency')
@@ -247,7 +245,7 @@ describe('PATCH /stocks/{id}', () => {
     const c = await call(app, 'PATCH', `/stocks/${th.id}`, { exchange: 'mai', indexMembership: ['SET50'] })
     expect(c.statusCode).toBe(200)
     expect((await call(app, 'GET', `/stocks/${th.id}`)).json()).toMatchObject({ exchange: 'mai', setIndustryGroup: 'Resources' })
-    const us = (await create({ ticker: 'XF2', market: 'US', exchange: 'NYSE', name: 'a', valueChain: 'Chips', valueChainPosition: 'Upstream' })).json()
+    const us = (await create({ ticker: 'XF2', market: 'US', exchange: 'NYSE', name: 'a', chains: [{ name: 'Chips', position: 'Upstream' }] })).json()
     const d = await call(app, 'PATCH', `/stocks/${us.id}`, { valueChain: null })
     expect(d.statusCode).toBe(400)
     expect(d.json().errors[0].path).toBe('valueChain')

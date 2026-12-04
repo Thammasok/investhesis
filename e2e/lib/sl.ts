@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import type { Thesis } from '../../packages/domain/src/index.ts'
+import { chainKey, type Thesis } from '../../packages/domain/src/index.ts'
 import { adminCreateUser, newEmail, openSignedIn, PASSWORD, signedIn } from './kit.ts'
 
 export * from './kit.ts'
@@ -19,6 +19,31 @@ export type TestUser = { id: string; email: string; password: string }
 
 /** A confirmed `@example.test` user (admin API, no email) with its own prefix. */
 export const newUser = (prefix = 'e2e-sl'): Promise<TestUser> => adminCreateUser(newEmail(prefix))
+
+type ChainRef = { chainId?: string; name?: string; position: string | null }
+const positionOf = (p: unknown) => (typeof p === 'string' && p !== 'None' ? p : null)
+
+/**
+ * The one-chain shorthand of a seed or patch body: `{ valueChain: 'Oil', chainPosition: 'Upstream' }` means the stock's
+ * only chain (`valueChain: null` means none). The API takes `chains`; the shorthand keeps older specs readable.
+ */
+function chainsOf(body: Seed, current?: { chains?: { chainId: string; position: string | null }[] }): Seed {
+  const { valueChain, chainPosition, ...rest } = body
+  if (valueChain === undefined && chainPosition === undefined) return body
+  if (valueChain === undefined) {
+    // a position alone moves the stock's first chain
+    const kept = (current?.chains ?? []).map((c, i): ChainRef => ({ chainId: c.chainId, position: i === 0 ? positionOf(chainPosition) : c.position }))
+    return { ...rest, chains: kept }
+  }
+  const named = typeof valueChain === 'string' && valueChain.trim() !== ''
+  return { ...rest, chains: named ? [{ name: valueChain, position: positionOf(chainPosition) }] : [] }
+}
+
+/** A stock as read back, plus the derived `valueChain` and `chainPosition` of its first chain (null without one). */
+function withFirstChain(stock: SavedStock): SavedStock {
+  const first = (stock['chains'] as { name: string; position: string | null }[] | undefined)?.[0]
+  return { ...stock, valueChain: first?.name ?? null, chainPosition: first?.position ?? null }
+}
 
 /** Calls the real API as `user` (a fresh token per client), for seeding and for reading back what the UI saved. */
 export async function apiAs(user: { email: string; password?: string }, origin = API_ORIGIN) {
@@ -40,11 +65,15 @@ export async function apiAs(user: { email: string; password?: string }, origin =
   return {
     token: session.access_token,
     call,
-    stock: (body: Seed) => must<SavedStock>('POST', '/stocks', body),
-    stocks: async () => (await must<{ items: SavedStock[] }>('GET', '/stocks')).items,
-    getStock: (id: string) => must<SavedStock>('GET', `/stocks/${id}`),
+    stock: async (body: Seed) => withFirstChain(await must<SavedStock>('POST', '/stocks', chainsOf(body))),
+    stocks: async () => (await must<{ items: SavedStock[] }>('GET', '/stocks')).items.map(withFirstChain),
+    getStock: async (id: string) => withFirstChain(await must<SavedStock>('GET', `/stocks/${id}`)),
     /** PATCH a stock; `{ holding: {...} }` sets the holding, `{ holding: null }` clears it. */
-    patchStock: (id: string, body: Seed) => must<SavedStock>('PATCH', `/stocks/${id}`, body),
+    patchStock: async (id: string, body: Seed) => {
+      const needsCurrent = body['valueChain'] === undefined && body['chainPosition'] !== undefined
+      const current = needsCurrent ? await must<SavedStock>('GET', `/stocks/${id}`) : undefined
+      return withFirstChain(await must<SavedStock>('PATCH', `/stocks/${id}`, chainsOf(body, current as { chains?: { chainId: string; position: string | null }[] } | undefined)))
+    },
     deleteStock: (id: string) => must<undefined>('DELETE', `/stocks/${id}`),
     deleteList: (id: string) => must<undefined>('DELETE', `/lists/${id}`),
     settings: () => must<SavedSettings>('GET', '/settings'),
@@ -58,10 +87,21 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     patchThesis: (stockId: string, id: string, body: Seed) => must<Thesis>('PATCH', `/stocks/${stockId}/theses/${id}`, body),
     deleteThesis: (stockId: string, id: string) => must<Thesis>('DELETE', `/stocks/${stockId}/theses/${id}`),
     restoreThesis: (stockId: string, entry: Thesis) => must<Thesis>('POST', `/stocks/${stockId}/theses/restore`, { entry }),
-    /** Value chains (value-chains T-008): the raw answer of `POST /chains/rename`, so a test can assert 404 and 409 too. */
+    /** Value chains: the chains of the investor, in order. */
     chains: async () => (await must<{ chains: { id: string; name: string }[] }>('GET', '/chains')).chains,
     deleteChain: (id: string) => must<unknown>('DELETE', `/chains/${id}`),
-    renameChain: (body: Seed) => call<{ name: string; changed: number; merged: boolean } & Seed>('POST', '/chains/rename', body),
+    /**
+     * Renames the chain a name stands for (`PATCH /chains/{id}`), answering the raw status and body so a test can assert
+     * 404 (no such chain) and 409 (the name is taken) too; `merged` is true when another chain was folded in.
+     */
+    renameChain: async (body: { from: string; to: string; merge?: boolean }) => {
+      const all = (await must<{ chains: { id: string; name: string }[] }>('GET', '/chains')).chains
+      const source = all.find((c) => chainKey(c.name) === chainKey(body.from))
+      if (!source) return { status: 404, body: { code: 'chain_not_found' } as { name?: string; merged?: boolean } & Seed }
+      const res = await call<{ chain?: { name: string }; merged?: unknown } & Seed>('PATCH', `/chains/${source.id}`, { name: body.to, ...(body.merge && { merge: true }) })
+      if (res.status >= 300) return { status: res.status, body: res.body as { name?: string; merged?: boolean } & Seed }
+      return { status: res.status, body: { ...res.body, name: res.body.chain?.name, merged: res.body.merged != null } as { name?: string; merged?: boolean } & Seed }
+    },
     /** A full backup as the API sends it, with the headers (no parsing, so a test can check the bytes). */
     backup: async (kind: 'json' | 'csv', query = '') => {
       const res = await fetch(`${origin}/exports/backup.${kind}${query}`, { headers: { authorization: `Bearer ${session.access_token}` } })

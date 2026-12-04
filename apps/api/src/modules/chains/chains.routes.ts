@@ -1,22 +1,12 @@
 import type { FastifyPluginAsync } from 'fastify'
 import type { ZodTypeProvider } from '@fastify/type-provider-zod'
 import { z } from 'zod'
-import { ChainAddStocks, ChainInput, ChainMove, ChainPatch, ChainRemoveStocks, ChainRename, ChainRestore, MembershipPatch } from '@investhesis/domain'
+import { ChainAddStocks, ChainInput, ChainMove, ChainPatch, ChainRemoveStocks, ChainRestore, MembershipPatch } from '@investhesis/domain'
 import type { Db } from '../../db/client.ts'
 import { AppError } from '../../lib/app-error.ts'
 import { requireIdentity } from '../../plugins/authenticate.ts'
 import * as service from './chains.service.ts'
 
-// Postgres text cannot hold NUL; refuse it here so it is a 400, not a 500.
-const Body = ChainRename.superRefine((v, ctx) => {
-  for (const key of ['from', 'to'] as const) {
-    if (typeof v[key] === 'string' && v[key].includes('\u0000')) {
-      ctx.addIssue({ code: 'custom', path: [key], message: 'must not contain a NUL character' })
-    }
-  }
-})
-
-const RenameOut = z.object({ name: z.string(), changed: z.number().int(), merged: z.boolean() })
 const ProblemOut = z.object({
   type: z.string(),
   title: z.string(),
@@ -59,12 +49,6 @@ export const chainsRoutes: FastifyPluginAsync<{ db: Db | undefined; repo?: Parti
     if (!db) throw new AppError({ status: 503, code: 'db_unavailable' })
     return db
   }
-
-  r.post(
-    '/chains/rename',
-    { schema: { tags, body: Body, response: { 200: RenameOut, ...E } } },
-    async (req) => service.renameChain(need(), requireIdentity(req).userId, req.body, rp),
-  )
 
   r.get('/chains', { schema: { tags, response: { 200: z.object({ chains: z.array(ChainOut) }), 401: E[401] } } }, async (req) =>
     service.listChains(need(), requireIdentity(req).userId, rp),

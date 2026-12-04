@@ -170,18 +170,6 @@ export function groupChains(args: {
   return { chains, noChainIds, needsRate, hiddenEmpty }
 }
 
-const renameShape = {
-  from: fields.valueChain,
-  to: fields.valueChain,
-  merge: z.boolean().default(false),
-}
-
-/** `from` is a chain as the page saw it; `to` follows the value-chain name rules. */
-export const ChainRename = z.looseObject(renameShape).superRefine((v, ctx) => {
-  rejectUnknownKeys(v, Object.keys(renameShape), ctx)
-})
-export type ChainRename = z.output<typeof ChainRename>
-
 // ---- Managed chains (value-chains v2.0) ----
 
 export const CHAIN_POSITIONS = ['Upstream', 'Midstream', 'Downstream', 'Integrated'] as const

@@ -63,20 +63,6 @@ export const fields = {
   volatility: oneOf(LENS_VALUES.volatility),
 }
 
-/** Fields that hold one value and may be cleared (set to null). */
-export const CLEARABLE_SINGLE = [
-  'gicsSector',
-  'setIndustryGroup',
-  'valueChain',
-  'valueChainPosition',
-  'size',
-  'style',
-  'economicCycle',
-  'lynchType',
-  'lifeCycle',
-  'moat',
-  'volatility',
-] as const
 
 /** Fields that hold a list; an empty list means not set. */
 export const LIST_FIELDS = ['indexMembership', 'customers', 'revenueTypes', 'themes'] as const

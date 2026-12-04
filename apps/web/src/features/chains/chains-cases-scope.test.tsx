@@ -168,7 +168,7 @@ describe('scope, filters and search', () => {
       stockOf(`V${i}`, {
         ...(i % 2 === 0 ? TH : {}),
         valueChain: `Chain ${String(Math.floor(i / 10) + 1).padStart(2, '0')}`,
-        valueChainPosition: ['Upstream', 'Midstream', 'Downstream'][i % 3] as string,
+        chainPosition: ['Upstream', 'Midstream', 'Downstream'][i % 3] as string,
         holding: i % 2 === 0 ? held('10', `${i + 1}.5`) : null,
       }),
     )

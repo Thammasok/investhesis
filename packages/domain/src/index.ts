@@ -49,7 +49,6 @@ export {
   ChainName,
   ChainPatch,
   ChainRemoveStocks,
-  ChainRename,
   ChainRestore,
   MembershipPatch,
   StockChainRef,

@@ -134,9 +134,9 @@ describe('lists, imports, exports, filters, concentration, chains and theses in 
 
   it('TC-U-1055: chain lanes and the merge question are Thai, chain names unchanged', async () => {
     const stocks = [
-      stockOf('A1', { valueChain: 'AI & Semis', valueChainPosition: 'Upstream' }),
-      stockOf('A2', { valueChain: 'AI & Semis', valueChainPosition: 'Downstream' }),
-      stockOf('O1', { valueChain: 'Oil & Gas', valueChainPosition: 'Midstream' }),
+      stockOf('A1', { valueChain: 'AI & Semis', chainPosition: 'Upstream' }),
+      stockOf('A2', { valueChain: 'AI & Semis', chainPosition: 'Downstream' }),
+      stockOf('O1', { valueChain: 'Oil & Gas', chainPosition: 'Midstream' }),
     ]
     const api = serverApi(stocks)
     await withLanguage('th', () => renderApp('/chains', api))

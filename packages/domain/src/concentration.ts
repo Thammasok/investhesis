@@ -11,9 +11,6 @@ export interface GroupableStock {
   setIndustryGroup: string | null
   /** The stock's chains in chain order (v2.0). */
   chains: readonly StockChain[]
-  /** Legacy single chain (first membership), optional until the web stops reading it. */
-  valueChain?: string | null
-  valueChainPosition?: string | null
   size: string | null
   style: string | null
   economicCycle: string | null

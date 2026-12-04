@@ -19,8 +19,6 @@ const stock = (over: Partial<FilterableStock> & { ticker: string }): FilterableS
   gicsSector: null,
   setIndustryGroup: null,
   chains: [],
-  valueChain: null,
-  valueChainPosition: null,
   size: null,
   style: null,
   economicCycle: null,

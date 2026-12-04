@@ -90,7 +90,7 @@ describe('stock detail: classification', () => {
       gicsSector: 'Energy',
       setIndustryGroup: 'Resources',
       valueChain: 'Oil & Gas',
-      valueChainPosition: 'Upstream',
+      chainPosition: 'Upstream',
       customers: ['B2B'],
       revenueTypes: ['Product sale'],
     })

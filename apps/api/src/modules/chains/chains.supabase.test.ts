@@ -28,9 +28,9 @@ afterAll(async () => {
 })
 
 describe('chains routes need an identity', () => {
-  it('TC-U-921 POST /chains/rename answers 401 without a token and with a bad one', async () => {
+  it('TC-U-921 the chain routes answer 401 without a token and with a bad one', async () => {
     for (const headers of [undefined, bearer('not.a.jwt'), bearer(await signTestToken(keys, { aud: 'anon' }))]) {
-      const res = await app.inject({ method: 'POST', url: '/chains/rename', ...(headers && { headers }), payload: { from: 'A', to: 'B' } })
+      const res = await app.inject({ method: 'PATCH', url: '/chains/0192f0a0-0000-7000-8000-000000000001', ...(headers && { headers }), payload: { name: 'B' } })
       expect(res.statusCode).toBe(401)
       expect(res.headers['www-authenticate']).toBe('Bearer')
       expect(res.json().code).toBe('unauthenticated')

@@ -11,8 +11,6 @@ const stock = (id: string, over: Partial<GroupableStock> = {}): GroupableStock =
   gicsSector: null,
   setIndustryGroup: null,
   chains: [],
-  valueChain: null,
-  valueChainPosition: null,
   size: null,
   style: null,
   economicCycle: null,

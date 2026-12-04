@@ -13,8 +13,6 @@ const base = (over: Partial<ExportableStock>): ExportableStock => ({
   gicsSector: null,
   setIndustryGroup: null,
   chains: [],
-  valueChain: null,
-  valueChainPosition: null,
   size: null,
   style: null,
   economicCycle: null,
@@ -123,10 +121,7 @@ describe('EXPORT_COLUMNS and exportRow', () => {
       expect(result.ok).toBe(true)
       if (!result.ok) return
       const { id: _i, createdAt: _c, holding: _h, listIds: _l, chains, ...expected } = stock
-      const first = chains[0]
-      expect(result.input).toEqual(
-        StockInput.parse({ ...expected, valueChain: first?.name ?? null, valueChainPosition: first?.position ?? null }),
-      )
+      expect(result.input).toEqual(StockInput.parse(expected))
       expect(result.chains).toEqual(chains.map((c) => ({ name: c.name, position: c.position })))
     }
   })

@@ -15,18 +15,18 @@ const legacyPosition = (position: string | null | undefined): StockChain['positi
   position === 'Upstream' || position === 'Midstream' || position === 'Downstream' || position === 'Integrated' ? position : null
 
 /** A stock with no lenses set; override what a test needs. */
-/** `valueChain` and `valueChainPosition` are shorthand for a one-chain membership; they are not on the web's `Stock`. */
-export type StockOverrides = Partial<Stock> & { valueChain?: string | null; valueChainPosition?: string | null }
+/** `valueChain` and `chainPosition` are shorthand for a one-chain membership; they are not on the web's `Stock`. */
+export type StockOverrides = Partial<Stock> & { valueChain?: string | null; chainPosition?: string | null }
 
 export function makeStock(input: StockOverrides = {}): Stock {
-  const { valueChain, valueChainPosition, ...overrides } = input
+  const { valueChain, chainPosition, ...overrides } = input
   const ticker = overrides.ticker ?? 'AAPL'
   // A test that sets only the legacy first chain also gets the matching membership, with an id made from the chain key.
   const legacy = valueChain?.trim()
   const chains =
     overrides.chains ??
     (legacy
-      ? [{ chainId: chainIdFor(legacy), name: legacy, order: 0, position: legacyPosition(valueChainPosition) }]
+      ? [{ chainId: chainIdFor(legacy), name: legacy, order: 0, position: legacyPosition(chainPosition) }]
       : [])
   return {
     id: `s-${ticker}`,

@@ -12,7 +12,7 @@ import { patches, serverApi } from './cases-helpers'
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
 const inChain = (name: string, tickers: string[], extra: StockOverrides = {}) =>
-  tickers.map((t) => makeStock({ ticker: t, valueChain: name, valueChainPosition: 'Upstream', ...extra }))
+  tickers.map((t) => makeStock({ ticker: t, valueChain: name, chainPosition: 'Upstream', ...extra }))
 
 const lists = [makeList('L1', 'Core', 2)]
 /** A fake server for the chain routes, over the given stocks. */

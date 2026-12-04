@@ -11,7 +11,7 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 const noRate = { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null }
 
 describe('links and notes', () => {
-  const chained = stockOf('CH', { ...TH, name: 'Oil Chain Co', valueChain: 'Oil X', valueChainPosition: 'Upstream', listIds: ['L1'], holding: held('1', '1') })
+  const chained = stockOf('CH', { ...TH, name: 'Oil Chain Co', valueChain: 'Oil X', chainPosition: 'Upstream', listIds: ['L1'], holding: held('1', '1') })
   const bare = (n: number) =>
     Array.from({ length: n }, (_, i) => stockOf(`NC${i}`, { ...TH, name: `Oil Co ${i}`, listIds: ['L1'], holding: held('1', '1') }))
   const lists = [makeList('L1', 'Core', 5)]
@@ -52,7 +52,7 @@ describe('links and notes', () => {
 
   it('TC-C-919 each Stocks link carries the filters and the chain id, and round-trips', async () => {
     const names = ['A&B/C?d=e#f%20+g', 'น้ำมัน', '\u{1F600}'.repeat(60), 'İstanbul Oil', 'AI &  Semis']
-    const stocks = names.map((valueChain, i) => stockOf(`LK${i}`, { valueChain, valueChainPosition: 'Upstream', holding: held('1', '1', 'USD'), listIds: ['L1'] }))
+    const stocks = names.map((valueChain, i) => stockOf(`LK${i}`, { valueChain, chainPosition: 'Upstream', holding: held('1', '1', 'USD'), listIds: ['L1'] }))
     const held_ = await openChains('/chains?scope=held&market=US&valueChain=00000000-0000-4000-8000-000000000000', apiOf(stocks, noRate, lists))
     // The old value-chain pick in the address hides every chain; clear it by reading the page without it.
     expect(chainTitles()).toEqual([])
@@ -121,9 +121,9 @@ const chainsOnScreen = () =>
 describe('the chains page and the Value chain lens agree', () => {
   const data = () => [
     ...vcA(),
-    stockOf('SP1', { valueChain: ' Banks ', valueChainPosition: 'Upstream' }),
-    stockOf('SP2', { valueChain: 'banks', valueChainPosition: 'Downstream' }),
-    stockOf('THAI', { valueChain: 'น้ำมัน', valueChainPosition: 'Upstream' }),
+    stockOf('SP1', { valueChain: ' Banks ', chainPosition: 'Upstream' }),
+    stockOf('SP2', { valueChain: 'banks', chainPosition: 'Downstream' }),
+    stockOf('THAI', { valueChain: 'น้ำมัน', chainPosition: 'Upstream' }),
   ]
 
   it.each([

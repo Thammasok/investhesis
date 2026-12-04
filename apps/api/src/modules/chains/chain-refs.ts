@@ -54,7 +54,7 @@ export async function resolveChains(tx: DbOrTx, userId: string, refs: readonly C
 }
 
 /**
- * Makes `refs` the stock's whole set of memberships (a later ref to the same chain wins), then mirrors the old columns.
+ * Makes `refs` the stock's whole set of memberships (a later ref to the same chain wins).
  * More than 20 is `400 validation_failed` on `chains`. Returns whether the set or a position changed.
  */
 export async function replaceMemberships(
@@ -74,6 +74,5 @@ export async function replaceMemberships(
   const upserts = [...wanted].filter(([id, position]) => !current.has(id) || current.get(id) !== position).map(([chainId, position]) => ({ chainId, position }))
   if (remove.length === 0 && upserts.length === 0) return { changed: false }
   await r.setStockMemberships(tx, userId, stockId, upserts, remove)
-  await r.mirrorLegacyColumns(tx, userId, [stockId])
   return { changed: true }
 }

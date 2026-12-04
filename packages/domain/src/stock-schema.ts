@@ -16,8 +16,6 @@ const inputShape = {
   indexMembership: fields.indexMembership.default([]),
   gicsSector: nullable(fields.gicsSector),
   setIndustryGroup: nullable(fields.setIndustryGroup),
-  valueChain: nullable(fields.valueChain),
-  valueChainPosition: nullable(fields.valueChainPosition),
   size: nullable(fields.size),
   style: nullable(fields.style),
   economicCycle: nullable(fields.economicCycle),
@@ -37,8 +35,6 @@ const patchShape = {
   indexMembership: fields.indexMembership.optional(),
   gicsSector: fields.gicsSector.nullish(),
   setIndustryGroup: fields.setIndustryGroup.nullish(),
-  valueChain: fields.valueChain.nullish(),
-  valueChainPosition: fields.valueChainPosition.nullish(),
   size: fields.size.nullish(),
   style: fields.style.nullish(),
   economicCycle: fields.economicCycle.nullish(),
@@ -81,10 +77,6 @@ export const StockInput = z
     } else if (v.setIndustryGroup) {
       ctx.addIssue({ code: 'custom', path: ['setIndustryGroup'], message: MESSAGES.usNoSetGroup })
     }
-
-    if (v.valueChainPosition && v.valueChainPosition !== 'None' && !v.valueChain) {
-      ctx.addIssue({ code: 'custom', path: ['valueChain'], message: MESSAGES.chainNeedsName })
-    }
   })
   .transform((v) => ({
     ticker: v.ticker,
@@ -95,8 +87,6 @@ export const StockInput = z
     indexMembership: v.indexMembership,
     gicsSector: v.gicsSector,
     setIndustryGroup: v.setIndustryGroup,
-    valueChain: v.valueChain,
-    valueChainPosition: v.valueChainPosition,
     size: v.size,
     style: v.style,
     economicCycle: v.economicCycle,

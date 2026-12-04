@@ -14,6 +14,7 @@ import { adminCreateUser, API, psql, publishableKey, signedIn } from './lib/stac
  * visible to other tests.
  */
 const MIGRATION = readFileSync(new URL('../supabase/migrations/20261201000000_managed_chains.sql', import.meta.url), 'utf8')
+const DROP_MIGRATION = readFileSync(new URL('../supabase/migrations/20261202000000_drop_stock_value_chain.sql', import.meta.url), 'utf8')
 const A = randomUUID()
 const B = randomUUID()
 const C = randomUUID() // the large/odd dataset
@@ -41,7 +42,8 @@ const seeds: Seed[] = [
 const SENTINELS = ['AI & Semis', 'ÉNERGIE', 'Ölgesellschaft', 'น้ำมันและก๊าซ', 'Mixed Ünïcode']
 SENTINELS.forEach((chain, i) => seeds.push({ id: ids[13 + i]!, user: C, ticker: `K${i}`, chain, pos: null, at: `2026-06-0${i + 1}T00:00:00Z` }))
 
-type Replay = { chains: { user: string; name: string; key: string; order: number; description: string | null }[]; members: { user: string; chain: string; stock: string; pos: string | null }[]; stocks: string; legacy: ChainStockInput[] }
+type Drop = { chains: string[]; members: string[]; cols: number; sources: string[] }
+type Replay = { drop: Drop; chains: { user: string; name: string; key: string; order: number; description: string | null }[]; members: { user: string; chain: string; stock: string; pos: string | null }[]; stocks: string; legacy: ChainStockInput[] }
 let replay: Replay
 
 function runReplay(): Replay {
@@ -51,12 +53,22 @@ function runReplay(): Replay {
     '\\pset format unaligned',
     'begin;',
     'drop table app.chain_stocks; drop table app.chains;',
+    // The real database has already dropped the old columns; the replay starts from the pre-migration shape.
+    'alter table app.stocks add column value_chain text, add column value_chain_position text;',
     ...seeds.map(stockInsert),
     "select 'STOCKS|' || count(*) || '|' || md5(string_agg(id::text || ticker || coalesce(value_chain,'') || coalesce(value_chain_position,''), ',' order by id::text)) from app.stocks;",
     MIGRATION,
     "select 'CHAIN|' || user_id || '|' || name || '|' || name_key || '|' || sort_order || '|' || coalesce(description, '~') from app.chains where user_id in ('" + [A, B, C].join("','") + "') order by user_id, sort_order;",
     "select 'MEMBER|' || m.user_id || '|' || c.name || '|' || s.ticker || '|' || coalesce(m.position, '~') from app.chain_stocks m join app.chains c on c.id = m.chain_id join app.stocks s on s.id = m.stock_id where m.user_id in ('" + [A, B, C].join("','") + "') order by 1;",
     "select 'STOCKS|' || count(*) || '|' || md5(string_agg(id::text || ticker || coalesce(value_chain,'') || coalesce(value_chain_position,''), ',' order by id::text)) from app.stocks;",
+    // The second file: s1 carries lens_sources keys of the old columns, and s9 got a chain name after the first file.
+    `update app.stocks set lens_sources = '{"valueChain":"manual","valueChainPosition":"manual","moat":"manual"}' where id = '${ids[0]}';`,
+    stockInsert({ id: ids[23]!, user: A, ticker: 'S9', chain: 'Late', pos: 'Upstream', at: '2026-07-01T00:00:00Z' }),
+    DROP_MIGRATION,
+    "select 'DCHAIN|' || name || '|' || sort_order from app.chains where user_id = '" + A + "' order by sort_order;",
+    "select 'DMEMBER|' || c.name || '|' || s.ticker || '|' || coalesce(m.position, '~') from app.chain_stocks m join app.chains c on c.id = m.chain_id join app.stocks s on s.id = m.stock_id where m.user_id = '" + A + "' order by 1;",
+    "select 'DCOLS|' || count(*) from information_schema.columns where table_schema='app' and table_name='stocks' and column_name in ('value_chain','value_chain_position');",
+    "select 'DSOURCES|' || k from app.stocks, jsonb_object_keys(lens_sources) k where id = '" + ids[0] + "' order by k;",
     'rollback;',
   ].join('\n')
   const r = psql(sql)
@@ -70,6 +82,12 @@ function runReplay(): Replay {
     members: part('MEMBER').map(([user, chain, stock, pos]) => ({ user: user!, chain: chain!, stock: stock!, pos: pos === '~' ? null : pos! })),
     stocks: stocks[1]!.join('|'),
     legacy: [],
+    drop: {
+      chains: part('DCHAIN').map((x) => `${x[0]}|${x[1]}`),
+      members: part('DMEMBER').map((x) => x.join('|')),
+      cols: Number(part('DCOLS')[0]?.[0]),
+      sources: part('DSOURCES').map((x) => x[0]!),
+    },
   }
 }
 
@@ -155,10 +173,26 @@ describe('value chains T-002: conversion of populated data', () => {
     }
   })
 
-  it('TC-A-1301 the migration changes no stock row and leaves the old columns in place', () => {
+  it('TC-A-1301 the first migration changes no stock row', () => {
     expect(replay.stocks).toMatch(/^\d+\|[0-9a-f]{32}$/)
+  })
+
+  it('TC-U-1400 the second migration picks up names written before the switch and drops the columns', () => {
+    // s9 ("Late") had no membership: its chain is appended at the end of A's order and s9 joins it
+    expect(replay.drop.chains.at(-1)).toMatch(/^Late\|\d+$/)
+    expect(replay.drop.chains.filter((c) => c.startsWith('Late|'))).toHaveLength(1)
+    expect(replay.drop.members).toContain('Late|S9|Upstream')
+    // s1 was already in "ai & semis": no duplicate membership, same position
+    expect(replay.drop.members.filter((m) => m.endsWith('|S1|Midstream'))).toHaveLength(1)
+    expect(replay.drop.members.filter((m) => m.includes('|S1|'))).toHaveLength(1)
+    // the columns are gone and the lens_sources keys of the old fields are stripped
+    expect(replay.drop.cols).toBe(0)
+    expect(replay.drop.sources).toEqual(['moat'])
+  })
+
+  it('TC-A-1303 the real database has no old columns', () => {
     const cols = psql(`select count(*) from information_schema.columns where table_schema='app' and table_name='stocks' and column_name in ('value_chain','value_chain_position');`)
-    expect(cols.out).toBe('2')
+    expect(cols.out).toBe('0')
   })
 })
 

@@ -17,21 +17,11 @@ function rejectNul(value: Record<string, unknown>, ctx: z.RefinementCtx) {
   }
 }
 
-/** A write names its chains with `chains` or with the legacy pair, never both (value-chains v2.0 ADR-205). */
-function rejectBothChainForms(body: Record<string, unknown>, ctx: z.RefinementCtx): boolean {
-  if (body['chains'] !== undefined && ('valueChain' in body || 'valueChainPosition' in body)) {
-    ctx.issues.push({ code: 'custom', message: 'send either chains or valueChain and valueChainPosition, not both', path: ['chains'], input: body })
-    return true
-  }
-  return false
-}
-
 /** A StockInput plus `listIds` and `holding`; StockInput's own strictness rejects every other unknown key. */
 const CreateBody = z
   .looseObject({ listIds: z.array(z.uuid()).max(100).default([]), holding: HoldingInput.nullish() })
   .transform((body, ctx) => {
     const { listIds, holding, ...rest } = body
-    if (rejectBothChainForms(rest, ctx)) return z.NEVER
     const parsed = StockInput.safeParse(rest)
     if (!parsed.success) {
       for (const issue of parsed.error.issues) ctx.issues.push({ code: 'custom', message: issue.message, path: issue.path, input: body })
@@ -46,7 +36,6 @@ const PatchBody = z
   .looseObject({ holding: HoldingInput.nullish() })
   .transform((body, ctx) => {
     const { holding, ...rest } = body
-    if (rejectBothChainForms(rest, ctx)) return z.NEVER
     const parsed = StockPatch.safeParse(rest)
     if (!parsed.success) {
       for (const issue of parsed.error.issues) ctx.issues.push({ code: 'custom', message: issue.message, path: issue.path, input: body })
@@ -76,8 +65,6 @@ const StockOut = z.object({
   indexMembership: z.array(z.string()),
   gicsSector: Lens,
   setIndustryGroup: Lens,
-  valueChain: Lens,
-  valueChainPosition: Lens,
   chains: z.array(StockChainOut),
   size: Lens,
   style: Lens,

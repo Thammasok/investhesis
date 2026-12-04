@@ -105,8 +105,8 @@ test.describe('search, filters and sort in the address', () => {
     const seed = await seedFilterDataset()
     await openAs(page, seed.user)
     const rows = stocksOf(seed)
-    const none = rows.filter((s) => s['valueChainPosition'] === 'None').map((s) => s.ticker)
-    const unset = rows.filter((s) => s['valueChainPosition'] === null).map((s) => s.ticker)
+    const none = rows.filter((s) => s['chainPosition'] === 'None').map((s) => s.ticker)
+    const unset = rows.filter((s) => s['chainPosition'] === null).map((s) => s.ticker)
     // v2.0: a stock keeps no position outside a chain and None is stored as no position, so no stock reads None now
     // and the "None" option is gone; "Not set" is the one filter for a stock with no position.
     expect(none.length).toBe(0)

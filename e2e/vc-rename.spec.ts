@@ -16,7 +16,7 @@ const chainPosts = (page: Page) => {
 const CHAIN_EDIT = /\/api\/chains\/[^/]+$/
 const onEdit = (page: Page, handler: (route: Route) => Promise<void>) =>
   page.route(CHAIN_EDIT, (route) => (route.request().method() === 'PATCH' ? handler(route) : route.fallback()))
-const chain = (name: string, position = 'Upstream') => ({ valueChain: name, valueChainPosition: position })
+const chain = (name: string, position = 'Upstream') => ({ valueChain: name, chainPosition: position })
 
 test.describe('rename and merge', () => {
   test('TC-E-904: renaming keeps every figure and counts all stocks of the chain, in view or not', async ({ page }) => {
@@ -44,7 +44,7 @@ test.describe('rename and merge', () => {
       const was = stocksBefore.find((b) => b.id === s.id)!
       const inChain = ['ASML', 'AMAT', 'TSM', 'NVDA', 'MSFT', 'INTC'].includes(s.ticker)
       expect(s.valueChain, s.ticker).toBe(inChain ? 'AI and Semis' : was.valueChain)
-      expect(s.valueChainPosition).toBe(was.valueChainPosition)
+      expect(s.chainPosition).toBe(was.chainPosition)
       expect(s.holding).toEqual(was.holding)
     }
     await page.reload()

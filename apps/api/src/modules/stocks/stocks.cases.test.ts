@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { LENS_VALUES } from '@investhesis/domain'
+import { CHAIN_POSITIONS, LENS_VALUES } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedList, seedMembership } from '../../../test/seed.ts'
 
@@ -166,8 +166,7 @@ describe('TC-A-110 lens values', () => {
       exchange: 'NASDAQ',
       indexMembership: ['S&P 500', 'Nasdaq-100'],
       gicsSector: 'Information Technology',
-      valueChain: 'AI & Semis',
-      valueChainPosition: 'Midstream',
+      chains: [{ name: 'AI & Semis', position: 'Midstream' }],
       size: 'Mega',
       style: 'Growth',
       economicCycle: 'Sensitive',
@@ -191,7 +190,7 @@ describe('TC-A-110 lens values', () => {
     const { app } = await fresh()
     const nulls = Object.fromEntries(singles.map((f) => [f, null]))
 
-    const res = await post(app, us('NONES', { ...nulls, gicsSector: null, valueChain: null, valueChainPosition: null, customers: [], revenueTypes: [], themes: [] }))
+    const res = await post(app, us('NONES', { ...nulls, gicsSector: null, customers: [], revenueTypes: [], themes: [] }))
 
     expect(res.statusCode).toBe(201)
     expect(res.json().lensSources).toEqual({})
@@ -248,50 +247,49 @@ describe('TC-A-111 sector rules per market', () => {
   })
 })
 
-describe('TC-A-112 value chain', () => {
+describe('TC-A-112 value chains of a stock', () => {
   const rows: [string, object, number][] = [
-    ['name 60 chars with a position', us('V1', { valueChain: 'c'.repeat(60), valueChainPosition: 'Upstream' }), 201],
-    ['name 61 chars', us('V2', { valueChain: 'c'.repeat(61), valueChainPosition: 'Upstream' }), 400],
-    ['position without a name', us('V3', { valueChainPosition: 'Upstream' }), 400],
-    ['position None without a name', us('V4', { valueChainPosition: 'None' }), 201],
-    ['name only', us('V5', { valueChain: 'Oil & Gas' }), 201],
-    ['unknown position', us('V6', { valueChain: 'Oil & Gas', valueChainPosition: 'Top' }), 400],
+    ['name 60 chars with a position', us('V1', { chains: [{ name: 'c'.repeat(60), position: 'Upstream' }] }), 201],
+    ['name 61 chars', us('V2', { chains: [{ name: 'c'.repeat(61), position: 'Upstream' }] }), 400],
+    ['position None is not a position', us('V4', { chains: [{ name: 'Oil & Gas', position: 'None' }] }), 400],
+    ['name only', us('V5', { chains: [{ name: 'Oil & Gas', position: null }] }), 201],
+    ['unknown position', us('V6', { chains: [{ name: 'Oil & Gas', position: 'Top' }] }), 400],
+    ['a position with no chain', us('V3', { chains: [{ position: 'Upstream' }] }), 400],
   ]
-  it.each(rows)('TC-A-112 %s', async (label, body, status) => {
+  it.each(rows)('TC-A-112 %s', async (_label, body, status) => {
     const { app } = await fresh()
 
     const res = await post(app, body)
 
     expect(res.statusCode).toBe(status)
-    expect(status === 400 ? paths(res).includes(label === 'unknown position' ? 'valueChainPosition' : 'valueChain') : true).toBe(true)
+    expect(status === 400 ? paths(res).some((p) => p.startsWith('chains')) : true).toBe(true)
   })
 
   it('TC-A-112 name only stores a null position', async () => {
     const { app } = await fresh()
 
-    const res = await post(app, us('V5B', { valueChain: 'Oil & Gas' }))
+    const res = await post(app, us('V5B', { chains: [{ name: 'Oil & Gas', position: null }] }))
 
-    expect(res.json()).toMatchObject({ valueChain: 'Oil & Gas', valueChainPosition: null })
+    expect(res.json().chains).toMatchObject([{ name: 'Oil & Gas', position: null }])
   })
 
-  it.each(LENS_VALUES.valueChainPosition)('TC-A-112 position %s is accepted with a name', async (position) => {
+  it.each(CHAIN_POSITIONS)('TC-A-112 position %s is accepted with a name', async (position) => {
     const { app } = await fresh()
 
-    const res = await post(app, us('VP', { valueChain: 'Oil & Gas', valueChainPosition: position }))
+    const res = await post(app, us('VP', { chains: [{ name: 'Oil & Gas', position }] }))
 
     expect(res.statusCode).toBe(201)
+    expect(res.json().chains).toMatchObject([{ position }])
   })
 
-  it('TC-A-112 clearing the name needs the position cleared in the same patch', async () => {
+  it('TC-A-112 an empty chains list removes every membership', async () => {
     const { app } = await fresh()
-    const id = (await post(app, us('VPATCH', { valueChain: 'Oil & Gas', valueChainPosition: 'Upstream' }))).json().id
+    const id = (await post(app, us('VPATCH', { chains: [{ name: 'Oil & Gas', position: 'Upstream' }] }))).json().id
 
-    const alone = await call(app, 'PATCH', `/stocks/${id}`, { valueChain: null })
-    const both = await call(app, 'PATCH', `/stocks/${id}`, { valueChain: null, valueChainPosition: null })
+    const cleared = await call(app, 'PATCH', `/stocks/${id}`, { chains: [] })
 
-    expect(alone.statusCode).toBe(400)
-    expect(both.statusCode).toBe(200)
-    expect(both.json()).toMatchObject({ valueChain: null, valueChainPosition: null })
+    expect(cleared.statusCode).toBe(200)
+    expect(cleared.json().chains).toEqual([])
   })
 })
 
@@ -585,7 +583,7 @@ describe('TC-A-126 Unicode and unsafe text', () => {
     const theme = 'ก็<b>😀'
     const chain = 'ห่วงโซ่ ก้ <img src=x onerror=alert(1)>'
 
-    const res = await post(app, us('UNI', { name, themes: [theme], valueChain: chain, valueChainPosition: 'Upstream' }))
+    const res = await post(app, us('UNI', { name, themes: [theme], chains: [{ name: chain, position: 'Upstream' }] }))
     const list = await call(app, 'POST', '/lists', { name: `รายการ ก็ ${name}`.slice(0, 60) })
     const stocks = await call(app, 'GET', '/stocks')
     const lists = await call(app, 'GET', '/lists')
@@ -595,13 +593,14 @@ describe('TC-A-126 Unicode and unsafe text', () => {
     for (const got of [res.json(), stocks.json().items[0]]) {
       expect(Buffer.from(got.name).equals(Buffer.from(name))).toBe(true)
       expect(got.themes).toEqual([theme])
-      expect(got.valueChain).toBe(chain)
+      expect(got.chains).toMatchObject([{ name: chain, position: 'Upstream' }])
     }
     expect(lists.json().items[0].name).toBe(list.json().name)
-    const row = (await t.handle.pool.query('select name, themes, value_chain from app.stocks where user_id = $1', [userId])).rows[0]
+    const row = (await t.handle.pool.query('select name, themes from app.stocks where user_id = $1', [userId])).rows[0]
+    const chainRow = (await t.handle.pool.query('select c.name from app.chains c where c.user_id = $1', [userId])).rows[0]
     expect(Buffer.from(row.name).equals(Buffer.from(name))).toBe(true)
     expect(row.themes).toEqual([theme])
-    expect(row.value_chain).toBe(chain)
+    expect(chainRow.name).toBe(chain)
   })
 
   it('TC-A-126 a NUL byte in any text field is a 400', async () => {
@@ -609,7 +608,7 @@ describe('TC-A-126 Unicode and unsafe text', () => {
 
     const results = await Promise.all([
       post(app, us('NUL', { name: 'a\u0000b' })),
-      post(app, us('NUL', { valueChain: 'a\u0000b' })),
+      post(app, us('NUL', { chains: [{ name: 'a\u0000b', position: null }] })),
       post(app, us('NUL', { themes: ['a\u0000b'] })),
       call(app, 'POST', '/lists', { name: 'a\u0000b' }),
     ])

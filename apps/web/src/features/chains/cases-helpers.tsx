@@ -21,7 +21,7 @@ export function vcA(): Stock[] {
   const usd = (shares: string, cost: string) => held(shares, cost, 'USD')
   const core = ['ASML', 'TSM', 'PTTEP']
   const one = (ticker: string, name: string, chain: string | null, position: string | null, extra: StockOverrides = {}) =>
-    stockOf(ticker, { name, valueChain: chain, valueChainPosition: position, listIds: core.includes(ticker) ? ['L-core'] : [], ...extra })
+    stockOf(ticker, { name, valueChain: chain, chainPosition: position, listIds: core.includes(ticker) ? ['L-core'] : [], ...extra })
   return [
     one('ASML', 'ASML Holding', 'AI & Semis', 'Upstream', { holding: usd('2', '850.00') }),
     one('AMAT', 'Applied Materials', 'ai & semis', 'Upstream'),
@@ -96,7 +96,7 @@ export function serverApi(initial: Stock[], settings: unknown = RATE_SETTINGS, l
           return c ? [{ ...m, name: c.name, order: c.order }] : []
         })
         .sort((a, b) => a.order - b.order)
-      return { ...r, chains, valueChain: chains[0]?.name ?? null, valueChainPosition: chains[0]?.position ?? null }
+      return { ...r, chains }
     })
   }
   const find = (id: string | undefined) => chainRows.find((c) => c.id === id)
@@ -250,7 +250,7 @@ export function slowReads(stub: ReturnType<typeof serverApi>, ms: number) {
 
 /** Stocks of one chain, all Upstream, with tickers `<prefix>1..n`. */
 export const inChain = (name: string, prefix: string, n: number, extra: StockOverrides = {}) =>
-  Array.from({ length: n }, (_, i) => stockOf(`${prefix}${i + 1}`, { valueChain: name, valueChainPosition: 'Upstream', ...extra }))
+  Array.from({ length: n }, (_, i) => stockOf(`${prefix}${i + 1}`, { valueChain: name, chainPosition: 'Upstream', ...extra }))
 
 /** The `⋯` menu button of a chain, found inside its region. */
 export const menuButtonOf = (chainTitle: string) => within(chainRegion(chainTitle)).getByRole('button', { name: `Actions for ${chainTitle}` })

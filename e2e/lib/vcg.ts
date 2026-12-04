@@ -6,7 +6,7 @@ export { seedChainsDataset }
 export type VcgSeed = { user: TestUser; api: Api }
 
 const thb = (shares: string | null, cost: string | null) => ({ holding: { shares, averageCost: cost, costCurrency: 'THB' } })
-const chain = (valueChain: string, valueChainPosition: string) => ({ valueChain, valueChainPosition })
+const chain = (valueChain: string, chainPosition: string) => ({ valueChain, chainPosition })
 
 /** Dataset VCG-D (layout edges) next to nothing else, or added to an existing user. */
 export async function seedVcgD(user?: TestUser): Promise<VcgSeed> {

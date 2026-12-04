@@ -167,8 +167,8 @@ test.describe('data that changes elsewhere, and the states of the page', () => {
   test('TC-E-914: the chains page and the Value chain lens show the same groups, counts and values', async ({ page }) => {
     test.setTimeout(180_000)
     const seed = await seedChainsDataset()
-    await seed.api.stock(us('SP1', { name: 'Spelling one', valueChain: ' Banks ', valueChainPosition: 'Upstream' }))
-    await seed.api.stock(us('SP2', { name: 'Spelling two', valueChain: 'banks', valueChainPosition: 'Downstream' }))
+    await seed.api.stock(us('SP1', { name: 'Spelling one', valueChain: ' Banks ', chainPosition: 'Upstream' }))
+    await seed.api.stock(us('SP2', { name: 'Spelling two', valueChain: 'banks', chainPosition: 'Downstream' }))
     await openChains(page, seed.user)
 
     const onChains = async (query: string) => {
@@ -344,7 +344,7 @@ test.describe('names in Thai, history, exports and loading', () => {
     const api = await apiAs(user)
     // The th-TH browser would now open the app in Thai (FR-003); this case is about Thai data in the English UI.
     await page.addInitScript(() => localStorage.setItem('investhesis.language', 'en'))
-    const chain = (name: string) => ({ valueChain: name, valueChainPosition: 'Upstream' })
+    const chain = (name: string) => ({ valueChain: name, chainPosition: 'Upstream' })
     await api.stock(th('T1', { name: 'ปตท.', ...chain('น้ำมัน A'), holding: { shares: '1234', averageCost: '1', costCurrency: 'THB' } }))
     await api.stock(th('T2', { name: 'บางจาก', ...chain('น้ำมัน a') }))
     await api.stock(th('T3', { name: 'ไทยออยล์', ...chain('น้ำมัน A ') }))

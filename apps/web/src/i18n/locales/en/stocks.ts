@@ -27,8 +27,6 @@ export default {
     "lifeCycle": "Life cycle",
     "moat": "Moat",
     "chains": "Value chains",
-    "valueChain": "Value chain",
-    "valueChainPosition": "Position",
     "customers": "Customers",
     "revenueTypes": "Revenue types",
     "themes": "Themes",

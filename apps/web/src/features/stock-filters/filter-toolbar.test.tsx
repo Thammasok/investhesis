@@ -109,9 +109,9 @@ describe('filter sheet', () => {
 
   it('TC-U-609 and TC-C-505 puts Not set last in italics and No position apart from Not set', async () => {
     const items = [
-      makeStock({ ticker: 'A', valueChain: 'Chips', valueChainPosition: null }),
+      makeStock({ ticker: 'A', valueChain: 'Chips', chainPosition: null }),
       makeStock({ ticker: 'B' }),
-      makeStock({ ticker: 'C', valueChain: 'Chips', valueChainPosition: 'Upstream' }),
+      makeStock({ ticker: 'C', valueChain: 'Chips', chainPosition: 'Upstream' }),
     ]
     const id = chainIdFor('Chips')
     const { router } = renderApp('/stocks', stocksApi(items))

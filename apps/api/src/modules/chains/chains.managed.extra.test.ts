@@ -35,7 +35,8 @@ async function mk(userId: string, name: string, order: number): Promise<string> 
 }
 const join = (userId: string, chainId: string, stockId: string, position: string | null = null) =>
   q('insert into app.chain_stocks (chain_id, stock_id, user_id, position) values ($1,$2,$3,$4)', [chainId, stockId, userId, position])
-const legacy = async (id: string) => (await q('select value_chain, value_chain_position from app.stocks where id = $1', [id]))[0]
+const first = async (id: string) =>
+  (await q('select c.name, cs.position from app.chain_stocks cs join app.chains c on c.id = cs.chain_id where cs.stock_id = $1 order by c.sort_order limit 1', [id]))[0] ?? null
 
 describe('chains API ownership, validation and atomicity', () => {
   it('TC-U-1420 another user gets 404 for every chain and stock route', async () => {
@@ -76,33 +77,32 @@ describe('chains API ownership, validation and atomicity', () => {
     }
   })
 
-  it('TC-U-1422 remove many stocks counts only members and mirrors the old columns', async () => {
+  it('TC-U-1422 remove many stocks counts only members', async () => {
     const u = newUserId()
     const app = await t.appFor(u)
     const [s1, s2, s3] = [await seedStock(t.handle, u, 'S1'), await seedStock(t.handle, u, 'S2'), await seedStock(t.handle, u, 'S3')] as [string, string, string]
     const c = await mk(u, 'c', 0)
     await join(u, c, s1, 'Upstream')
     await join(u, c, s2)
-    await real.mirrorLegacyColumns(t.handle.db, u, [s1, s2])
-    expect(await legacy(s1)).toEqual({ value_chain: 'c', value_chain_position: 'Upstream' })
+    expect(await first(s1)).toEqual({ name: 'c', position: 'Upstream' })
     const res = await app.inject({ method: 'POST', url: `/chains/${c}/stocks/remove`, payload: { stockIds: [s1, s3] } })
     expect(res.json()).toEqual({ removed: 1 })
-    expect(await legacy(s1)).toEqual({ value_chain: null, value_chain_position: null })
-    expect(await legacy(s2)).toEqual({ value_chain: 'c', value_chain_position: null })
+    expect(await first(s1)).toBeNull()
+    expect(await first(s2)).toEqual({ name: 'c', position: null })
   })
 
-  it('TC-U-1423 replaceMemberships sets the whole set, reports a change and mirrors the first chain', async () => {
+  it('TC-U-1423 replaceMemberships sets the whole set, reports a change', async () => {
     const u = newUserId()
     const s = await seedStock(t.handle, u, 'S1')
     const [a, b, c] = [await mk(u, 'a', 0), await mk(u, 'b', 1), await mk(u, 'c', 2)] as [string, string, string]
     const run = (refs: { chainId: string; position: 'Upstream' | null }[]) => t.handle.db.transaction((tx) => replaceMemberships(tx, u, s, refs))
     expect(await run([{ chainId: b, position: 'Upstream' }, { chainId: c, position: null }])).toEqual({ changed: true })
-    expect(await legacy(s)).toEqual({ value_chain: 'b', value_chain_position: 'Upstream' })
+    expect(await first(s)).toEqual({ name: 'b', position: 'Upstream' })
     expect(await run([{ chainId: c, position: null }, { chainId: b, position: 'Upstream' }])).toEqual({ changed: false })
     expect(await run([{ chainId: a, position: null }, { chainId: b, position: null }])).toEqual({ changed: true })
-    expect(await legacy(s)).toEqual({ value_chain: 'a', value_chain_position: null })
+    expect(await first(s)).toEqual({ name: 'a', position: null })
     expect(await run([])).toEqual({ changed: true })
-    expect(await legacy(s)).toEqual({ value_chain: null, value_chain_position: null })
+    expect(await first(s)).toBeNull()
     const many = Array.from({ length: 21 }, () => ({ chainId: uuidv7(), position: null }))
     await expect(run(many)).rejects.toMatchObject({ status: 400, errors: [{ path: 'chains' }] })
   })
@@ -113,7 +113,7 @@ describe('chains API ownership, validation and atomicity', () => {
     const s = await seedStock(t.handle, u, 'S1')
     const [x, y] = [await mk(u, 'x', 0), await mk(u, 'y', 1)]
     await join(u, y, s, 'Upstream')
-    const snapshot = async () => JSON.stringify([await q('select id, sort_order, name from app.chains where user_id = $1 order by id', [u]), await q('select * from app.chain_stocks where user_id = $1 order by chain_id', [u]), await legacy(s)])
+    const snapshot = async () => JSON.stringify([await q('select id, sort_order, name from app.chains where user_id = $1 order by id', [u]), await q('select * from app.chain_stocks where user_id = $1 order by chain_id', [u]), await first(s)])
     const before = await snapshot()
     fault.on = 'deleteChain'
     expect((await app.inject({ method: 'DELETE', url: `/chains/${x}` })).statusCode).toBe(500)

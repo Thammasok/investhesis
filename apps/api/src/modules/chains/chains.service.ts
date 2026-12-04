@@ -77,14 +77,12 @@ async function editChainTx(tx: Tx, userId: string, id: string, patch: ChainPatch
       if (name !== undefined && name !== chain.name) Object.assign(set, { name, nameKey: key })
       if (patch.description !== undefined && patch.description !== chain.description) set.description = patch.description
       await r.updateChain(tx, userId, id, set)
-      if (set.name !== undefined) await r.mirrorLegacyColumns(tx, userId, (await r.listMembers(tx, userId, id)).map((m) => m.stockId))
       return { chain: toOut(await mustFind(tx, r, userId, id)), merged: null }
     }
 
     const overlap = await r.countOverlap(tx, userId, id, target.id)
     if (patch.merge !== true) throw chainExists(target, overlap)
 
-    const fromMembers = (await r.listMembers(tx, userId, id)).map((m) => m.stockId)
     const moved = await r.copyMembers(tx, userId, id, target.id)
     await r.updateChain(tx, userId, target.id, {
       name: name as string,
@@ -93,40 +91,11 @@ async function editChainTx(tx: Tx, userId: string, id: string, patch: ChainPatch
     })
     await r.deleteChain(tx, userId, id)
     await r.closeOrderGap(tx, userId, chain.order)
-    await r.mirrorLegacyColumns(tx, userId, [...fromMembers, ...(await r.listMembers(tx, userId, target.id)).map((m) => m.stockId)])
     return { chain: toOut(await mustFind(tx, r, userId, target.id)), merged: { fromId: id, moved, overlap } }
   }
 }
 
 // ---- POST /chains/rename: the v1.0 contract as an adapter on the tables (removed in T-010) ----
-
-export type RenameResult = { name: string; changed: number; merged: boolean }
-
-export async function renameChain(db: Db, userId: string, input: { from: string; to: string; merge: boolean }, r: ChainsRepo = chainsRepo): Promise<RenameResult> {
-  const { from, to, merge } = input
-  return await db.transaction(async (tx) => {
-    await lockChains(tx, userId)
-    const all = await r.listChains(tx, userId)
-    const source = all.find((c) => c.nameKey === chainKey(from))
-    if (!source) throw new AppError({ status: 404, code: 'chain_not_found', detail: MESSAGES.chainNotFound })
-    const target = chainKey(to) === source.nameKey ? undefined : all.find((c) => c.nameKey === chainKey(to))
-    // Stocks whose chain name changes: those of the source (unless already spelled `to`) and of the folded-in target.
-    const touched = new Set<string>()
-    if (source.name !== to) for (const m of await r.listMembers(tx, userId, source.id)) touched.add(m.stockId)
-    if (target && target.name !== to) for (const m of await r.listMembers(tx, userId, target.id)) touched.add(m.stockId)
-    if (target && merge !== true) {
-      throw new AppError({
-        status: 409,
-        code: 'chain_exists',
-        detail: MESSAGES.chainExists(target.name, target.stockCount),
-        extensions: { existingName: target.name, existingCount: target.stockCount },
-      })
-    }
-    const edited = await editChainTx(tx, userId, source.id, { name: to, ...(merge ? { merge: true } : {}) }, r)
-    await r.renameRows(tx, userId, [...touched], to)
-    return { name: to, changed: touched.size, merged: edited.merged !== null }
-  })
-}
 
 export async function moveChain(db: Db, userId: string, id: string, input: ChainMove, r: ChainsRepo = chainsRepo): Promise<{ order: number }> {
   return await db.transaction(async (tx) => {
@@ -137,8 +106,6 @@ export async function moveChain(db: Db, userId: string, id: string, input: Chain
     if (!neighbour) return { order: chain.order }
     await r.setOrder(tx, userId, chain.id, neighbour.order)
     await r.setOrder(tx, userId, neighbour.id, chain.order)
-    const ids = [...(await r.listMembers(tx, userId, chain.id)), ...(await r.listMembers(tx, userId, neighbour.id))].map((m) => m.stockId)
-    await r.mirrorLegacyColumns(tx, userId, [...new Set(ids)])
     return { order: neighbour.order }
   })
 }
@@ -150,7 +117,6 @@ export async function deleteChain(db: Db, userId: string, id: string, r: ChainsR
     const members = await r.listMembers(tx, userId, id)
     await r.deleteChain(tx, userId, id)
     await r.closeOrderGap(tx, userId, chain.order)
-    await r.mirrorLegacyColumns(tx, userId, members.map((m) => m.stockId))
     return {
       chain: { id, name: chain.name, description: chain.description, order: chain.order, createdAt: chain.createdAt },
       members: members.map((m) => ({ stockId: m.stockId, position: m.position, addedAt: m.addedAt })),
@@ -185,7 +151,6 @@ export async function restoreChain(
     const counts = await r.membershipCounts(tx, userId, [...owned])
     const keep = unique.filter((m) => owned.has(m.stockId) && (counts.get(m.stockId) ?? 0) < CHAIN_LIMITS.chainsPerStock)
     await r.insertMembers(tx, userId, chain.id, keep.map((m) => ({ stockId: m.stockId, position: m.position, addedAt: m.addedAt })))
-    await r.mirrorLegacyColumns(tx, userId, keep.map((m) => m.stockId))
     return { chain: toOut(await mustFind(tx, r, userId, chain.id)), members: keep.length, skipped: members.length - keep.length }
   })
 }
@@ -211,7 +176,6 @@ export async function addStocks(
       throw new AppError({ status: 409, code: 'stock_chain_limit', detail: MESSAGES.stockChainLimit, extensions: { stockIds: over } })
     }
     await r.insertMembers(tx, userId, id, added.map((stockId) => ({ stockId, position: input.position })))
-    await r.mirrorLegacyColumns(tx, userId, added)
     return { added, alreadyIn }
   })
 }
@@ -221,7 +185,6 @@ export async function removeStocks(db: Db, userId: string, id: string, stockIds:
     await lockChains(tx, userId)
     await mustFind(tx, r, userId, id)
     const gone = await r.deleteMembers(tx, userId, id, stockIds)
-    await r.mirrorLegacyColumns(tx, userId, gone)
     return { removed: gone.length }
   })
 }
@@ -238,7 +201,6 @@ export async function moveMembership(
     await lockChains(tx, userId)
     const chain = await mustFind(tx, r, userId, id)
     if (!(await r.updateMemberPosition(tx, userId, id, stockId, position))) throw notFound()
-    await r.mirrorLegacyColumns(tx, userId, [stockId])
     return { chainId: id, name: chain.name, order: chain.order, position }
   })
 }
@@ -256,7 +218,6 @@ export async function removeMembership(
     const member = await r.findMember(tx, userId, id, stockId)
     if (!member) throw notFound()
     await r.deleteMembers(tx, userId, id, [stockId])
-    await r.mirrorLegacyColumns(tx, userId, [stockId])
     return { chainId: id, stockId, position: member.position, addedAt: member.addedAt }
   })
 }

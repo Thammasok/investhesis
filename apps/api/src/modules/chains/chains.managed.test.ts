@@ -24,7 +24,8 @@ const join = (userId: string, chainId: string, stockId: string, position: string
   q('insert into app.chain_stocks (chain_id, stock_id, user_id, position) values ($1,$2,$3,$4)', [chainId, stockId, userId, position])
 const stock = (userId: string, ticker: string) => seedStock(t.handle, userId, ticker)
 const orders = async (userId: string) => (await q<{ id: string; sort_order: number }>('select id, sort_order from app.chains where user_id = $1 order by sort_order', [userId])).map((r) => [r.id, r.sort_order] as const)
-const legacy = async (stockId: string) => (await q<{ value_chain: string | null; value_chain_position: string | null }>('select value_chain, value_chain_position from app.stocks where id = $1', [stockId]))[0]
+const firstChain = async (stockId: string) =>
+  (await q<{ name: string; position: string | null }>('select c.name, cs.position from app.chain_stocks cs join app.chains c on c.id = cs.chain_id where cs.stock_id = $1 order by c.sort_order limit 1', [stockId]))[0] ?? null
 const call = (app: FastifyInstance, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) =>
   app.inject({ method, url, ...(payload && { payload }) })
 const as = async (userId: string) => ({ userId, app: await t.appFor(userId) })
@@ -84,7 +85,7 @@ describe('chains create, edit, merge, move, delete, restore', () => {
     const members = await q<{ stock_id: string; position: string | null }>('select stock_id, position from app.chain_stocks where chain_id = $1', [b])
     expect(Object.fromEntries(members.map((m) => [m.stock_id, m.position]))).toEqual({ [s1]: 'Upstream', [s2]: null, [s3]: 'Downstream' })
     expect(await orders(userId)).toEqual([[b, 0], [c, 1]])
-    expect(await legacy(s1)).toEqual({ value_chain: 'AI & Semis', value_chain_position: 'Upstream' })
+    expect(await firstChain(s1)).toEqual({ name: 'AI & Semis', position: 'Upstream' })
   })
 
   it('TC-U-1324 move swaps with the neighbour and is a no-op at the ends', async () => {
@@ -114,14 +115,14 @@ describe('chains create, edit, merge, move, delete, restore', () => {
     expect(snap.chain.createdAt).toBe(before?.created_at.toISOString())
     expect(snap.members).toHaveLength(2)
     expect(await orders(userId)).toEqual([[x, 0], [z, 1]])
-    expect(await legacy(s1)).toEqual({ value_chain: null, value_chain_position: null })
+    expect(await firstChain(s1)).toBeNull()
     const res = await call(app, 'POST', '/chains/restore', snap)
     expect(res.statusCode).toBe(201)
     expect(res.json()).toMatchObject({ members: 2, skipped: 0, chain: { id: y, order: 1, stockCount: 2 } })
     expect(await orders(userId)).toEqual([[x, 0], [y, 1], [z, 2]])
     const pos = await q<{ stock_id: string; position: string | null }>('select stock_id, position from app.chain_stocks where chain_id = $1', [y])
     expect(Object.fromEntries(pos.map((m) => [m.stock_id, m.position]))).toEqual({ [s1]: 'Upstream', [s2]: null })
-    expect(await legacy(s1)).toEqual({ value_chain: 'y', value_chain_position: 'Upstream' })
+    expect(await firstChain(s1)).toEqual({ name: 'y', position: 'Upstream' })
   })
 
   it('TC-U-1326 restore refuses a taken name or an existing id, and skips deleted stocks', async () => {
@@ -171,7 +172,7 @@ describe('chain memberships', () => {
     expect(res.json()).toMatchObject({ code: 'stock_chain_limit', stockIds: [s] })
   })
 
-  it('TC-U-1329 move and remove one membership, with the legacy mirror', async () => {
+  it('TC-U-1329 move and remove one membership', async () => {
     const { userId, app } = await as(newUserId())
     const s = await stock(userId, 'S1')
     const a = await mk(userId, 'a', 0)
@@ -180,12 +181,12 @@ describe('chain memberships', () => {
     await join(userId, b, s, 'Midstream')
     const moved = await call(app, 'PATCH', `/chains/${a}/stocks/${s}`, { position: 'Downstream' })
     expect([moved.statusCode, moved.json()]).toEqual([200, { chainId: a, name: 'a', order: 0, position: 'Downstream' }])
-    expect(await legacy(s)).toEqual({ value_chain: 'a', value_chain_position: 'Downstream' })
+    expect(await firstChain(s)).toEqual({ name: 'a', position: 'Downstream' })
     const del = await call(app, 'DELETE', `/chains/${a}/stocks/${s}`)
     expect(del.json()).toMatchObject({ chainId: a, stockId: s, position: 'Downstream' })
-    expect(await legacy(s)).toEqual({ value_chain: 'b', value_chain_position: 'Midstream' })
+    expect(await firstChain(s)).toEqual({ name: 'b', position: 'Midstream' })
     expect((await call(app, 'DELETE', `/chains/${b}/stocks/${s}`)).statusCode).toBe(200)
-    expect(await legacy(s)).toEqual({ value_chain: null, value_chain_position: null })
+    expect(await firstChain(s)).toBeNull()
     expect((await call(app, 'DELETE', `/chains/${b}/stocks/${s}`)).statusCode).toBe(404)
     expect((await call(app, 'PATCH', `/chains/${b}/stocks/${s}`, { position: null })).statusCode).toBe(404)
   })

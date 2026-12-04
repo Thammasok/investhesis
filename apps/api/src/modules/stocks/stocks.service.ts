@@ -63,16 +63,9 @@ export function sourcesFor(input: Parsed, cycleSource: LensSource | null, previo
   return out
 }
 
-const position = (p: string | null | undefined) => (p && p !== 'None' ? (p as repo.StockChainRow['position']) : null)
-
-/** The one membership a legacy `valueChain` / `valueChainPosition` pair stands for (none when the name is empty). */
-export const legacyRefs = (name: string | null | undefined, pos: string | null | undefined): StockChainRef[] =>
-  name ? [{ name, position: position(pos) }] : []
-
-type ChainFields = { chains?: StockChainRef[] | undefined; valueChain?: string | null | undefined; valueChainPosition?: string | null | undefined }
-/** Splits the chain fields off a stock write: what goes to the stocks row, and the refs for the memberships (undefined = keep). */
-export function withoutChainFields<T extends ChainFields>(input: T): Omit<T, 'chains' | 'valueChain' | 'valueChainPosition'> {
-  const { chains: _c, valueChain: _v, valueChainPosition: _p, ...rest } = input
+/** Splits the chain refs off a stock write: what goes to the stocks row, and the refs go to the memberships separately. */
+export function withoutChainFields<T extends { chains?: StockChainRef[] | undefined }>(input: T): Omit<T, 'chains'> {
+  const { chains: _c, ...rest } = input
   return rest
 }
 
@@ -124,7 +117,7 @@ export async function createStock(db: Db, userId: string, input: Parsed, listIds
       await repo.insertStock(tx, userId, row)
       for (const listId of wanted) await addMemberships(tx, userId, listId, [id])
       if (holding) await repo.upsertHolding(tx, userId, id, holdingRow(holding, row.currency as 'USD' | 'THB'))
-      const refs = input.chains ?? legacyRefs(input.valueChain, input.valueChainPosition)
+      const refs = input.chains ?? []
       if (refs.length > 0) await setStockChains(tx, userId, id, refs)
     })
   } catch (e) {
@@ -158,14 +151,9 @@ export async function updateStock(db: Db, userId: string, id: string, patch: Sto
   const next = { ...parsed.data, economicCycle: cycle.economicCycle }
   const { ticker: _t, market: _m, currency: _c, ...changes } = withoutChainFields(next)
 
-  // Chains: `chains` replaces the set; the legacy pair means exactly one chain (a position alone moves the first one).
-  let refs: StockChainRef[] | undefined
-  if (patch.chains !== undefined) refs = patch.chains
-  else if (touched.has('valueChain')) refs = legacyRefs(parsed.data.valueChain, parsed.data.valueChainPosition)
-  else if (touched.has('valueChainPosition')) {
-    refs = current.chains.map((c, i) => ({ chainId: c.chainId, position: i === 0 ? position(parsed.data.valueChainPosition) : c.position }))
-  }
-  const chainKeys = new Set(['chains', 'valueChain', 'valueChainPosition'])
+  // Chains: `chains` replaces the whole set; absent keeps it.
+  const refs: StockChainRef[] | undefined = patch.chains
+  const chainKeys = new Set(['chains'])
   const otherTouched = [...touched].some((k) => !chainKeys.has(k))
 
   const saved = await db.transaction(async (tx) => {

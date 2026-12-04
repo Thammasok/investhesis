@@ -13,11 +13,11 @@ export const SWING_NAME = 'Core / Swing: 2026?'
 export async function seedFilterDataset(user?: TestUser): Promise<SfeSeed> {
   const owner = user ?? (await newUser('e2e-sfe'))
   const api = await apiAs(owner)
-  const chain = (position: string) => ({ valueChain: 'Chain', valueChainPosition: position })
+  const chain = (position: string) => ({ valueChain: 'Chain', chainPosition: position })
   const stocks: Record<string, SavedStock> = {}
   const save = async (key: string, body: Record<string, unknown>) => (stocks[key] = await api.stock(body))
   await save('PTT', th('PTT', { name: 'PTT Public Company Limited', gicsSector: 'Energy', setIndustryGroup: 'Resources', economicCycle: 'Cyclical', ...chain('Upstream'), themes: ['Dividend'], holding: { shares: '1000', averageCost: '34.5' } }))
-  await save('PTTEP', th('PTTEP', { name: 'บริษัท ปตท. สำรวจและผลิตปิโตรเลียม จำกัด (มหาชน)', gicsSector: 'Energy', setIndustryGroup: 'Resources', economicCycle: 'Cyclical', valueChainPosition: 'None' }))
+  await save('PTTEP', th('PTTEP', { name: 'บริษัท ปตท. สำรวจและผลิตปิโตรเลียม จำกัด (มหาชน)', gicsSector: 'Energy', setIndustryGroup: 'Resources', economicCycle: 'Cyclical', chainPosition: 'None' }))
   await save('PTTGC', th('PTTGC', { name: 'PTT Global Chemical', gicsSector: 'Materials', setIndustryGroup: 'Resources', economicCycle: 'Sensitive' }))
   await save('KBANK', th('KBANK', { name: 'Kasikornbank' }))
   await save('CPALL', th('CPALL', { name: 'CP ALL', gicsSector: 'Consumer Staples', setIndustryGroup: 'Services', economicCycle: 'Defensive', themes: ['Dividend'] }))
@@ -27,7 +27,7 @@ export async function seedFilterDataset(user?: TestUser): Promise<SfeSeed> {
   await save('MSFT', us('MSFT', { name: 'Microsoft Corporation', gicsSector: 'Information Technology', themes: ['AI', 'Cloud'] }))
   await save('JNJ', us('JNJ', { name: 'Johnson & Johnson', gicsSector: 'Health Care', economicCycle: 'Defensive' }))
   await save('KO', us('KO', { name: 'Coca-Cola Company', gicsSector: 'Consumer Staples', economicCycle: 'Defensive', themes: ['Dividend'], holding: { shares: '10', averageCost: '60' } }))
-  await save('XOM', us('XOM', { name: 'Exxon Mobil', gicsSector: 'Energy', economicCycle: 'Cyclical', valueChainPosition: 'None' }))
+  await save('XOM', us('XOM', { name: 'Exxon Mobil', gicsSector: 'Energy', economicCycle: 'Cyclical', chainPosition: 'None' }))
   const core = await api.list('Core')
   for (const t of ['PTT', 'PTTEP', 'NVDA']) await api.addToList(core.id, (stocks[t] as SavedStock).id)
   const swing = await api.list(SWING_NAME)

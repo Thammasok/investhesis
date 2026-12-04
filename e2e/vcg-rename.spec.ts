@@ -44,7 +44,7 @@ test('TC-E-1110: rename from the graph header keeps the chain selected, with its
   expect(seen.filter((r) => r.method() === 'PATCH').map(label)).toEqual([`PATCH /chains/${(await seed.api.chains()).find((c) => c.name === 'AI and Semis')?.id}`])
   const names = (await seed.api.stocks()).filter((s) => ['ASML', 'AMAT', 'TSM', 'NVDA', 'MSFT', 'INTC'].includes(s.ticker)).map((s) => s.valueChain)
   expect(new Set(names)).toEqual(new Set(['AI and Semis']))
-  expect((await seed.api.stocks()).find((s) => s.ticker === 'BCP')?.valueChainPosition).toBeNull() // v2.0: a position of None is stored as no position
+  expect((await seed.api.stocks()).find((s) => s.ticker === 'BCP')?.chainPosition).toBeNull() // v2.0: a position of None is stored as no position
   expect((await seed.api.stocks()).find((s) => s.ticker === 'ASML')?.holding).toMatchObject({ shares: '2.0000' })
 
   // picks and switches send nothing
@@ -61,7 +61,7 @@ test('TC-E-1110: rename from the graph header keeps the chain selected, with its
   await expect(gview(page)).toHaveAccessibleName('Graph of AI and Semis')
 
   // 4. a chain made elsewhere meanwhile: the 409 asks for the merge with the v1.0 wording
-  await seed.api.stock(us('TGT', { name: 'Target Co', valueChain: 'Target', valueChainPosition: 'Upstream' }))
+  await seed.api.stock(us('TGT', { name: 'Target Co', valueChain: 'Target', chainPosition: 'Upstream' }))
   await editChain(page, 'AI and Semis')
   await nameBox(page).fill('target')
   await renameDialog(page).getByRole('button', { name: 'Save' }).click()
@@ -130,7 +130,7 @@ test('TC-E-1128: a chain deleted in another tab gives the 404, then the first re
   expect(params(page).get('chain')).toBe('oil & gas')
   await page.reload()
   await expect(page.getByText(/The chosen chain is not in this view/)).toBeVisible()
-  await seed.api.stock(us('NEW1', { name: 'New Oil', valueChain: 'Oil & Gas', valueChainPosition: 'Upstream' }))
+  await seed.api.stock(us('NEW1', { name: 'New Oil', valueChain: 'Oil & Gas', chainPosition: 'Upstream' }))
   await page.reload()
   await expect(gview(page)).toHaveAccessibleName('Graph of Oil & Gas')
   await expect(page.getByText(/The chosen chain is not in this view/)).toHaveCount(0)

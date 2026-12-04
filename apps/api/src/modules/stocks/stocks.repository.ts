@@ -23,18 +23,11 @@ const chains = sql<StockChainRow[]>`coalesce((select json_agg(json_build_object(
 const { userId: _userId, ...stockColumns } = getTableColumns(stocks)
 const columns = { ...stockColumns, listIds, holding, chains }
 
-/** The legacy `valueChain` / `valueChainPosition` come from the first membership, never from the old columns (removed in T-010). */
-const withLegacy = <T extends { chains: StockChainRow[]; valueChain: string | null; valueChainPosition: string | null }>(row: T): T => ({
-  ...row,
-  valueChain: row.chains[0]?.name ?? null,
-  valueChainPosition: row.chains[0]?.position ?? null,
-})
-
 const byTicker = sql`${stocks.ticker} collate "C"`
 
 export async function findOwnedStock(db: DbOrTx, userId: string, id: string): Promise<StockRow | undefined> {
   const [row] = await db.select(columns).from(stocks).where(and(eq(stocks.id, id), eq(stocks.userId, userId)))
-  return row && withLegacy(row)
+  return row
 }
 
 export async function listOwnedStocks(db: DbOrTx, userId: string, listId?: string): Promise<StockRow[]> {
@@ -45,7 +38,7 @@ export async function listOwnedStocks(db: DbOrTx, userId: string, listId?: strin
     )
   }
   const rows = await db.select(columns).from(stocks).where(and(...where)).orderBy(byTicker, stocks.market)
-  return rows.map(withLegacy)
+  return rows
 }
 
 /** Inserts one stock; a duplicate (market, ticker) surfaces as a pg error on STOCK_UNIQUE. */
@@ -66,7 +59,7 @@ export async function insertMany(db: DbOrTx, userId: string, rows: readonly NewS
     .select(columns)
     .from(stocks)
     .where(and(eq(stocks.userId, userId), inArray(stocks.id, inserted.map((r) => r.id))))
-  return found.map(withLegacy)
+  return found
 }
 
 export async function findByMarketTickers(
@@ -78,7 +71,7 @@ export async function findByMarketTickers(
   if (pairs.length === 0) return []
   const match = or(...pairs.map((p) => and(eq(stocks.market, p.market), eq(stocks.ticker, p.ticker))))
   const query = db.select(columns).from(stocks).where(and(eq(stocks.userId, userId), match))
-  return (await (opts.lock ? query.for('update') : query)).map(withLegacy)
+  return await (opts.lock ? query.for('update') : query)
 }
 
 export async function findIdByMarketTicker(db: DbOrTx, userId: string, market: string, ticker: string): Promise<string | undefined> {

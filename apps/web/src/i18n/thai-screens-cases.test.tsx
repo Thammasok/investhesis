@@ -30,7 +30,7 @@ const FREE_TEXT = ['Apple Inc', 'Core', 'AI & Semis', 'Quasar', 'Buy the dip', '
 const core = makeList('core', 'Core', 2)
 const ptt = makeStock({
   ticker: 'PTT', name: 'ปตท.', market: 'TH', exchange: 'SET', currency: 'THB', gicsSector: 'Energy', setIndustryGroup: 'Resources',
-  size: 'Large', style: 'Dividend', moat: 'Brand', themes: ['AI'], valueChain: 'AI & Semis', valueChainPosition: 'Upstream',
+  size: 'Large', style: 'Dividend', moat: 'Brand', themes: ['AI'], valueChain: 'AI & Semis', chainPosition: 'Upstream',
   indexMembership: ['SET50'], listIds: ['core'], holding: { shares: '1234.5', averageCost: '34.5', costCurrency: 'THB' },
 })
 const aapl = makeStock({ ticker: 'AAPL', name: 'Apple Inc', gicsSector: 'Information Technology', size: 'Mega', style: 'Growth', economicCycle: 'Cyclical', listIds: ['core'] })
@@ -244,8 +244,8 @@ describe('imports, filters, concentration, chains, theses in Thai', () => {
 
   it('TC-C-1023 the Filters sheet shows Thai headings, options as "<value>, <N> หุ้น" with ไม่ระบุ last, and keeps canonical addresses', async () => {
     const stocks = [
-      makeStock({ ticker: 'A', valueChain: 'Chips', valueChainPosition: 'Upstream' }), makeStock({ ticker: 'B', valueChain: 'Chips', valueChainPosition: 'Upstream' }),
-      makeStock({ ticker: 'C', valueChain: 'Chips', valueChainPosition: 'Downstream' }), makeStock({ ticker: 'D' }),
+      makeStock({ ticker: 'A', valueChain: 'Chips', chainPosition: 'Upstream' }), makeStock({ ticker: 'B', valueChain: 'Chips', chainPosition: 'Upstream' }),
+      makeStock({ ticker: 'C', valueChain: 'Chips', chainPosition: 'Downstream' }), makeStock({ ticker: 'D' }),
     ]
     const view = await inThai('/stocks', dataApi(stocks))
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${th.filters.sheet.filters}`) }))

@@ -16,7 +16,7 @@ test('TC-E-924: no amount, rate or chain name leaves the investor\'s browser exc
   test.setTimeout(180_000)
   const user = await newUser('e2e-vc-priv')
   const api = await apiAs(user)
-  const chain = (name: string, position = 'Upstream') => ({ valueChain: name, valueChainPosition: position })
+  const chain = (name: string, position = 'Upstream') => ({ valueChain: name, chainPosition: position })
   await api.stock(us('SECRETA', { name: 'Secret Holdings', ...chain(NAMES[0]!), holding: { shares: SHARES, averageCost: COST, costCurrency: 'USD' } }))
   await api.stock(th('SECRETB', { name: 'Private PCL', ...chain(NAMES[1]!, 'Midstream') }))
   await api.saveSettings({ usdThbRate: RATE })

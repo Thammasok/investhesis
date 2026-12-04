@@ -217,7 +217,6 @@ async function writeNewMemberships(tx: Tx, userId: string, rows: readonly { stoc
   const byChain = new Map<string, { stockId: string; position: ChainRef['position'] }[]>()
   for (const { stockId, chainId, position } of rows) byChain.set(chainId, [...(byChain.get(chainId) ?? []), { stockId, position }])
   for (const [chainId, members] of byChain) await chainsRepo.insertMembers(tx, userId, chainId, members)
-  await chainsRepo.mirrorLegacyColumns(tx, userId, [...new Set(rows.map((r) => r.stockId))])
 }
 
 const chunks = <T>(xs: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, (i + 1) * n))

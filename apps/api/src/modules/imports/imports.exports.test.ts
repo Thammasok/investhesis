@@ -28,8 +28,8 @@ const api = async (a: FastifyInstance, method: 'POST' | 'PATCH' | 'GET', url: st
 }
 
 const stockOf = (over: Partial<ExportableStock> & { ticker: string }): ExportableStock => ({
-  id: 'x', createdAt: '2026-01-01T00:00:00.000Z', market: 'US', exchange: 'NASDAQ', name: over.ticker, gicsSector: null, setIndustryGroup: null, chains: [], valueChain: null,
-  valueChainPosition: null, size: null, style: null, economicCycle: null, lynchType: null, lifeCycle: null, customers: [],
+  id: 'x', createdAt: '2026-01-01T00:00:00.000Z', market: 'US', exchange: 'NASDAQ', name: over.ticker, gicsSector: null, setIndustryGroup: null, chains: [],
+  size: null, style: null, economicCycle: null, lynchType: null, lifeCycle: null, customers: [],
   revenueTypes: [], moat: null, themes: [], volatility: null, indexMembership: [], holding: null, listIds: [], ...over,
 })
 const file = (rows: string[][]) => toDelimited([[...EXPORT_COLUMNS], ...rows], ',')
@@ -102,12 +102,12 @@ describe('import of a file written by the export', () => {
     const source = await t.appFor(newUserId())
     const fresh = await t.appFor(newUserId())
     const lenses = {
-      valueChain: 'Chips', valueChainPosition: 'Upstream', size: 'Mega', style: 'Growth', economicCycle: 'Cyclical',
+      chains: [{ name: 'Chips', position: 'Upstream' }], size: 'Mega', style: 'Growth', economicCycle: 'Cyclical',
       lynchType: 'Fast Grower', lifeCycle: 'Growth', customers: ['B2B', 'B2C'], revenueTypes: ['Product sale'],
       moat: 'Network effect', themes: ['AI', 'GPU'], volatility: 'High',
     }
     await api(source, 'POST', '/stocks', { ticker: 'NVDA', market: 'US', exchange: 'NASDAQ', name: 'NVIDIA, "Corp"', indexMembership: ['S&P 500', 'Nasdaq-100'], gicsSector: 'Information Technology', ...lenses, holding: { shares: '10', averageCost: '100' } })
-    await api(source, 'POST', '/stocks', { ticker: 'PTTEP', market: 'TH', exchange: 'SET', name: 'บริษัท ปตท. สำรวจ', indexMembership: ['SET50'], gicsSector: 'Energy', setIndustryGroup: 'Resources', ...lenses, valueChain: 'Oil and gas' })
+    await api(source, 'POST', '/stocks', { ticker: 'PTTEP', market: 'TH', exchange: 'SET', name: 'บริษัท ปตท. สำรวจ', indexMembership: ['SET50'], gicsSector: 'Energy', setIndustryGroup: 'Resources', ...lenses, chains: [{ name: 'Oil and gas', position: 'Upstream' }] })
     const core = await api(source, 'POST', '/lists', { name: 'Core' })
     const stocksOf = async (a: FastifyInstance) => ((await api(a, 'GET', '/stocks')) as { items: Json[] }).items
     await api(source, 'POST', `/lists/${core['id']}/stocks`, { stockId: (await stocksOf(source))[0]?.['id'] })
@@ -117,8 +117,10 @@ describe('import of a file written by the export', () => {
     expect(res.json()).toMatchObject({ headerWarnings: [], counts: { new: 2, duplicate: 0, error: 0 } })
     expect((await confirm(fresh, csv, { newListName: 'Imported' })).statusCode).toBeLessThan(300)
 
-    const keep = ['ticker', 'market', 'exchange', 'name', 'indexMembership', 'gicsSector', 'setIndustryGroup', 'valueChain', 'valueChainPosition', 'size', 'style', 'economicCycle', 'lynchType', 'lifeCycle', 'customers', 'revenueTypes', 'moat', 'themes', 'volatility']
-    const pick = (s: Json) => Object.fromEntries(keep.map((k) => [k, s[k]]))
+    const keep = ['ticker', 'market', 'exchange', 'name', 'indexMembership', 'gicsSector', 'setIndustryGroup', 'chains', 'size', 'style', 'economicCycle', 'lynchType', 'lifeCycle', 'customers', 'revenueTypes', 'moat', 'themes', 'volatility']
+    // Chain ids differ between accounts, so chains compare by name and position.
+    const chainsOf = (s: Json) => (s['chains'] as { name: string; position: string | null }[]).map(({ name, position }) => ({ name, position }))
+    const pick = (s: Json) => Object.fromEntries(keep.map((k) => [k, k === 'chains' ? chainsOf(s) : s[k]]))
     const byTicker = (xs: Json[]) => Object.fromEntries(xs.map((s) => [s['ticker'] as string, s]))
     const before = byTicker(await stocksOf(source))
     const after = byTicker(await stocksOf(fresh))

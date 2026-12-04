@@ -1,13 +1,17 @@
 import { ALL_EXCHANGES, ALL_INDEXES, LENS_VALUES, MARKETS, type Market } from './vocabulary.ts'
 import { MESSAGES } from './messages.ts'
 import { StockInput } from './stock-schema.ts'
-import { CHAIN_LIMITS, chainKey, parseChainCell, type StockChainRef } from './chains.ts'
+import { CHAIN_LIMITS, ChainName, chainKey, parseChainCell, type StockChainRef } from './chains.ts'
+import { fields } from './fields.ts'
+
+/** The old `value_chain` and `value_chain_position` columns are file headers only: they are not StockInput keys. */
+export type TemplateField = keyof StockInput | 'valueChain' | 'valueChainPosition'
 
 export type TemplateColumn = {
   header: string
   /** The StockInput key this column fills (for TH rows `thField`, when present, replaces it). */
-  field: keyof StockInput
-  thField?: keyof StockInput
+  field: TemplateField
+  thField?: TemplateField
   kind: 'single' | 'multi'
 }
 
@@ -52,7 +56,7 @@ export type RowResult =
   | { ok: false; errors: FieldError[] }
 
 /** Value lists used to put a cell into its canonical spelling, by StockInput key. */
-const CANONICAL: Partial<Record<keyof StockInput, readonly string[]>> = {
+const CANONICAL: Partial<Record<TemplateField, readonly string[]>> = {
   market: MARKETS,
   exchange: ALL_EXCHANGES,
   indexMembership: ALL_INDEXES,
@@ -71,7 +75,7 @@ const CANONICAL: Partial<Record<keyof StockInput, readonly string[]>> = {
 }
 
 /** Case-insensitive match to the canonical spelling; an unknown value is returned as typed. */
-function canonical(field: keyof StockInput, value: string): string {
+function canonical(field: TemplateField, value: string): string {
   const wanted = value.toLowerCase()
   return CANONICAL[field]?.find((v) => v.toLowerCase() === wanted) ?? value
 }
@@ -105,7 +109,7 @@ export function canonicaliseRow(cells: Readonly<Record<string, string>>): RowRes
     } else if (column.header === 'gics_sector') {
       if (market !== 'TH') continue
       raw[column.field] = text === '' ? null : canonical(column.field, text)
-    } else if (column.header === 'value_chains') {
+    } else if (column.header === 'value_chains' || column.header === 'value_chain' || column.header === 'value_chain_position') {
       continue
     } else if (column.kind === 'multi') {
       raw[column.field] = text
@@ -136,12 +140,19 @@ export function canonicaliseRow(cells: Readonly<Record<string, string>>): RowRes
     positions.set(key, ref.position)
     chains.push({ name: ref.name, position: ref.position })
   }
-  if (parsed.success && parsed.data.valueChain) {
-    const { valueChain: name, valueChainPosition } = parsed.data
-    const position = valueChainPosition && valueChainPosition !== 'None' ? (valueChainPosition as StockChainRef['position']) : null
-    const key = chainKey(name)
-    if (!positions.has(key)) chains.push({ name, position })
-    else if (positions.get(key) !== position) warnings.push(MESSAGES.chainPositionConflict(name))
+  // The old name and position pair: validated here, then merged with the cell's chains (union by key).
+  const oldName = cell('value_chain')
+  const oldPosition = canonical('valueChainPosition', cell('value_chain_position'))
+  const name = oldName === '' ? undefined : ChainName.safeParse(oldName)
+  if (name && !name.success) errors.push({ path: 'valueChain', column: 'value_chain', message: name.error.issues[0]?.message ?? MESSAGES.rowBadValue })
+  const position = oldPosition === '' ? undefined : fields.valueChainPosition.safeParse(oldPosition)
+  if (position && !position.success) errors.push({ path: 'valueChainPosition', column: 'value_chain_position', message: position.error.issues[0]?.message ?? MESSAGES.rowBadValue })
+  if (position?.success && position.data !== 'None' && oldName === '') errors.push({ path: 'valueChain', column: 'value_chain', message: MESSAGES.chainNeedsName })
+  if (name?.success && (!position || position.success)) {
+    const ref = position?.success && position.data !== 'None' ? (position.data as StockChainRef['position']) : null
+    const key = chainKey(name.data)
+    if (!positions.has(key)) chains.push({ name: name.data, position: ref })
+    else if (positions.get(key) !== ref) warnings.push(MESSAGES.chainPositionConflict(name.data))
   }
   if (chains.length > CHAIN_LIMITS.chainsPerStock && errors.length === 0) {
     errors.push({ path: 'chains', column: 'value_chains', message: MESSAGES.stockChainLimit })

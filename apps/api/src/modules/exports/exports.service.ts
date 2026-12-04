@@ -84,7 +84,7 @@ export async function buildBackup(db: Db, userId: string, now: Date): Promise<Ba
     formatVersion: 3,
     exportedAt: now.toISOString(),
     chains,
-    stocks: stocks.map(({ listIds: _listIds, chains: _chains, valueChain: _v, valueChainPosition: _p, ...stock }) => ({
+    stocks: stocks.map(({ listIds: _listIds, chains: _chains, ...stock }) => ({
       ...stock,
       chains: chainMembers.get(stock.id) ?? [],
     })),

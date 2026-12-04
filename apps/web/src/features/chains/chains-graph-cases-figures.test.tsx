@@ -88,7 +88,7 @@ describe('chain list', () => {
 
   it('TC-C-1111: the list and Lanes show the same chains in the same order', async () => {
     const rows: Array<[string, number]> = [['b', 10], ['B', 10], ['a', 10], ['Z', 4], ['ก', 4], ['Chain', 1]]
-    const stocks = rows.flatMap(([name, n], i) => Array.from({ length: n }, (_, k) => stockOf(`T${i}x${k}`, { valueChain: name, valueChainPosition: 'Upstream' })))
+    const stocks = rows.flatMap(([name, n], i) => Array.from({ length: n }, (_, k) => stockOf(`T${i}x${k}`, { valueChain: name, chainPosition: 'Upstream' })))
     const lanes = await openChains('/chains', apiOf(stocks))
     const laneTitles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     lanes.unmount()
@@ -102,7 +102,7 @@ describe('chain list', () => {
   it('TC-C-1112: the current item scrolls into view without smooth behaviour and each link is a real anchor', async () => {
     const spy = vi.spyOn(Element.prototype, 'scrollIntoView')
     const stocks = Array.from({ length: 20 }, (_, i) =>
-      stockOf(`C${i}`, { valueChain: `Chain ${String(i + 1).padStart(2, '0')}`, valueChainPosition: 'Upstream', createdAt: new Date(2026, 0, 1, 0, 0, 30 - i).toISOString() }),
+      stockOf(`C${i}`, { valueChain: `Chain ${String(i + 1).padStart(2, '0')}`, chainPosition: 'Upstream', createdAt: new Date(2026, 0, 1, 0, 0, 30 - i).toISOString() }),
     )
     await openChains('/chains?view=graph&chain=chain%2017', apiOf(stocks))
     await canvas('Chain 17')
@@ -145,9 +145,9 @@ describe('figures, stages and nodes', () => {
 
   it('TC-C-1114: exact figures at the rate boundaries, in both views, and without a rate', async () => {
     const stocks = [
-      stockOf('T1', { ...TH, valueChain: 'Edge', valueChainPosition: 'Upstream', holding: held('3', '0.1', 'THB') }),
-      stockOf('T2', { ...TH, valueChain: 'Edge', valueChainPosition: 'Midstream', holding: held('9007199254740993', '1', 'THB') }),
-      stockOf('U1', { valueChain: 'Edge', valueChainPosition: 'Downstream', holding: held('1', '0.01', 'USD') }),
+      stockOf('T1', { ...TH, valueChain: 'Edge', chainPosition: 'Upstream', holding: held('3', '0.1', 'THB') }),
+      stockOf('T2', { ...TH, valueChain: 'Edge', chainPosition: 'Midstream', holding: held('9007199254740993', '1', 'THB') }),
+      stockOf('U1', { valueChain: 'Edge', chainPosition: 'Downstream', holding: held('1', '0.01', 'USD') }),
     ]
     const settings = { ...DEFAULT_SETTINGS, usdThbRate: '36.123456' }
     const graph = await openGraph(stocks, 'Edge', '', settings)
@@ -254,8 +254,8 @@ describe('figures, stages and nodes', () => {
     const long = 'The Very Long Company Name Public Company Limited (Thailand)'
     const markup = '<img src=x onerror=alert(1)>'
     const stocks = [
-      stockOf('WIDE', { name: long, valueChain: markup, valueChainPosition: 'Upstream' }),
-      stockOf('BOLD', { name: '<b>bold</b>', valueChain: markup, valueChainPosition: 'Midstream' }),
+      stockOf('WIDE', { name: long, valueChain: markup, chainPosition: 'Upstream' }),
+      stockOf('BOLD', { name: '<b>bold</b>', valueChain: markup, chainPosition: 'Midstream' }),
     ]
     const stub = apiOf(stocks)
     await openChains(`/chains?view=graph&chain=${encodeURIComponent(markup)}`, stub)

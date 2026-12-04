@@ -34,7 +34,7 @@ const memberships = (stockId: string) =>
   )
 
 describe('stocks and chain memberships', () => {
-  it('TC-U-1340 a stock carries its chains in chain order plus the legacy pair', async () => {
+  it('TC-U-1340 a stock carries its chains in chain order', async () => {
     const { userId, app } = await as()
     const a = await mk(userId, 'Alpha', 1)
     const b = await mk(userId, 'Beta', 0)
@@ -48,9 +48,9 @@ describe('stocks and chain memberships', () => {
         { chainId: b, name: 'Beta', order: 0, position: null },
         { chainId: a, name: 'Alpha', order: 1, position: 'Upstream' },
       ],
-      valueChain: 'Beta',
-      valueChainPosition: null,
     })
+    expect(res.json()).not.toHaveProperty('valueChain')
+    expect(res.json()).not.toHaveProperty('valueChainPosition')
     const list = (await call(app, 'GET', '/stocks')).json().items
     expect(list).toHaveLength(1)
     expect(list[0].chains).toHaveLength(2)
@@ -66,7 +66,6 @@ describe('stocks and chain memberships', () => {
       ['AI & Semis', 0, 'Upstream'],
       ['Gaming', 1, 'Midstream'],
     ])
-    expect(out.valueChain).toBe('AI & Semis')
     expect(await memberships(out.id)).toEqual([
       { name: 'AI & Semis', position: 'Upstream' },
       { name: 'Gaming', position: 'Midstream' },
@@ -97,40 +96,27 @@ describe('stocks and chain memberships', () => {
     expect(await updatedAt()).toBeGreaterThan(2020)
 
     const cleared = await call(app, 'PATCH', `/stocks/${s}`, { chains: [] })
-    expect(cleared.json()).toMatchObject({ chains: [], valueChain: null, valueChainPosition: null })
+    expect(cleared.json()).toMatchObject({ chains: [] })
     expect(await memberships(s)).toEqual([])
-    expect((await q('select value_chain from app.stocks where id = $1', [s]))[0]).toEqual({ value_chain: null })
   })
 
-  it('TC-U-1343 the legacy pair maps to one membership', async () => {
+  it('TC-U-1401 the legacy fields are unknown keys and /chains/rename is gone', async () => {
     const { userId, app } = await as()
-    const a = await mk(userId, 'A', 0)
-    const b = await mk(userId, 'B', 1)
-    const s = await seedStock(t.handle, userId, 'S1343')
-    await join(userId, a, s)
-    await join(userId, b, s)
-    const set = await call(app, 'PATCH', `/stocks/${s}`, { valueChain: 'Oil & Gas', valueChainPosition: 'Upstream' })
-    expect(set.statusCode).toBe(200)
-    expect(set.json()).toMatchObject({ valueChain: 'Oil & Gas', valueChainPosition: 'Upstream' })
-    expect(await memberships(s)).toEqual([{ name: 'Oil & Gas', position: 'Upstream' }])
-    const again = await call(app, 'PATCH', `/stocks/${s}`, { valueChain: 'oil & gas', valueChainPosition: 'Upstream' })
-    expect(again.json().chains).toHaveLength(1)
-    expect(await q('select 1 from app.chains where user_id = $1 and name_key = $2', [userId, 'oil & gas'])).toHaveLength(1)
-    const cleared = await call(app, 'PATCH', `/stocks/${s}`, { valueChain: null, valueChainPosition: null })
-    expect(cleared.json()).toMatchObject({ chains: [], valueChain: null })
-    expect(await memberships(s)).toEqual([])
-    const created = await call(app, 'POST', '/stocks', body('N1343', { valueChain: 'Cloud', valueChainPosition: 'Downstream' }))
-    expect(created.json()).toMatchObject({ chains: [{ name: 'Cloud', position: 'Downstream' }], valueChain: 'Cloud', valueChainPosition: 'Downstream' })
+    const s = await seedStock(t.handle, userId, 'S1401')
+    const patch = await call(app, 'PATCH', `/stocks/${s}`, { valueChain: 'X' })
+    expect(patch.statusCode).toBe(400)
+    expect(patch.json().code).toBe('validation_failed')
+    expect(patch.json().errors[0].path).toBe('valueChain')
+    const position = await call(app, 'POST', '/stocks', body('N1401', { valueChainPosition: 'Upstream' }))
+    expect(position.statusCode).toBe(400)
+    expect(position.json().errors[0].path).toBe('valueChainPosition')
+    const rename = await call(app, 'POST', '/chains/rename', { from: 'a', to: 'b' })
+    expect(rename.statusCode).toBe(404)
   })
 
-  it('TC-U-1344 chains and the legacy pair together, unknown id, duplicates', async () => {
+  it('TC-U-1344 an unknown chain id and duplicate chains are refused', async () => {
     const { userId, app } = await as()
     const s = await seedStock(t.handle, userId, 'S1344')
-    const both = await call(app, 'PATCH', `/stocks/${s}`, { chains: [], valueChain: 'X' })
-    expect(both.statusCode).toBe(400)
-    expect(both.json().code).toBe('validation_failed')
-    const bothCreate = await call(app, 'POST', '/stocks', body('B1344', { chains: [], valueChain: null }))
-    expect(bothCreate.statusCode).toBe(400)
     const unknown = await call(app, 'PATCH', `/stocks/${s}`, { chains: [{ chainId: uuidv7(), position: null }] })
     expect(unknown.statusCode).toBe(400)
     expect(unknown.json().errors[0].path).toBe('chains.0.chainId')
@@ -140,51 +126,30 @@ describe('stocks and chain memberships', () => {
     expect(await q('select 1 from app.chains where user_id = $1', [userId])).toHaveLength(0)
   })
 
-  it('TC-U-1345 the rename adapter keeps the v1.0 contract on the tables', async () => {
-    const { userId, app } = await as()
-    const semis = await mk(userId, 'AI semis', 0)
-    const target = await mk(userId, 'AI & Semis', 1)
-    const [s1, s2, s3] = await Promise.all(['R1', 'R2', 'R3'].map((x) => seedStock(t.handle, userId, `${x}1345`)))
-    await join(userId, semis, s1 as string, 'Upstream')
-    await join(userId, semis, s2 as string)
-    await join(userId, target, s3 as string, 'Midstream')
-    const clash = await call(app, 'POST', '/chains/rename', { from: 'ai semis', to: 'AI & Semis' })
-    expect(clash.statusCode).toBe(409)
-    expect(clash.json()).toMatchObject({ code: 'chain_exists', existingName: 'AI & Semis', existingCount: 1 })
-    const merged = await call(app, 'POST', '/chains/rename', { from: 'ai semis', to: 'AI & Semis', merge: true })
-    expect(merged.statusCode).toBe(200)
-    expect(merged.json()).toEqual({ name: 'AI & Semis', changed: 2, merged: true })
-    expect(await q('select name from app.chains where user_id = $1', [userId])).toEqual([{ name: 'AI & Semis' }])
-    expect(await memberships(s1 as string)).toEqual([{ name: 'AI & Semis', position: 'Upstream' }])
-    const missing = await call(app, 'POST', '/chains/rename', { from: 'nope', to: 'x' })
-    expect(missing.statusCode).toBe(404)
-    expect(missing.json().code).toBe('chain_not_found')
-  })
-
   it('TC-U-1346 an import keeps writing chains through memberships', async () => {
     const { userId, app } = await as()
     const { multipart, filePart } = await import('../../../test/multipart.ts')
     const csv = 'ticker,market,exchange,name,value_chain,value_chain_position\nEV1346,US,NASDAQ,Electric,EV,Downstream\n'
     const res = await app.inject({ method: 'POST', url: '/imports', ...multipart([{ name: 'duplicateMode', value: 'skip' }, { name: 'newListName', value: 'Imported 1346' }, filePart(csv, 'f.csv')]) })
     expect(res.statusCode).toBe(200)
-    const stocks = (await call(app, 'GET', '/stocks')).json().items as { id: string; ticker: string; valueChain: string; chains: unknown[] }[]
+    const stocks = (await call(app, 'GET', '/stocks')).json().items as { id: string; ticker: string; chains: unknown[] }[]
     const ev = stocks.find((s) => s.ticker === 'EV1346')
-    expect(ev?.valueChain).toBe('EV')
     expect(ev?.chains).toMatchObject([{ name: 'EV', position: 'Downstream' }])
     expect(await q('select 1 from app.chains where user_id = $1 and name = $2', [userId, 'EV'])).toHaveLength(1)
   })
 
   it('TC-U-1431 a stock save that fails after the memberships are written leaves no new chain and no membership', async () => {
     const { userId, app } = await as()
-    const real = chainsRepo.mirrorLegacyColumns
-    chainsRepo.mirrorLegacyColumns = async () => {
+    const real = chainsRepo.setStockMemberships
+    chainsRepo.setStockMemberships = async (...args) => {
+      await real(...args)
       throw new Error('boom after the memberships')
     }
     try {
       const res = await call(app, 'POST', '/stocks', body('F1431', { chains: [{ name: 'Doomed', position: null }] }))
       expect(res.statusCode).toBe(500)
     } finally {
-      chainsRepo.mirrorLegacyColumns = real
+      chainsRepo.setStockMemberships = real
     }
     expect(await q('select 1 from app.chains where user_id = $1', [userId])).toHaveLength(0)
     expect(await q('select 1 from app.chain_stocks where user_id = $1', [userId])).toHaveLength(0)

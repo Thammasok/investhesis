@@ -34,10 +34,10 @@ describe('value chains page', () => {
     await open(
       '/chains',
       api([
-        makeStock({ ticker: 'ASML', valueChain: 'AI & Semis', valueChainPosition: 'Upstream' }),
-        makeStock({ ticker: 'TSM', valueChain: 'AI & Semis', valueChainPosition: 'Midstream', holding: held('10.0000', '100.0000') }),
-        makeStock({ ticker: 'MSFT', valueChain: 'AI & Semis', valueChainPosition: 'Downstream' }),
-        makeStock({ ticker: 'PTT', ...th, valueChain: 'Oil & Gas', valueChainPosition: 'Upstream' }),
+        makeStock({ ticker: 'ASML', valueChain: 'AI & Semis', chainPosition: 'Upstream' }),
+        makeStock({ ticker: 'TSM', valueChain: 'AI & Semis', chainPosition: 'Midstream', holding: held('10.0000', '100.0000') }),
+        makeStock({ ticker: 'MSFT', valueChain: 'AI & Semis', chainPosition: 'Downstream' }),
+        makeStock({ ticker: 'PTT', ...th, valueChain: 'Oil & Gas', chainPosition: 'Upstream' }),
       ]),
     )
     const names = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
@@ -56,10 +56,10 @@ describe('value chains page', () => {
     await open(
       '/chains',
       api([
-        makeStock({ ticker: 'INTC', valueChain: 'Chips', valueChainPosition: 'Integrated' }),
-        makeStock({ ticker: 'BCP', valueChain: 'Chips', valueChainPosition: 'None' }),
-        makeStock({ ticker: 'UP', valueChain: 'Chips', valueChainPosition: 'Upstream' }),
-        makeStock({ ticker: 'ONLY', valueChain: 'Simple', valueChainPosition: 'Upstream' }),
+        makeStock({ ticker: 'INTC', valueChain: 'Chips', chainPosition: 'Integrated' }),
+        makeStock({ ticker: 'BCP', valueChain: 'Chips', chainPosition: 'None' }),
+        makeStock({ ticker: 'UP', valueChain: 'Chips', chainPosition: 'Upstream' }),
+        makeStock({ ticker: 'ONLY', valueChain: 'Simple', chainPosition: 'Upstream' }),
       ]),
     )
     const chips = chain('Chips')
@@ -76,9 +76,9 @@ describe('value chains page', () => {
     await open(
       '/chains',
       api([
-        makeStock({ ticker: 'TSM', valueChain: 'AI', valueChainPosition: 'Midstream', holding: held('10.0000', '100.0000') }),
-        makeStock({ ticker: 'NVDA', valueChain: 'AI', valueChainPosition: 'Midstream' }),
-        makeStock({ ticker: 'NONE', valueChain: 'Plain', valueChainPosition: 'Upstream' }),
+        makeStock({ ticker: 'TSM', valueChain: 'AI', chainPosition: 'Midstream', holding: held('10.0000', '100.0000') }),
+        makeStock({ ticker: 'NVDA', valueChain: 'AI', chainPosition: 'Midstream' }),
+        makeStock({ ticker: 'NONE', valueChain: 'Plain', chainPosition: 'Upstream' }),
       ]),
     )
     const mid = lane(chain('AI'), 'Midstream')
@@ -92,9 +92,9 @@ describe('value chains page', () => {
 
   it('TC-U-930: scope and filters narrow the chains without a request', async () => {
     const stub = api([
-      makeStock({ ticker: 'A', ...th, valueChain: 'Held chain', valueChainPosition: 'Upstream', holding: held('1.0000', '1.0000') }),
-      makeStock({ ticker: 'B', valueChain: 'Held chain', valueChainPosition: 'Upstream', holding: held('1.0000', '1.0000', 'USD') }),
-      makeStock({ ticker: 'C', ...th, valueChain: 'Other chain', valueChainPosition: 'Upstream' }),
+      makeStock({ ticker: 'A', ...th, valueChain: 'Held chain', chainPosition: 'Upstream', holding: held('1.0000', '1.0000') }),
+      makeStock({ ticker: 'B', valueChain: 'Held chain', chainPosition: 'Upstream', holding: held('1.0000', '1.0000', 'USD') }),
+      makeStock({ ticker: 'C', ...th, valueChain: 'Other chain', chainPosition: 'Upstream' }),
     ])
     const { router } = await open('/chains', stub)
     const baseline = stub.calls.length
@@ -117,7 +117,7 @@ describe('value chains page', () => {
 
   it('TC-U-931: stocks without a chain are counted and linked by scope', async () => {
     const stocks = [
-      makeStock({ ticker: 'IN', valueChain: 'X', valueChainPosition: 'Upstream', listIds: ['L1'], holding: held('1.0000', '1.0000') }),
+      makeStock({ ticker: 'IN', valueChain: 'X', chainPosition: 'Upstream', listIds: ['L1'], holding: held('1.0000', '1.0000') }),
       ...['N1', 'N2', 'N3', 'N4'].map((t) => makeStock({ ticker: t, listIds: ['L1'], holding: held('1.0000', '1.0000') })),
     ]
     const href = () => screen.getByRole('link', { name: 'Show them' }).getAttribute('href')
@@ -140,7 +140,7 @@ describe('value chains page', () => {
   it('TC-U-932: chain and concentration links carry scope and filters', async () => {
     await open(
       `/chains?scope=held&market=TH&valueChain=${chainIdFor('Old')}`,
-      api([makeStock({ ticker: 'A', ...th, valueChain: 'AI & Semis', valueChainPosition: 'Upstream', holding: held('1.0000', '1.0000') })]),
+      api([makeStock({ ticker: 'A', ...th, valueChain: 'AI & Semis', chainPosition: 'Upstream', holding: held('1.0000', '1.0000') })]),
     )
     // The old value-chain pick hides the stock; clear it by address for the link read.
     expect(screen.queryByRole('region', { name: 'AI & Semis' })).toBeNull()
@@ -153,7 +153,7 @@ describe('value chains page', () => {
   it('TC-U-932: the chain link replaces value-chain picks and keeps the rest', async () => {
     await open(
       '/chains?scope=held&market=TH',
-      api([makeStock({ ticker: 'A', ...th, valueChain: 'AI & Semis', valueChainPosition: 'Upstream', holding: held('1.0000', '1.0000') })]),
+      api([makeStock({ ticker: 'A', ...th, valueChain: 'AI & Semis', chainPosition: 'Upstream', holding: held('1.0000', '1.0000') })]),
     )
     const stocksLink = within(chain('AI & Semis')).getByRole('link', { name: /^Stocks/ })
     const url = new URL(stocksLink.getAttribute('href') as string, 'http://x')
@@ -189,8 +189,8 @@ describe('value chains page', () => {
     await open(
       '/chains',
       api([
-        makeStock({ ticker: 'USD', valueChain: 'X', valueChainPosition: 'Upstream', holding: held('1.0000', '10.0000', 'USD') }),
-        makeStock({ ticker: 'NOSH', valueChain: 'X', valueChainPosition: 'Upstream', holding: held(null, null) }),
+        makeStock({ ticker: 'USD', valueChain: 'X', chainPosition: 'Upstream', holding: held('1.0000', '10.0000', 'USD') }),
+        makeStock({ ticker: 'NOSH', valueChain: 'X', chainPosition: 'Upstream', holding: held(null, null) }),
       ]),
     )
     const note = screen.getByText('USD holdings are left out of values until you save a rate.').closest('[role="status"]') as HTMLElement
@@ -203,7 +203,7 @@ describe('value chains page', () => {
   it('TC-U-934: only no amounts, no rate note', async () => {
     await open(
       '/chains',
-      api([makeStock({ ticker: 'NOSH', valueChain: 'X', valueChainPosition: 'Upstream', holding: held(null, null) })]),
+      api([makeStock({ ticker: 'NOSH', valueChain: 'X', chainPosition: 'Upstream', holding: held(null, null) })]),
     )
     expect(screen.queryByText(/USD holdings are left out/)).toBeNull()
     expect(within(chain('X')).getByText('1 held stock has no shares or cost and is left out of the value.')).toBeInTheDocument()
@@ -235,7 +235,7 @@ describe('value chains page', () => {
       makeStock({
         ticker: `T${i}`,
         valueChain: `Chain ${i % 20}`,
-        valueChainPosition: ['Upstream', 'Midstream', 'Downstream', 'Integrated'][i % 4] as string,
+        chainPosition: ['Upstream', 'Midstream', 'Downstream', 'Integrated'][i % 4] as string,
         holding: i % 2 === 0 ? held('10.0000', `${i + 1}.5000`) : null,
         listIds: i % 7 === 0 ? ['L1'] : [],
       }),

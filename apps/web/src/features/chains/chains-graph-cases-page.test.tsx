@@ -299,8 +299,8 @@ describe('whole journeys', () => {
 
   it('TC-C-1144: shares, average cost and the rate never reach the page, only the value at cost', async () => {
     const stocks = [
-      stockOf('S1', { ...TH, valueChain: 'Secret', valueChainPosition: 'Upstream', holding: held('7777.1234', '1234.5678', 'THB') }),
-      stockOf('S2', { valueChain: 'Secret', valueChainPosition: 'Midstream', holding: held('3', '5', 'USD') }),
+      stockOf('S1', { ...TH, valueChain: 'Secret', chainPosition: 'Upstream', holding: held('7777.1234', '1234.5678', 'THB') }),
+      stockOf('S2', { valueChain: 'Secret', chainPosition: 'Midstream', holding: held('3', '5', 'USD') }),
     ]
     await openChains('/chains?view=graph', apiOf(stocks, { ...DEFAULT_SETTINGS, usdThbRate: '36.123456' }))
     const region = await canvas('Secret')
@@ -326,7 +326,7 @@ describe('whole journeys', () => {
       stockOf(`C${String(i).padStart(3, '0')}`, {
         ...TH,
         valueChain: `Chain ${String(Math.floor(i / 10) + 1).padStart(2, '0')}`,
-        valueChainPosition: ['Upstream', 'Midstream', 'Downstream'][i % 3]!,
+        chainPosition: ['Upstream', 'Midstream', 'Downstream'][i % 3]!,
         listIds: i < 50 ? ['L-core'] : [],
         holding: i % 2 === 0 ? held('10', `${i + 1}.50`, 'THB') : null,
       }),
