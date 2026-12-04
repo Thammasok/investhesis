@@ -908,7 +908,7 @@ unit:
   FR-214 (preview), NFR-207, NFR-208.
 - agent: react-vite-developer
 - depends_on: [T-004, T-005, T-006]
-- status: doing
+- status: review
 - size: M
 ```
 
