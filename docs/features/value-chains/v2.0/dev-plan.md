@@ -908,7 +908,7 @@ unit:
   FR-214 (preview), NFR-207, NFR-208.
 - agent: react-vite-developer
 - depends_on: [T-004, T-005, T-006]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -998,7 +998,7 @@ unit:
   ADR-204.
 - agent: software-engineer-backend
 - depends_on: [T-005, T-007, T-008, T-009]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -1096,7 +1096,7 @@ unit:
   docs/features/value-chains/v2.0/test-report.md; update CLAUDE.md for the tests and commands.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009, T-010, T-011]
-- status: review
+- status: done
 - size: L
 ```
 
