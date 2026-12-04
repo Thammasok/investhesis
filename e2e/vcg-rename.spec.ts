@@ -143,7 +143,7 @@ test('TC-E-1128: a chain deleted in another tab gives the 404, then the first re
 // name box with select(), so text typed during the animation is replaced by the next key. The animations are slowed
 // to a twentieth through the DevTools protocol so the first half of the name is typed while the menu is still closing
 // on every run (test-speed T-007; seen as "mis" and "I and Semis" on 6 workers).
-test.fail('TC-E-1110 [F-VC-5]: a name typed while the chain menu is still closing is kept whole', async ({ page }) => {
+test('TC-E-1110 [F-VC-5]: a name typed while the chain menu is still closing is kept whole', async ({ page }) => {
   const seed = await seedChainsDataset()
   await openGraph(page, seed.user)
   const cdp = await page.context().newCDPSession(page)

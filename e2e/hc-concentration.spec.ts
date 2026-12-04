@@ -125,12 +125,12 @@ test.describe('concentration page', () => {
     expect(await api.settings()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
   })
 
-  // Finding HF-8: saving the settings and then changing Group by, Scope or Measure while the re-read after the save is
-  // still running leaves the page on the old settings (here "No exchange rate saved", Value at cost disabled) until a
-  // reload. The query-only navigation cancels the re-read, and the route's shouldRevalidate does not re-read on a
-  // query change. GET /settings is held until Group by has changed, so the race is the same on every run (found by
-  // TC-E-414 on 8 workers, test-speed T-007).
-  test.fail('TC-E-407 [HF-8]: a regroup right after saving the rate still shows the saved rate', async ({ page }) => {
+  // Finding HF-8 (fixed): saving the settings and then changing Group by, Scope or Measure while the re-read after the save is
+  // still running left the page on the old settings (here "No exchange rate saved", Value at cost disabled) until a reload,
+  // because the query-only navigation cancelled the re-read. The page now writes the change once no fetcher is busy.
+  // GET /settings is held until Group by has been picked, so the race is the same on every run (found by TC-E-414 on 8
+  // workers, test-speed T-007).
+  test('TC-E-407 [HF-8]: a regroup right after saving the rate still shows the saved rate', async ({ page }) => {
     const user = await newUser('e2e-hc-hf8')
     const api = await apiAs(user)
     await api.stock(us('PRIV', { name: 'Privacy Inc', gicsSector: 'Information Technology', holding: { shares: '1', averageCost: '2' } }))
@@ -147,11 +147,11 @@ test.describe('concentration page', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
     await expect(toast(page, 'Settings saved')).toBeVisible()
     await pickOption(page, 'Group by', 'Style')
-    await expect.poll(() => new URL(page.url()).searchParams.get('lens')).toBe('style')
     release()
     await page.unrouteAll({ behavior: 'wait' })
 
-    await expect(page.getByText(/1 USD = 36\.5 THB/)).toBeVisible()
+    await expect(page.getByText(/1 USD = 36\.50 THB/)).toBeVisible()
+    await expect.poll(() => new URL(page.url()).searchParams.get('lens')).toBe('style')
   })
 
   test('TC-E-408: the threshold and rate persist across a reload and a second device', async ({ page, browser }) => {

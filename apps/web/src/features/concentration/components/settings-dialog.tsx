@@ -22,6 +22,8 @@ export type SettingsDialogProps = {
   initialFocus: 'threshold' | 'rate'
   /** The button that opened it, so focus can go back (the Set rate button may be gone after a save). */
   returnFocusTo?: React.RefObject<HTMLElement | null>
+  /** Called once when a save was answered ok, while the page is still re-reading (the dialog closes and its fetcher goes). */
+  onSaved?: () => void
 }
 
 /** A problem kept as data, so it follows a language switch: one of this form's own checks, or the API's rule message. */
@@ -37,7 +39,7 @@ const sameRate = (a: string, b: string) => {
 }
 
 /** Threshold and USD to THB rate. The form mounts with the dialog, so every opening starts from the saved values. */
-export function ConcentrationSettingsDialog({ open, onOpenChange, settings, initialFocus, returnFocusTo }: SettingsDialogProps) {
+export function ConcentrationSettingsDialog({ open, onOpenChange, settings, initialFocus, returnFocusTo, onSaved }: SettingsDialogProps) {
   const thresholdRef = useRef<HTMLInputElement>(null)
   const rateRef = useRef<HTMLInputElement>(null)
   return (
@@ -58,6 +60,7 @@ export function ConcentrationSettingsDialog({ open, onOpenChange, settings, init
           settings={settings}
           thresholdRef={thresholdRef}
           rateRef={rateRef}
+          onSaved={onSaved}
           onDone={() => onOpenChange(false)}
           onCancel={() => onOpenChange(false)}
         />
@@ -70,12 +73,14 @@ function SettingsForm({
   settings,
   thresholdRef,
   rateRef,
+  onSaved,
   onDone,
   onCancel,
 }: {
   settings: Settings
   thresholdRef: React.RefObject<HTMLInputElement | null>
   rateRef: React.RefObject<HTMLInputElement | null>
+  onSaved?: () => void
   onDone: () => void
   onCancel: () => void
 }) {
@@ -104,7 +109,10 @@ function SettingsForm({
     if (!result || handled.current === result) return
     handled.current = result
     sending.current = false
-    if (result.ok) onDone()
+    if (result.ok) {
+      onSaved?.()
+      onDone()
+    }
     else if (serverErrors.threshold) thresholdRef.current?.focus()
     else if (serverErrors.rate) rateRef.current?.focus()
   })

@@ -94,7 +94,7 @@ Not fixed, for the owner (outside this slice or a global design decision):
   violations everywhere else; Stock Lists' TC-E-124 never ran `wcag21a`, so it did not see it. Changing the label
   would break the exact-name queries of three web tests, so it is left to the owner.
 
-- **HF-8 (found by TC-E-414 on 8 workers, test-speed T-007; pinned as `TC-E-407 [HF-8]` with `test.fail`).**
+- **HF-8 (found by TC-E-414 on 8 workers, test-speed T-007; fixed 2026-12-05: the page holds a regroup until the re-read after a save is in; `TC-E-407 [HF-8]` is a plain test).**
   Saving the settings and then changing Group by, Scope or Measure while the re-read after the save is still
   running leaves `/concentration` on the old settings until a reload (seen: "No exchange rate saved" and Value at
   cost disabled after a rate was saved). The query-only navigation cancels the re-read, and the route's

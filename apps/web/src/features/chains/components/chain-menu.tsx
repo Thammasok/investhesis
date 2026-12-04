@@ -27,6 +27,14 @@ type Props = ChainMenuActions & {
 export function ChainMenu({ chain, index, total, onEdit, onMove, onDelete }: Props) {
   const { t } = useTranslation('chains')
   const button = useRef<HTMLButtonElement>(null)
+  // After Edit or Delete a dialog opens. Radix would
+  // hand focus to the trigger when the close animation ends, after the dialog opened, and the dialog's focus trap would then
+  // re-select its first field and replace text typed meanwhile (F-VC-5). Closing with Esc still returns focus to the trigger.
+  const chose = useRef(false)
+  const choose = (run: () => void) => () => {
+    chose.current = true
+    run()
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -34,8 +42,14 @@ export function ChainMenu({ chain, index, total, onEdit, onMove, onDelete }: Pro
           <EllipsisIcon aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => button.current && onEdit(chain.id, button.current)}>
+      <DropdownMenuContent
+        align="end"
+        onCloseAutoFocus={(event) => {
+          if (chose.current) event.preventDefault()
+          chose.current = false
+        }}
+      >
+        <DropdownMenuItem onSelect={choose(() => button.current && onEdit(chain.id, button.current))}>
           <PencilIcon aria-hidden="true" />
           {t('menu.edit')}
         </DropdownMenuItem>
@@ -48,7 +62,7 @@ export function ChainMenu({ chain, index, total, onEdit, onMove, onDelete }: Pro
           {t('menu.moveDown')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => button.current && onDelete(chain.id, button.current)}>
+        <DropdownMenuItem onSelect={choose(() => button.current && onDelete(chain.id, button.current))}>
           <Trash2Icon className="text-destructive" aria-hidden="true" />
           {t('menu.delete')}
         </DropdownMenuItem>

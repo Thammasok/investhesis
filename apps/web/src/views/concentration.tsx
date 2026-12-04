@@ -1,7 +1,7 @@
 import { ChartPieIcon, PlusIcon, SlidersHorizontalIcon, UploadIcon } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLoaderData, useSearchParams } from 'react-router'
+import { Link, useFetchers, useLoaderData, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -41,7 +41,13 @@ export function Component() {
     [stocks, view, settings, filters.deferredState],
   )
 
-  const change = useCallback(
+  // The re-read after a save is a fetcher revalidation, and any navigation, even a query-only one, cancels it (HF-8: the page
+  // stayed on the old settings). So a change made while a fetcher is busy waits until none is, then is written.
+  // The settings dialog's fetcher goes with the dialog, so a save also marks the settings it was answered on until they change.
+  const [savedOn, setSavedOn] = useState<typeof settings | null>(null)
+  const busy = useFetchers().some((f) => f.state !== 'idle') || savedOn === settings
+  const [waiting, setWaiting] = useState<{ scope?: string; lensKey?: string; measure?: Measure } | null>(null)
+  const write = useCallback(
     (next: { scope?: string; lensKey?: string; measure?: Measure }) => {
       // The full canonical address, with `replace`, so Back leaves the page instead of undoing each tweak.
       filters.setKept({
@@ -52,6 +58,18 @@ export function Component() {
     },
     [filters, view],
   )
+  const change = useCallback(
+    (next: { scope?: string; lensKey?: string; measure?: Measure }) => {
+      if (busy) setWaiting((was) => ({ ...was, ...next }))
+      else write(next)
+    },
+    [busy, write],
+  )
+  useEffect(() => {
+    if (waiting === null || busy) return
+    setWaiting(null)
+    write(waiting)
+  }, [waiting, busy, write])
   const openSettings = (focus: 'threshold' | 'rate', opener: HTMLElement | null) => {
     openerRef.current = opener
     setSettingsFocus(focus)
@@ -158,6 +176,7 @@ export function Component() {
         settings={settings}
         initialFocus={settingsFocus ?? 'threshold'}
         returnFocusTo={openerRef}
+        onSaved={() => setSavedOn(settings)}
       />
     </section>
   )
