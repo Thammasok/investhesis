@@ -1,9 +1,10 @@
-import { PencilIcon, Trash2Icon } from 'lucide-react'
+import { EllipsisIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFetcher } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { formatEntryDate } from '../format'
 import { isLanguage } from '@/i18n/i18n'
 import { useLensLabels } from '@/i18n/labels'
@@ -34,6 +35,7 @@ export function ThesisPanel({ stock, theses, onCount }: Props) {
   // buttons, so the opener is found again by its attribute (or the Add ref) rather than kept as a node.
   const opener = useRef<string | 'add'>('add')
   const skipReturn = useRef(false)
+  const chose = useRef(false)
   const handledRestore = useRef<unknown>(null)
   const restoreFetcher = useFetcher<ThesisActionResult>()
   const [entryDialog, setEntryDialog] = useState<{ open: boolean; mode: 'add' } | { open: boolean; mode: 'edit'; entry: Thesis }>({ open: false, mode: 'add' })
@@ -119,36 +121,48 @@ export function ThesisPanel({ stock, theses, onCount }: Props) {
         renderActions={(entry) => {
           const name = t('theses:entry.name', { type: labels.thesisType(entry.type), date: formatEntryDate(entry.date, lng) })
           return (
-            <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                data-thesis-edit={entry.id}
-                aria-label={t('theses:entry.editLabel', { name })}
-                onClick={() => {
-                  openFrom(`[data-thesis-edit="${CSS.escape(entry.id)}"]`)
-                  setEntryDialog({ open: true, mode: 'edit', entry })
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  data-thesis-edit={entry.id}
+                  aria-label={t('theses:entry.menuLabel', { name })}
+                >
+                  <EllipsisIcon aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                onCloseAutoFocus={(event) => {
+                  // A dialog opened from an item: its own close puts focus back on this trigger.
+                  if (chose.current) event.preventDefault()
+                  chose.current = false
                 }}
               >
-                <PencilIcon aria-hidden="true" />
-                {t('theses:entry.edit')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                data-thesis-delete={entry.id}
-                aria-label={t('theses:entry.deleteLabel', { name })}
-                onClick={() => {
-                  openFrom(`[data-thesis-delete="${CSS.escape(entry.id)}"]`)
-                  setDeleting({ open: true, entry })
-                }}
-              >
-                <Trash2Icon aria-hidden="true" />
-                {t('theses:entry.delete')}
-              </Button>
-            </>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    chose.current = true
+                    openFrom(`[data-thesis-edit="${CSS.escape(entry.id)}"]`)
+                    setEntryDialog({ open: true, mode: 'edit', entry })
+                  }}
+                >
+                  <PencilIcon aria-hidden="true" />
+                  {t('theses:entry.edit')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    chose.current = true
+                    openFrom(`[data-thesis-edit="${CSS.escape(entry.id)}"]`)
+                    setDeleting({ open: true, entry })
+                  }}
+                >
+                  <Trash2Icon className="text-destructive" aria-hidden="true" />
+                  {t('theses:entry.delete')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )
         }}
       />

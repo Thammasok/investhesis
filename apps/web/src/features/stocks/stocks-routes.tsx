@@ -42,29 +42,36 @@ export function stocksRoutes(api: ApiClient): RouteObject {
         handle: {
           crumb: (params, stock) => (stock as Stock | undefined)?.ticker ?? params.id ?? '',
         } satisfies RouteHandle,
-        lazy: async () => ({ loader: (await data()).createStockLoader(api) }),
+        // The stock page's fetchers post to the last route that adds to the path (this one, not the
+        // pathless layout below), so the page's action is attached here; `edit` has its own.
+        lazy: async () => {
+          const mod = await data()
+          return { loader: mod.createStockLoader(api), action: mod.createStockDetailAction(api) }
+        },
         children: [
           {
-            index: true,
+            // Pathless layout: the stock page, with Edit as a dialog in its outlet.
             lazy: async () => {
-              const [{ createStockDetailLoader, createStockDetailAction }, view] = await Promise.all([
+              const [{ createStockDetailLoader }, view] = await Promise.all([
                 data(),
                 import('@/views/stock-detail'),
               ])
               return {
                 Component: view.Component,
                 loader: createStockDetailLoader(api),
-                action: createStockDetailAction(api),
               }
             },
-          },
-          {
-            path: 'edit',
-            handle: { crumb: 'common:crumbs.edit' } satisfies RouteHandle,
-            lazy: async () => {
-              const [{ createStockUpdateAction, createStockEditLoader }, view] = await Promise.all([data(), import('@/views/stock-edit')])
-              return { Component: view.Component, loader: createStockEditLoader(api), action: createStockUpdateAction(api) }
-            },
+            children: [
+              { index: true },
+              {
+                path: 'edit',
+                handle: { crumb: 'common:crumbs.edit' } satisfies RouteHandle,
+                lazy: async () => {
+                  const [{ createStockUpdateAction, createStockEditLoader }, view] = await Promise.all([data(), import('@/views/stock-edit')])
+                  return { Component: view.Component, loader: createStockEditLoader(api), action: createStockUpdateAction(api) }
+                },
+              },
+            ],
           },
         ],
       },

@@ -17,6 +17,26 @@ const TYPE_ICON = {
   review: ClipboardCheckIcon,
 } satisfies Record<ThesisType, unknown>
 
+/** Badge and target-price colours by entry type: buy green, sell red, review blue, update gray (all AA on their ground). */
+const TYPE_TONE = {
+  buy: {
+    badge: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300',
+    price: 'text-emerald-700 dark:text-emerald-400',
+  },
+  sell: {
+    badge: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-300',
+    price: 'text-red-700 dark:text-red-400',
+  },
+  review: {
+    badge: 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-300',
+    price: 'text-blue-700 dark:text-blue-400',
+  },
+  update: {
+    badge: 'bg-gray-200 text-gray-900 dark:bg-gray-800 dark:text-gray-200',
+    price: 'text-gray-700 dark:text-gray-300',
+  },
+} satisfies Record<ThesisType, { badge: string; price: string }>
+
 type ThesisEntryCardProps = {
   entry: Thesis
   /** The stock's current currency: a target price has no currency of its own (FR-006). */
@@ -41,7 +61,7 @@ export function ThesisEntryCard({ entry, currency, actions }: ThesisEntryCardPro
     <article aria-labelledby={headingId} className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span id={headingId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Badge variant="secondary">
+          <Badge variant="secondary" className={TYPE_TONE[entry.type].badge}>
             <Icon className="size-3.5" aria-hidden="true" />
             {labels.thesisType(entry.type)}
           </Badge>
@@ -78,7 +98,7 @@ export function ThesisEntryCard({ entry, currency, actions }: ThesisEntryCardPro
           {target !== null ? (
             <>
               <dt className="text-muted-foreground">{t('entry.targetPrice')}</dt>
-              <dd className="tabular-nums">{target}</dd>
+              <dd className={cn('font-medium tabular-nums', TYPE_TONE[entry.type].price)}>{target}</dd>
             </>
           ) : null}
           {entry.invalidation !== null ? (

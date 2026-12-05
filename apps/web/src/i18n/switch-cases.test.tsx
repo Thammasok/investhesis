@@ -27,7 +27,7 @@ const stocksApi = (extra: Record<string, unknown> = {}) => apiWith({ 'GET /stock
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 
 describe('the account menu', () => {
-  it('TC-C-1000 holds a Language group of two radios, English then ไทย, above Account and Sign out', async () => {
+  it('TC-C-1000 holds a Language row with a two-button group (EN, TH), named English then ไทย, above Account and Sign out', async () => {
     renderApp('/stocks', apiWith())
     await heading('Stocks')
 
@@ -35,7 +35,8 @@ describe('the account menu', () => {
 
     const group = await screen.findByRole('group', { name: 'Language' }).catch(() => screen.findByRole('menuitemradio', { name: 'English' }).then((r) => r.parentElement as HTMLElement))
     const radios = within(group).getAllByRole('menuitemradio')
-    expect(radios.map((r) => r.textContent)).toEqual(['English', 'ไทย'])
+    expect(radios.map((r) => r.textContent)).toEqual(['EN', 'TH'])
+    expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(['English', 'ไทย'])
     expect(radios[0]).toBeChecked()
     expect(radios[1]).not.toBeChecked()
     expect(radios.map((r) => r.getAttribute('lang'))).toEqual(['en', 'th'])

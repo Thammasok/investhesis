@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -8,6 +9,7 @@ import { createRoutes } from '@/routers/router'
 import { makeThesis } from '@/test/stock-fixtures'
 import { StubApi } from '@/test/stub-api'
 import { routes, usd } from './cases-helpers'
+import { chooseEntryAction } from './entry-menu'
 
 // Real sonner on purpose: this case is about when the Undo action disappears.
 afterEach(() => vi.useRealTimers())
@@ -36,8 +38,8 @@ describe('thesis undo timing', () => {
     )
 
     const step = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
-    const deleteButton = await screen.findByRole('button', { name: 'Delete Buy entry of 20 Nov 2026' })
-    fireEvent.click(deleteButton)
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    await chooseEntryAction(user, 'Delete', 'Buy entry of 20 Nov 2026')
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     await screen.findByText('Entry deleted')
     const undo = () => screen.queryByRole('button', { name: 'Undo' })

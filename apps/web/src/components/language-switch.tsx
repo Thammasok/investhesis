@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu'
+import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { LANGUAGES, isLanguage } from '@/i18n/i18n'
 import { useLanguage } from '@/i18n/use-language'
@@ -31,28 +31,41 @@ export function LanguageSwitch() {
   )
 }
 
-/** The account menu's Language group: a label and two radio items, the current one checked. */
+/** Short visible names of the button group; the accessible names stay the full ones in `OPTION_NAMES`. */
+const SHORT_NAMES = { en: 'EN', th: 'TH' } as const
+
+/**
+ * The account menu's Language row: the label and a two-button group (EN | TH), the current one filled. The
+ * buttons are radio menu items, so arrow keys still reach them (plain buttons are skipped by the menu).
+ */
 export function LanguageMenuItems() {
   const { t } = useTranslation('common')
   const { language, setLanguage } = useLanguage()
   return (
-    <>
-      <DropdownMenuLabel id="language-menu-label" className="text-xs text-muted-foreground">
+    <div className="flex items-center justify-between gap-3 px-1.5 py-1">
+      <span id="language-menu-label" className="text-sm">
         {t('language.label')}
-      </DropdownMenuLabel>
+      </span>
       <DropdownMenuRadioGroup
         aria-labelledby="language-menu-label"
         value={language}
         onValueChange={(value) => {
           if (isLanguage(value)) setLanguage(value)
         }}
+        className="flex divide-x overflow-hidden rounded-md border"
       >
         {LANGUAGES.map((lng) => (
-          <DropdownMenuRadioItem key={lng} value={lng} lang={lng}>
-            {OPTION_NAMES[lng]}
+          <DropdownMenuRadioItem
+            key={lng}
+            value={lng}
+            lang={lng}
+            aria-label={OPTION_NAMES[lng]}
+            className="min-w-10 justify-center rounded-none px-2.5 pr-2.5 text-xs font-medium data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:focus:bg-primary data-[state=checked]:focus:text-primary-foreground [&>span:first-child]:hidden"
+          >
+            {SHORT_NAMES[lng]}
           </DropdownMenuRadioItem>
         ))}
       </DropdownMenuRadioGroup>
-    </>
+    </div>
   )
 }

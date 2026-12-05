@@ -6,6 +6,7 @@ import { ApiError } from '@/lib/api-client'
 import { renderApp } from '@/test/render-app'
 import { makeList, makeStock, makeThesis } from '@/test/stock-fixtures'
 import { StubApi, deferred } from '@/test/stub-api'
+import { chooseEntryAction } from './entry-menu'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -44,7 +45,7 @@ describe('thesis delete and undo', () => {
     })
     renderApp(`/stocks/${stock.id}`, api)
 
-    await user.click(await screen.findByRole('button', { name: 'Delete Buy entry of 20 Nov 2026' }))
+    await chooseEntryAction(user, 'Delete', 'Buy entry of 20 Nov 2026')
     const confirm = screen.getByRole('alertdialog', { name: 'Delete this entry?' })
     expect(within(confirm).getByText('The Buy entry of 20 Nov 2026 will be deleted.')).toBeInTheDocument()
     expect(within(confirm).getByRole('button', { name: 'Cancel' })).toHaveFocus()
@@ -66,7 +67,7 @@ describe('thesis delete and undo', () => {
     const api = new StubApi({ ...base(() => [e1]), [`DELETE ${entryPath}`]: e1 })
     renderApp(`/stocks/${stock.id}`, api)
 
-    await user.click(await screen.findByRole('button', { name: 'Delete Buy entry of 20 Nov 2026' }))
+    await chooseEntryAction(user, 'Delete', 'Buy entry of 20 Nov 2026')
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(deletedToast()).toBeDefined())
@@ -85,7 +86,7 @@ describe('thesis delete and undo', () => {
     })
     renderApp(`/stocks/${stock.id}`, api)
 
-    await user.click(await screen.findByRole('button', { name: 'Delete Buy entry of 20 Nov 2026' }))
+    await chooseEntryAction(user, 'Delete', 'Buy entry of 20 Nov 2026')
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(deletedToast()).toBeDefined())
     deletedToast()?.[1].action.onClick()
@@ -104,7 +105,7 @@ describe('thesis delete and undo', () => {
     })
     renderApp(`/stocks/${stock.id}`, api)
 
-    await user.click(await screen.findByRole('button', { name: 'Delete Buy entry of 20 Nov 2026' }))
+    await chooseEntryAction(user, 'Delete', 'Buy entry of 20 Nov 2026')
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     expect(await within(screen.getByRole('alertdialog')).findByText("Couldn't delete the entry.")).toBeInTheDocument()
     expect(screen.getByText('First reason')).toBeInTheDocument()
@@ -112,7 +113,7 @@ describe('thesis delete and undo', () => {
 
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
     // The failed action re-read the list, so the button is a new node: look it up again.
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete Buy entry of 20 Nov 2026' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Buy entry of 20 Nov 2026' })).toHaveFocus())
     expect(api.callsTo(`DELETE ${entryPath}`)).toHaveLength(1)
   })
 })

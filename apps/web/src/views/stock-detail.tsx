@@ -1,7 +1,7 @@
 import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLoaderData, useRouteLoaderData } from 'react-router'
+import { Link, Outlet, useLoaderData, useRouteLoaderData } from 'react-router'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -66,14 +66,15 @@ export function Component() {
         <div className="flex flex-col gap-6 lg:col-span-2">
           <ClassificationCard stock={stock} />
           <StockChainsCard stock={stock} />
+          <RelationsPanel stock={stock} relations={relations} reads={relationReads} onCount={setRelationCount} />
         </div>
         <div className="flex flex-col gap-6">
           <HoldingCard stock={stock} />
           <StockListsCard stock={stock} lists={lists} />
+          <ThesisPanel stock={stock} theses={theses} onCount={setThesisCount} />
         </div>
       </div>
-      <RelationsPanel stock={stock} relations={relations} reads={relationReads} onCount={setRelationCount} />
-      <ThesisPanel stock={stock} theses={theses} onCount={setThesisCount} />
+      <Outlet />
       <DeleteStockDialog stock={stock} thesisCount={thesisCount} relationCount={relationCount} open={confirmOpen} onOpenChange={setConfirmOpen} returnFocusTo={moreRef} />
     </section>
   )

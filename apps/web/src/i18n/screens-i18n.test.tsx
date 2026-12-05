@@ -178,7 +178,7 @@ describe('lists, imports, exports, filters, concentration, chains and theses in 
     expect(card.getByText('$180.00')).toBeInTheDocument()
     expect(card.getByText('ถือระยะยาว <b>x</b>')).toBeInTheDocument()
     expect(card.getByText('2 บันทึก')).toBeInTheDocument()
-    expect(card.getByRole('button', { name: 'แก้ไข บันทึกซื้อวันที่ 20 พ.ย. 2026' })).toBeInTheDocument()
+    expect(card.getByRole('button', { name: 'การดำเนินการสำหรับ บันทึกซื้อวันที่ 20 พ.ย. 2026' })).toBeInTheDocument()
     expect(card.queryByText('Edit')).not.toBeInTheDocument()
   })
 

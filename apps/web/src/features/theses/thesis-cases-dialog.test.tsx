@@ -8,6 +8,7 @@ import { makeThesis } from '@/test/stock-fixtures'
 import { StubApi, deferred } from '@/test/stub-api'
 import { routes, thb, usd } from './cases-helpers'
 import { localToday } from './thesis-form-model'
+import { chooseEntryAction } from './entry-menu'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -379,7 +380,7 @@ describe('thesis dialog cases: editing', () => {
     updatedAt: '2026-10-03T00:00:00.000Z',
   })
   const bare = makeThesis({ id: 'e2', stockId: usd.id, type: 'buy', date: '2026-09-01', note: 'bare', createdAt: '2026-09-01T00:00:00.000Z', updatedAt: '2026-09-01T00:00:00.000Z' })
-  const editName = (e: typeof stored) => `Edit ${e.type === 'update' ? 'Update' : 'Buy'} entry of ${e.date === '2026-10-03' ? '3 Oct 2026' : '1 Sep 2026'}`
+  const editName = (e: typeof stored) => `${e.type === 'update' ? 'Update' : 'Buy'} entry of ${e.date === '2026-10-03' ? '3 Oct 2026' : '1 Sep 2026'}`
 
   async function openEdit(entries: (typeof stored)[], target: typeof stored, patchAnswer?: unknown) {
     const user = userEvent.setup()
@@ -393,7 +394,7 @@ describe('thesis dialog cases: editing', () => {
       })) as unknown,
     })
     renderApp(`/stocks/${usd.id}`, stubs)
-    await user.click(await screen.findByRole('button', { name: editName(target) }))
+    await chooseEntryAction(user, 'Edit', editName(target))
     return { user, stubs }
   }
 
@@ -484,11 +485,11 @@ describe('thesis dialog cases: editing', () => {
     await user.click(inDialog().getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    await user.click(screen.getByRole('button', { name: 'Edit Update entry of 3 Oct 2026' }))
+    await chooseEntryAction(user, 'Edit', 'Update entry of 3 Oct 2026')
     fireEvent.change(note(), { target: { value: 'edited but cancelled' } })
     await user.click(inDialog().getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    await user.click(screen.getByRole('button', { name: 'Edit Update entry of 3 Oct 2026' }))
+    await chooseEntryAction(user, 'Edit', 'Update entry of 3 Oct 2026')
     expect(note()).toHaveValue('stored note')
     expect(target()).toHaveValue('180')
   })

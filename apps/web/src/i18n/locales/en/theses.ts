@@ -22,8 +22,7 @@ export default {
     "edit": "Edit",
     "delete": "Delete",
     "name": "{{type}} entry of {{date}}",
-    "editLabel": "Edit {{name}}",
-    "deleteLabel": "Delete {{name}}"
+    "menuLabel": "Actions for {{name}}"
   },
   "fields": {
     "type": "Type",

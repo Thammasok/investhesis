@@ -74,7 +74,7 @@ describe('stock form: market and cycle', () => {
     await fillIdentity(user)
     await pick(user, /^Sector/, 'Utilities')
     expect(combo(/^Economic cycle/)).toHaveTextContent('Defensive')
-    expect(screen.getByText('Default')).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getByText('Default')).toBeInTheDocument()
     await pick(user, /^Economic cycle/, 'Cyclical')
     expect(combo(/^Economic cycle/)).toHaveTextContent('Cyclical')
     expect(screen.queryByText('Default')).not.toBeInTheDocument()
@@ -421,7 +421,7 @@ describe('stock form: edit', () => {
   async function openEdit(api = editApi(), stock = nvda) {
     const user = userEvent.setup()
     const view = renderApp(`/stocks/${stock.id}/edit`, api)
-    await screen.findByRole('heading', { level: 1, name: `Edit ${stock.ticker}` })
+    await screen.findByRole('dialog', { name: `Edit ${stock.ticker}` })
     return { user, api, ...view }
   }
 
@@ -437,12 +437,12 @@ describe('stock form: edit', () => {
     expect(screen.getByRole('checkbox', { name: 'S&P 500' })).toBeChecked()
     expect(combo(/^Sector/)).toHaveTextContent('Information Technology')
     expect(combo(/^Economic cycle/)).toHaveTextContent('Sensitive')
-    expect(screen.getByText('Default')).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getByText('Default')).toBeInTheDocument()
     expect(combo(/^Moat/)).toHaveTextContent('Brand')
     expect(screen.getByRole('checkbox', { name: 'B2B' })).toBeChecked()
-    expect(screen.getByText('Data center')).toBeInTheDocument()
-    const trail = within(screen.getByRole('navigation', { name: 'breadcrumb' }))
-    expect(trail.getByRole('link', { name: 'NVDA' })).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getByText('Data center')).toBeInTheDocument()
+    const trail = within(screen.getByRole('navigation', { name: 'breadcrumb', hidden: true }))
+    expect(trail.getByRole('link', { name: 'NVDA', hidden: true })).toBeInTheDocument()
   })
 
   it('TC-U-095: only changed fields are sent, and a cleared one is null', async () => {

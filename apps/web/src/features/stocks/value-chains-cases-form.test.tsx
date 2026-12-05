@@ -45,7 +45,7 @@ const newForm = async (api = server()) => {
 const editForm = async (api = server()) => {
   const user = userEvent.setup()
   renderApp(`/stocks/${nvda.id}/edit`, api)
-  await screen.findByRole('heading', { level: 1, name: 'Edit NVDA' })
+  await screen.findByRole('dialog', { name: 'Edit NVDA' })
   return { user, api }
 }
 const fillIdentity = async (user: User) => {

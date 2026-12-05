@@ -7,6 +7,7 @@ import { renderApp } from '@/test/render-app'
 import { makeList, makeStock, makeThesis } from '@/test/stock-fixtures'
 import { StubApi } from '@/test/stub-api'
 import { localToday } from './thesis-form-model'
+import { chooseEntryAction, entryMenuButton } from './entry-menu'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -124,7 +125,8 @@ describe('thesis dialog: add', () => {
 
 describe('thesis dialog: edit', () => {
   const entry = makeThesis({ id: 'e1', stockId: usd.id, type: 'buy', note: 'x', targetPrice: '180.0000', createdAt: '2026-11-20T00:00:00.000Z', updatedAt: '2026-11-20T00:00:00.000Z' })
-  const edit = () => screen.findByRole('button', { name: 'Edit Buy entry of 20 Nov 2026' })
+  const ENTRY = 'Buy entry of 20 Nov 2026'
+  const edit = () => entryMenuButton(ENTRY)
 
   it('TC-U-803: edit sends only the changed fields', async () => {
     const user = userEvent.setup()
@@ -135,7 +137,7 @@ describe('thesis dialog: edit', () => {
     })
     renderApp(`/stocks/${usd.id}`, api)
 
-    await user.click(await edit())
+    await chooseEntryAction(user, 'Edit', ENTRY)
     expect(dialog(/Edit thesis entry · NVDA/)).toBeInTheDocument()
     expect(field(/^Target price/)).toHaveValue('180')
     await user.clear(field(/^Target price/))
@@ -144,7 +146,7 @@ describe('thesis dialog: edit', () => {
     await waitFor(() => expect(api.callsTo(`PATCH /stocks/${usd.id}/theses/e1`)).toHaveLength(1))
     expect(lastBody(api, `PATCH /stocks/${usd.id}/theses/e1`)).toEqual({ targetPrice: null })
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Entry updated'))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Buy entry of 20 Nov 2026' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Buy entry of 20 Nov 2026' })).toHaveFocus())
   })
 
   it('TC-U-804: an edit with no change sends nothing', async () => {
@@ -153,7 +155,7 @@ describe('thesis dialog: edit', () => {
     renderApp(`/stocks/${usd.id}`, api)
 
     const opener = await edit()
-    await user.click(opener)
+    await chooseEntryAction(user, 'Edit', ENTRY)
     await user.click(within(dialog()).getByRole('button', { name: 'Save' }))
 
     expect(api.callsTo(`PATCH /stocks/${usd.id}/theses/e1`)).toHaveLength(0)
@@ -172,7 +174,7 @@ describe('thesis dialog: edit', () => {
     })
     renderApp(`/stocks/${usd.id}`, api)
 
-    await user.click(await edit())
+    await chooseEntryAction(user, 'Edit', ENTRY)
     await user.click(within(dialog()).getByRole('radio', { name: 'Review' }))
     fireEvent.change(within(dialog()).getByLabelText('Date'), { target: { value: '2026-11-01' } })
     await user.clear(field(/^Thesis/))

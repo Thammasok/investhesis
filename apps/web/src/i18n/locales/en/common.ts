@@ -28,7 +28,7 @@ export default {
     "saveFailed": "Couldn't save your language. It applies on this device until you try again."
   },
   "sidebar": {
-    "tagline": "US & Thai watchlist",
+    "tagline": "Stock watchlist",
     "portfolio": "Portfolio"
   },
   "nav": {

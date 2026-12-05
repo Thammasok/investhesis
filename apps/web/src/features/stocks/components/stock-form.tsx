@@ -44,7 +44,7 @@ import { TagInput } from './tag-input'
 
 type StockFormProps =
   | { mode: 'create'; lists: ListSummary[]; chains: readonly ChainChoice[]; inDialog?: boolean; onCancel?: () => void }
-  | { mode: 'edit'; stock: Stock; chains: readonly ChainChoice[]; inDialog?: never; onCancel?: never }
+  | { mode: 'edit'; stock: Stock; chains: readonly ChainChoice[]; inDialog?: boolean; onCancel?: () => void }
 
 type FormAlert =
   | { kind: 'exists'; existingStockId: string }

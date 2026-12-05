@@ -43,7 +43,7 @@ async function openEdit(stock = held(), patch: unknown = stock) {
   const user = userEvent.setup()
   const api = new StubApi({ [`GET /stocks/${stock.id}`]: stock, [`PATCH /stocks/${stock.id}`]: patch, 'GET /stocks': { items: [stock] }, 'GET /lists': { items: [] } })
   renderApp(`/stocks/${stock.id}/edit`, api)
-  await screen.findByRole('heading', { level: 1, name: `Edit ${stock.ticker}` })
+  await screen.findByRole('dialog', { name: `Edit ${stock.ticker}` })
   return { user, api }
 }
 

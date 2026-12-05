@@ -50,11 +50,15 @@ describe('router', () => {
     ['/lists', 'Lists'],
     ['/import-export', 'Import / export'],
     ['/stocks/AAPL', /^AAPL/],
-    ['/stocks/AAPL/edit', 'Edit AAPL'],
     ['/lists/L1', 'Core holdings'],
   ])('renders %s', async (path, name) => {
     renderAt(path)
     expect(await heading(name)).toBeInTheDocument()
+  })
+
+  it('renders /stocks/AAPL/edit as a dialog over the stock page', async () => {
+    renderAt('/stocks/AAPL/edit')
+    expect(await screen.findByRole('dialog', { name: 'Edit AAPL' })).toBeInTheDocument()
   })
 
   it('shows not found for an unknown path', async () => {

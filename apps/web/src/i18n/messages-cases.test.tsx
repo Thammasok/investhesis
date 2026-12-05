@@ -239,7 +239,8 @@ describe('API problems by code', () => {
     expect(await within(dialog).findByText(th.theses.stockGone)).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: th.common.cancel }))
 
-    await user.click(await screen.findByRole('button', { name: new RegExp(`^${th.theses.entry.edit}`) }))
+    await user.click(await screen.findByRole('button', { name: new RegExp(`^${th.theses.entry.menuLabel.replace(' {{name}}', '')}`) }))
+    await user.click(await screen.findByRole('menuitem', { name: th.theses.entry.edit }))
     dialog = await screen.findByRole('dialog')
     fireEvent.change(within(dialog).getByRole('textbox', { name: label('theses:fields.note') }), { target: { value: 'changed' } })
     await user.click(within(dialog).getByRole('button', { name: th.theses.dialog.save }))

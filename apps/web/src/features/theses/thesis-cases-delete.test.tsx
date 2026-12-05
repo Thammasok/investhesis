@@ -8,6 +8,7 @@ import { makeThesis } from '@/test/stock-fixtures'
 import { StubApi, deferred } from '@/test/stub-api'
 import { SOLID_DESTRUCTIVE_LIGHT } from '@/lib/solid-destructive'
 import { routes, usd } from './cases-helpers'
+import { chooseEntryAction } from './entry-menu'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -21,7 +22,7 @@ const e1 = makeThesis({ id: 'e1', stockId: usd.id, type: 'buy', date: '2026-11-2
 const e2 = makeThesis({ id: 'e2', stockId: usd.id, type: 'review', date: '2026-10-01', note: 'Second reason' })
 const del = (id: string) => `DELETE /stocks/${usd.id}/theses/${id}`
 const restore = `POST /stocks/${usd.id}/theses/restore`
-const deleteName = (type: string, date: string) => `Delete ${type} entry of ${date}`
+const menuEntry = (type: string, date: string) => `${type} entry of ${date}`
 type Action = { label: string; onClick: () => void }
 const toasts = (): [string, { duration: number; action: Action }][] =>
   vi.mocked(toast).mock.calls.filter((c) => c[0] === 'Entry deleted') as never
@@ -58,7 +59,7 @@ describe('thesis delete cases', () => {
     const { stubs } = stateful([e1])
     renderApp(`/stocks/${usd.id}`, stubs)
 
-    await user.click(await screen.findByRole('button', { name: deleteName('Buy', '20 Nov 2026') }))
+    await chooseEntryAction(user, 'Delete', menuEntry('Buy', '20 Nov 2026'))
     expect(within(confirm()).getByText('The Buy entry of 20 Nov 2026 will be deleted.')).toBeInTheDocument()
     expect(within(confirm()).getByRole('button', { name: 'Cancel' })).toHaveFocus()
     for (const token of SOLID_DESTRUCTIVE_LIGHT.split(' ')) expect(within(confirm()).getByRole('button', { name: 'Delete' }).className).toContain(token)
@@ -66,7 +67,7 @@ describe('thesis delete cases', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(stubs.callsTo(del('e1'))).toHaveLength(0)
-    await waitFor(() => expect(screen.getByRole('button', { name: deleteName('Buy', '20 Nov 2026') })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: `Actions for ${menuEntry('Buy', '20 Nov 2026')}` })).toHaveFocus())
   })
 
   it('TC-C-741 (delete and undo): deleting the only entry shows the empty state with focus on the heading, and Undo puts it back as it was', async () => {
@@ -74,7 +75,7 @@ describe('thesis delete cases', () => {
     const { stubs } = stateful([e1])
     renderApp(`/stocks/${usd.id}`, stubs)
 
-    await user.click(await screen.findByRole('button', { name: deleteName('Buy', '20 Nov 2026') }))
+    await chooseEntryAction(user, 'Delete', menuEntry('Buy', '20 Nov 2026'))
     await user.click(within(confirm()).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('No thesis yet')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Thesis' })).toHaveFocus())
@@ -92,7 +93,7 @@ describe('thesis delete cases', () => {
     const { stubs } = stateful([e1])
     renderApp(`/stocks/${usd.id}`, stubs)
 
-    await user.click(await screen.findByRole('button', { name: deleteName('Buy', '20 Nov 2026') }))
+    await chooseEntryAction(user, 'Delete', menuEntry('Buy', '20 Nov 2026'))
     await user.click(within(confirm()).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(toasts()).toHaveLength(1))
     expect(toasts()[0]?.[1].duration).toBe(5000)
@@ -112,14 +113,14 @@ describe('thesis delete cases', () => {
     })
     renderApp(`/stocks/${usd.id}`, stubs)
 
-    await user.click(await screen.findByRole('button', { name: deleteName('Buy', '20 Nov 2026') }))
+    await chooseEntryAction(user, 'Delete', menuEntry('Buy', '20 Nov 2026'))
     await user.click(within(confirm()).getByRole('button', { name: 'Delete' }))
     expect(await within(confirm()).findByText(message)).toBeInTheDocument()
     expect(screen.getByText('First reason')).toBeInTheDocument()
     expect(toasts()).toHaveLength(0)
 
     await user.click(within(confirm()).getByRole('button', { name: 'Cancel' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: deleteName('Buy', '20 Nov 2026') })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: `Actions for ${menuEntry('Buy', '20 Nov 2026')}` })).toHaveFocus())
     expect(screen.getByText('First reason')).toBeInTheDocument()
   })
 
@@ -138,7 +139,7 @@ describe('thesis delete cases', () => {
     })
     renderApp(`/stocks/${usd.id}`, stubs)
 
-    await user.click(await screen.findByRole('button', { name: deleteName('Buy', '20 Nov 2026') }))
+    await chooseEntryAction(user, 'Delete', menuEntry('Buy', '20 Nov 2026'))
     await user.click(within(confirm()).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(toasts()).toHaveLength(1))
     toasts()[0]?.[1].action.onClick()
@@ -155,10 +156,10 @@ describe('thesis delete cases', () => {
     const { stubs } = stateful([e1, e2])
     renderApp(`/stocks/${usd.id}`, stubs)
 
-    await user.click(await screen.findByRole('button', { name: deleteName('Buy', '20 Nov 2026') }))
+    await chooseEntryAction(user, 'Delete', menuEntry('Buy', '20 Nov 2026'))
     await user.click(within(confirm()).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(screen.queryByText('First reason')).not.toBeInTheDocument())
-    await user.click(await screen.findByRole('button', { name: deleteName('Review', '1 Oct 2026') }))
+    await chooseEntryAction(user, 'Delete', menuEntry('Review', '1 Oct 2026'))
     await user.click(within(confirm()).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(toasts()).toHaveLength(2))
 

@@ -21,7 +21,7 @@ const entry = (over: Parameters<typeof makeThesis>[0] = {}) => makeThesis({ stoc
 const articles = () => screen.findAllByRole('article')
 
 describe('thesis section cases', () => {
-  it('TC-C-700: each type shows as text in the same secondary badge, with no colour-only meaning', async () => {
+  it('TC-C-700: each type shows as text with an icon and its own tone (buy green, sell red, review blue, update gray)', async () => {
     const items = (['buy', 'sell', 'update', 'review'] as const).map((type, i) => entry({ id: `t${i}`, type }))
     open(apiFor(usd, items))
 
@@ -29,14 +29,13 @@ describe('thesis section cases', () => {
     const labels = ['Buy', 'Sell', 'Update', 'Review']
     const badges = cards.map((card, i) => within(card).getByText(labels[i] as string).closest('[data-slot="badge"]') as HTMLElement)
     expect(badges.map((b) => b.textContent)).toEqual(labels)
+    // The colour is never the only signal: every badge keeps its word and a decorative icon.
     for (const badge of badges) {
-      expect(badge.className).toBe(badges[0]?.className)
       expect(badge).toHaveAttribute('data-variant', 'secondary')
       expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     }
-    // Not the buttons: their base classes carry `aria-invalid:…destructive` variants.
-    expect(badges[1]?.className).not.toMatch(/(^|\s)(text|bg|border)-(red|destructive)/)
-    expect(cards[1]?.querySelector('time')?.className ?? '').not.toMatch(/red|destructive/)
+    const tones = ['emerald', 'red', 'gray', 'blue']
+    badges.forEach((badge, i) => expect(badge.className).toContain(`bg-${tones[i]}-`))
   })
 
   it('TC-C-701: the heading is described by the count; the list is an ol named by it; entries keep the API order', async () => {
@@ -145,13 +144,13 @@ describe('thesis section cases', () => {
     for (const card of [same, ms, later]) expect(within(card).getByText('20 Nov 2026').closest('time')).toHaveAttribute('datetime', '2026-11-20')
   })
 
-  it('TC-C-706: Edit and Delete are named by type and date and sit in tab order after Add entry', async () => {
+  it('TC-C-706: the entry menu is named by type and date and sits in tab order after Add entry', async () => {
     const long = Array.from({ length: 9 }, (_, i) => `line ${i}`).join('\n')
     open(apiFor(usd, [entry({ id: 'a', type: 'buy', date: '2026-11-20', note: long })]))
 
     await articles()
     const names = [...section().querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim())
-    expect(names).toEqual(['Add entry', 'Edit Buy entry of 20 Nov 2026', 'Delete Buy entry of 20 Nov 2026', 'Show more'])
+    expect(names).toEqual(['Add entry', 'Actions for Buy entry of 20 Nov 2026', 'Show more'])
     expect(section().querySelector('[tabindex]:not([tabindex="-1"])')).toBeNull()
   })
 
