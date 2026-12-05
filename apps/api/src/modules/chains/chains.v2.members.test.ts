@@ -215,7 +215,7 @@ describe('TC-A-1321 a random walk keeps the invariants', () => {
       else if (op === 'remove' && target) await call(app, 'POST', `/chains/${target.id}/stocks/remove`, { stockIds: [pick(stocks), pick(stocks)].filter((s, i, a) => a.indexOf(s) === i) })
       await check()
     }
-  })
+  }, 30_000)
 })
 
 describe('TC-A-1322..1325 stocks carry their chains', () => {

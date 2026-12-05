@@ -131,3 +131,37 @@ describe('buildChainGraph', () => {
     expect(buildChainGraph(s)).toEqual(g) // pure
   })
 })
+
+describe('buildChainGraph relation edges', () => {
+  const rel = (id: string, from: string, to: string, extra: { kind?: 'supplies' | 'competes'; criticality?: 'very_high' | 'high' | 'medium' | 'low' | null } = {}) => ({
+    id,
+    kind: extra.kind ?? ('supplies' as const),
+    fromId: `s-${from}`,
+    toId: `s-${to}`,
+    criticality: extra.criticality ?? null,
+  })
+
+  it('TC-U-1555 returns edges only for the relations it is given: arrows with a marker, strong ones thick, competes dashed', () => {
+    const base = setup({ Upstream: ['MU'], Midstream: ['NVDA'], Downstream: ['MSFT'] })
+    const g = buildChainGraph({ ...base, relations: [rel('a', 'MU', 'NVDA', { criticality: 'high' }), rel('b', 'NVDA', 'MSFT', { criticality: 'very_high' }), rel('c', 'MU', 'MSFT', { kind: 'competes' })] })
+    expect(g.edges.map((e) => [e.source, e.target])).toEqual([
+      ['stock:s-MU', 'stock:s-NVDA'],
+      ['stock:s-NVDA', 'stock:s-MSFT'],
+      ['stock:s-MU', 'stock:s-MSFT'],
+    ])
+    const [a, b, c] = g.edges
+    expect(a?.markerEnd).toBeDefined()
+    expect(a?.className).toBe('rel-supplies rel-strong')
+    const weak = buildChainGraph({ ...base, relations: [rel('d', 'MU', 'NVDA', { criticality: 'medium' })] }).edges[0]
+    expect(weak?.className).toBe('rel-supplies')
+    expect(b?.className).toContain('rel-strong')
+    expect(c?.markerEnd).toBeUndefined()
+    expect(c?.className).toBe('rel-competes')
+    expect(g.edges.every((e) => e.focusable === false)).toBe(true)
+  })
+
+  it('keeps the two stage arrows when no relation is given', () => {
+    const g = buildChainGraph(setup({ Upstream: ['MU'], Midstream: ['NVDA'] }))
+    expect(g.edges.map((e) => e.id)).toEqual(['edge:Upstream-Midstream', 'edge:Midstream-Downstream'])
+  })
+})

@@ -30,6 +30,7 @@ describe('edit through the real API client', () => {
         return json(200, { chains: [{ id: chainIdFor('Banks'), name: 'Banks', description: null, order: 0, stockCount: 2, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }] })
       if (url === '/api/stocks') return json(200, { items: stocks })
       if (url === '/api/lists') return json(200, { items: [] })
+      if (url === '/api/relations') return json(200, { relations: [], outsideCounts: {} })
       if (url === '/api/settings') return json(200, { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null })
       return json(200, { id: 'user-1', email: 'investor@example.com', displayName: null })
     })

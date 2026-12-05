@@ -1,4 +1,4 @@
-import type { NodeProps } from '@xyflow/react'
+import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -38,11 +38,19 @@ export const StockNode = memo(function StockNode({ data }: NodeProps<StockNodeTy
       ) : null}
     </>
   )
+  // Hidden anchors for the relation arrows (React Flow needs a handle at each end of an edge).
+  const handles = (
+    <>
+      <Handle type="target" position={Position.Left} isConnectable={false} />
+      <Handle type="source" position={Position.Right} isConnectable={false} />
+    </>
+  )
   const grid = 'grid h-full grid-cols-[minmax(0,1fr)_auto] content-center px-2 py-1 text-left'
 
   if (area !== 'NoPosition') {
     return (
       <Link to={`/stocks/${stock.id}`} className={`nodrag nopan ${grid} border border-muted-foreground bg-background hover:bg-accent ${FOCUS}`}>
+        {handles}
         {body}
       </Link>
     )
@@ -50,6 +58,7 @@ export const StockNode = memo(function StockNode({ data }: NodeProps<StockNodeTy
   // Links cannot nest: the stock link and Set position are two siblings.
   return (
     <div className="nodrag nopan relative h-full rounded-md border border-muted-foreground bg-background">
+      {handles}
       <Link to={`/stocks/${stock.id}`} className={`${grid} hover:bg-accent ${FOCUS}`}>
         {body}
       </Link>

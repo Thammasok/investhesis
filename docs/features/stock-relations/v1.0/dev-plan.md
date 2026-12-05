@@ -753,7 +753,7 @@ unit:
   FR-312, FR-316, NFR-302, NFR-306.
 - agent: react-vite-developer
 - depends_on: [T-001, T-004]
-- status: doing
+- status: review
 - size: M
 ```
 

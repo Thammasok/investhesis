@@ -217,5 +217,28 @@ export default {
     "saveFailed": "Nothing was saved: {{reason}}",
     "tryAgain": "Try again",
     "done": "{{added}} relations added · {{companies}} outside companies created · {{watch}} watch points added · {{skipped}} skipped"
+  },
+  "chain": {
+    "switchLabel": "Show relations",
+    "unknownRel": "“{{value}}” is not a relations setting; relations are off.",
+    "legend": "Arrow: supplies. Dashed line: competes. Thick: very high or high criticality.",
+    "shown_one": "{{count}} relation shown",
+    "shown_other": "{{count}} relations shown",
+    "outside_one": "{{count}} leads outside this chain",
+    "outside_other": "{{count}} lead outside this chain",
+    "none": "No relations between the stocks of this chain.",
+    "noneOutside_one": "{{count}} leads outside it.",
+    "noneOutside_other": "{{count}} lead outside it.",
+    "listTitle": "Relations in this chain",
+    "supplies": "supplies",
+    "competes": "competes with",
+    "suppliers_one": "{{count}} supplier",
+    "suppliers_other": "{{count}} suppliers",
+    "customers_one": "{{count}} customer",
+    "customers_other": "{{count}} customers",
+    "competitors_one": "{{count}} competitor",
+    "competitors_other": "{{count}} competitors",
+    "inChain": "in this chain",
+    "arrowsHelp": "Arrows show who supplies whom; the list below the graph gives them as text."
   }
 } as const

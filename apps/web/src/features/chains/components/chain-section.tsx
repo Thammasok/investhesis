@@ -24,10 +24,11 @@ type Props = {
   headingRef?: Ref<HTMLHeadingElement>
   /** Add, move and remove stocks (T-008); without it the lanes are read-only. */
   actions?: StockActions
+  relationCounts?: Record<string, { suppliers: number; customers: number; competitors: number }> | undefined
 }
 
 /** One chain: title and actions, summary, the three lanes, then Integrated and No position when used. */
-export function ChainSection({ chain, stocksById, stocksHref, menu, addSlot, needStocks = false, headingRef, actions }: Props) {
+export function ChainSection({ chain, stocksById, stocksHref, menu, addSlot, needStocks = false, headingRef, actions, relationCounts }: Props) {
   const { t } = useTranslation('chains')
   const headingId = useId()
   const lanes = chain.areas.filter((a) => a.position === 'Upstream' || a.position === 'Midstream' || a.position === 'Downstream')
@@ -61,14 +62,14 @@ export function ChainSection({ chain, stocksById, stocksHref, menu, addSlot, nee
           {lanes.map((area, i) => (
             <div key={area.position} className="contents">
               {i > 0 ? <Separator className="md:hidden" /> : null}
-              <Lane area={area} stocksById={stocksById} chain={who} actions={actions} />
+              <Lane area={area} stocksById={stocksById} chain={who} actions={actions} relationCounts={relationCounts} />
             </div>
           ))}
         </div>
         {extra.map((area) => (
           <div key={area.position} className="space-y-4">
             <Separator className="md:hidden" />
-            <Lane area={area} stocksById={stocksById} chain={who} actions={actions} />
+            <Lane area={area} stocksById={stocksById} chain={who} actions={actions} relationCounts={relationCounts} />
           </div>
         ))}
         {leftOut ? <p className="text-sm text-muted-foreground">{leftOut}</p> : null}

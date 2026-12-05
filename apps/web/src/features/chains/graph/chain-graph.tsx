@@ -9,7 +9,7 @@ import {
   useStore,
   useStoreApi,
 } from '@xyflow/react'
-import type { Chain } from '@investhesis/domain'
+import type { Chain, Relation } from '@investhesis/domain'
 import { MaximizeIcon, MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, type FocusEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,6 +18,7 @@ import { buildChainGraph } from './chain-graph-model'
 import { StageGroupNode } from './stage-group-node'
 import { StockNode } from './stock-node'
 import './chain-graph.css'
+import './relation-edge.css'
 
 // Defined once: a new object per render would remount every node.
 const NODE_TYPES = { stage: StageGroupNode, stock: StockNode }
@@ -38,6 +39,8 @@ type Props = {
   stocksById: ReadonlyMap<string, Stock> | Record<string, Stock>
   /** The chain's title as shown (its earliest spelling). */
   title: string
+  /** The relations to draw as arrows (already limited to this chain's stocks in view); none keeps the stage arrows. */
+  relations?: readonly Relation[] | undefined
 }
 
 /** Zoom in, zoom out and fit. React Flow's own Controls has no group role, so this is the same three buttons in a labelled group. */
@@ -60,12 +63,13 @@ function GraphControls() {
   )
 }
 
-function Canvas({ chain, stocksById, title }: Props) {
+function Canvas({ chain, stocksById, title, relations }: Props) {
   const { t } = useTranslation('chains')
+  const { t: tr } = useTranslation('relations')
   const descriptionId = useId()
   const flow = useReactFlow()
   const store = useStoreApi()
-  const graph = useMemo(() => buildChainGraph({ chain, stocksById }), [chain, stocksById])
+  const graph = useMemo(() => buildChainGraph({ chain, stocksById, relations: relations ?? [] }), [chain, stocksById, relations])
   // The arrows only repeat the order of the headings, so they are hidden from assistive technology.
   const edges = useMemo(() => graph.edges.map((e) => ({ ...e, domAttributes: { 'aria-hidden': true as const } })), [graph])
 
@@ -97,6 +101,7 @@ function Canvas({ chain, stocksById, title }: Props) {
     <section aria-label={t('graph.label', { title })} aria-describedby={descriptionId} onFocus={followFocus} className="h-full w-full">
       <p id={descriptionId} className="sr-only">
         {t('graph.description')}
+        {relations && relations.length > 0 ? ` ${tr('chain.arrowsHelp')}` : ''}
       </p>
       <ReactFlow
         className="chain-graph"

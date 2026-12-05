@@ -71,7 +71,7 @@ describe('TC-C-1340 sources and dependencies', () => {
     expect(hits).toEqual([])
     const value = /(?:^|\n)\s*(?:import|export)\s+(?!type\b)[^;]*?from\s*['"]@xyflow\/[^'"]+['"]/
     const importers = sources('features', 'components', 'views').filter((f) => value.test(text(f))).map((f) => relative(join(SRC, 'features/chains/graph'), f))
-    expect(importers).toEqual(['chain-graph.tsx', 'stage-group-node.tsx'])
+    expect(importers).toEqual(['chain-graph.tsx', 'stage-group-node.tsx', 'stock-node.tsx'])
     const view = text(join(SRC, 'views/chains.tsx')) + chainCode.filter((f) => !f.includes('/graph/')).map(text).join('\n')
     expect(view).not.toMatch(/from '@xyflow/)
   })

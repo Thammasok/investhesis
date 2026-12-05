@@ -15,6 +15,8 @@ export type ChainsView = ScopeRead & {
   view: ChainsViewMode
   /** The decoded `chain` param, never validated here: `selectChain` decides what it means. */
   chain: string | null
+  /** `rel=1`: the Graph draws the relations between the chain's stocks (FR-310). */
+  rel: boolean
 }
 
 /** Reads `?scope=`, `?view=` (`graph`, else lanes with a note when present but wrong) and `?chain=`. */
@@ -27,7 +29,13 @@ export const readChainsView = (params: URLSearchParams, lists: readonly ListSumm
     if (views.length === 1 && views[0] === 'graph') view = 'graph'
     else notes.push(i18n.t('chains:notes.unknownView', { view: views.join(', ') }))
   }
-  return { ...read, notes, view, chain: params.get('chain') }
+  let rel = false
+  const rels = params.getAll('rel')
+  if (rels.length > 0) {
+    if (rels.length === 1 && rels[0] === '1') rel = true
+    else notes.push(i18n.t('relations:chain.unknownRel', { value: rels.join(', ') }))
+  }
+  return { ...read, notes, view, chain: params.get('chain'), rel }
 }
 
 /**
@@ -47,12 +55,14 @@ export function selectChain(chains: readonly Chain[], value: string | null): { c
  */
 export function chainGraphSearch(
   params: URLSearchParams,
-  change: { view?: ChainsViewMode; chain?: string | null },
+  change: { view?: ChainsViewMode; chain?: string | null; rel?: boolean },
   firstKey: string | null = null,
 ): string {
   const parts: string[] = []
   let viewDone = false
   let chainDone = false
+  let relDone = false
+  const rel = 'rel' in change ? change.rel : undefined
   const view = 'view' in change ? change.view : undefined
   const chain = 'chain' in change ? change.chain : undefined
   const enc = encodeURIComponent
@@ -63,10 +73,14 @@ export function chainGraphSearch(
     } else if (k === 'chain' && 'chain' in change) {
       if (chain != null && chain !== firstKey && !chainDone) parts.push(`chain=${enc(chain)}`)
       chainDone = true
+    } else if (k === 'rel' && 'rel' in change) {
+      if (rel === true && !relDone) parts.push('rel=1')
+      relDone = true
     } else parts.push(`${enc(k)}=${enc(v)}`)
   }
   if (view === 'graph' && !viewDone) parts.push('view=graph')
   if (chain != null && chain !== firstKey && !chainDone) parts.push(`chain=${enc(chain)}`)
+  if (rel === true && !relDone) parts.push('rel=1')
   return parts.join('&')
 }
 

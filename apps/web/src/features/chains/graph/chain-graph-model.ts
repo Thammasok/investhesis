@@ -1,5 +1,5 @@
 import type { Edge, Node } from '@xyflow/react'
-import { CHAIN_AREAS, type Chain, type ChainArea, type ChainAreaGroup } from '@investhesis/domain'
+import { CHAIN_AREAS, type Chain, type ChainArea, type ChainAreaGroup, type Relation } from '@investhesis/domain'
 import type { Stock } from '@/features/stocks/types'
 
 /** Fixed sizes: the layout never measures a node (design.md ADR-103). */
@@ -32,8 +32,37 @@ export interface ChainGraph {
 const groupHeight = (rows: number): number =>
   PADDING + STAGE_HEADER + rows * NODE_HEIGHT + Math.max(rows - 1, 0) * NODE_GAP + PADDING
 
-/** Turns one chain into stage groups, stock children and two arrows. Pure and synchronous. */
-export function buildChainGraph({ chain, stocksById }: { chain: Chain; stocksById: ReadonlyMap<string, Stock> | Record<string, Stock> }): ChainGraph {
+/** Criticalities drawn thick (FR-310); the text list names every criticality, so width is never the only cue. */
+const STRONG = new Set(['very_high', 'high'])
+
+/** One arrow per `supplies` relation (default bezier, arrowhead at the customer), a dashed line per `competes`. */
+function relationEdge(r: Pick<Relation, 'id' | 'kind' | 'fromId' | 'toId' | 'criticality'>): GraphEdge {
+  const supplies = r.kind === 'supplies'
+  return {
+    id: `rel:${r.id}`,
+    source: `stock:${r.fromId}`,
+    target: `stock:${r.toId}`,
+    type: 'default',
+    className: [supplies ? 'rel-supplies' : 'rel-competes', supplies && r.criticality !== null && STRONG.has(r.criticality) ? 'rel-strong' : ''].filter(Boolean).join(' '),
+    ...(supplies && { markerEnd: { type: 'arrowclosed' as const } }),
+    focusable: false,
+  }
+}
+
+/**
+ * Turns one chain into stage groups and stock children. The arrows are the stage order (upstream to downstream) unless
+ * `relations` holds some: then they are the relations between the chain's stocks (`chainRelations(...).drawn`).
+ * Pure and synchronous.
+ */
+export function buildChainGraph({
+  chain,
+  stocksById,
+  relations = [],
+}: {
+  chain: Chain
+  stocksById: ReadonlyMap<string, Stock> | Record<string, Stock>
+  relations?: readonly Pick<Relation, 'id' | 'kind' | 'fromId' | 'toId' | 'criticality'>[]
+}): ChainGraph {
   const lookup = (id: string): Stock | undefined => (stocksById instanceof Map ? stocksById.get(id) : (stocksById as Record<string, Stock>)[id])
   const byArea = new Map<ChainArea, ChainAreaGroup>(chain.areas.map((a) => [a.position, a]))
   const visible = (area: ChainArea) =>
@@ -94,5 +123,6 @@ export function buildChainGraph({ chain, stocksById }: { chain: Chain; stocksByI
     focusable: false,
   })
 
-  return { nodes, edges: [edge('Upstream', 'Midstream'), edge('Midstream', 'Downstream')], bounds: { width: FULL_WIDTH, height: bottom } }
+  const edges = relations.length > 0 ? relations.map(relationEdge) : [edge('Upstream', 'Midstream'), edge('Midstream', 'Downstream')]
+  return { nodes, edges, bounds: { width: FULL_WIDTH, height: bottom } }
 }

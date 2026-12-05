@@ -15,10 +15,12 @@ type Props = {
   /** The chain the lane belongs to; with `actions`, the lane gets its [+] and entry menus. */
   chain?: { id: string; name: string }
   actions?: StockActions
+  /** Per stock id, its relations with other stocks in view in this chain. */
+  relationCounts?: Record<string, { suppliers: number; customers: number; competitors: number }> | undefined
 }
 
 /** One area of a chain: heading (with its [+]), counts line, then its stocks as a list (or "No stocks"). */
-export function Lane({ area, stocksById, chain, actions }: Props) {
+export function Lane({ area, stocksById, chain, actions, relationCounts }: Props) {
   const { t } = useTranslation('chains')
   const headingId = useId()
   const valued = area.stocks.some((s) => s.value !== null)
@@ -66,6 +68,7 @@ export function Lane({ area, stocksById, chain, actions }: Props) {
                   held={entry.held}
                   value={entry.value}
                   entryKey={chain ? `${chain.id}:${stock.id}` : undefined}
+                  relationCounts={relationCounts?.[stock.id]}
                   menu={
                     chain && actions ? (
                       <StockEntryMenu

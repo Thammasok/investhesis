@@ -20,7 +20,8 @@ test('TC-E-1107: the graph works with the keyboard alone and every focused link 
   const seed = await seedVcgE()
   await openGraph(page, seed.user)
 
-  const sw = viewMode(page, 'Graph')
+  // The Show relations switch is the last stop of the toolbar; the Tab walk starts there.
+  const sw = page.getByRole('switch', { name: 'Show relations' })
   await sw.focus()
   const order: string[] = []
   const label = () => page.evaluate(() => (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 24))

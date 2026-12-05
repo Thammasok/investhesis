@@ -1,4 +1,4 @@
-import type { ChainArea } from '@investhesis/domain'
+import { chainRelations, type ChainArea } from '@investhesis/domain'
 import { ChartPieIcon } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +19,7 @@ import { chainGraphSearch, chainStocksHref, concentrationHref, planChains, readC
 import { ChainSection } from '@/features/chains/components/chain-section'
 import { AdviceNote, HiddenChainsNote, NoChainNote, RateNote } from '@/features/chains/components/chain-notes'
 import { NoChainsCard, NoStocksCard } from '@/features/chains/components/chains-empty'
+import { RelationsSwitch } from '@/features/chains/components/relations-switch'
 import { ViewSwitch } from '@/features/chains/components/view-switch'
 import { ChainGraphView } from '@/features/chains/graph/chain-graph-view'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
@@ -38,7 +39,7 @@ const afterToastFocus = (run: () => void) => {
 }
 
 /** Parameters of this page that the filters leave alone. */
-const KEEP = ['scope', 'view', 'chain'] as const
+const KEEP = ['scope', 'view', 'chain', 'rel'] as const
 
 /** Where focus goes once an action has re-read the page: a chain's heading or its menu button. */
 type FocusRequest =
@@ -56,7 +57,7 @@ const dataOf = (attr: 'chainHeading' | 'chainMenu' | 'areaHeading' | 'stockEntry
 
 export function Component() {
   const { t, i18n } = useTranslation('chains')
-  const { stocks, lists, settings, chains: saved } = useLoaderData() as ChainsData
+  const { stocks, lists, settings, chains: saved, relations: relationsRead } = useLoaderData() as ChainsData
   const [params] = useSearchParams()
   // Notes are worded when read, so a language switch reads again.
   // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -90,6 +91,17 @@ export function Component() {
     void navigate({ search: search ? `?${search}` : '' }, { replace: true })
   }
   const changeView = (next: 'lanes' | 'graph') => writeAddress({ view: next })
+  const changeRel = (on: boolean) => writeAddress({ rel: on })
+  // The relations between the stocks of a chain in view: arrows and note in the Graph, the count line in Lanes (FR-310, FR-312).
+  const idsOf = (c: { areas: readonly { stocks: readonly { id: string }[] }[] }) => c.areas.flatMap((a) => a.stocks.map((s) => s.id))
+  const countsByChain = useMemo(
+    () => new Map(chains.map((c) => [c.id, chainRelations(relationsRead.relations, idsOf(c), relationsRead.outsideCounts).countsByStock])),
+    [chains, relationsRead],
+  )
+  const graphRelations = useMemo(
+    () => (view.rel && graphChain ? chainRelations(relationsRead.relations, idsOf(graphChain), relationsRead.outsideCounts) : null),
+    [view.rel, graphChain, relationsRead],
+  )
 
   // Every chain of the investor with the ids of all its stocks, in view or not, so a merge is known before anything is sent.
   const choices = useMemo<ChainChoice[]>(() => {
@@ -308,7 +320,12 @@ export function Component() {
   const addOf = (chain: { id: string; title: string }) => (
     <AddStocksButton chain={{ id: chain.id, name: chain.title }} disabled={stocks.length === 0} onClick={(button) => openAdd({ id: chain.id, name: chain.title }, 'NoPosition', button)} />
   )
-  const switchView = <ViewSwitch view={view.view} onChange={changeView} />
+  const switchView = (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <ViewSwitch view={view.view} onChange={changeView} />
+      {graphAsked && !isMobile ? <RelationsSwitch on={view.rel} onChange={changeRel} /> : null}
+    </div>
+  )
   const notes = [...view.notes, ...filters.notes]
   if (graphAsked && isMobile && chains.length > 0) notes.push(t('notes.phone'))
   if (graphChain && selection.notInView && pendingChain === null) notes.push(t('notes.notInView', { title: graphChain.title }))
@@ -409,6 +426,7 @@ export function Component() {
             addSlot={addOf(graphChain)}
             headingRef={headingRefOf(graphChain.id)}
             onShowLanes={() => changeView('lanes')}
+            relations={graphRelations}
           />
         ) : (
           <div className="space-y-6">
@@ -423,6 +441,7 @@ export function Component() {
                 actions={stockActions}
                 needStocks={noStocks}
                 headingRef={headingRefOf(chain.id)}
+                relationCounts={countsByChain.get(chain.id)}
               />
             ))}
           </div>

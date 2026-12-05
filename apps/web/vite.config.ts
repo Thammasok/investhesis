@@ -9,6 +9,7 @@ const TIMING_FILES = [
   'src/features/chains/chains-page.test.tsx',
   'src/features/chains/chains-cases-scope.test.tsx',
   'src/features/chains/chains-graph-cases-page.test.tsx',
+  'src/features/chains/chains-relations-cases.test.tsx',
   'src/features/chains/graph/chain-graph-model.test.ts',
   'src/features/concentration/concentration-page.test.tsx',
   'src/features/exports/export-menu.test.tsx',
@@ -33,6 +34,8 @@ export default defineConfig({
   },
   build: { sourcemap: true },
   test: {
+    // A page test renders real routes; on a busy machine the 5 s default timed out tests that take 2-3 s alone.
+    testTimeout: 15_000,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,

@@ -24,9 +24,9 @@ describe('static scans of the graph sources', () => {
     const value = /(?:^|\n)\s*(?:import|export)\s+(?!type\b)[^;]*?from\s*['"]@xyflow\/[^'"]+['"]|(?:^|\n)\s*import\s*['"]@xyflow\/[^'"]+['"]/
     const files = walk(SRC).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f) && !/[\\/]test[\\/]/.test(f))
     const importers = files.filter((f) => value.test(text(f))).map((f) => relative(GRAPH, f)).sort()
-    expect(importers).toEqual(['chain-graph.tsx', 'stage-group-node.tsx'])
-    // stock-node.tsx only imports types from the package (`import type`)
-    expect(text(join(GRAPH, 'stock-node.tsx'))).toMatch(/import type \{ NodeProps \} from '@xyflow\/react'/)
+    expect(importers).toEqual(['chain-graph.tsx', 'stage-group-node.tsx', 'stock-node.tsx'])
+    // stock-node.tsx imports only the hidden anchors of the relation arrows (Handle, Position) and the NodeProps type
+    expect(text(join(GRAPH, 'stock-node.tsx'))).toMatch(/import \{ Handle, Position, type NodeProps \} from '@xyflow\/react'/)
     expect(text(join(GRAPH, 'chain-graph-model.ts'))).not.toMatch(/from '@xyflow\/react'.*\n(?!.*type)/)
     for (const f of files) expect(text(f), relative(SRC, f)).not.toMatch(/@xyflow\/react\/dist\/style\.css|@xyflow\/system/)
     expect(text(join(GRAPH, 'chain-graph.css'))).toMatch(/@xyflow\/react\/dist\/base\.css/)

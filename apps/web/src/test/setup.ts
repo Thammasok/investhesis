@@ -1,7 +1,11 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import { i18n, initI18n } from '@/i18n/i18n'
+
+// A page test waits on real renders; under the parallel load of `pnpm test` the default 1 s was sometimes not enough (TC-C-720).
+// This only lengthens how long a wait that is going to fail keeps polling: a passing wait ends as soon as it is true.
+configure({ asyncUtilTimeout: 4000 })
 
 // Every test starts in English (ADR-012); a test that wants Thai uses renderInThai or withLanguage.
 await initI18n('en')

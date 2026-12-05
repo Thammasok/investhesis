@@ -1,4 +1,4 @@
-import type { Chain } from '@investhesis/domain'
+import type { Chain, Relation } from '@investhesis/domain'
 import { TriangleAlertIcon } from 'lucide-react'
 import { Component, lazy, Suspense, useId, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +10,7 @@ import type { Stock } from '@/features/stocks/types'
 import { leftOutText } from '../chains-model'
 import { ChainHeader } from '../components/chain-header'
 import { ChainList } from './chain-list'
+import { ChainRelationsList } from './chain-relations-list'
 import { loadChainGraph } from './load-graph'
 
 // The canvas is its own chunk: this is the only import of it, so React Flow never loads for Lanes or on a phone (NFR-102).
@@ -20,7 +21,7 @@ const reloadGraph = () => {
 }
 
 /** Reads the current `LazyGraph` when it mounts, so the remount after Try again picks up the fresh one. */
-function Canvas(props: { chain: Chain; stocksById: ReadonlyMap<string, Stock>; title: string }) {
+function Canvas(props: { chain: Chain; stocksById: ReadonlyMap<string, Stock>; title: string; relations?: readonly Relation[] | undefined }) {
   const Graph = LazyGraph
   return <Graph {...props} />
 }
@@ -49,10 +50,12 @@ type Props = {
   addSlot?: ReactNode
   headingRef: Ref<HTMLHeadingElement>
   onShowLanes: () => void
+  /** With Show relations on: what `chainRelations` found for this chain; `null` keeps the page as it was. */
+  relations?: { drawn: readonly Relation[]; leaveChain: number } | null
 }
 
 /** The Graph view's body: the chain list beside the selected chain's card (FR-102, FR-110). */
-export function ChainGraphView({ chains, chain, params, stocksById, stocksHref, menu, addSlot, headingRef, onShowLanes }: Props) {
+export function ChainGraphView({ chains, chain, params, stocksById, stocksHref, menu, addSlot, headingRef, onShowLanes, relations = null }: Props) {
   const { t } = useTranslation('chains')
   const headingId = useId()
   const leftOut = leftOutText(chain.leftOut)
@@ -92,10 +95,11 @@ export function ChainGraphView({ chains, chain, params, stocksById, stocksHref, 
               )}
             >
               <Suspense fallback={<Skeleton role="status" aria-label={t('graph.loading')} className="h-full w-full rounded-lg" />}>
-                <Canvas chain={chain} stocksById={stocksById} title={chain.title} />
+                <Canvas chain={chain} stocksById={stocksById} title={chain.title} relations={relations?.drawn} />
               </Suspense>
             </GraphBoundary>
           </div>
+          {relations ? <ChainRelationsList drawn={relations.drawn} leaveChain={relations.leaveChain} stocksById={stocksById} /> : null}
           {leftOut ? <p className="text-sm text-muted-foreground">{leftOut}</p> : null}
         </CardContent>
       </Card>

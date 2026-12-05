@@ -3,7 +3,11 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     environment: 'node',
+    // Database-backed tests share one local Postgres; on a busy machine the 5 s default timed out tests that take 1-2 s alone.
+    testTimeout: 15_000,
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    // Wall-clock tests run alone, after everything else (vitest.timing.config.ts), so other files' database load cannot fail them.
+    exclude: ['**/node_modules/**', '**/*.timing.test.ts'],
     // `pnpm test:coverage`: the auth code must stay at or above 90 % of lines (user-auth T-008), the
     // stocks, lists, imports, settings and exports modules at or above 85 % (stock-lists T-013).
     coverage: {

@@ -1,0 +1,22 @@
+/* Relation arrows (stock relations FR-310): drawn from theme tokens, so .dark switches them. */
+.chain-graph .react-flow__edge.rel-supplies .react-flow__edge-path,
+.chain-graph .react-flow__edge.rel-competes .react-flow__edge-path {
+  stroke: var(--muted-foreground);
+  stroke-width: 1.5;
+  fill: none;
+  pointer-events: none;
+}
+
+.chain-graph .react-flow__edge.rel-strong .react-flow__edge-path {
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+
+.chain-graph .react-flow__edge.rel-competes .react-flow__edge-path {
+  stroke-dasharray: 4 4;
+}
+
+.chain-graph .react-flow__edge.rel-supplies .react-flow__arrowhead polyline {
+  stroke: var(--muted-foreground);
+  fill: var(--muted-foreground);
+}

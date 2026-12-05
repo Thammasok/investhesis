@@ -286,6 +286,9 @@ test.describe('addresses and order', () => {
       for (const lens of LENS_KEYS.filter((k) => k !== 'market' && k !== 'indexMembership')) {
         await page.goto(`/concentration?lens=${lens}`)
         await settled(page)
+        const groupButtons = page.locator('button[aria-label]')
+        // Every lens has at least a "Not set" group for this user, so wait until the groups are drawn before reading them.
+        await expect.poll(async () => (await groupButtons.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))).filter((l) => /^(Show stocks in|แสดงหุ้นใน) /.test(l)).length).toBeGreaterThan(0)
         const labels = await page.locator('button[aria-label]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? '').filter((l) => /^(Show stocks in|แสดงหุ้นใน) /.test(l)))
         groups[lens] = labels.map((l) => same(l.replace(/^(Show stocks in|แสดงหุ้นใน) /, '')))
       }

@@ -12,7 +12,7 @@
     "start": "node dist/main.js",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run && vitest run --config vitest.timing.config.ts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },
