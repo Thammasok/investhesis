@@ -26,7 +26,7 @@ export type {
   LensFilterKey,
   StockFilter,
 } from './filters.ts'
-export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
+export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
 export type { ExportableStock } from './export.ts'
 export {
   THESIS_INVALIDATION_MAX,
@@ -68,3 +68,36 @@ export type {
   ChainEditTarget,
   Position,
   StockChain, ChainAreaGroup, ChainAreaStock, ChainStockInput, ChainsResult, ChainListItem } from './chains.ts'
+export {
+  CRITICALITIES,
+  OutsideCompanyPatch,
+  PartyRef,
+  RELATION_KINDS,
+  RELATION_LIMITS,
+  RelationInput,
+  RelationPatch,
+  RelationRestore,
+  SEGMENTS,
+  WatchPointInput,
+  WatchPointText,
+  canonicalCompetes,
+  chainRelations,
+  companyKey,
+  groupStockRelations,
+} from './relations.ts'
+export type {
+  ChainRelationsResult,
+  CompanyParty,
+  Criticality,
+  CustomerGroup,
+  GroupedRelations,
+  Party,
+  Relation,
+  RelationEntry,
+  RelationKind,
+  Segment,
+  StockParty,
+  StockRelationsRead,
+  Tier2Entry,
+  WatchPoint,
+} from './relations.ts'

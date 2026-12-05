@@ -38,6 +38,16 @@ export const MESSAGES = {
   chainUnknownPosition: (text: string) =>
     `"${text}" is not a position (use Upstream, Midstream, Downstream, Integrated or None)`,
   chainPositionConflict: (name: string) => `"${name}" has two different positions; the value chains column was used`,
+  relationNameLength: 'must be 1-120 characters',
+  relationTickerTextLength: 'must be 1-40 characters',
+  relationRoleLength: 'must be at most 200 characters',
+  relationNoteLength: 'must be at most 1,000 characters',
+  watchPointLength: 'must be 1-300 characters',
+  relationPartyOne: 'send exactly one of stockId, companyId or newCompany',
+  relationSelf: 'must be a different party than the other end',
+  relationTwoNew: 'only one end can be a new outside company',
+  relationCompetesField: 'does not apply to a competes relation',
+  relationPatchEmpty: 'send at least one field to change',
   usdThbRateFormat: 'must be greater than 0, with at most 12 digits before and 6 after the decimal point',
 } as const
 

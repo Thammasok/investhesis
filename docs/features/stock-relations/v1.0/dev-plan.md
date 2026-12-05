@@ -68,7 +68,7 @@ Relations section and the Graph switch only from the tasks that build them, so e
   FR-302, FR-303, FR-306, FR-310, FR-311, FR-312 (rules), FR-315 (shape).
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: review
 - size: M
 ```
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Backup, BackupV1, BackupV2, BackupV3, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
+import { Backup, BackupV1, BackupV2, BackupV4, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
 import { canonicaliseRow, TEMPLATE_COLUMNS } from './template.ts'
 import { StockInput } from './stock-schema.ts'
 
@@ -224,7 +224,7 @@ describe('BackupV2', () => {
 
   it('TC-U-709: accepts theses and keeps the strict rule', () => {
     expect(BackupV2.safeParse(v2).success).toBe(true)
-    expect(Backup).toBe(BackupV3)
+    expect(Backup).toBe(BackupV4)
     const extra = BackupV2.safeParse({ ...v2, theses: [{ ...thesis, userId: 'x' }] })
     expect(extra.error?.issues[0]?.path).toEqual(['theses', 0, 'userId'])
     const { theses: _theses, ...v1Shape } = { ...v2, formatVersion: 1 }

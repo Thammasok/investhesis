@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { FilterableStock } from './filters.ts'
+import { BackupOutsideCompany, BackupRelation, BackupWatchPoint } from './relations.ts'
 import { rejectUnknownKeys } from './stock-schema.ts'
 import { formatChainCell } from './chains.ts'
 import { THESIS_TYPES } from './theses.ts'
@@ -193,6 +194,16 @@ export const BackupV3 = z.strictObject({
 })
 export type BackupV3 = z.output<typeof BackupV3>
 
+// Stock Relations v1.0 (FR-315): format version 4 is version 3 plus outside companies, relations and watch points.
+export const BackupV4 = z.strictObject({
+  ...BackupV3.shape,
+  formatVersion: z.literal(4),
+  outsideCompanies: z.array(BackupOutsideCompany),
+  relations: z.array(BackupRelation),
+  watchPoints: z.array(BackupWatchPoint),
+})
+export type BackupV4 = z.output<typeof BackupV4>
+
 /** The current backup version. */
-export const Backup = BackupV3
-export type Backup = BackupV3
+export const Backup = BackupV4
+export type Backup = BackupV4

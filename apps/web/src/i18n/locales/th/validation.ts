@@ -33,6 +33,16 @@ export default {
   "chainDuplicateRef": "ระบุห่วงโซ่ที่อยู่ในรายการแล้ว",
   "chainUnknownPosition": "\"{{text}}\" ไม่ใช่ตำแหน่ง (ใช้ Upstream, Midstream, Downstream, Integrated หรือ None)",
   "chainPositionConflict": "\"{{name}}\" มีสองตำแหน่งที่ต่างกัน จึงใช้ตามคอลัมน์ห่วงโซ่คุณค่า",
+  "relationNameLength": "ต้องมีความยาว 1-120 ตัวอักษร",
+  "relationTickerTextLength": "ต้องมีความยาว 1-40 ตัวอักษร",
+  "relationRoleLength": "ต้องมีความยาวไม่เกิน 200 ตัวอักษร",
+  "relationNoteLength": "ต้องมีความยาวไม่เกิน 1,000 ตัวอักษร",
+  "watchPointLength": "ต้องมีความยาว 1-300 ตัวอักษร",
+  "relationPartyOne": "ระบุอย่างใดอย่างหนึ่งเท่านั้นจาก stockId, companyId หรือ newCompany",
+  "relationSelf": "ต้องเป็นคนละฝ่ายกับอีกด้านหนึ่ง",
+  "relationTwoNew": "ด้านใดด้านหนึ่งเท่านั้นที่เป็นบริษัทภายนอกใหม่ได้",
+  "relationCompetesField": "ใช้กับความสัมพันธ์แบบคู่แข่งไม่ได้",
+  "relationPatchEmpty": "ระบุอย่างน้อยหนึ่งช่องที่จะเปลี่ยน",
   "usdThbRateFormat": "ต้องมากกว่า 0 โดยมีหลักก่อนจุดทศนิยมไม่เกิน 12 หลักและหลังจุดทศนิยมไม่เกิน 6 หลัก",
   "invalid": "ไม่ถูกต้อง"
 } as const
