@@ -34,7 +34,7 @@ describe('TC-C-1312 the chain menu and moving', () => {
     expect(screen.getByRole('menuitem', { name: 'Edit chain' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Move up' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('menuitem', { name: 'Move down' })).not.toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByRole('menuitem', { name: 'Delete chain…' })).not.toHaveAttribute('data-variant', 'destructive')
+    expect(screen.getByRole('menuitem', { name: 'Delete chain…' })).toHaveAttribute('data-variant', 'destructive')
     expect(screen.getByRole('separator')).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
 

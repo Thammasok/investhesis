@@ -51,7 +51,7 @@ export function StockEntryMenu({ ticker, area, onMove, onRemove }: Props) {
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={choose(onRemove)}>
+        <DropdownMenuItem variant="destructive" onSelect={choose(onRemove)}>
           <XIcon aria-hidden="true" />
           {t('stockMenu.remove')}
         </DropdownMenuItem>

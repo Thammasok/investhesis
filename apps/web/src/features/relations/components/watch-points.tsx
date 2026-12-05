@@ -121,8 +121,8 @@ export function WatchPointsList({ points, focusRef, addRef, headingRef, onAdd, o
                       {t('watch.moveDown')}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={choose(() => onDelete(point, index))}>
-                      <Trash2Icon className="text-destructive" aria-hidden="true" />
+                    <DropdownMenuItem variant="destructive" onSelect={choose(() => onDelete(point, index))}>
+                      <Trash2Icon aria-hidden="true" />
                       {t('watch.delete')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>

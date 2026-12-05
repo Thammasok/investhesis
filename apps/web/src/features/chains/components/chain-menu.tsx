@@ -62,8 +62,8 @@ export function ChainMenu({ chain, index, total, onEdit, onMove, onDelete }: Pro
           {t('menu.moveDown')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={choose(() => button.current && onDelete(chain.id, button.current))}>
-          <Trash2Icon className="text-destructive" aria-hidden="true" />
+        <DropdownMenuItem variant="destructive" onSelect={choose(() => button.current && onDelete(chain.id, button.current))}>
+          <Trash2Icon aria-hidden="true" />
           {t('menu.delete')}
         </DropdownMenuItem>
       </DropdownMenuContent>

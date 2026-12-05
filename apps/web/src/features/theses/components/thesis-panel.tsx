@@ -152,13 +152,14 @@ export function ThesisPanel({ stock, theses, onCount }: Props) {
                   {t('theses:entry.edit')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  variant="destructive"
                   onSelect={() => {
                     chose.current = true
                     openFrom(`[data-thesis-edit="${CSS.escape(entry.id)}"]`)
                     setDeleting({ open: true, entry })
                   }}
                 >
-                  <Trash2Icon className="text-destructive" aria-hidden="true" />
+                  <Trash2Icon aria-hidden="true" />
                   {t('theses:entry.delete')}
                 </DropdownMenuItem>
               </DropdownMenuContent>

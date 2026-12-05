@@ -54,8 +54,8 @@ export function RelationMenu({ entry, actions }: { entry: MenuEntry; actions: Re
           <PencilIcon aria-hidden="true" />
           {t(role === 'tier2' ? 'menu.editLink' : 'menu.edit')}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={choose(() => actions.onDelete(entry))}>
-          <Trash2Icon className="text-destructive" aria-hidden="true" />
+        <DropdownMenuItem variant="destructive" onSelect={choose(() => actions.onDelete(entry))}>
+          <Trash2Icon aria-hidden="true" />
           {t(role === 'tier2' ? 'menu.deleteLink' : 'menu.delete')}
         </DropdownMenuItem>
         {company ? (
