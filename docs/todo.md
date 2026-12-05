@@ -6,6 +6,7 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
+| Favorite Stocks — star flag, filter, scope and sidebar entry | v1.0 | [dev-plan.md](features/favorite-stocks/v1.0/dev-plan.md) | todo | Dev plan approved | 2026-12-06 |
 | Stock Shares — buy and sell transactions per stock | v1.0 | [dev-plan.md](features/stock-shares/v1.0/dev-plan.md) | todo | Dev plan approved | 2026-12-05 |
 | Stock Relations — suppliers, customers and competitors | v1.0 | [dev-plan.md](features/stock-relations/v1.0/dev-plan.md) | todo | Dev plan approved; starts after Value Chains v2.0 and the F-VC-4, F-VC-5, HF-8 fixes | 2026-12-04 |
 | Value Chains — Managed chains and membership editing | v2.0 | [dev-plan.md](features/value-chains/v2.0/dev-plan.md) | todo | Dev plan approved | 2026-11-30 |
