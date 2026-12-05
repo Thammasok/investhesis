@@ -152,16 +152,31 @@ describe('the relation dialog', () => {
       () => { throw new ApiError(400, { code: 'validation_failed', errors: [{ path: 'role', message: 'must be at most 200 characters' }] }) },
       () => { throw new ApiError(500, { code: 'internal' }) },
     ]
-    const api = new StubApi(base({ ...parties, [route]: read([], []), 'POST /relations': () => answers.shift()?.() }))
+    // Each answer waits on a gate that the test opens only after it has seen the dialog busy, so a press never lands
+    // on a save that is still in flight (under load the stub is called before React shows the busy state).
+    let release: () => void = () => {}
+    const api = new StubApi(
+      base({
+        ...parties,
+        [route]: read([], []),
+        'POST /relations': async () => {
+          await new Promise<void>((resolve) => (release = resolve))
+          return answers.shift()?.()
+        },
+      }),
+    )
     open(api)
     const dialog = await openAdd()
     await pick(dialog, /TSMC/)
-    // One press at a time: wait until the request went out and the button is free again, or a press can land on a pending save.
+    // One press at a time: wait until the request went out and the dialog shows busy (the Add button is `aria-disabled`,
+    // which `toBeEnabled` does not read), let the answer through, then wait until the dialog is free again.
     const add = async () => {
       const sent = api.callsTo('POST /relations').length
       await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
       await waitFor(() => expect(api.callsTo('POST /relations')).toHaveLength(sent + 1))
-      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add' })).toBeEnabled())
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add' })).toHaveAttribute('aria-disabled', 'true'))
+      release()
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add' })).not.toHaveAttribute('aria-disabled', 'true'))
     }
     await add()
     expect(await within(dialog).findByText('This stock or company no longer exists.')).toBeInTheDocument()
