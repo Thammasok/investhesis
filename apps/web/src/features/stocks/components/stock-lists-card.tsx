@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useFetcher } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { DetailActionResult } from '../stocks-data'
@@ -52,6 +52,48 @@ export function StockListsCard({ stock, lists }: { stock: Stock; lists: ListSumm
         <CardTitle>
           <h2>{t('listsCard.title')}</h2>
         </CardTitle>
+        <CardAction>
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <Button type="button" variant="outline" size="sm">
+                <PlusIcon aria-hidden="true" />
+                {t('listsCard.add')}
+                <ChevronDownIcon aria-hidden="true" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-0" align="end">
+              {lists.length === 0 ? (
+                <p className="p-3 text-sm">
+                  {t('listsCard.none')}{' '}
+                  <Link to="/lists" className="underline underline-offset-4">
+                    {t('listsCard.create')}
+                  </Link>
+                </p>
+              ) : others.length === 0 ? (
+                <p className="p-3 text-sm">{t('listsCard.inEvery')}</p>
+              ) : (
+                <Command>
+                  <CommandInput placeholder={t('listsCard.find')} />
+                  <CommandList>
+                    <CommandEmpty>{t('listsCard.noMatch')}</CommandEmpty>
+                    {others.map((list) => (
+                      <CommandItem
+                        key={list.id}
+                        value={list.name}
+                        onSelect={() => {
+                          setOpen(false)
+                          submit('add-to-list', list)
+                        }}
+                      >
+                        {list.name}
+                      </CommandItem>
+                    ))}
+                  </CommandList>
+                </Command>
+              )}
+            </PopoverContent>
+          </Popover>
+        </CardAction>
       </CardHeader>
       <CardContent className="space-y-3">
         {member.length > 0 ? (
@@ -77,46 +119,6 @@ export function StockListsCard({ stock, lists }: { stock: Stock; lists: ListSumm
         ) : (
           <p className="text-sm text-muted-foreground">{t('listsCard.notIn')}</p>
         )}
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button type="button" variant="outline" size="sm">
-              <PlusIcon aria-hidden="true" />
-              {t('listsCard.add')}
-              <ChevronDownIcon aria-hidden="true" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-64 p-0" align="start">
-            {lists.length === 0 ? (
-              <p className="p-3 text-sm">
-                {t('listsCard.none')}{' '}
-                <Link to="/lists" className="underline underline-offset-4">
-                  {t('listsCard.create')}
-                </Link>
-              </p>
-            ) : others.length === 0 ? (
-              <p className="p-3 text-sm">{t('listsCard.inEvery')}</p>
-            ) : (
-              <Command>
-                <CommandInput placeholder={t('listsCard.find')} />
-                <CommandList>
-                  <CommandEmpty>{t('listsCard.noMatch')}</CommandEmpty>
-                  {others.map((list) => (
-                    <CommandItem
-                      key={list.id}
-                      value={list.name}
-                      onSelect={() => {
-                        setOpen(false)
-                        submit('add-to-list', list)
-                      }}
-                    >
-                      {list.name}
-                    </CommandItem>
-                  ))}
-                </CommandList>
-              </Command>
-            )}
-          </PopoverContent>
-        </Popover>
       </CardContent>
     </Card>
   )
