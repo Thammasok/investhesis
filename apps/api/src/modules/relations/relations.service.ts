@@ -230,15 +230,15 @@ export async function restoreRelations(db: Db, userId: string, snapshot: Snapsho
     const conflict = () => new AppError({ status: 409, code: 'restore_conflict' })
     const restoring = snapshot.companies.map((c) => ({ ...c, nameKey: companyKey(c.name) }))
     if (new Set(restoring.map((c) => c.nameKey)).size !== restoring.length) throw conflict()
-    for (const c of restoring) {
-      if ((await repo.companyIdTaken(tx, c.id)) || (await repo.findCompanyByKey(tx, userId, c.nameKey))) throw conflict()
-    }
-    const pairs = new Set<string>()
-    for (const r of snapshot.relations) {
-      const pair = `${r.kind}:${r.fromId}:${r.toId}`
-      if (pairs.has(pair) || (await repo.relationIdTaken(tx, r.id)) || (await repo.findRelationByPair(tx, userId, r.kind, r.fromId, r.toId))) throw conflict()
-      pairs.add(pair)
-    }
+    const pairKeys = snapshot.relations.map((r) => `${r.kind}:${r.fromId}:${r.toId}`)
+    if (new Set(pairKeys).size !== pairKeys.length) throw conflict()
+    if (
+      (await repo.companyIdsTaken(tx, restoring.map((c) => c.id))) ||
+      (await repo.companyKeysTaken(tx, userId, restoring.map((c) => c.nameKey))) ||
+      (await repo.relationIdsTaken(tx, snapshot.relations.map((r) => r.id))) ||
+      (await repo.relationPairsTaken(tx, userId, snapshot.relations))
+    )
+      throw conflict()
 
     for (const c of restoring) await repo.insertCompany(tx, { ...c, userId })
     for (const r of snapshot.relations) {

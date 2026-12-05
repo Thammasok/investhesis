@@ -32,6 +32,7 @@ export type RelationRow = {
 export type WatchPointRow = { id: string; text: string; order: number; createdAt: string; updatedAt: string }
 
 const iso = (col: string) => sql.raw(`to_char(${col} at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`)
+const texts = (values: readonly string[]) => sql.join(values.map((v) => sql`${v}::text`), sql`, `)
 const ids = (values: readonly string[]) => sql.join(values.map((v) => sql`${v}::uuid`), sql`, `)
 
 async function many<T>(db: DbOrTx, query: ReturnType<typeof sql>): Promise<T[]> {
@@ -82,6 +83,29 @@ export const countCompanies = async (db: DbOrTx, userId: string) =>
 /** True when a company with this id exists in any investor's rows (restore must not clash with a recycled id). */
 export const companyIdTaken = async (db: DbOrTx, id: string) => (await many(db, sql`select 1 from app.outside_companies where id = ${id}`)).length > 0
 
+/** Which of these ids already exist in any investor's rows (restore must not clash with a recycled id). */
+export const companyIdsTaken = async (db: DbOrTx, ids_: readonly string[]): Promise<boolean> =>
+  ids_.length > 0 && (await many(db, sql`select 1 from app.outside_companies where id in (${ids(ids_)}) limit 1`)).length > 0
+
+export const companyKeysTaken = async (db: DbOrTx, userId: string, keys: readonly string[]): Promise<boolean> =>
+  keys.length > 0 && (await many(db, sql`select 1 from app.outside_companies where user_id = ${userId} and name_key in (${texts(keys)}) limit 1`)).length > 0
+
+export const relationIdsTaken = async (db: DbOrTx, ids_: readonly string[]): Promise<boolean> =>
+  ids_.length > 0 && (await many(db, sql`select 1 from app.stock_relations where id in (${ids(ids_)}) limit 1`)).length > 0
+
+/** True when the investor already has a relation with one of these kind and ends. */
+export const relationPairsTaken = async (db: DbOrTx, userId: string, pairs: readonly { kind: string; fromId: string; toId: string }[]): Promise<boolean> =>
+  pairs.length > 0 &&
+  (
+    await many(
+      db,
+      sql`select 1 from app.stock_relations r
+            join (values ${sql.join(pairs.map((p) => sql`(${p.kind}::text, ${p.fromId}::uuid, ${p.toId}::uuid)`), sql`, `)}) as p(kind, from_id, to_id)
+              on r.kind = p.kind and r.from_party = p.from_id and r.to_party = p.to_id
+           where r.user_id = ${userId} limit 1`,
+    )
+  ).length > 0
+
 export async function insertCompany(
   db: DbOrTx,
   c: { id: string; userId: string; name: string; nameKey: string; tickerText: string | null; note: string | null; createdAt?: string; updatedAt?: string },
@@ -118,15 +142,16 @@ export const listOrphanCompanyIds = async (db: DbOrTx, userId: string) =>
   (
     await many<{ id: string }>(
       db,
-      sql`select c.id from app.outside_companies c where c.user_id = ${userId}
-            and not exists (
-              select 1 from app.stock_relations r where r.user_id = c.user_id
-                and ((r.from_company_id = c.id and r.to_stock_id is not null) or (r.to_company_id = c.id and r.from_stock_id is not null)))
-            and not exists (
-              select 1 from app.stock_relations r where r.user_id = c.user_id and r.kind = 'supplies' and r.from_company_id = c.id and r.to_company_id is not null
-                and exists (
-                  select 1 from app.stock_relations s where s.user_id = c.user_id
-                    and ((s.from_company_id = r.to_company_id and s.to_stock_id is not null) or (s.to_company_id = r.to_company_id and s.from_stock_id is not null))))`,
+      // One pass over the investor's relations: `linked` companies touch a saved stock, `tier2` companies supply a linked one.
+      sql`with linked as (
+              select from_company_id as id from app.stock_relations where user_id = ${userId} and from_company_id is not null and to_stock_id is not null
+              union
+              select to_company_id from app.stock_relations where user_id = ${userId} and to_company_id is not null and from_stock_id is not null),
+            tier2 as (
+              select r.from_company_id as id from app.stock_relations r
+               where r.user_id = ${userId} and r.kind = 'supplies' and r.from_company_id is not null and r.to_company_id in (select id from linked))
+          select c.id from app.outside_companies c
+           where c.user_id = ${userId} and c.id not in (select id from linked) and c.id not in (select id from tier2)`,
     )
   ).map((r) => r.id)
 
