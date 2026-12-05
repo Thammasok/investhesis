@@ -496,7 +496,7 @@ unit:
   NFR-303.
 - agent: software-engineer-backend
 - depends_on: [T-002, T-004]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -582,7 +582,7 @@ unit:
   FR-316, NFR-306, NFR-307.
 - agent: react-vite-developer
 - depends_on: [T-001, T-004]
-- status: backlog
+- status: doing
 - size: L
 ```
 
