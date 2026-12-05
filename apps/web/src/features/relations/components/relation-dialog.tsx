@@ -5,7 +5,7 @@ import { CRITICALITIES, SEGMENTS } from '@investhesis/domain'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet, FieldTitle } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -180,14 +180,21 @@ function RelationForm({ target, stock, reads, onSaved, onEditExisting, onCancel 
           <FieldLegend variant="label" id="relation-kind-legend">
             {t('dialog.kind')}
           </FieldLegend>
-          <RadioGroup value={values.kind} onValueChange={(next) => set('kind', next as StockKind)} aria-labelledby="relation-kind-legend" disabled={pending} className="grid gap-2">
+          <RadioGroup value={values.kind} onValueChange={(next) => set('kind', next as StockKind)} aria-labelledby="relation-kind-legend" disabled={pending} className="grid gap-2 sm:grid-cols-3">
             {(['supplier', 'customer', 'competitor'] as const).map((k, i) => (
-              <Field key={k} orientation="horizontal" className="w-auto">
-                <RadioGroupItem value={k} id={`relation-kind-${k}`} autoFocus={i === 0} />
-                <FieldLabel htmlFor={`relation-kind-${k}`} className="font-normal">
-                  {t(`dialog.${k}`, { ticker: stock.ticker })}
-                </FieldLabel>
-              </Field>
+              // Choice card: the whole card is the label, and the checked one is tinted (Radix sets `data-state`).
+              <FieldLabel
+                key={k}
+                htmlFor={`relation-kind-${k}`}
+                className="font-normal has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5 dark:has-data-[state=checked]:bg-primary/10"
+              >
+                <Field orientation="horizontal">
+                  <FieldContent>
+                    <FieldTitle>{t(`dialog.${k}`, { ticker: stock.ticker })}</FieldTitle>
+                  </FieldContent>
+                  <RadioGroupItem value={k} id={`relation-kind-${k}`} autoFocus={i === 0} />
+                </Field>
+              </FieldLabel>
             ))}
           </RadioGroup>
         </FieldSet>
@@ -222,19 +229,14 @@ function RelationForm({ target, stock, reads, onSaved, onEditExisting, onCancel 
         </Field>
       ) : null}
 
-      {supplies ? (
-        <Field data-invalid={serverErrors.role ? true : undefined}>
-          <FieldLabel htmlFor="relation-role">{roleLabel}</FieldLabel>
-          <Input id="relation-role" autoComplete="off" autoFocus={!!edit} value={values.role} disabled={pending} onChange={(e) => set('role', cut(e.target.value, ROLE_LIMIT))} aria-invalid={serverErrors.role ? true : undefined} />
-          {serverErrors.role ? <FieldError>{serverErrors.role}</FieldError> : null}
-        </Field>
-      ) : null}
 
+      {/* Criticality and segment share one line from `sm`; below it they stack. */}
       {supplies ? (
+        <div className="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="relation-criticality">{t('dialog.criticality')}</FieldLabel>
           <Select value={values.criticality || NONE} onValueChange={(v) => set('criticality', v === NONE ? '' : (v as Criticality))} disabled={pending}>
-            <SelectTrigger id="relation-criticality" className="w-full sm:w-56">
+            <SelectTrigger id="relation-criticality" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -247,13 +249,12 @@ function RelationForm({ target, stock, reads, onSaved, onEditExisting, onCancel 
             </SelectContent>
           </Select>
         </Field>
-      ) : null}
 
       {kind === 'customer' ? (
         <Field>
           <FieldLabel htmlFor="relation-segment">{t('dialog.segment')}</FieldLabel>
           <Select value={values.segment || NONE} onValueChange={(v) => set('segment', v === NONE ? '' : (v as Segment))} disabled={pending}>
-            <SelectTrigger id="relation-segment" className="w-full sm:w-56">
+            <SelectTrigger id="relation-segment" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -265,6 +266,16 @@ function RelationForm({ target, stock, reads, onSaved, onEditExisting, onCancel 
               ))}
             </SelectContent>
           </Select>
+        </Field>
+      ) : null}
+        </div>
+      ) : null}
+
+      {supplies ? (
+        <Field data-invalid={serverErrors.role ? true : undefined}>
+          <FieldLabel htmlFor="relation-role">{roleLabel}</FieldLabel>
+          <Input id="relation-role" autoComplete="off" autoFocus={!!edit} value={values.role} disabled={pending} onChange={(e) => set('role', cut(e.target.value, ROLE_LIMIT))} aria-invalid={serverErrors.role ? true : undefined} />
+          {serverErrors.role ? <FieldError>{serverErrors.role}</FieldError> : null}
         </Field>
       ) : null}
 
