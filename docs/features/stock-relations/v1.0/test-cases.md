@@ -1,6 +1,6 @@
 ---
 version: 1.0
-status: draft
+status: review
 date: 2026-12-05
 requires: requirements.md, design.md, ux-design.md, dev-plan.md
 task: T-009
