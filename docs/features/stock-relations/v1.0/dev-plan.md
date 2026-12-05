@@ -753,7 +753,7 @@ unit:
   FR-312, FR-316, NFR-302, NFR-306.
 - agent: react-vite-developer
 - depends_on: [T-001, T-004]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -842,7 +842,7 @@ unit:
   docs/features/stock-relations/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 
