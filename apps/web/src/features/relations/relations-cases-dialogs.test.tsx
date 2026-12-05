@@ -156,7 +156,13 @@ describe('the relation dialog', () => {
     open(api)
     const dialog = await openAdd()
     await pick(dialog, /TSMC/)
-    const add = () => userEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
+    // One press at a time: wait until the request went out and the button is free again, or a press can land on a pending save.
+    const add = async () => {
+      const sent = api.callsTo('POST /relations').length
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
+      await waitFor(() => expect(api.callsTo('POST /relations')).toHaveLength(sent + 1))
+      await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add' })).toBeEnabled())
+    }
     await add()
     expect(await within(dialog).findByText('This stock or company no longer exists.')).toBeInTheDocument()
     await add()
