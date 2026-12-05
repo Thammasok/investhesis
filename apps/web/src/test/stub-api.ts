@@ -31,6 +31,8 @@ export class StubApi {
       const first = [...byId.values()]
       return { chains: first.map((c, i) => ({ c, i })).sort((a, b) => a.c.order - b.c.order || a.i - b.i).map(({ c }, order) => ({ ...c, order })) }
     })
+    // Unless a test scripts it, a stock has no relations (so a page test does not meet a second failed section).
+    this.on('GET /stocks/:id/relations', { parties: {}, relations: [], watchPoints: [] })
     for (const [key, value] of Object.entries(routes)) this.on(key, value)
   }
 

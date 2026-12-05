@@ -13,6 +13,7 @@ import { StockListsCard } from '@/features/stocks/components/stock-lists-card'
 import { identityLine } from '@/features/stocks/format'
 import type { StockDetailData } from '@/features/stocks/stocks-data'
 import type { Stock } from '@/features/stocks/types'
+import { RelationsPanel } from '@/features/relations/components/relations-panel'
 import { ThesisPanel } from '@/features/theses/components/thesis-panel'
 import { STOCK_ROUTE_ID } from '@/routers/route-ids'
 
@@ -20,10 +21,11 @@ export function Component() {
   const { t } = useTranslation('stocks')
   // The `:id` route loads the stock (it also gives the breadcrumb its ticker); this page loads the lists.
   const stock = useRouteLoaderData(STOCK_ROUTE_ID) as Stock
-  const { lists, theses } = useLoaderData() as StockDetailData
+  const { lists, theses, relations, relationReads } = useLoaderData() as StockDetailData
   const [confirmOpen, setConfirmOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const [thesisCount, setThesisCount] = useState<number | null>(null)
+  const [relationCount, setRelationCount] = useState<number | null>(null)
 
   return (
     <section className="space-y-6">
@@ -70,8 +72,9 @@ export function Component() {
           <StockListsCard stock={stock} lists={lists} />
         </div>
       </div>
+      <RelationsPanel stock={stock} relations={relations} reads={relationReads} onCount={setRelationCount} />
       <ThesisPanel stock={stock} theses={theses} onCount={setThesisCount} />
-      <DeleteStockDialog stock={stock} thesisCount={thesisCount} open={confirmOpen} onOpenChange={setConfirmOpen} returnFocusTo={moreRef} />
+      <DeleteStockDialog stock={stock} thesisCount={thesisCount} relationCount={relationCount} open={confirmOpen} onOpenChange={setConfirmOpen} returnFocusTo={moreRef} />
     </section>
   )
 }

@@ -177,6 +177,8 @@ export default {
     "thesesUnknown": "Any thesis entries for this stock are deleted too.",
     "theses_one": "This also deletes its {{count}} thesis entry.",
     "theses_other": "This also deletes its {{count}} thesis entries.",
+    "relations_one": "This also deletes its {{count}} relation.",
+    "relations_other": "This also deletes its {{count}} relations.",
     "cantUndo": "This can't be undone.",
     "deleting": "Deleting…"
   },

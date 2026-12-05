@@ -5,6 +5,8 @@ import { serverMessageText } from '@/i18n/messages'
 import { ApiError, type ApiClient } from '@/lib/api-client'
 import { changeThesis, isThesisIntent, type ThesisActionResult } from '@/features/theses/thesis-actions'
 import type { Thesis } from '@/features/theses/types'
+import { changeRelation, isRelationIntent, type RelationActionResult } from '@/features/relations/relations-actions'
+import type { RelationReads, SavedStock, StockRelations } from '@/features/relations/types'
 import type { ListSummary, Stock } from './types'
 
 export type StocksPageData = { stocks: Stock[]; lists: ListSummary[] }
@@ -28,6 +30,10 @@ export type StockDetailData = {
   lists: ListSummary[]
   /** Not awaited: the page shows the stock first and the Thesis section streams in (thesis-log ADR-004). */
   theses: Promise<Thesis[]>
+  /** Not awaited either: the Relations section streams in beside it (stock-relations ADR-307). */
+  relations: Promise<StockRelations>
+  /** What the relation dialogs read on their own, bound to the API client. */
+  relationReads: RelationReads
 }
 
 /**
@@ -43,9 +49,25 @@ export const createStockDetailLoader =
       .then((r) => r.items)
     // The page reads it later through `Await`; until then a rejection must not count as unhandled.
     theses.catch(() => undefined)
+    const relations = api.get<StockRelations>(`/stocks/${encodeURIComponent(params.id ?? '')}/relations`)
+    relations.catch(() => undefined)
     const lists = await api.get<{ items: ListSummary[] }>('/lists')
-    return { lists: lists.items, theses }
+    return { lists: lists.items, theses, relations, relationReads: relationReads(api) }
   }
+
+/** The reads of the relation dialogs: the saved stocks and outside companies, and the figures of a link. */
+const relationReads = (api: ApiClient): RelationReads => ({
+  readParties: async () => {
+    const stocks = await api.get<{ items: SavedStock[] }>('/stocks')
+    const companies = await api.get<{ companies: Awaited<ReturnType<RelationReads['readParties']>>['companies'] }>('/outside-companies')
+    return {
+      stocks: stocks.items.map(({ id, market, ticker, name }) => ({ id, market, ticker, name })),
+      companies: companies.companies,
+    }
+  },
+  previewLink: (companyId, stockId) =>
+    api.post<{ moved: number; merged: number; dropped: number }>(`/outside-companies/${encodeURIComponent(companyId)}/link`, { body: { stockId, dryRun: true } }),
+})
 
 type Intent = 'delete' | 'add-to-list' | 'remove-from-list' | 'undo-remove'
 /** What `set-holding` and `clear-holding` answer. `field` names the input a 400 points at. */
@@ -68,12 +90,13 @@ const isStatus = (error: unknown, status: number) => error instanceof ApiError &
  */
 export const createStockDetailAction =
   (api: ApiClient) =>
-  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HoldingActionResult | ThesisActionResult | Response> => {
+  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HoldingActionResult | ThesisActionResult | RelationActionResult | Response> => {
     const form = await request.formData()
     const intentName = text(form, 'intent')
     if (intentName === 'set-holding' || intentName === 'clear-holding')
       return changeHolding(api, params.id ?? '', intentName, form)
     if (isThesisIntent(intentName)) return changeThesis(api, params.id ?? '', intentName, form)
+    if (isRelationIntent(intentName)) return changeRelation(api, intentName, form)
     const stockId = encodeURIComponent(params.id ?? '')
     const listId = text(form, 'listId')
     const listName = text(form, 'listName')
