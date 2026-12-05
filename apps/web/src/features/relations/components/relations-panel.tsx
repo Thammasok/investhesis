@@ -310,6 +310,7 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
           toast.success(t('relations:paste.done', { added: saved.added, companies: saved.companiesCreated, watch: saved.watchPointsAdded, skipped: saved.skipped }))
           skipReturn.current = true
           headingAfterRead.current = true
+          setFocusRequest({ type: 'heading' })
           setPasteOpen(false)
         }}
         onCloseAutoFocus={returnFocus}
@@ -336,6 +337,7 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
           toast.success(t('relations:results.linked', { name: company.name, ticker: stockTicker }))
           skipReturn.current = true
           headingAfterRead.current = true
+          setFocusRequest({ type: 'heading' })
           setLinkDialog((d) => ({ ...d, open: false }))
         }}
         onCloseAutoFocus={returnFocus}
