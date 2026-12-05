@@ -6,6 +6,8 @@ import { uuidv7 } from '../../lib/ids.ts'
 import { resolveChains, replaceMemberships } from '../chains/chain-refs.ts'
 import { addMemberships, findOwnedList, pgError } from '../lists/lists.repository.ts'
 import { lockChains } from '../chains/chain-lock.ts'
+import { lockRelations } from '../relations/relation-lock.ts'
+import { sweepOrphanCompanies } from '../relations/sweep.ts'
 import * as repo from './stocks.repository.ts'
 
 type Market = 'US' | 'TH'
@@ -190,7 +192,10 @@ export async function deleteStock(db: Db, userId: string, id: string): Promise<v
   // The delete cascades into the stock's memberships; taking the chain lock first keeps it from deadlocking with a chain write.
   const deleted = await db.transaction(async (tx) => {
     await lockChains(tx, userId)
-    return repo.deleteStock(tx, userId, id)
+    await lockRelations(tx, userId)
+    const gone = await repo.deleteStock(tx, userId, id)
+    if (gone) await sweepOrphanCompanies(tx, userId)
+    return gone
   })
   if (!deleted) throw notFound()
 }

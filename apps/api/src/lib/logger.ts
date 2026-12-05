@@ -4,7 +4,7 @@ import type { Config } from '../config/env.ts'
 
 // Thesis text and target prices are private too (thesis-log NFR-004).
 // Holdings are private (brief: shares and cost basis never leave the app), so keep them out of logs too.
-const SECRET_KEYS = ['description', 'password', 'token', 'accessToken', 'refreshToken', 'shares', 'averageCost', 'usdThbRate', 'holding', 'note', 'invalidation', 'targetPrice']
+const SECRET_KEYS = ['description', 'password', 'token', 'accessToken', 'refreshToken', 'shares', 'averageCost', 'usdThbRate', 'holding', 'note', 'invalidation', 'targetPrice', 'role', 'tickerText', 'text']
 
 export const REDACT_PATHS: readonly string[] = [
   'req.headers.authorization',
@@ -16,6 +16,16 @@ export const REDACT_PATHS: readonly string[] = [
   'chains[*].name',
   '*.chains[*].name',
   '*.*.chains[*].name',
+  // Stock relations (NFR-305): outside company and party names.
+  'companies[*].name',
+  '*.companies[*].name',
+  'parties.*.name',
+  '*.parties.*.name',
+  'newCompany.name',
+  '*.newCompany.name',
+  '*.*.newCompany.name',
+  'entries[*].name',
+  '*.entries[*].name',
 ]
 
 /**

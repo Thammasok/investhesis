@@ -48,6 +48,7 @@ export const MESSAGES = {
   relationTwoNew: 'only one end can be a new outside company',
   relationCompetesField: 'does not apply to a competes relation',
   relationPatchEmpty: 'send at least one field to change',
+  relationNeedsStock: 'at least one end must be a saved stock',
   usdThbRateFormat: 'must be greater than 0, with at most 12 digits before and 6 after the decimal point',
 } as const
 

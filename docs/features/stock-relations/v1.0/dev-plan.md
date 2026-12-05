@@ -373,7 +373,7 @@ unit:
   coverage config. Covers FR-302..FR-309, NFR-301, NFR-303..NFR-305.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-003]
-- status: backlog
+- status: review
 - size: L
 ```
 

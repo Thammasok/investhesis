@@ -183,7 +183,8 @@ describe('language setting', () => {
       '/chains', '/chains/restore', '/chains/{id}', '/chains/{id}/move', '/chains/{id}/stocks',
       '/chains/{id}/stocks/remove', '/chains/{id}/stocks/{stockId}', '/exports/backup.csv', '/exports/backup.json', '/health', '/imports', '/imports/preview',
       '/imports/template.csv', '/imports/template.xlsx', '/lists', '/lists/{id}', '/lists/{id}/stocks',
-      '/lists/{id}/stocks/{stockId}', '/me', '/ready', '/settings', '/stocks', '/stocks/{id}', '/stocks/{stockId}/theses',
+      '/lists/{id}/stocks/{stockId}', '/me', '/outside-companies', '/outside-companies/{id}', '/outside-companies/{id}/link', '/ready',
+      '/relations', '/relations/restore', '/relations/{id}', '/settings', '/stocks', '/stocks/{id}', '/stocks/{stockId}/relations', '/stocks/{stockId}/theses',
       '/stocks/{stockId}/theses/restore', '/stocks/{stockId}/theses/{thesisId}',
     ])
   })
