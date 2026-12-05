@@ -65,12 +65,12 @@ const vitestRuns = PACKAGES.filter((pkg) => domainChanged || changed.some((p) =>
   reason: changed.some((p) => p.startsWith(pkg.dir)) ? pkg.dir : 'packages/domain/ (used by every package)',
   args: ['--filter', pkg.name, 'exec', 'vitest', 'related', '--run', '--passWithNoTests', ...appFiles.map((p) => join(root, p))],
 }))
-const helperFiles = changed.filter((p) => /^(e2e|scripts)\/lib\//.test(p) || p === 'e2e/vitest.config.ts')
+const helperFiles = changed.filter((p) => /^(e2e|scripts)\/lib\//.test(p) || p === 'e2e/vitest.config.mts')
 if (helperFiles.length > 0)
   vitestRuns.push({
     label: 'e2e-lib (pure helpers)',
     reason: 'e2e/lib/ or scripts/lib/',
-    args: ['exec', 'vitest', 'related', '--run', '--passWithNoTests', '--config', 'e2e/vitest.config.ts', ...helperFiles.map((p) => join(root, p))],
+    args: ['exec', 'vitest', 'related', '--run', '--passWithNoTests', '--config', 'e2e/vitest.config.mts', ...helperFiles.map((p) => join(root, p))],
   })
 
 // --- E2E ------------------------------------------------------------------------------------------------------------
