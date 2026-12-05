@@ -57,7 +57,7 @@ export function RelationDialog({ open, onOpenChange, onCloseAutoFocus, ...rest }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg" onCloseAutoFocus={onCloseAutoFocus}>
-        <RelationForm {...rest} onCancel={() => onOpenChange(false)} />
+        <RelationForm key={rest.target.mode === 'edit' ? rest.target.entry.relation.id : rest.target.mode} {...rest} onCancel={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   )

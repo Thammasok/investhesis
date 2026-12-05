@@ -6,7 +6,7 @@ import { ApiError, type ApiClient } from '@/lib/api-client'
 import { changeThesis, isThesisIntent, type ThesisActionResult } from '@/features/theses/thesis-actions'
 import type { Thesis } from '@/features/theses/types'
 import { changeRelation, isRelationIntent, type RelationActionResult } from '@/features/relations/relations-actions'
-import type { RelationReads, SavedStock, StockRelations } from '@/features/relations/types'
+import type { PastePreview, RelationReads, SavedStock, StockRelations } from '@/features/relations/types'
 import type { ListSummary, Stock } from './types'
 
 export type StocksPageData = { stocks: Stock[]; lists: ListSummary[] }
@@ -67,6 +67,7 @@ const relationReads = (api: ApiClient): RelationReads => ({
   },
   previewLink: (companyId, stockId) =>
     api.post<{ moved: number; merged: number; dropped: number }>(`/outside-companies/${encodeURIComponent(companyId)}/link`, { body: { stockId, dryRun: true } }),
+  previewPaste: (stockId, text) => api.post<PastePreview>(`/stocks/${encodeURIComponent(stockId)}/relations/paste/preview`, { body: { text } }),
 })
 
 type Intent = 'delete' | 'add-to-list' | 'remove-from-list' | 'undo-remove'
@@ -96,7 +97,7 @@ export const createStockDetailAction =
     if (intentName === 'set-holding' || intentName === 'clear-holding')
       return changeHolding(api, params.id ?? '', intentName, form)
     if (isThesisIntent(intentName)) return changeThesis(api, params.id ?? '', intentName, form)
-    if (isRelationIntent(intentName)) return changeRelation(api, intentName, form)
+    if (isRelationIntent(intentName)) return changeRelation(api, params.id ?? '', intentName, form)
     const stockId = encodeURIComponent(params.id ?? '')
     const listId = text(form, 'listId')
     const listName = text(form, 'listName')

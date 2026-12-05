@@ -80,7 +80,7 @@ describe('relations section', () => {
     const headings = within(section())
       .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent?.replace(/\s+/g, ' ').trim())
-    expect(headings).toEqual(['Suppliers · 5', 'Tier-2 suppliers · 1', 'Customers · 3', 'Competitors · 1'])
+    expect(headings).toEqual(['Suppliers · 5', 'Tier-2 suppliers · 1', 'Customers · 3', 'Competitors · 1', 'Watch points · 0'])
     expect(within(section()).getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['Hyperscaler', 'OEM / channel', 'Not set'])
     const tsmc = entryOf('TSMC')
     expect(within(tsmc).getByText('Outside')).toBeInTheDocument()
@@ -185,7 +185,11 @@ describe('relations section', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
     expect(await within(dialog).findByText('This relation is already recorded.')).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Edit it' }))
-    expect(await screen.findByRole('dialog', { name: 'Edit relation' })).toHaveTextContent('TSMC supplies NVDA')
+    const editing = await screen.findByRole('dialog', { name: 'Edit relation' })
+    expect(editing).toHaveTextContent('TSMC supplies NVDA')
+    // Leave nothing open: a modal dialog locks the page for the next test.
+    await userEvent.click(within(editing).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('TC-U-1547 delete with Undo restores the snapshot', async () => {

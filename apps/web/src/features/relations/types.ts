@@ -19,6 +19,43 @@ export type RelationReads = {
   readParties: () => Promise<{ stocks: SavedStock[]; companies: (CompanyParty & { relationCount: number })[] }>
   /** The figures of a link (`dryRun`), so the dialog can say what will move before it does. */
   previewLink: (companyId: string, stockId: string) => Promise<{ moved: number; merged: number; dropped: number }>
+  /** The paste preview: parses and matches the text against the investor's data, writing nothing. */
+  previewPaste: (stockId: string, text: string) => Promise<PastePreview>
 }
+
+export type PreviewParty =
+  | { type: 'stock'; id: string; market: string; ticker: string; name: string }
+  | { type: 'company'; id: string; name: string; tickerText: string | null }
+
+export type PreviewEntry = {
+  index: number
+  section: 'suppliers' | 'tier2' | 'customers' | 'channel' | 'competitors'
+  kind: 'supplies' | 'competes'
+  end: 'from' | 'to'
+  name: string
+  tickerText: string | null
+  role: string | null
+  criticality: string | null
+  segment: string | null
+  note: string | null
+  relationText: string | null
+  outcome: 'stock' | 'ambiguous' | 'company' | 'new' | 'exists' | 'error'
+  match?: PreviewParty
+  candidates?: PreviewParty[]
+  tier2Guess?: string[]
+  errors?: { path: string; message: string }[]
+}
+
+/** `POST /stocks/{id}/relations/paste/preview`: nothing is written by it. */
+export type PastePreview = {
+  entries: PreviewEntry[]
+  suppliers: { key: string; name: string; tickerText: string | null }[]
+  watchPoints: string[]
+  focalMismatch: boolean
+  ignored: string[]
+  problems: { path: string; message: string }[]
+}
+
+export type WatchPoint = StockRelationsRead['watchPoints'][number]
 
 export type PartyEntry = { party: Party; relation: Relation }

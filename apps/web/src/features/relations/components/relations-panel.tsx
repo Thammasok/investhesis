@@ -3,12 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { useFetcher } from 'react-router'
 import { toast } from 'sonner'
 import type { RelationActionResult } from '../relations-actions'
+import type { WatchPoint } from '../types'
 import type { CompanyParty, Party, Relation, RelationReads, RelationSnapshot, StockRelations } from '../types'
 import { CompanyDialog } from './company-dialog'
 import { LinkCompanyDialog } from './link-company-dialog'
 import { RelationDialog, type RelationDialogTarget, type RelationSaved } from './relation-dialog'
+import { PasteDialog, type PasteSaved } from './paste-dialog'
 import { RelationMenu, type EntryRole, type MenuEntry } from './relation-menu'
 import { RelationsLog, type FocusRequest } from './relations-section'
+import { WatchDialog, WatchPointsList, watchMenuOf, type WatchFocus, type WatchTarget } from './watch-points'
 
 export const UNDO_MS = 5000
 
@@ -27,6 +30,18 @@ const roleOfRelation = (r: Relation, stockId: string): EntryRole => (r.kind === 
 export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
   const { t } = useTranslation(['relations', 'stocks', 'common'])
   const addRef = useRef<HTMLButtonElement>(null)
+  const pasteRef = useRef<HTMLButtonElement>(null)
+  const watchFocus = useRef<WatchFocus>(null)
+  const watchAddRef = useRef<HTMLButtonElement>(null)
+  const [announcement, setAnnouncement] = useState('')
+  const watchFetcher = useFetcher<RelationActionResult>()
+  const watchRestoreFetcher = useFetcher<RelationActionResult>()
+  const handledWatch = useRef<unknown>(null)
+  const handledWatchRestore = useRef<unknown>(null)
+  const watchOpener = useRef<string | 'add'>('add')
+  const watchSkipReturn = useRef(false)
+  const watchCount = useRef(0)
+  const [watchDialog, setWatchDialog] = useState<{ open: boolean; target: WatchTarget }>({ open: false, target: { mode: 'add' } })
   const headingRef = useRef<HTMLHeadingElement>(null)
   const opener = useRef<string | 'add'>('add')
   const skipReturn = useRef(false)
@@ -39,6 +54,7 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
   const [relationDialog, setRelationDialog] = useState<{ open: boolean; target: RelationDialogTarget }>({ open: false, target: { mode: 'add' } })
   const [companyDialog, setCompanyDialog] = useState<{ open: boolean; company: CompanyParty | null }>({ open: false, company: null })
   const [linkDialog, setLinkDialog] = useState<{ open: boolean; company: CompanyParty | null }>({ open: false, company: null })
+  const [pasteOpen, setPasteOpen] = useState(false)
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null)
   const clearFocusRequest = useCallback(() => setFocusRequest(null), [])
 
@@ -52,6 +68,34 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
       current = false
     }
   }, [relations, stock.id, onCount])
+
+  useEffect(() => {
+    const result = watchFetcher.data
+    if (!result || handledWatch.current === result) return
+    handledWatch.current = result
+    if (!result.ok) {
+      toast.error(result.message)
+      return
+    }
+    if (result.intent === 'move-watch-point') setAnnouncement(t('relations:watch.moved', { position: result.watchPoint.order + 1, total: watchCount.current }))
+    if (result.intent === 'delete-watch-point') {
+      toast(t('relations:watch.deleted'), {
+        duration: UNDO_MS,
+        action: {
+          label: t('common:undo'),
+          onClick: () => watchRestoreFetcher.submit({ intent: 'restore-watch-point', payload: JSON.stringify({ watchPoint: result.watchPoint, index: result.index }) }, { method: 'post' }),
+        },
+      })
+    }
+  }, [watchFetcher.data, t])
+
+  useEffect(() => {
+    const result = watchRestoreFetcher.data
+    if (!result || handledWatchRestore.current === result) return
+    handledWatchRestore.current = result
+    if (result.ok) toast.success(t('relations:watch.restored'))
+    else toast.error(result.message)
+  }, [watchRestoreFetcher.data, t])
 
   useEffect(() => {
     const result = restoreFetcher.data
@@ -96,7 +140,7 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
   const returnFocus = (event: Event) => {
     event.preventDefault()
     if (skipReturn.current) return
-    const target = opener.current === 'add' ? addRef.current : document.querySelector<HTMLElement>(opener.current)
+    const target = opener.current === 'add' ? addRef.current : opener.current === 'paste' ? pasteRef.current : document.querySelector<HTMLElement>(opener.current)
     target?.focus()
   }
   const menuSelector = (relationId: string) => `[data-relation-menu="${CSS.escape(relationId)}"]`
@@ -169,10 +213,49 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
           openFrom('add')
           setRelationDialog({ open: true, target: { mode: 'add' } })
         }}
+        pasteRef={pasteRef}
+        onPaste={() => {
+          openFrom('paste')
+          setPasteOpen(true)
+        }}
+        renderWatchPoints={(points) => {
+          watchCount.current = points.length
+          return (
+            <WatchPointsList
+              points={points}
+              focusRef={watchFocus}
+              addRef={watchAddRef}
+              headingRef={headingRef}
+              onAdd={() => {
+                watchOpener.current = 'add'
+                watchSkipReturn.current = false
+                setWatchDialog({ open: true, target: { mode: 'add' } })
+              }}
+              onEdit={(point) => {
+                watchOpener.current = point.id
+                watchSkipReturn.current = false
+                setWatchDialog({ open: true, target: { mode: 'edit', point } })
+              }}
+              onMove={(point, direction) => {
+                const to = points.findIndex((x) => x.id === point.id) + (direction === 'up' ? -1 : 1)
+                watchFocus.current = { id: point.id, until: (now) => now.findIndex((x) => x.id === point.id) === to }
+                void watchFetcher.submit({ intent: 'move-watch-point', pointId: point.id, direction }, { method: 'post' })
+              }}
+              onDelete={(point, index) => {
+                const next = points[index + 1]?.id
+                const prev = points[index - 1]?.id
+                watchFocus.current = { after: { ...(next && { next }), ...(prev && { prev }) }, until: (now) => !now.some((x) => x.id === point.id) }
+                void watchFetcher.submit({ intent: 'delete-watch-point', pointId: point.id }, { method: 'post' })
+              }}
+            />
+          )
+        }}
         renderMenu={(entry) => <RelationMenu entry={entry} actions={actions} />}
       />
+      <div role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
       <RelationDialog
-        key={relationDialog.target.mode === 'edit' ? relationDialog.target.entry.relation.id : relationDialog.target.mode}
         target={relationDialog.target}
         stock={stock}
         reads={reads}
@@ -186,6 +269,37 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
             return
           }
           setRelationDialog({ open: true, target: { mode: 'edit', entry } })
+        }}
+        onCloseAutoFocus={returnFocus}
+      />
+      <WatchDialog
+        target={watchDialog.target}
+        open={watchDialog.open}
+        onOpenChange={(open) => setWatchDialog((d) => ({ ...d, open }))}
+        onSaved={(point: WatchPoint, kind) => {
+          toast.success(t(kind === 'added' ? 'relations:watch.added' : 'relations:watch.updated'))
+          watchSkipReturn.current = true
+          const old = watchDialog.target.mode === 'edit' ? watchDialog.target.point : null
+          watchFocus.current = { id: point.id, until: (now) => { const found = now.find((x) => x.id === point.id); return found !== undefined && found.updatedAt !== old?.updatedAt } }
+          setWatchDialog((d) => ({ ...d, open: false }))
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          if (watchSkipReturn.current) return
+          const target = watchOpener.current === 'add' ? watchAddRef.current : watchMenuOf(watchOpener.current)
+          target?.focus()
+        }}
+      />
+      <PasteDialog
+        stock={stock}
+        reads={reads}
+        open={pasteOpen}
+        onOpenChange={setPasteOpen}
+        onSaved={(saved: PasteSaved) => {
+          toast.success(t('relations:paste.done', { added: saved.added, companies: saved.companiesCreated, watch: saved.watchPointsAdded, skipped: saved.skipped }))
+          skipReturn.current = true
+          setFocusRequest({ type: 'heading' })
+          setPasteOpen(false)
         }}
         onCloseAutoFocus={returnFocus}
       />

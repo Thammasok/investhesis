@@ -1,4 +1,4 @@
-import { Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react'
+import { ClipboardPasteIcon, Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react'
 import { Suspense, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Await, useAsyncError, useRevalidator } from 'react-router'
@@ -17,13 +17,15 @@ type Shell = {
   /** Direct relations loaded (shows the count); `null` while loading or failed. */
   count: number | null
   onAdd?: (() => void) | undefined
+  onPaste?: (() => void) | undefined
+  pasteRef?: React.Ref<HTMLButtonElement> | undefined
   addRef?: React.Ref<HTMLButtonElement> | undefined
   headingRef?: React.Ref<HTMLHeadingElement> | undefined
   children: React.ReactNode | ((titleId: string) => React.ReactNode)
 }
 
 /** The card around every state, so the heading stays put while the relations load. */
-function RelationsCard({ count, onAdd, addRef, headingRef, children }: Shell) {
+function RelationsCard({ count, onAdd, onPaste, pasteRef, addRef, headingRef, children }: Shell) {
   const { t } = useTranslation('relations')
   const titleId = useId()
   const countId = useId()
@@ -43,6 +45,12 @@ function RelationsCard({ count, onAdd, addRef, headingRef, children }: Shell) {
         </CardTitle>
         {loaded ? (
           <CardAction className="flex flex-wrap gap-2">
+            {onPaste ? (
+              <Button ref={pasteRef} type="button" variant="outline" size="sm" className="w-full sm:w-auto" onClick={onPaste}>
+                <ClipboardPasteIcon aria-hidden="true" />
+                {t('paste.open')}
+              </Button>
+            ) : null}
             <Button ref={addRef} type="button" size="sm" className="w-full sm:w-auto" onClick={onAdd}>
               <PlusIcon aria-hidden="true" />
               {t('section.add')}
@@ -109,6 +117,10 @@ export type RelationsSectionProps = {
   stock: { id: string; ticker: string }
   data: StockRelations
   onAdd?: () => void
+  onPaste?: () => void
+  pasteRef?: React.Ref<HTMLButtonElement>
+  /** The watch points group, drawn last and always (the investor adds points on their own). */
+  renderWatchPoints?: (points: StockRelations['watchPoints']) => React.ReactNode
   addRef?: React.Ref<HTMLButtonElement>
   headingRef?: React.Ref<HTMLHeadingElement>
   renderMenu?: (entry: MenuEntry) => React.ReactNode
@@ -131,7 +143,7 @@ function layout(grouped: GroupedRelations): { group: string; ids: string[] }[] {
 const menuOf = (relationId: string) => document.querySelector<HTMLElement>(`[data-relation-menu="${CSS.escape(relationId)}"]`)
 
 /** The loaded section: the groups in the order of FR-303, or the empty state. */
-export function RelationsSection({ stock, data, onAdd, addRef, headingRef, renderMenu, focusRequest, onFocusDone }: RelationsSectionProps) {
+export function RelationsSection({ stock, data, onAdd, onPaste, pasteRef, renderWatchPoints, addRef, headingRef, renderMenu, focusRequest, onFocusDone }: RelationsSectionProps) {
   const { t } = useTranslation('relations')
   const grouped = groupStockRelations(stock.id, data)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
@@ -214,14 +226,22 @@ export function RelationsSection({ stock, data, onAdd, addRef, headingRef, rende
   const segments = new Map(grouped.customers.flatMap((g) => g.entries.map((e) => [e.relation.id, g.segment] as const)))
 
   return (
-    <RelationsCard count={total} onAdd={onAdd} addRef={addRef} headingRef={headingRef}>
+    <RelationsCard count={total} onAdd={onAdd} onPaste={onPaste} pasteRef={pasteRef} addRef={addRef} headingRef={headingRef}>
       {total === 0 && grouped.tier2.length === 0 ? (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">{t('section.emptyBody', { ticker: stock.ticker })}</p>
-          <Button ref={addRef} type="button" size="sm" onClick={onAdd}>
-            <PlusIcon aria-hidden="true" />
-            {t('section.add')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button ref={addRef} type="button" size="sm" onClick={onAdd}>
+              <PlusIcon aria-hidden="true" />
+              {t('section.add')}
+            </Button>
+            {onPaste ? (
+              <Button ref={pasteRef} type="button" variant="outline" size="sm" onClick={onPaste}>
+                <ClipboardPasteIcon aria-hidden="true" />
+                {t('paste.open')}
+              </Button>
+            ) : null}
+          </div>
         </div>
       ) : (
         <>
@@ -236,6 +256,7 @@ export function RelationsSection({ stock, data, onAdd, addRef, headingRef, rende
           {section('competitors', t('group.competitors'), rowsOf(grouped.competitors), 'competitor')}
         </>
       )}
+      {renderWatchPoints?.(data.watchPoints)}
     </RelationsCard>
   )
 }
