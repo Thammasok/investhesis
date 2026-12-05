@@ -194,7 +194,7 @@ the web can call it directly.
   | company | new; guessTier2(entry, suppliers). Pure, no I/O.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: review
 - size: M
 ```
 
@@ -290,7 +290,7 @@ preview lets the investor tick the rest ([OQ-304](requirements.md#oq-304)).
   through SQL (need pnpm db:start). Covers FR-301, FR-302, FR-311 (storage), NFR-303, NFR-304.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 

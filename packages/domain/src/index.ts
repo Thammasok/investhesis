@@ -101,3 +101,14 @@ export type {
   Tier2Entry,
   WatchPoint,
 } from './relations.ts'
+export { guessTier2, matchEntry, parsePaste, tickerParts } from './relations-paste.ts'
+export type {
+  Match,
+  MatchCompany,
+  MatchStock,
+  PasteEntry,
+  PasteError,
+  PasteResult,
+  PasteSection,
+  TickerPart,
+} from './relations-paste.ts'
