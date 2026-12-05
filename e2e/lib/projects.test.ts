@@ -50,9 +50,9 @@ describe('workersFrom', () => {
 })
 
 describe('FINAL_SPECS', () => {
-  it('TC-U-1207: the final files are listed once: the whole-log scan and the five wall-clock specs', () => {
+  it('TC-U-1207: the final files are listed once: the whole-log scan and the six wall-clock specs', () => {
     // Arrange
-    const expected = ['zz-api-logs.spec.ts', 'vc-perf.spec.ts', 'vcm-perf.spec.ts', 'vcg-perf.spec.ts', 'i18n-perf.spec.ts', 'sl-perf.spec.ts']
+    const expected = ['zz-api-logs.spec.ts', 'vc-perf.spec.ts', 'vcm-perf.spec.ts', 'vcg-perf.spec.ts', 'i18n-perf.spec.ts', 'sl-perf.spec.ts', 'sr-perf.spec.ts']
 
     // Act
     const listed = [...FINAL_SPECS]
