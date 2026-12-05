@@ -15,6 +15,7 @@ export const newUserId = (): string => randomUUID()
 export async function deleteUserRows(handle: DbHandle, ...userIds: string[]): Promise<void> {
   await handle.pool.query('delete from app.chains where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.lists where user_id = any($1)', [userIds])
+  await handle.pool.query('delete from app.outside_companies where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.stocks where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.user_settings where user_id = any($1)', [userIds])
 }
