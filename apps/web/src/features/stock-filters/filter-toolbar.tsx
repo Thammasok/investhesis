@@ -13,6 +13,8 @@ type FilterToolbarProps = {
   filters: StockFilters
   /** Words after the count, e.g. " in scope" on the concentration page. */
   countSuffix?: string
+  /** Between the search box and Filters on the toolbar row (the Scope select). */
+  afterSearch?: ReactNode
   /** Right of Filters on the toolbar row (the Export menu). */
   actions?: ReactNode
   /** Right end of the result line (See concentration). */
@@ -23,7 +25,7 @@ type FilterToolbarProps = {
  * Search, the Filters sheet and the result line (count, active filters, Clear all) shared by the
  * stocks table pages and the concentration page (ux-design.md: Filter toolbar).
  */
-export function FilterToolbar({ filters, countSuffix = '', actions, trailing }: FilterToolbarProps) {
+export function FilterToolbar({ filters, countSuffix = '', afterSearch, actions, trailing }: FilterToolbarProps) {
   const { t } = useTranslation('filters')
   const { state, setQuery, setPicks, clearFilters } = filters
   const searchRef = useRef<HTMLInputElement>(null)
@@ -113,6 +115,7 @@ export function FilterToolbar({ filters, countSuffix = '', actions, trailing }: 
             </InputGroupAddon>
           ) : null}
         </InputGroup>
+        {afterSearch}
         <div className="flex w-full gap-2 sm:contents">
           <FilterSheet filters={filters} countText={resultText(filters, countSuffix)} />
           {actions ? <div className="flex-1 sm:ml-auto sm:flex-none [&>*]:w-full sm:[&>*]:w-auto">{actions}</div> : null}

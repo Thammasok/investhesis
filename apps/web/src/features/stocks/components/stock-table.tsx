@@ -150,7 +150,7 @@ export function StockTable({ stocks, sort, onSort, lists = [], showLists = true,
               className="cursor-pointer hover:bg-muted/50"
               onClick={() => navigate(`/stocks/${stock.id}`)}
             >
-              <TableCell className="sticky left-0 bg-background font-medium tabular-nums">
+              <TableCell className="sticky left-0 font-medium tabular-nums">
                 <Link
                   to={`/stocks/${stock.id}`}
                   className="underline-offset-4 hover:underline focus-visible:underline"

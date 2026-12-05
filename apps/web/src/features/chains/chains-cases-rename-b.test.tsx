@@ -160,7 +160,7 @@ describe('buttons, tab order and privacy', () => {
       if (order[order.length - 1] === '/stocks/s-INTC') break
     }
     const at = (needle: string) => order.findIndex((o) => o === needle || o.startsWith(needle))
-    const sequence = ['/concentration?scope=all&lens=valueChain&measure=count&market=US', 'All stocks', 'Search stocks', 'Filters', 'Remove filter Market: US', 'Clear all', `/stocks?market=US&valueChain=${chainIdFor('AI & Semis')}`, 'Actions for AI & Semis', '/stocks/s-ASML', '/stocks/s-AMAT', '/stocks/s-TSM', '/stocks/s-NVDA', '/stocks/s-MSFT', '/stocks/s-INTC']
+    const sequence = ['/concentration?scope=all&lens=valueChain&measure=count&market=US', 'Search stocks', 'All stocks', 'Filters', 'Remove filter Market: US', 'Clear all', `/stocks?market=US&valueChain=${chainIdFor('AI & Semis')}`, 'Actions for AI & Semis', '/stocks/s-ASML', '/stocks/s-AMAT', '/stocks/s-TSM', '/stocks/s-NVDA', '/stocks/s-MSFT', '/stocks/s-INTC']
     const positions = sequence.map((s) => at(s))
     expect(positions.every((p) => p >= 0), JSON.stringify(order)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)

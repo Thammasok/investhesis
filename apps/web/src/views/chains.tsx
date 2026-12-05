@@ -400,15 +400,13 @@ export function Component() {
     <section className="space-y-6">
       {header}
       <AddressNotes notes={notes} />
-      {noStocks ? null : (
-        <div className="flex flex-wrap items-end gap-4">
-          <ScopeSelect scope={view.scope} stocks={stocks} lists={lists} onChange={changeScope} id="chains-scope" />
-          {plan.scopeCount > 0 ? (
-            <div className="min-w-0 flex-1">
-              <FilterToolbar filters={filters} />
-            </div>
-          ) : null}
-        </div>
+      {noStocks ? null : plan.scopeCount > 0 ? (
+        <FilterToolbar
+          filters={filters}
+          afterSearch={<ScopeSelect scope={view.scope} stocks={stocks} lists={lists} onChange={changeScope} id="chains-scope" inline />}
+        />
+      ) : (
+        <ScopeSelect scope={view.scope} stocks={stocks} lists={lists} onChange={changeScope} id="chains-scope" inline />
       )}
       {switchView}
       {saved.length > 0 && noChainIds.length > 0 ? <NoChainNote count={noChainIds.length} href={noChainHref} /> : null}

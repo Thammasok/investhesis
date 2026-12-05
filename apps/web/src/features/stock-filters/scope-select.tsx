@@ -11,15 +11,17 @@ type Props = {
   onChange: (scope: string) => void
   /** Id of the trigger, so a page can label or test it. */
   id?: string
+  /** Hides the label visually (screen readers still get it), so the select lines up with a neighbouring control row. */
+  inline?: boolean
 }
 
 /** The Scope select: All, Held and a Lists group, each with its count. Shared by `/concentration` and `/chains`. */
-export function ScopeSelect({ scope, stocks, lists, onChange, id = 'concentration-scope' }: Props) {
+export function ScopeSelect({ scope, stocks, lists, onChange, id = 'concentration-scope', inline = false }: Props) {
   const { t } = useTranslation('filters')
   const held = stocks.filter((s) => s.holding !== null).length
   return (
     <Field className="w-full sm:w-56">
-      <FieldLabel htmlFor={id}>{t('scope.label')}</FieldLabel>
+      <FieldLabel htmlFor={id} className={inline ? 'sr-only' : undefined}>{t('scope.label')}</FieldLabel>
       <Select value={scope} onValueChange={onChange}>
         <SelectTrigger id={id} className="w-full">
           <SelectValue />

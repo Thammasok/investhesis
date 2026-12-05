@@ -75,7 +75,7 @@ describe('static rules of the slice', () => {
     expect(grid.contains(laneOf(ai, /^Integrated/))).toBe(false)
     for (const sep of ai.querySelectorAll('[data-slot="separator"]')) expect(sep.className).toContain('md:hidden')
     expect(ai.querySelector('[data-slot="card-header"]')?.className).toMatch(/flex flex-wrap/)
-    expect(document.querySelector('.flex.flex-wrap.items-end.gap-4')).not.toBeNull()
+    expect(document.querySelector('.flex.flex-wrap.items-center.gap-2')).not.toBeNull()
     const oil = within(chainRegion('Oil & Gas')).getAllByRole('region').map((l) => l.querySelector('h3')?.textContent)
     expect(oil.slice(-1)).toEqual(['No position'])
   })
