@@ -582,7 +582,7 @@ unit:
   FR-316, NFR-306, NFR-307.
 - agent: react-vite-developer
 - depends_on: [T-001, T-004]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -680,7 +680,7 @@ unit:
   and toast per ux-design. Covers FR-311, FR-313, FR-314, FR-316, NFR-306, NFR-307.
 - agent: react-vite-developer
 - depends_on: [T-005, T-006]
-- status: backlog
+- status: doing
 - size: L
 ```
 
