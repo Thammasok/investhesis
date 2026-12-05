@@ -103,4 +103,19 @@ describe('TC-C-1142 the production build', () => {
     console.log(`TC-C-1142 entry ${size} B gzip, baseline ${BASELINE_ENTRY_GZIP} B`)
     expect(size).toBeLessThanOrEqual(BASELINE_ENTRY_GZIP)
   })
+
+  it('TC-C-1544: the relation arrow styles ship with the graph chunk, the entry grows by at most 2 KB gzip, and one file imports them', () => {
+    const js = files().filter((f) => f.endsWith('.js'))
+    const holders = js.filter((f) => /rel-strong/.test(text(f))).map((f) => f.split('/').pop()!)
+    expect(holders.some((h) => /^chain-graph-.*\.js$/.test(h))).toBe(true)
+    const css = files().filter((f) => f.endsWith('.css') && /rel-strong/.test(text(f))).map((f) => f.split('/').pop())
+    expect(css).toEqual([expect.stringMatching(/^chain-graph-.*\.css$/)])
+    const manifest = JSON.parse(text(join(out, '.vite/manifest.json'))) as Record<string, { file: string; isEntry?: boolean }>
+    const entry = Object.values(manifest).find((v) => v.isEntry)!
+    const size = gzipSync(readFileSync(join(out, entry.file))).length
+    console.log(`TC-C-1544 entry ${size} B gzip, bound ${BASELINE_ENTRY_GZIP + 2048} B`)
+    expect(size).toBeLessThanOrEqual(BASELINE_ENTRY_GZIP + 2048)
+    const importers = walk(SRC).filter((f) => /\.(ts|tsx)$/.test(f) && /relation-edge\.css/.test(text(f)) && !/\.test\./.test(f)).map((f) => relative(GRAPH, f))
+    expect(importers).toEqual(['chain-graph.tsx'])
+  })
 })

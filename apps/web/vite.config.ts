@@ -10,6 +10,8 @@ const TIMING_FILES = [
   'src/features/chains/chains-cases-scope.test.tsx',
   'src/features/chains/chains-graph-cases-page.test.tsx',
   'src/features/chains/chains-relations-cases.test.tsx',
+  'src/features/chains/chains-relations-cases-b.test.tsx',
+  'src/features/chains/chains-relations-cases-timing.test.tsx',
   'src/features/chains/graph/chain-graph-model.test.ts',
   'src/features/concentration/concentration-page.test.tsx',
   'src/features/exports/export-menu.test.tsx',

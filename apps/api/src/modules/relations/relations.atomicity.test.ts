@@ -4,7 +4,7 @@ import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 
 // The fault: the Nth relation insert of a paste fails, after earlier companies and relations were written.
-const fault = vi.hoisted(() => ({ failAt: 0, calls: 0 }))
+const fault = vi.hoisted(() => ({ failAt: 0, calls: 0, endsFailAt: 0, endsCalls: 0 }))
 vi.mock('./relations.repository.ts', async (importOriginal) => {
   const real = await importOriginal<typeof import('./relations.repository.ts')>()
   return {
@@ -13,6 +13,11 @@ vi.mock('./relations.repository.ts', async (importOriginal) => {
       fault.calls += 1
       if (fault.failAt > 0 && fault.calls === fault.failAt) throw new Error('injected failure')
       return real.insertRelation(...args)
+    },
+    setRelationEnds: (...args: Parameters<typeof real.setRelationEnds>) => {
+      fault.endsCalls += 1
+      if (fault.endsFailAt > 0 && fault.endsCalls === fault.endsFailAt) throw new Error('injected failure')
+      return real.setRelationEnds(...args)
     },
   }
 })
@@ -23,8 +28,8 @@ beforeAll(async () => {
 })
 afterAll(() => t.cleanup())
 
-describe('paste atomicity', () => {
-  it('TC-U-1541 a failing write leaves no company, relation or watch point behind', async () => {
+describe('atomicity', () => {
+  it('TC-A-1540 a failing write inside the paste save leaves no company, relation or watch point behind', async () => {
     const userId = newUserId()
     const app = await t.appFor(userId)
     const nvda = await seedStock(t.handle, userId, 'NVDA')
@@ -47,5 +52,26 @@ describe('paste atomicity', () => {
     const ok = await app.inject({ method: 'POST', url: `/stocks/${nvda}/relations/paste`, payload: body })
     expect(ok.statusCode).toBe(201)
     expect((await counts()).r).toBeGreaterThan(0)
+  })
+
+  it('TC-A-1521 a fault in the middle of a link leaves the company, its relations and the stock\'s relations as they were', async () => {
+    const userId = newUserId()
+    const app = await t.appFor(userId)
+    const [nvda, crwv, amd] = await Promise.all(['NVDA', 'CRWV', 'AMD'].map((k) => seedStock(t.handle, userId, k)))
+    const post = (body: object) => app.inject({ method: 'POST', url: '/relations', payload: body })
+    const cw = (await post({ kind: 'supplies', from: { stockId: nvda }, to: { newCompany: { name: 'CoreWeave' } } })).json().relation.toId as string
+    await post({ kind: 'competes', from: { companyId: cw }, to: { stockId: amd } })
+    await post({ kind: 'supplies', from: { companyId: cw }, to: { stockId: crwv }, role: 'x' })
+    await post({ kind: 'supplies', from: { stockId: nvda }, to: { stockId: crwv } })
+    const rows = () => t.handle.pool.query('select id, kind, from_party, to_party, role, note, updated_at from app.stock_relations where user_id = $1 order by id', [userId]).then((r) => r.rows)
+    const before = await rows()
+
+    fault.endsCalls = 0
+    fault.endsFailAt = 1
+    const failed = await app.inject({ method: 'POST', url: `/outside-companies/${cw}/link`, payload: { stockId: crwv } })
+    fault.endsFailAt = 0
+    expect(failed.statusCode).toBe(500)
+    expect(await rows()).toEqual(before)
+    expect((await t.handle.pool.query('select count(*)::int n from app.outside_companies where user_id = $1', [userId])).rows[0].n).toBe(1)
   })
 })

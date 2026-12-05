@@ -110,7 +110,8 @@ export function RelationsLoadError() {
 
 export type FocusRequest =
   | { type: 'entry'; relationId: string; updatedAt?: string }
-  | { type: 'removed'; relationId: string }
+  /** The entry is gone after the re-read: focus its neighbour found at delete time, else the group heading, else the section's. */
+  | { type: 'removed'; relationId: string; neighbour?: string | undefined; group?: string | undefined }
   | { type: 'heading' }
 
 export type RelationsSectionProps = {
@@ -131,7 +132,7 @@ export type RelationsSectionProps = {
 type Row = { entry: { party: Party; relation: Relation }; via?: readonly Party[] }
 
 /** Entry ids in screen order with their group, to find the neighbour of an entry that goes away. */
-function layout(grouped: GroupedRelations): { group: string; ids: string[] }[] {
+export function layout(grouped: GroupedRelations): { group: string; ids: string[] }[] {
   return [
     { group: 'suppliers', ids: grouped.suppliers.map((e) => e.relation.id) },
     { group: 'tier2', ids: grouped.tier2.map((e) => e.relations[0]?.id ?? '') },
@@ -147,19 +148,23 @@ export function RelationsSection({ stock, data, onAdd, onPaste, pasteRef, render
   const { t } = useTranslation('relations')
   const grouped = groupStockRelations(stock.id, data)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
-  // The layout before the latest re-read, so a deleted entry's neighbour is known after it is gone.
-  const before = useRef(layout(grouped))
   const current = layout(grouped)
 
   useEffect(() => {
-    if (!focusRequest) {
-      before.current = current
-      return
-    }
+    if (!focusRequest) return
     const present = (id: string) => current.some((g) => g.ids.includes(id))
     if (focusRequest.type === 'heading') {
-      ;(headingRef as React.RefObject<HTMLHeadingElement | null> | undefined)?.current?.focus()
-      onFocusDone?.()
+      // A dialog may still be closing (its focus trap releases at the end of its animation): try until focus has landed.
+      let tries = 0
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const attempt = () => {
+        const heading = (headingRef as React.RefObject<HTMLHeadingElement | null> | undefined)?.current
+        heading?.focus()
+        if (!heading || document.activeElement === heading || ++tries > 20) onFocusDone?.()
+        else timer = setTimeout(attempt, 50)
+      }
+      attempt()
+      return () => clearTimeout(timer)
     } else if (focusRequest.type === 'entry') {
       if (!present(focusRequest.relationId)) return
       const saved = data.relations.find((r) => r.id === focusRequest.relationId)
@@ -168,17 +173,12 @@ export function RelationsSection({ stock, data, onAdd, onPaste, pasteRef, render
       onFocusDone?.()
     } else {
       if (present(focusRequest.relationId)) return
-      // Next entry of the group, else the previous, else the group heading, else the section heading.
-      const was = before.current.find((g) => g.ids.includes(focusRequest.relationId))
-      const index = was?.ids.indexOf(focusRequest.relationId) ?? -1
-      const neighbour = was ? (was.ids[index + 1] ?? was.ids[index - 1]) : undefined
       const target =
-        (neighbour && menuOf(neighbour)) ||
-        (was && document.querySelector<HTMLElement>(`[data-relation-group="${was.group}"]`)) ||
+        (focusRequest.neighbour && menuOf(focusRequest.neighbour)) ||
+        (focusRequest.group && document.querySelector<HTMLElement>(`[data-relation-group="${focusRequest.group}"]`)) ||
         (headingRef as React.RefObject<HTMLHeadingElement | null> | undefined)?.current
       target?.focus()
       onFocusDone?.()
-      before.current = current
     }
   })
 
@@ -196,7 +196,7 @@ export function RelationsSection({ stock, data, onAdd, onPaste, pasteRef, render
       const segment = segmentOf?.(row)
       if (segmentOf && segment !== last) {
         body.push(
-          <li key={`h-${segment ?? 'none'}`} role="presentation" className="px-3 pt-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <li key={`h-${segment ?? 'none'}`} className="px-3 pt-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
             <h4>{segment ? t(`segment.${segment as 'other'}`) : t('segment.notSet')}</h4>
           </li>,
         )

@@ -6,71 +6,12 @@ import { englishLeaks } from '@/i18n/cases-helpers'
 import { i18n } from '@/i18n/i18n'
 import { ApiError } from '@/lib/api-client'
 import { renderApp } from '@/test/render-app'
-import { makeList, makeStock } from '@/test/stock-fixtures'
+import { makeStock } from '@/test/stock-fixtures'
 import { StubApi, deferred } from '@/test/stub-api'
-import type { Criticality, Party, Relation, Segment } from './types'
+import type { Relation } from './types'
+import { STAMP, base, company, dataset, entryOf, nvda, read, rel, section, self } from './cases-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
-
-const nvda = makeStock({ ticker: 'NVDA', name: 'NVIDIA Corporation', gicsSector: 'Information Technology', listIds: [] })
-const STAMP = '2026-12-04T00:00:00.000Z'
-
-let n = 0
-const company = (name: string, tickerText: string | null = null): Party => ({ type: 'company', id: `c-${name}`, name, tickerText, note: null })
-const stockParty = (ticker: string, name = ticker, held = false): Party => ({ type: 'stock', id: `s-${ticker}`, market: 'US', ticker, name, held })
-const rel = (
-  from: { id: string },
-  to: { id: string },
-  extra: { kind?: 'supplies' | 'competes'; criticality?: Criticality; segment?: Segment; role?: string; note?: string } = {},
-): Relation => ({
-  id: `r-${n++}`,
-  kind: extra.kind ?? 'supplies',
-  fromId: from.id,
-  toId: to.id,
-  role: extra.role ?? null,
-  criticality: extra.criticality ?? null,
-  segment: extra.segment ?? null,
-  note: extra.note ?? null,
-  createdAt: STAMP,
-  updatedAt: STAMP,
-})
-const self = { id: nvda.id }
-const read = (parties: Party[], relations: Relation[]) => ({
-  parties: Object.fromEntries(parties.map((p) => [p.id, p])),
-  relations,
-  watchPoints: [],
-})
-
-/** The NVDA dataset of TC-U-1506 plus ASML as a tier-2 supplier through TSMC and Samsung Electronics. */
-function dataset() {
-  const [tsmc, mu, fab, wis, samsung, asml] = ['TSMC', 'MU', 'Fabrinet', 'Wistron', 'Samsung Electronics', 'ASML'].map((x) => company(x)) as [Party, Party, Party, Party, Party, Party]
-  const [msft, smci, tesla, amd] = [stockParty('MSFT', 'Microsoft'), stockParty('SMCI', 'Super Micro'), stockParty('TSLA', 'Tesla'), stockParty('AMD', 'Advanced Micro Devices', true)]
-  const parties = [tsmc, mu, fab, wis, samsung, asml, msft, smci, tesla, amd]
-  const relations = [
-    rel(tsmc, self, { criticality: 'very_high', role: 'Wafers + CoWoS' }),
-    rel(mu, self, { criticality: 'high' }),
-    rel(fab, self, { criticality: 'medium' }),
-    rel(wis, self),
-    rel(samsung, self, { criticality: 'high' }),
-    rel(self, msft, { segment: 'hyperscaler' }),
-    rel(self, smci, { segment: 'oem_channel' }),
-    rel(self, tesla),
-    rel(amd, self, { kind: 'competes' }),
-    rel(asml, tsmc, { note: 'Sells EUV machines' }),
-    rel(asml, samsung),
-  ]
-  return { parties, relations, tsmc, msft }
-}
-
-const base = (extra: Record<string, unknown> = {}) => ({
-  'GET /lists': { items: [makeList('core', 'Core')] },
-  'GET /stocks': { items: [nvda] },
-  [`GET /stocks/${nvda.id}`]: nvda,
-  [`GET /stocks/${nvda.id}/theses`]: { items: [] },
-  ...extra,
-})
-const section = () => document.querySelector('[data-relations-section]') as HTMLElement
-const entryOf = (name: string) => within(section()).getByText(name).closest('li') as HTMLElement
 
 describe('relations section', () => {
   it('TC-U-1542 groups render in order with headings and counts', async () => {

@@ -139,7 +139,7 @@ describe('paste save', () => {
 })
 
 describe('backup', () => {
-  it('TC-U-1543 carries the companies, relations and watch points', async () => {
+  it('TC-A-1543 carries the companies, relations and watch points in format version 4', async () => {
     const x = await seeded()
     await call(x.app, 'POST', `/stocks/${x.s.NVDA}/watch-points`, { text: 'Watch' })
     const res = await call(x.app, 'GET', '/exports/backup.json')

@@ -33,6 +33,9 @@ const groupHeight = (rows: number): number =>
   PADDING + STAGE_HEADER + rows * NODE_HEIGHT + Math.max(rows - 1, 0) * NODE_GAP + PADDING
 
 /** Criticalities drawn thick (FR-310); the text list names every criticality, so width is never the only cue. */
+// React Flow words an unlabelled edge "Edge from <node id> to <node id>" in English; only `null` removes the attribute, and its type leaves `null` out.
+// The arrows are decorative (aria-hidden), the list below the canvas carries the facts.
+const NO_EDGE_LABEL = null as unknown as undefined
 const STRONG = new Set(['very_high', 'high'])
 
 /** One arrow per `supplies` relation (default bezier, arrowhead at the customer), a dashed line per `competes`. */
@@ -46,6 +49,8 @@ function relationEdge(r: Pick<Relation, 'id' | 'kind' | 'fromId' | 'toId' | 'cri
     className: [supplies ? 'rel-supplies' : 'rel-competes', supplies && r.criticality !== null && STRONG.has(r.criticality) ? 'rel-strong' : ''].filter(Boolean).join(' '),
     ...(supplies && { markerEnd: { type: 'arrowclosed' as const } }),
     focusable: false,
+    // The arrow is decorative (the list below the canvas carries the same facts); the default label is English text with node ids.
+    ariaLabel: NO_EDGE_LABEL,
   }
 }
 
@@ -121,6 +126,7 @@ export function buildChainGraph({
     type: 'smoothstep',
     markerEnd: { type: 'arrowclosed' as const },
     focusable: false,
+    ariaLabel: NO_EDGE_LABEL,
   })
 
   const edges = relations.length > 0 ? relations.map(relationEdge) : [edge('Upstream', 'Midstream'), edge('Midstream', 'Downstream')]

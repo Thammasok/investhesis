@@ -110,14 +110,23 @@ export const deleteCompanies = async (db: DbOrTx, userId: string, companyIds: re
   if (companyIds.length > 0) await db.execute(sql`delete from app.outside_companies where user_id = ${userId} and id in (${ids(companyIds)})`)
 }
 
-/** Outside companies with no relation to a saved stock (FR-307). */
+/**
+ * Outside companies the investor no longer needs (FR-307): no relation to a saved stock, and no `supplies` relation to a
+ * company that has one (a tier-2 supplier such as ASML stays while TSMC still supplies a saved stock).
+ */
 export const listOrphanCompanyIds = async (db: DbOrTx, userId: string) =>
   (
     await many<{ id: string }>(
       db,
-      sql`select c.id from app.outside_companies c where c.user_id = ${userId} and not exists (
-            select 1 from app.stock_relations r where r.user_id = c.user_id
-              and ((r.from_company_id = c.id and r.to_stock_id is not null) or (r.to_company_id = c.id and r.from_stock_id is not null)))`,
+      sql`select c.id from app.outside_companies c where c.user_id = ${userId}
+            and not exists (
+              select 1 from app.stock_relations r where r.user_id = c.user_id
+                and ((r.from_company_id = c.id and r.to_stock_id is not null) or (r.to_company_id = c.id and r.from_stock_id is not null)))
+            and not exists (
+              select 1 from app.stock_relations r where r.user_id = c.user_id and r.kind = 'supplies' and r.from_company_id = c.id and r.to_company_id is not null
+                and exists (
+                  select 1 from app.stock_relations s where s.user_id = c.user_id
+                    and ((s.from_company_id = r.to_company_id and s.to_stock_id is not null) or (s.to_company_id = r.to_company_id and s.from_stock_id is not null))))`,
     )
   ).map((r) => r.id)
 

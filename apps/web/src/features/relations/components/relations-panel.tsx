@@ -10,7 +10,8 @@ import { LinkCompanyDialog } from './link-company-dialog'
 import { RelationDialog, type RelationDialogTarget, type RelationSaved } from './relation-dialog'
 import { PasteDialog, type PasteSaved } from './paste-dialog'
 import { RelationMenu, type EntryRole, type MenuEntry } from './relation-menu'
-import { RelationsLog, type FocusRequest } from './relations-section'
+import { groupStockRelations } from '@investhesis/domain'
+import { RelationsLog, layout, type FocusRequest } from './relations-section'
 import { WatchDialog, WatchPointsList, watchMenuOf, type WatchFocus, type WatchTarget } from './watch-points'
 
 export const UNDO_MS = 5000
@@ -46,6 +47,8 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
   const opener = useRef<string | 'add'>('add')
   const skipReturn = useRef(false)
   const data = useRef<StockRelations | null>(null)
+  // A save that rebuilds the section (paste, link) puts focus on its heading once the re-read has arrived: the heading focused earlier is replaced.
+  const headingAfterRead = useRef(false)
   const deleting = useRef<{ name: string; role: EntryRole; partyId: string } | null>(null)
   const handledDelete = useRef<unknown>(null)
   const handledRestore = useRef<unknown>(null)
@@ -180,7 +183,11 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
     },
     onDelete: (entry: MenuEntry) => {
       deleting.current = { name: entry.party.name, role: entry.role, partyId: entry.party.id }
-      setFocusRequest({ type: 'removed', relationId: entry.relation.id })
+      // The section is rebuilt by the re-read, so the neighbour is worked out now, from the list that is on screen.
+      const lay = data.current ? layout(groupStockRelations(stock.id, data.current)) : []
+      const group = lay.find((g) => g.ids.includes(entry.relation.id))
+      const at = group?.ids.indexOf(entry.relation.id) ?? -1
+      setFocusRequest({ type: 'removed', relationId: entry.relation.id, neighbour: group?.ids[at + 1] ?? group?.ids[at - 1], group: group?.group })
       void deleteFetcher.submit({ intent: 'delete-relation', relationId: entry.relation.id }, { method: 'post' })
     },
     onEditCompany: (company: Extract<Party, { type: 'company' }>) => {
@@ -208,6 +215,10 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
         onFocusDone={clearFocusRequest}
         onData={(d) => {
           data.current = d
+          if (headingAfterRead.current) {
+            headingAfterRead.current = false
+            setFocusRequest({ type: 'heading' })
+          }
         }}
         onAdd={() => {
           openFrom('add')
@@ -298,7 +309,7 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
         onSaved={(saved: PasteSaved) => {
           toast.success(t('relations:paste.done', { added: saved.added, companies: saved.companiesCreated, watch: saved.watchPointsAdded, skipped: saved.skipped }))
           skipReturn.current = true
-          setFocusRequest({ type: 'heading' })
+          headingAfterRead.current = true
           setPasteOpen(false)
         }}
         onCloseAutoFocus={returnFocus}
@@ -324,7 +335,7 @@ export function RelationsPanel({ stock, relations, reads, onCount }: Props) {
         onLinked={({ company, stockTicker }) => {
           toast.success(t('relations:results.linked', { name: company.name, ticker: stockTicker }))
           skipReturn.current = true
-          setFocusRequest({ type: 'heading' })
+          headingAfterRead.current = true
           setLinkDialog((d) => ({ ...d, open: false }))
         }}
         onCloseAutoFocus={returnFocus}

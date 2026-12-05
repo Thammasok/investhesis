@@ -26,6 +26,7 @@
     "test:report:vc": "node scripts/value-chains-report.mjs",
     "test:report:vcm": "node scripts/value-chains-managed-report.mjs",
     "test:report:vcg": "node scripts/value-chains-graph-report.mjs",
+    "test:report:sr": "node scripts/stock-relations-report.mjs",
     "test:report:i18n": "node scripts/i18n-report.mjs",
     "test:report:auth": "node scripts/user-auth-report.mjs",
     "test:report:speed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-speed-report.mjs"

@@ -9,7 +9,7 @@ beforeAll(async () => {
 afterAll(() => t.cleanup())
 
 describe('paste timing', () => {
-  it('TC-U-1542 saving a paste of 200 entries answers within 1 s (p95 of 10 runs, logged)', async () => {
+  it('TC-A-1547 saving a paste of 200 entries answers within 1 s (p95 of 10 runs, logged)', async () => {
     // 150 suppliers (the per-party limit) and 50 tier-2 entries that supply the first of them.
     const text = JSON.stringify({
       suppliers: Array.from({ length: 150 }, (_, i) => ({ name: `Supplier ${i}`, ticker: `S${i}`, role: 'Parts', criticality: 'medium' })),
