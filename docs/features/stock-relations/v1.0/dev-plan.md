@@ -842,7 +842,7 @@ unit:
   docs/features/stock-relations/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: doing
+- status: review
 - size: M
 ```
 
