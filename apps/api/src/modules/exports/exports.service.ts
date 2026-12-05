@@ -1,10 +1,11 @@
-import { BACKUP_FORMAT, EXPORT_COLUMNS, exportRow, toDelimited, type BackupV3, type Thesis } from '@investhesis/domain'
+import { BACKUP_FORMAT, EXPORT_COLUMNS, exportRow, toDelimited, type BackupV4, type Thesis } from '@investhesis/domain'
 import type { Db } from '../../db/client.ts'
 import { toThesis } from '../theses/theses.service.ts'
 import { listThesesForUser } from '../theses/theses.repository.ts'
 import { listLists, listMembershipsForUser } from '../lists/lists.repository.ts'
 import { getSettings } from '../settings/settings.service.ts'
 import { listAllMemberships, listChains } from '../chains/chains.repository.ts'
+import { listAllRelations, listAllWatchPoints, listCompanies } from '../relations/relations.repository.ts'
 import { listOwnedStocks } from '../stocks/stocks.repository.ts'
 import { view, type StockView } from '../stocks/stocks.service.ts'
 
@@ -16,11 +17,16 @@ const byMarketThenTicker = (a: StockView, b: StockView) =>
 
 type Snapshot = {
   stocks: StockView[]
-  lists: BackupV3['lists']
-  settings: BackupV3['settings']
-  chains: BackupV3['chains']
-  chainMembers: Map<string, BackupV3['stocks'][number]['chains']>
-  theses: Thesis[]; listNames: Map<string, string> }
+  lists: BackupV4['lists']
+  settings: BackupV4['settings']
+  chains: BackupV4['chains']
+  chainMembers: Map<string, BackupV4['stocks'][number]['chains']>
+  theses: Thesis[]
+  outsideCompanies: BackupV4['outsideCompanies']
+  relations: BackupV4['relations']
+  watchPoints: BackupV4['watchPoints']
+  listNames: Map<string, string>
+}
 
 /**
  * Everything the user owns, read in one repeatable-read, read-only transaction so a write that lands
@@ -43,10 +49,27 @@ async function snapshot(db: Db, userId: string): Promise<Snapshot> {
         createdAt: c.createdAt,
         updatedAt: c.updatedAt,
       }))
-      const chainMembers = new Map<string, BackupV3['stocks'][number]['chains']>()
+      const chainMembers = new Map<string, BackupV4['stocks'][number]['chains']>()
       for (const m of await listAllMemberships(tx, userId)) {
         chainMembers.set(m.stockId, [...(chainMembers.get(m.stockId) ?? []), { chainId: m.chainId, position: m.position, addedAt: m.addedAt }])
       }
+      const outsideCompanies = (await listCompanies(tx, userId)).map((c) => ({
+        id: c.id,
+        name: c.name,
+        tickerText: c.tickerText,
+        note: c.note,
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+      }))
+      const relations = (await listAllRelations(tx, userId)).map(({ fromStock: _f, toStock: _t, ...r }) => r)
+      const watchPoints = (await listAllWatchPoints(tx, userId)).map((w) => ({
+        id: w.id,
+        stockId: w.stockId,
+        text: w.text,
+        order: w.order,
+        createdAt: w.createdAt,
+        updatedAt: w.updatedAt,
+      }))
       const stockIdsByList = new Map<string, string[]>()
       for (const m of memberships) {
         const ids = stockIdsByList.get(m.listId) ?? []
@@ -66,6 +89,9 @@ async function snapshot(db: Db, userId: string): Promise<Snapshot> {
         theses,
         chains,
         chainMembers,
+        outsideCompanies,
+        relations,
+        watchPoints,
         listNames: new Map(lists.map((l) => [l.id, l.name])),
       }
     },
@@ -74,14 +100,14 @@ async function snapshot(db: Db, userId: string): Promise<Snapshot> {
 }
 
 /**
- * FR-016, thesis-log FR-010, value-chains FR-216: the JSON backup (format version 3: version 2 with the managed chains; a stock
+ * FR-016, thesis-log FR-010, value-chains FR-216: the JSON backup (format version 4: version 3 plus outside companies, relations and watch points; version 3 was version 2 with the managed chains; a stock
  * carries its memberships and not the two old chain fields). A stock carries no `listIds`; membership is stated once, on the list.
  */
-export async function buildBackup(db: Db, userId: string, now: Date): Promise<BackupV3> {
-  const { stocks, lists, settings, theses, chains, chainMembers } = await snapshot(db, userId)
+export async function buildBackup(db: Db, userId: string, now: Date): Promise<BackupV4> {
+  const { stocks, lists, settings, theses, chains, chainMembers, outsideCompanies, relations, watchPoints } = await snapshot(db, userId)
   return {
     format: BACKUP_FORMAT,
-    formatVersion: 3,
+    formatVersion: 4,
     exportedAt: now.toISOString(),
     chains,
     stocks: stocks.map(({ listIds: _listIds, chains: _chains, ...stock }) => ({
@@ -92,6 +118,9 @@ export async function buildBackup(db: Db, userId: string, now: Date): Promise<Ba
     settings,
     // Spread: the schema's loose entry type has an index signature that the Thesis interface lacks.
     theses: theses.map((e) => ({ ...e })),
+    outsideCompanies,
+    relations,
+    watchPoints,
   }
 }
 

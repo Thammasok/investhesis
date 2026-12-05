@@ -496,7 +496,7 @@ unit:
   NFR-303.
 - agent: software-engineer-backend
 - depends_on: [T-002, T-004]
-- status: backlog
+- status: review
 - size: L
 ```
 

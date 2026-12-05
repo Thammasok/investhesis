@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { BackupV3 } from '../packages/domain/src/index.ts'
+import { BackupV4 } from '../packages/domain/src/index.ts'
 import { apiAs, chooseTarget, importButton, newUser, openSignedIn, pickFile, settled, summaryLine, us } from './lib/sl.ts'
 import { chainApi, chainCard, dialogOf, openChains, seedVcmA, toastOf, VCM, ZONE } from './lib/vcm.ts'
 
@@ -256,15 +256,15 @@ test.describe('import and export', () => {
     expect((after.find((s) => s.ticker === 'V3')?.chains as { name: string }[]).map((c) => c.name)).toEqual(['Solo'])
   })
 
-  test('TC-E-1317: the backups carry chains in order, the JSON is version 3, and the CSV round trip rebuilds them', async ({ page }) => {
+  test('TC-E-1317: the backups carry chains in order, the JSON is version 4, and the CSV round trip rebuilds them', async ({ page }) => {
     test.setTimeout(180_000)
     const seed = await seedVcmA()
     const json = await seed.api.backupJson()
     const csv = (await seed.api.backup('csv')).text
-    const parsed = BackupV3.safeParse(json)
+    const parsed = BackupV4.safeParse(json)
 
     expect(parsed.success).toBe(true)
-    expect(json.formatVersion).toBe(3)
+    expect(json.formatVersion).toBe(4)
     expect((json as unknown as { chains: { name: string }[] }).chains.map((c) => c.name)).toEqual([VCM.ai, VCM.oil, VCM.gaming, VCM.ev])
     expect(csv).toContain('AI & Semis > Upstream; Gaming > Midstream')
     expect(JSON.stringify(json.stocks)).not.toMatch(/"valueChain"|"valueChainPosition"/)

@@ -6,6 +6,8 @@ import type { Db } from './db/client.ts'
 import { loggerOptions } from './lib/logger.ts'
 import { chainsRoutes } from './modules/chains/chains.routes.ts'
 import { relationsRoutes } from './modules/relations/relations.routes.ts'
+import { pasteRoutes } from './modules/relations/paste.routes.ts'
+import { watchPointsRoutes } from './modules/relations/watch-points.routes.ts'
 import type { ChainsRepo } from './modules/chains/chains.service.ts'
 import { exportsRoutes } from './modules/exports/exports.routes.ts'
 import { importsRoutes } from './modules/imports/imports.routes.ts'
@@ -77,6 +79,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(thesesRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()) })
   await app.register(chainsRoutes, { db: deps.db?.db, repo: deps.chainsRepo })
   await app.register(relationsRoutes, { db: deps.db?.db })
+  await app.register(watchPointsRoutes, { db: deps.db?.db })
+  await app.register(pasteRoutes, { db: deps.db?.db })
   await app.register(exportsRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()) })
 
   return app

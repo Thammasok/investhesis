@@ -3,9 +3,12 @@ import {
   RELATION_LIMITS,
   companyKey,
   type OutsideCompanyPatch,
+  type Criticality,
   type PartyRef,
   type RelationInput,
+  type RelationKind,
   type RelationPatch,
+  type Segment,
 } from '@investhesis/domain'
 import type { Db, DbOrTx } from '../../db/client.ts'
 import { AppError } from '../../lib/app-error.ts'
@@ -14,8 +17,8 @@ import { lockRelations } from './relation-lock.ts'
 import * as repo from './relations.repository.ts'
 import { sweepOrphanCompanies } from './sweep.ts'
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
-type End = { type: 'stock' | 'company'; id: string }
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+export type End = { type: 'stock' | 'company'; id: string }
 
 export type CompanyParty = { type: 'company'; id: string; name: string; tickerText: string | null; note: string | null }
 export type PartyOut = { type: 'stock'; id: string; market: string; ticker: string; name: string; held: boolean } | CompanyParty
@@ -24,11 +27,11 @@ export type CompanyOut = { id: string; name: string; tickerText: string | null; 
 export type Snapshot = { relations: RelationOut[]; companies: CompanyOut[] }
 
 /** A row read under the lock a moment ago is still there; anything else is a bug, not a client error. */
-const must = <T>(v: T | undefined): T => {
+export const must = <T>(v: T | undefined): T => {
   if (v === undefined) throw new Error('row vanished under the relation lock')
   return v
 }
-const notFound = () => new AppError({ status: 404, code: 'not_found' })
+export const notFound = () => new AppError({ status: 404, code: 'not_found' })
 
 const relationOut = ({ fromStock: _f, toStock: _t, ...rest }: repo.RelationRow): RelationOut => rest
 const companyParty = (c: repo.CompanyRow): CompanyParty => ({ type: 'company', id: c.id, name: c.name, tickerText: c.tickerText, note: c.note })
@@ -43,7 +46,8 @@ async function partiesOf(db: DbOrTx, userId: string, relations: readonly repo.Re
     ;(r.toStock ? stockIds : companyIds).add(r.toId)
   }
   for (const id of extraIds) if (!stockIds.has(id)) companyIds.add(id)
-  const [stocks, companies] = await Promise.all([repo.listStockParties(db, userId, [...stockIds]), repo.listCompaniesByIds(db, userId, [...companyIds])])
+  const stocks = await repo.listStockParties(db, userId, [...stockIds])
+  const companies = await repo.listCompaniesByIds(db, userId, [...companyIds])
   return Object.fromEntries([...stocks.map((s): [string, PartyOut] => [s.id, s]), ...companies.map((c): [string, PartyOut] => [c.id, companyParty(c)])])
 }
 
@@ -73,62 +77,106 @@ export async function listOutsideCompanies(db: Db, userId: string) {
 
 const limitError = (code: 'relation_limit' | 'company_limit') => new AppError({ status: 409, code })
 
-async function resolveEnd(tx: Tx, userId: string, ref: PartyRef): Promise<End> {
+/** Counts a paste reads once and then keeps up to date itself, so 200 entries do not count 200 times. */
+export type LimitState = {
+  relations?: number
+  companies?: number
+  parties: Map<string, number>
+  /** Company ids by name key, when the caller already read them all; saves a lookup per entry. */
+  companyKeys?: Map<string, string>
+  /** Companies created in this write: they have no relation yet, so no pair can exist. */
+  fresh: Set<string>
+}
+
+export async function resolveEnd(tx: Tx, userId: string, ref: PartyRef, state?: LimitState): Promise<{ end: End; created: boolean }> {
   if ('stockId' in ref) {
     if (!(await repo.stockExists(tx, userId, ref.stockId))) throw notFound()
-    return { type: 'stock', id: ref.stockId }
+    return { end: { type: 'stock', id: ref.stockId }, created: false }
   }
   if ('companyId' in ref) {
     if (!(await repo.findCompany(tx, userId, ref.companyId))) throw notFound()
-    return { type: 'company', id: ref.companyId }
+    return { end: { type: 'company', id: ref.companyId }, created: false }
   }
   const key = companyKey(ref.newCompany.name)
-  const same = await repo.findCompanyByKey(tx, userId, key)
-  if (same) return { type: 'company', id: same.id }
-  if ((await repo.countCompanies(tx, userId)) >= RELATION_LIMITS.companiesPerUser) throw limitError('company_limit')
+  const sameId = state?.companyKeys ? state.companyKeys.get(key) : (await repo.findCompanyByKey(tx, userId, key))?.id
+  if (sameId) return { end: { type: 'company', id: sameId }, created: false }
+  const companies = state ? (state.companies ??= await repo.countCompanies(tx, userId)) : await repo.countCompanies(tx, userId)
+  if (companies >= RELATION_LIMITS.companiesPerUser) throw limitError('company_limit')
   const id = uuidv7()
   await repo.insertCompany(tx, { id, userId, name: ref.newCompany.name, nameKey: key, tickerText: ref.newCompany.tickerText ?? null, note: null })
-  return { type: 'company', id }
+  if (state) {
+    state.companies = companies + 1
+    state.parties.set(id, 0)
+    state.fresh.add(id)
+    state.companyKeys?.set(key, id)
+  }
+  return { end: { type: 'company', id }, created: true }
 }
 
 const relationExists = (existing: repo.RelationRow) =>
   new AppError({ status: 409, code: 'relation_exists', extensions: { existingRelationId: existing.id } })
 
+export type RelationFields = { role?: string | null | undefined; criticality?: Criticality | null | undefined; segment?: Segment | null | undefined; note?: string | null | undefined }
+
+/**
+ * Checks the rules of FR-302 and FR-306 and the limits, then inserts. A pair that already exists is returned, not an
+ * error, so the paste can skip it; every other problem is thrown.
+ */
+export async function writeRelation(
+  tx: Tx,
+  userId: string,
+  kind: RelationKind,
+  a: End,
+  b: End,
+  fields: RelationFields,
+  state?: LimitState,
+): Promise<{ id: string; existing: false } | { existing: repo.RelationRow }> {
+  const [from, to] = kind === 'competes' && a.id > b.id ? [b, a] : [a, b]
+  if (from.type === 'company' && to.type === 'company') {
+    if (kind === 'competes') {
+      throw new AppError({ status: 400, code: 'validation_failed', errors: [{ path: 'to', message: MESSAGES.relationNeedsStock }] })
+    }
+    if (!(await repo.companyHasStockLink(tx, userId, to.id))) throw new AppError({ status: 409, code: 'tier2_unreachable' })
+  }
+  const existing = state?.fresh.has(from.id) || state?.fresh.has(to.id) ? undefined : await repo.findRelationByPair(tx, userId, kind, from.id, to.id)
+  if (existing) return { existing }
+
+  const total = state ? (state.relations ??= await repo.countRelations(tx, userId)) : await repo.countRelations(tx, userId)
+  if (total >= RELATION_LIMITS.relationsPerUser) throw limitError('relation_limit')
+  const perParty = new Map<string, number>()
+  for (const end of [from, to]) {
+    const n = state?.parties.get(end.id) ?? (await repo.countRelationsOfParty(tx, userId, end.id))
+    if (n >= RELATION_LIMITS.relationsPerParty) throw limitError('relation_limit')
+    perParty.set(end.id, n)
+  }
+  const supplies = kind === 'supplies'
+  const id = uuidv7()
+  await repo.insertRelation(tx, {
+    id,
+    userId,
+    kind,
+    from,
+    to,
+    role: supplies ? (fields.role ?? null) : null,
+    criticality: supplies ? (fields.criticality ?? null) : null,
+    segment: supplies ? (fields.segment ?? null) : null,
+    note: fields.note ?? null,
+  })
+  if (state) {
+    state.relations = total + 1
+    for (const [partyId, n] of perParty) state.parties.set(partyId, n + 1)
+  }
+  return { id, existing: false }
+}
+
 export async function createRelation(db: Db, userId: string, input: RelationInput) {
   return await db.transaction(async (tx) => {
     await lockRelations(tx, userId)
-    let from = await resolveEnd(tx, userId, input.from)
-    let to = await resolveEnd(tx, userId, input.to)
-    if (input.kind === 'competes' && from.id > to.id) [from, to] = [to, from]
-
-    if (from.type === 'company' && to.type === 'company') {
-      if (input.kind === 'competes') {
-        throw new AppError({ status: 400, code: 'validation_failed', errors: [{ path: 'to', message: MESSAGES.relationNeedsStock }] })
-      }
-      if (!(await repo.companyHasStockLink(tx, userId, to.id))) throw new AppError({ status: 409, code: 'tier2_unreachable' })
-    }
-
-    const existing = await repo.findRelationByPair(tx, userId, input.kind, from.id, to.id)
-    if (existing) throw relationExists(existing)
-
-    if ((await repo.countRelations(tx, userId)) >= RELATION_LIMITS.relationsPerUser) throw limitError('relation_limit')
-    for (const end of [from, to]) {
-      if ((await repo.countRelationsOfParty(tx, userId, end.id)) >= RELATION_LIMITS.relationsPerParty) throw limitError('relation_limit')
-    }
-
-    const id = uuidv7()
-    await repo.insertRelation(tx, {
-      id,
-      userId,
-      kind: input.kind,
-      from,
-      to,
-      role: input.kind === 'supplies' ? (input.role ?? null) : null,
-      criticality: input.kind === 'supplies' ? (input.criticality ?? null) : null,
-      segment: input.kind === 'supplies' ? (input.segment ?? null) : null,
-      note: input.note ?? null,
-    })
-    const row = must(await repo.findRelation(tx, userId, id))
+    const from = (await resolveEnd(tx, userId, input.from)).end
+    const to = (await resolveEnd(tx, userId, input.to)).end
+    const written = await writeRelation(tx, userId, input.kind, from, to, input)
+    if (written.existing) throw relationExists(written.existing)
+    const row = must(await repo.findRelation(tx, userId, written.id))
     return { relation: relationOut(row), parties: await partiesOf(tx, userId, [row]) }
   })
 }
@@ -173,7 +221,8 @@ export async function restoreRelations(db: Db, userId: string, snapshot: Snapsho
     // An end that is neither in the snapshot nor a saved stock or company of this investor is gone: 404.
     const typeOf = new Map<string, 'stock' | 'company'>(snapshot.companies.map((c) => [c.id, 'company']))
     const outside = [...new Set(snapshot.relations.flatMap((r) => [r.fromId, r.toId]))].filter((id) => !incoming.has(id))
-    const [stocks, companies] = await Promise.all([repo.listStockParties(tx, userId, outside), repo.listCompaniesByIds(tx, userId, outside)])
+    const stocks = await repo.listStockParties(tx, userId, outside)
+    const companies = await repo.listCompaniesByIds(tx, userId, outside)
     for (const s of stocks) typeOf.set(s.id, 'stock')
     for (const c of companies) typeOf.set(c.id, 'company')
     if (outside.some((id) => !typeOf.has(id))) throw notFound()

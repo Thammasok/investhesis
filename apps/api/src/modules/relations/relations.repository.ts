@@ -257,3 +257,63 @@ export const listWatchPoints = (db: DbOrTx, userId: string, stockId: string) =>
     sql`select id, text, sort_order as "order", ${iso('created_at')} as "createdAt", ${iso('updated_at')} as "updatedAt"
           from app.watch_points where user_id = ${userId} and stock_id = ${stockId} order by sort_order`,
   )
+
+// ---- Watch points (writes) ----
+
+export type WatchPointFull = WatchPointRow & { stockId: string }
+
+const WATCH_COLUMNS = sql`id, stock_id as "stockId", text, sort_order as "order", ${iso('created_at')} as "createdAt", ${iso('updated_at')} as "updatedAt"`
+
+export const findWatchPoint = async (db: DbOrTx, userId: string, id: string) =>
+  (await many<WatchPointFull>(db, sql`select ${WATCH_COLUMNS} from app.watch_points where user_id = ${userId} and id = ${id}`))[0]
+
+export const watchPointIdTaken = async (db: DbOrTx, id: string) => (await many(db, sql`select 1 from app.watch_points where id = ${id}`)).length > 0
+
+export const countWatchPoints = async (db: DbOrTx, userId: string, stockId: string) =>
+  Number((await many<{ n: number }>(db, sql`select count(*)::int as n from app.watch_points where user_id = ${userId} and stock_id = ${stockId}`))[0]?.n ?? 0)
+
+export async function insertWatchPoint(
+  db: DbOrTx,
+  w: { id: string; userId: string; stockId: string; text: string; order: number; createdAt?: string; updatedAt?: string },
+): Promise<void> {
+  await db.execute(sql`insert into app.watch_points (id, user_id, stock_id, text, sort_order, created_at, updated_at)
+    values (${w.id}, ${w.userId}, ${w.stockId}, ${w.text}, ${w.order}, ${w.createdAt ?? sql`now()`}, ${w.updatedAt ?? w.createdAt ?? sql`now()`})`)
+}
+
+export const updateWatchPointText = async (db: DbOrTx, userId: string, id: string, text: string) => {
+  await db.execute(sql`update app.watch_points set text = ${text}, updated_at = now() where user_id = ${userId} and id = ${id}`)
+}
+
+/** Sets the order of one watch point; the unique order is checked at commit, so a swap is two of these. */
+export const setWatchPointOrder = async (db: DbOrTx, userId: string, id: string, order: number) => {
+  await db.execute(sql`update app.watch_points set sort_order = ${order} where user_id = ${userId} and id = ${id}`)
+}
+
+/** Moves every point of the stock at or after `from` by `delta` places (closes or opens a gap). */
+export const shiftWatchPoints = async (db: DbOrTx, userId: string, stockId: string, from: number, delta: 1 | -1) => {
+  await db.execute(sql`update app.watch_points set sort_order = sort_order + ${delta}
+    where user_id = ${userId} and stock_id = ${stockId} and sort_order >= ${from}`)
+}
+
+export const deleteWatchPoint = async (db: DbOrTx, userId: string, id: string) => {
+  await db.execute(sql`delete from app.watch_points where user_id = ${userId} and id = ${id}`)
+}
+
+export const findWatchPointAt = async (db: DbOrTx, userId: string, stockId: string, order: number) =>
+  (await many<WatchPointFull>(db, sql`select ${WATCH_COLUMNS} from app.watch_points where user_id = ${userId} and stock_id = ${stockId} and sort_order = ${order}`))[0]
+
+// ---- Whole-investor reads (backup, paste) ----
+
+export const listAllStockParties = (db: DbOrTx, userId: string) =>
+  many<StockPartyRow>(
+    db,
+    sql`select 'stock' as type, s.id, s.market, s.ticker, s.name,
+          exists (select 1 from app.holdings h where h.stock_id = s.id and h.user_id = s.user_id) as held
+        from app.stocks s where s.user_id = ${userId}`,
+  )
+
+export const listAllRelations = (db: DbOrTx, userId: string) =>
+  many<RelationRow>(db, sql`select ${RELATION_COLUMNS} from app.stock_relations r where r.user_id = ${userId} order by r.created_at, r.id`)
+
+export const listAllWatchPoints = (db: DbOrTx, userId: string) =>
+  many<WatchPointFull>(db, sql`select ${WATCH_COLUMNS} from app.watch_points where user_id = ${userId} order by stock_id, sort_order`)

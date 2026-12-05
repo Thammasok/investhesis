@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV3 } from '@investhesis/domain'
+import { BackupV4 } from '@investhesis/domain'
 import { buildApp } from '../../app.ts'
 import { AppError } from '../../lib/app-error.ts'
 import { loadConfig } from '../../config/env.ts'
@@ -132,7 +132,7 @@ describe('language setting', () => {
     expect(total.rows.map((r) => r.user_id).sort()).toEqual([U, V].sort())
   })
 
-  it('TC-A-1008 the backup holds no language key, validates as BackupV3 and does not depend on the language', async () => {
+  it('TC-A-1008 the backup holds no language key, validates as BackupV4 and does not depend on the language', async () => {
     const u = newUserId()
     const w = newUserId()
     const a = await t.appFor(u)
@@ -156,8 +156,8 @@ describe('language setting', () => {
     const csvNull = (await b.inject({ method: 'GET', url: '/exports/backup.csv' })).payload
     const parsed = JSON.parse(jsonTh)
 
-    expect(BackupV3.safeParse(parsed).success).toBe(true)
-    expect(parsed.formatVersion).toBe(3)
+    expect(BackupV4.safeParse(parsed).success).toBe(true)
+    expect(parsed.formatVersion).toBe(4)
     expect(Object.keys(parsed.settings).sort()).toEqual(['concentrationThreshold', 'usdThbRate', 'usdThbRateUpdatedAt'])
     expect(jsonTh).not.toMatch(/"language"/)
     expect(jsonTh).toBe(jsonEn)
@@ -184,8 +184,10 @@ describe('language setting', () => {
       '/chains/{id}/stocks/remove', '/chains/{id}/stocks/{stockId}', '/exports/backup.csv', '/exports/backup.json', '/health', '/imports', '/imports/preview',
       '/imports/template.csv', '/imports/template.xlsx', '/lists', '/lists/{id}', '/lists/{id}/stocks',
       '/lists/{id}/stocks/{stockId}', '/me', '/outside-companies', '/outside-companies/{id}', '/outside-companies/{id}/link', '/ready',
-      '/relations', '/relations/restore', '/relations/{id}', '/settings', '/stocks', '/stocks/{id}', '/stocks/{stockId}/relations', '/stocks/{stockId}/theses',
-      '/stocks/{stockId}/theses/restore', '/stocks/{stockId}/theses/{thesisId}',
+      '/relations', '/relations/restore', '/relations/{id}', '/settings', '/stocks', '/stocks/{id}', '/stocks/{stockId}/relations', '/stocks/{stockId}/relations/paste',
+      '/stocks/{stockId}/relations/paste/preview', '/stocks/{stockId}/theses',
+      '/stocks/{stockId}/theses/restore', '/stocks/{stockId}/theses/{thesisId}', '/stocks/{stockId}/watch-points', '/stocks/{stockId}/watch-points/restore', '/watch-points/{id}',
+      '/watch-points/{id}/move',
     ])
   })
 
