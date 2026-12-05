@@ -39,7 +39,9 @@ export function AddStocksDialog({ open, onOpenChange, chain, area, stocks, retur
   return (
     <Dialog open={open} onOpenChange={(next) => (next || !busyRef.current) && onOpenChange(next)}>
       <DialogContent
-        className="sm:max-w-lg"
+        // `minmax(0, 1fr)`: an auto grid track grows to the widest row, so a long (Thai) company name pushed the
+        // search box and list past the dialog's edge instead of being truncated.
+        className="grid-cols-[minmax(0,1fr)] sm:max-w-lg"
         onOpenAutoFocus={(event) => {
           // Focus starts in the search box (or the Close button of an empty dialog), not on the first control in DOM order.
           event.preventDefault()
