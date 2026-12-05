@@ -6,6 +6,7 @@ import { ApiError } from '@/lib/api-client'
 import { renderApp } from '@/test/render-app'
 import { chainIdFor, makeList, makeStock } from '@/test/stock-fixtures'
 import { StubApi } from '@/test/stub-api'
+import { addChainRow, openAddChain } from './add-chain-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 beforeEach(() => vi.clearAllMocks())
@@ -58,7 +59,6 @@ const fillIdentity = async (user: User) => {
 const card = () => (screen.getByRole('heading', { level: 2, name: 'Value chains' }).closest('[data-slot="card"]') as HTMLElement)
 const picker = (n: number) => screen.getByRole('combobox', { name: `Chain, row ${n}` })
 const save = (user: User, name = 'Save stock') => user.click(screen.getByRole('button', { name }))
-const searchBox = () => screen.findByPlaceholderText('Search or type a new chain')
 
 describe('TC-C-1331 the Value chains card of the form', () => {
   it('TC-C-1331 the old fields are gone; with no membership the card says so; rows are fieldsets with named controls', async () => {
@@ -68,8 +68,7 @@ describe('TC-C-1331 the Value chains card of the form', () => {
     expect(screen.queryByRole('combobox', { name: /^Position$/ })).toBeNull()
     expect(card()).toHaveTextContent('The chains this stock works in, and where.')
     expect(within(card()).getByText('Not in any chain.')).toBeInTheDocument()
-    await user.click(within(card()).getByRole('button', { name: 'Add chain' }))
-    await user.click(await screen.findByRole('option', { name: 'AI & Semis' }))
+    await addChainRow(user, 'AI & Semis')
 
     const row = picker(1).closest('fieldset') as HTMLElement
     expect(within(row).getByText('Value chain 1', { selector: 'legend' })).toHaveClass('sr-only')
@@ -82,8 +81,7 @@ describe('TC-C-1331 the Value chains card of the form', () => {
   it('TC-C-1331 at 20 rows Add chain is disabled with the hint, and the edit form shows the rows in chain order', async () => {
     const { user } = await newForm()
     for (let i = 0; i < 20; i++) {
-      await user.click(within(card()).getByRole('button', { name: 'Add chain' }))
-      await user.keyboard('{Escape}')
+      await addChainRow(user, { create: `Chain ${i}` })
     }
     expect(within(card()).getByRole('button', { name: 'Add chain' })).toHaveAttribute('aria-disabled', 'true')
     expect(within(card()).getByText('A stock can be in up to 20 chains.')).toBeInTheDocument()
@@ -101,10 +99,8 @@ describe('TC-C-1331 the Value chains card of the form', () => {
 describe('TC-C-1332 the picker', () => {
   it('TC-C-1332 shows matches first, hides used chains, offers Create only for a new key, and cuts nothing silently', async () => {
     const { user } = await newForm()
-    await user.click(within(card()).getByRole('button', { name: 'Add chain' }))
-    await user.click(await screen.findByRole('option', { name: 'AI & Semis' }))
-    await user.click(within(card()).getByRole('button', { name: 'Add chain' }))
-    const search = await searchBox()
+    await addChainRow(user, 'AI & Semis')
+    const search = within(await openAddChain(user)).getByPlaceholderText('Search or type a new chain')
 
     expect(screen.queryByRole('option', { name: 'AI & Semis' })).toBeNull()
     for (const [text, expectCreate, expectItems] of [
@@ -128,6 +124,8 @@ describe('TC-C-1332 the picker', () => {
     await user.click(search)
     await user.paste('New thing')
     await user.click(screen.getByRole('option', { name: /^Create “New thing”/ }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Add chain' })).getByRole('button', { name: 'Add' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add chain' })).toBeNull())
     expect(picker(2)).toHaveTextContent('New thing')
     expect(within(picker(2)).getByText('New')).toBeInTheDocument()
   })
@@ -163,13 +161,8 @@ describe('TC-C-1333..1334 saving', () => {
   it('TC-C-1333 (1) a new stock with a picked and a created chain sends them as an id and a name, in one request', async () => {
     const { user, api } = await newForm()
     await fillIdentity(user)
-    await user.click(within(card()).getByRole('button', { name: 'Add chain' }))
-    await user.click(await screen.findByRole('option', { name: 'Gaming' }))
-    await user.click(within(card()).getByRole('combobox', { name: 'Position in Gaming' }))
-    await user.click(await screen.findByRole('option', { name: 'Upstream' }))
-    await user.click(within(card()).getByRole('button', { name: 'Add chain' }))
-    await user.paste('Robotics')
-    await user.click(await screen.findByRole('option', { name: /^Create “Robotics”/ }))
+    await addChainRow(user, 'Gaming', 'Upstream')
+    await addChainRow(user, { create: 'Robotics' })
     await save(user)
     await waitFor(() => expect(api.callsTo('POST /stocks')).toHaveLength(1))
     expect(api.callsTo('POST /stocks')[0]?.body).toMatchObject({ chains: [{ chainId: GAMING, position: 'Upstream' }, { name: 'Robotics', position: null }] })
@@ -207,8 +200,7 @@ describe('TC-C-1333..1334 saving', () => {
     const { user } = await newForm(api)
     await fillIdentity(user)
     for (const name of ['Gaming', 'Oil & Gas']) {
-      await user.click(within(card()).getByRole('button', { name: 'Add chain' }))
-      await user.click(await screen.findByRole('option', { name }))
+      await addChainRow(user, name)
     }
     await save(user)
 

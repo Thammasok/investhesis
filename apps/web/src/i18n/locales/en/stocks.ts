@@ -72,6 +72,13 @@ export default {
     "empty": "Not in any chain.",
     "new": "New",
     "create": "Create “{{text}}”",
+    "dialog": {
+      "title": "Add chain",
+      "description": "Choose a chain or type a new name, then set where the stock sits in it.",
+      "chosen": "Chosen: {{name}}",
+      "none": "No chain chosen yet.",
+      "confirm": "Add"
+    },
     "search": "Search or type a new chain",
     "noMatch": "No chains match."
   },

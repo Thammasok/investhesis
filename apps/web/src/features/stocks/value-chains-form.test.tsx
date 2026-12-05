@@ -6,6 +6,7 @@ import { ApiError } from '@/lib/api-client'
 import { renderApp } from '@/test/render-app'
 import { chainIdFor, makeList, makeStock } from '@/test/stock-fixtures'
 import { StubApi } from '@/test/stub-api'
+import { addChainRow, openAddChain } from './add-chain-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -48,7 +49,6 @@ async function fillIdentity(user: User) {
   await user.type(screen.getByRole('textbox', { name: /^Company name/ }), 'NVIDIA Corporation')
 }
 
-const addChain = (user: User) => user.click(screen.getByRole('button', { name: 'Add chain' }))
 const picker = (n: number) => screen.getByRole('combobox', { name: `Chain, row ${n}` })
 async function setPosition(user: User, name: RegExp | string, option: string) {
   await user.click(screen.getByRole('combobox', { name }))
@@ -60,14 +60,9 @@ describe('stock form: value chains', () => {
   it('TC-U-1390: create sends chains by id and by name', async () => {
     const { user, api } = await openNew()
     await fillIdentity(user)
-    await addChain(user)
-    await user.click(await screen.findByRole('option', { name: 'AI & Semis' }))
-    await setPosition(user, /^Position in AI & Semis/, 'Upstream')
-    await addChain(user)
-    await user.type(await screen.findByPlaceholderText('Search or type a new chain'), 'Gaming2')
-    await user.click(await screen.findByRole('option', { name: /Create “Gaming2”/ }))
+    await addChainRow(user, 'AI & Semis', 'Upstream')
+    await addChainRow(user, { create: 'Gaming2' }, 'Midstream')
     expect(screen.getByText('New')).toBeInTheDocument()
-    await setPosition(user, /^Position in Gaming2/, 'Midstream')
     await save(user)
     await waitFor(() => expect(api.callsTo('POST /stocks')).toHaveLength(1))
     const sent = api.callsTo('POST /stocks').at(-1)?.body as Record<string, unknown> | undefined
@@ -79,10 +74,9 @@ describe('stock form: value chains', () => {
 
   it('TC-U-1391: the picker hides used chains and offers Create only for a new key', async () => {
     const { user } = await openNew()
-    await addChain(user)
-    await user.click(await screen.findByRole('option', { name: 'AI & Semis' }))
-    await addChain(user)
-    const search = await screen.findByPlaceholderText('Search or type a new chain')
+    await addChainRow(user, 'AI & Semis')
+    const dialog = await openAddChain(user)
+    const search = within(dialog).getByPlaceholderText('Search or type a new chain')
     expect(screen.queryByRole('option', { name: 'AI & Semis' })).not.toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Gaming' })).toBeInTheDocument()
     await user.type(search, 'ai & semis')
@@ -99,12 +93,11 @@ describe('stock form: value chains', () => {
   it('TC-U-1393: the row limit disables Add chain and removing a row moves focus to the next row', async () => {
     const { user } = await openNew()
     for (let i = 0; i < 20; i++) {
-      await addChain(user)
-      await user.keyboard('{Escape}')
+      await addChainRow(user, { create: `Chain ${i}` })
     }
     expect(screen.getByRole('button', { name: 'Add chain' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByText('A stock can be in up to 20 chains.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Remove row 3' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Chain 2' }))
     await waitFor(() => expect(picker(3)).toHaveFocus())
     expect(screen.getAllByRole('combobox', { name: /^Chain, row/ })).toHaveLength(19)
   })
@@ -116,24 +109,29 @@ describe('stock form: value chains', () => {
     })
     const { user } = await openNew(api)
     await fillIdentity(user)
-    await addChain(user)
-    await user.click(await screen.findByRole('option', { name: 'AI & Semis' }))
-    await addChain(user)
-    await user.click(await screen.findByRole('option', { name: 'Gaming' }))
+    await addChainRow(user, 'AI & Semis')
+    await addChainRow(user, 'Gaming')
     await save(user)
     await waitFor(() => expect(picker(2)).toHaveAttribute('aria-invalid', 'true'))
     expect(picker(1)).not.toHaveAttribute('aria-invalid')
   })
 
-  it('a row with no chain chosen is refused before sending', async () => {
+  it('the Add chain dialog keeps Add disabled until a chain is chosen, and Cancel adds no row', async () => {
     const { user, api } = await openNew()
     await fillIdentity(user)
-    await addChain(user)
-    await user.keyboard('{Escape}')
+    const dialog = await openAddChain(user)
+    expect(within(dialog).getByRole('button', { name: 'Add' })).toBeDisabled()
+    expect(within(dialog).getByText('No chain chosen yet.')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('option', { name: 'Gaming' }))
+    expect(within(dialog).getByText('Chosen: Gaming')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Add' })).toBeEnabled()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add chain' })).toBeNull())
+    expect(screen.queryByRole('combobox', { name: /^Chain, row/ })).toBeNull()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add chain' })).toHaveFocus())
     await save(user)
-    expect(await screen.findByText('Choose a chain.')).toBeInTheDocument()
-    expect(api.callsTo('POST /stocks')).toHaveLength(0)
-    expect(picker(1)).toHaveAttribute('aria-invalid', 'true')
+    await waitFor(() => expect(api.callsTo('POST /stocks')).toHaveLength(1))
+    expect((api.callsTo('POST /stocks')[0]?.body as { chains?: unknown[] }).chains ?? []).toEqual([])
   })
 })
 

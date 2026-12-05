@@ -1,6 +1,6 @@
 import { CHAIN_LIMITS, CHAIN_POSITIONS, chainKey, type Position } from '@investhesis/domain'
 import { ChevronsUpDownIcon, PlusIcon, XIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import { useLensLabels } from '@/i18n/labels'
 import { serverMessageText } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import { CHOOSE_CHAIN, newRowKey, type ChainErrors, type ChainRow } from '../stock-form-model'
+import { AddChainDialog } from './add-chain-dialog'
 import { NONE } from './form-field-props'
 
 export type { ChainChoice } from '../stocks-data'
@@ -34,6 +35,9 @@ const codePoints = (text: string) => [...text].length
 export function ValueChainsField({ rows, chains, onChange, errors, disabled }: Props) {
   const { t } = useTranslation('stocks')
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  // Where focus goes when the Add chain dialog has closed: the new row's picker after an add, else the Add chain button.
+  const closeFocus = useRef<FocusTarget>({ kind: 'add' })
   const [focus, setFocus] = useState<{ target: FocusTarget; n: number } | null>(null)
   const atLimit = rows.length >= CHAIN_LIMITS.chainsPerStock
 
@@ -45,10 +49,12 @@ export function ValueChainsField({ rows, chains, onChange, errors, disabled }: P
 
   const update = (key: string, patch: Partial<ChainRow>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))
 
-  const add = () => {
+  // Add chain opens a dialog; confirming appends the finished row and puts focus on its picker.
+  const add = (chosen: { chainId: string | null; name: string; position: Position | '' }) => {
     const key = newRowKey()
-    onChange([...rows, { key, chainId: null, name: '', position: '' }])
-    setOpenKey(key)
+    onChange([...rows, { key, ...chosen }])
+    closeFocus.current = { kind: 'picker', key }
+    setAdding(false)
   }
 
   const remove = (index: number) => {
@@ -85,12 +91,26 @@ export function ValueChainsField({ rows, chains, onChange, errors, disabled }: P
       ))}
       {errors.list ? <FieldError id="stock-chains-error">{serverMessageText(errors.list, t)}</FieldError> : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" size="sm" data-chain-add="" disabled={disabled} aria-disabled={atLimit || undefined} onClick={atLimit ? undefined : add} className={cn(atLimit && 'opacity-50')}>
+        <Button type="button" variant="outline" size="sm" data-chain-add="" disabled={disabled} aria-disabled={atLimit || undefined} onClick={atLimit ? undefined : () => setAdding(true)} className={cn(atLimit && 'opacity-50')}>
           <PlusIcon aria-hidden="true" />
           {t('chainsField.add')}
         </Button>
         {atLimit ? <p className="text-sm text-muted-foreground">{t('chainsField.limit', { max: CHAIN_LIMITS.chainsPerStock })}</p> : null}
       </div>
+      <AddChainDialog
+        open={adding}
+        onOpenChange={setAdding}
+        chains={chains}
+        rows={rows}
+        onAdd={add}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          const target = closeFocus.current
+          closeFocus.current = { kind: 'add' }
+          const selector = target.kind === 'add' ? '[data-chain-add]' : `[data-chain-picker="${target.key}"]`
+          document.querySelector<HTMLElement>(selector)?.focus()
+        }}
+      />
     </div>
   )
 }
