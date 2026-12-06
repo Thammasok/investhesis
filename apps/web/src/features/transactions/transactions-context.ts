@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { Transaction } from '@investhesis/domain'
 import type { TransactionLog } from './types'
 
 /** What the two Position copies and the Transactions section share: one read of the log. */
@@ -11,8 +12,10 @@ export type TransactionsState =
 export type TransactionsContextValue = {
   state: TransactionsState
   stock: { id: string; ticker: string; currency: 'USD' | 'THB' }
-  /** Opens the add dialog (T-006); unset until then, so the buttons stay `aria-disabled`. */
-  onAdd?: (() => void) | undefined
+  /** Opens the add dialog; `opener` is the button that was pressed, so focus can return to it. */
+  onAdd: (opener?: HTMLElement) => void
+  onEdit: (entry: Transaction) => void
+  onDelete: (entry: Transaction) => void
 }
 
 export const TransactionsContext = createContext<TransactionsContextValue | null>(null)

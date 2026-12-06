@@ -5,6 +5,7 @@ import { serverMessageText } from '@/i18n/messages'
 import { ApiError, type ApiClient } from '@/lib/api-client'
 import { changeThesis, isThesisIntent, type ThesisActionResult } from '@/features/theses/thesis-actions'
 import type { Thesis } from '@/features/theses/types'
+import { changeTransaction, isTransactionIntent, type TransactionActionResult } from '@/features/transactions/transaction-actions'
 import type { TransactionLog } from '@/features/transactions/types'
 import { changeRelation, isRelationIntent, type RelationActionResult } from '@/features/relations/relations-actions'
 import type { PastePreview, RelationReads, SavedStock, StockRelations } from '@/features/relations/types'
@@ -101,12 +102,13 @@ const isStatus = (error: unknown, status: number) => error instanceof ApiError &
  */
 export const createStockDetailAction =
   (api: ApiClient) =>
-  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HoldingActionResult | HeldMarkResult | ThesisActionResult | RelationActionResult | Response> => {
+  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HoldingActionResult | HeldMarkResult | TransactionActionResult | ThesisActionResult | RelationActionResult | Response> => {
     const form = await request.formData()
     const intentName = text(form, 'intent')
     if (intentName === 'set-holding' || intentName === 'clear-holding')
       return changeHolding(api, params.id ?? '', intentName, form)
     if (intentName === 'set-held-unknown' || intentName === 'clear-held-unknown') return changeHeldMark(api, params.id ?? '', intentName)
+    if (isTransactionIntent(intentName)) return changeTransaction(api, params.id ?? '', intentName, form)
     if (isThesisIntent(intentName)) return changeThesis(api, params.id ?? '', intentName, form)
     if (isRelationIntent(intentName)) return changeRelation(api, params.id ?? '', intentName, form)
     const stockId = encodeURIComponent(params.id ?? '')

@@ -618,7 +618,7 @@ empty log. The Holding card's tests move in T-007.
   NFR-006.
 - agent: react-vite-developer
 - depends_on: [T-005]
-- status: backlog
+- status: test
 - size: L
 ```
 

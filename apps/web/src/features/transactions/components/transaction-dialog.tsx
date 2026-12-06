@@ -1,0 +1,332 @@
+import { Loader2Icon, TriangleAlertIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useFetcher } from 'react-router'
+import { TRANSACTION_NOTE_MAX, type Transaction, type TransactionCurrency } from '@investhesis/domain'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Textarea } from '@/components/ui/textarea'
+import { isLanguage } from '@/i18n/i18n'
+import { formatDay } from '@/lib/format-date'
+import { formatExactMoney, formatShares } from '@/lib/number-format'
+import { cn } from '@/lib/utils'
+import type { TransactionActionResult } from '../transaction-actions'
+import {
+  checkValues,
+  createBody,
+  emptyValues,
+  firstInvalid,
+  localToday,
+  patchBody,
+  previewOf,
+  valuesOf,
+  type FieldErrors,
+  type FormValues,
+  type TransactionField,
+} from '../transaction-form-model'
+
+export type TransactionSaved = { kind: 'added' | 'updated'; transaction: Transaction } | { kind: 'unchanged' }
+
+type Props = {
+  mode: 'add' | 'edit'
+  stock: { ticker: string; currency: TransactionCurrency }
+  /** The saved log, newest first. */
+  entries: readonly Transaction[]
+  /** The trade being edited. */
+  entry?: Transaction | undefined
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onSaved: (saved: TransactionSaved) => void
+  onCloseAutoFocus: (event: Event) => void
+}
+
+/** Add or edit one trade. The form mounts with the dialog, so every opening starts from the stored values. */
+export function TransactionDialog({ mode, stock, entries, entry, open, onOpenChange, onSaved, onCloseAutoFocus }: Props) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" onCloseAutoFocus={onCloseAutoFocus}>
+        <TransactionForm mode={mode} stock={stock} entries={entries} entry={entry} onSaved={onSaved} onCancel={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+const count = (s: string) => [...s].length
+
+function TransactionForm({ mode, stock, entries, entry, onSaved, onCancel }: Omit<Props, 'open' | 'onOpenChange' | 'onCloseAutoFocus'> & { onCancel: () => void }) {
+  const { t, i18n } = useTranslation('shares')
+  const lng = isLanguage(i18n.language) ? i18n.language : 'en'
+  const fetcher = useFetcher<TransactionActionResult>()
+  const formRef = useRef<HTMLFormElement>(null)
+  const sending = useRef(false)
+  const handled = useRef<unknown>(null)
+  const refs = useRef<Partial<Record<TransactionField, HTMLElement | null>>>({})
+  const [today] = useState(() => localToday())
+  const [original] = useState(entry)
+  const others = entries.filter((e) => e.id !== original?.id)
+  // The currency is fixed by the other trades; radios only while there are none.
+  const locked = others[0]?.currency ?? null
+  const [values, setValues] = useState<FormValues>(() => (original ? valuesOf(original) : emptyValues(today, locked ?? stock.currency)))
+  const [clientErrors, setClientErrors] = useState<FieldErrors>({})
+  const currency = locked ?? values.currency
+  const pending = fetcher.state !== 'idle'
+  const result = fetcher.data
+  const serverErrors: FieldErrors = {}
+  if (result && !result.ok) for (const e of result.errors ?? []) serverErrors[e.field] ??= e.message
+  const errors: FieldErrors = { ...serverErrors, ...clientErrors }
+  const alert = result && !result.ok && !result.errors ? result.message : null
+  const gone = result && !result.ok && result.gone === true
+
+  const focusField = (field: TransactionField) => {
+    if (field === 'type' || field === 'currency') formRef.current?.querySelector<HTMLElement>(`[data-field="${field}"] [role="radio"][aria-checked="true"], [data-field="${field}"] [role="radio"]`)?.focus()
+    else refs.current[field]?.focus()
+  }
+
+  useEffect(() => {
+    if (!result || handled.current === result) return
+    handled.current = result
+    sending.current = false
+    if (result.ok) onSaved({ kind: result.intent === 'add-transaction' ? 'added' : 'updated', transaction: result.transaction })
+    else if (result.errors?.length) {
+      const first = firstInvalid(Object.fromEntries(result.errors.map((e) => [e.field, e.message])))
+      if (first) focusField(first)
+    }
+  })
+
+  const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
+    setValues((v) => ({ ...v, [key]: value }))
+    setClientErrors(({ [key]: _gone, ...rest }) => rest)
+  }
+
+  const checked = checkValues({ ...values, currency }, today)
+  const preview = checked.ok ? previewOf(others, checked.input, currency) : null
+  const negativeText = preview?.kind === 'negative' ? t('errors.negative', { held: formatShares(preview.negative.held) ?? preview.negative.held, date: formatDay(preview.negative.date, lng) }) : null
+
+  const submit = () => {
+    if (pending || sending.current) return
+    if (!checked.ok) {
+      setClientErrors(checked.errors)
+      const first = firstInvalid(checked.errors)
+      if (first) focusField(first)
+      return
+    }
+    if (negativeText) {
+      setClientErrors({ shares: negativeText })
+      focusField('shares')
+      return
+    }
+    setClientErrors({})
+    if (mode === 'edit' && original) {
+      const body = patchBody(checked.input, original, currency)
+      if (Object.keys(body).length === 0) return onSaved({ kind: 'unchanged' })
+      send('edit-transaction', body, original.id)
+    } else send('add-transaction', createBody(checked.input, currency))
+  }
+
+  const send = (intent: string, body: unknown, transactionId = '') => {
+    sending.current = true
+    void Promise.resolve(fetcher.submit({ intent, transactionId, payload: JSON.stringify(body) }, { method: 'post' })).catch(() => {
+      sending.current = false
+    })
+  }
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    submit()
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault()
+      submit()
+    }
+  }
+
+  const symbol = currency === 'THB' ? '฿' : '$'
+  const noteCount = count(values.note.trim())
+  const describe = (field: TransactionField, extra = '') => [extra, errors[field] ? `tx-${field}-error` : ''].filter(Boolean).join(' ') || undefined
+
+  return (
+    <form ref={formRef} onSubmit={onSubmit} onKeyDown={onKeyDown} noValidate className="space-y-4">
+      <DialogHeader>
+        <DialogTitle>{t('dialog.heading', { label: mode === 'add' ? t('dialog.addTitle') : t('dialog.editTitle'), ticker: stock.ticker })}</DialogTitle>
+        <DialogDescription className="sr-only">{t('dialog.description')}</DialogDescription>
+      </DialogHeader>
+      {alert ? (
+        <Alert variant="destructive" role="alert">
+          <TriangleAlertIcon aria-hidden="true" />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-foreground">
+            <span>{alert}</span>
+            {gone ? (
+              <Link to="/stocks" className="underline underline-offset-4">
+                {t('dialog.backToStocks')}
+              </Link>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <FieldSet data-field="type" data-invalid={errors.type ? true : undefined}>
+        <FieldLegend variant="label" id="tx-type-legend">
+          {t('dialog.type')}
+        </FieldLegend>
+        <RadioGroup value={values.type} onValueChange={(v) => set('type', v)} aria-labelledby="tx-type-legend" disabled={pending} className="flex gap-4">
+          {(['buy', 'sell'] as const).map((type) => (
+            <Field key={type} orientation="horizontal" className="w-auto">
+              <RadioGroupItem value={type} id={`tx-type-${type}`} autoFocus={mode === 'add' && values.type === type} />
+              <FieldLabel htmlFor={`tx-type-${type}`} className="font-normal">
+                {t(`types.${type}`)}
+              </FieldLabel>
+            </Field>
+          ))}
+        </RadioGroup>
+        {errors.type ? <FieldError id="tx-type-error">{errors.type}</FieldError> : null}
+      </FieldSet>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field data-invalid={errors.date ? true : undefined}>
+          <FieldLabel htmlFor="tx-date">{t('dialog.date')}</FieldLabel>
+          <Input
+            id="tx-date"
+            ref={(el) => void (refs.current.date = el)}
+            type="date"
+            max={today}
+            value={values.date}
+            disabled={pending}
+            onChange={(e) => set('date', e.target.value)}
+            className="tabular-nums"
+            aria-invalid={errors.date ? true : undefined}
+            aria-describedby={describe('date')}
+          />
+          {errors.date ? <FieldError id="tx-date-error">{errors.date}</FieldError> : null}
+        </Field>
+        <Field data-invalid={errors.time ? true : undefined}>
+          <FieldLabel htmlFor="tx-time">{t('dialog.time')}</FieldLabel>
+          <Input
+            id="tx-time"
+            ref={(el) => void (refs.current.time = el)}
+            type="time"
+            step={60}
+            value={values.time}
+            disabled={pending}
+            onChange={(e) => set('time', e.target.value)}
+            className="tabular-nums"
+            aria-invalid={errors.time ? true : undefined}
+            aria-describedby={describe('time')}
+          />
+          {errors.time ? <FieldError id="tx-time-error">{errors.time}</FieldError> : null}
+        </Field>
+      </div>
+
+      <Field data-invalid={errors.shares ? true : undefined}>
+        <FieldLabel htmlFor="tx-shares">{t('dialog.shares')}</FieldLabel>
+        <Input
+          id="tx-shares"
+          ref={(el) => void (refs.current.shares = el)}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          autoFocus={mode === 'edit'}
+          value={values.shares}
+          disabled={pending}
+          onChange={(e) => set('shares', e.target.value)}
+          className="tabular-nums"
+          aria-invalid={errors.shares ? true : undefined}
+          aria-describedby={describe('shares')}
+        />
+        {errors.shares ? <FieldError id="tx-shares-error">{errors.shares}</FieldError> : null}
+      </Field>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {(['price', 'fee'] as const).map((key) => (
+          <Field key={key} data-invalid={errors[key] ? true : undefined}>
+            <FieldLabel htmlFor={`tx-${key}`}>{t(`dialog.${key}`)}</FieldLabel>
+            <InputGroup>
+              <InputGroupAddon>
+                <span aria-hidden="true">{symbol}</span>
+              </InputGroupAddon>
+              <InputGroupInput
+                id={`tx-${key}`}
+                ref={(el) => void (refs.current[key] = el)}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={values[key]}
+                disabled={pending}
+                onChange={(e) => set(key, e.target.value)}
+                className="tabular-nums"
+                aria-invalid={errors[key] ? true : undefined}
+                aria-describedby={describe(key)}
+              />
+            </InputGroup>
+            {errors[key] ? <FieldError id={`tx-${key}-error`}>{errors[key]}</FieldError> : null}
+          </Field>
+        ))}
+      </div>
+
+      <FieldSet data-field="currency" data-invalid={errors.currency ? true : undefined}>
+        <FieldLegend variant="label" id="tx-currency-legend">
+          {t('dialog.currency')}
+        </FieldLegend>
+        {locked ? (
+          <>
+            <p className="text-sm font-medium">{locked}</p>
+            <FieldDescription>{t('dialog.currencyHint')}</FieldDescription>
+          </>
+        ) : (
+          <RadioGroup value={values.currency} onValueChange={(v) => set('currency', v as TransactionCurrency)} aria-labelledby="tx-currency-legend" disabled={pending} className="flex gap-4">
+            {(['USD', 'THB'] as const).map((c) => (
+              <Field key={c} orientation="horizontal" className="w-auto">
+                <RadioGroupItem value={c} id={`tx-currency-${c}`} />
+                <FieldLabel htmlFor={`tx-currency-${c}`} className="font-normal">
+                  {c}
+                </FieldLabel>
+              </Field>
+            ))}
+          </RadioGroup>
+        )}
+        {errors.currency ? <FieldError id="tx-currency-error">{errors.currency}</FieldError> : null}
+      </FieldSet>
+
+      <Field data-invalid={errors.note ? true : undefined}>
+        <FieldLabel htmlFor="tx-note">{t('dialog.note')}</FieldLabel>
+        <Textarea
+          id="tx-note"
+          ref={(el) => void (refs.current.note = el)}
+          rows={3}
+          value={values.note}
+          disabled={pending}
+          onChange={(e) => set('note', e.target.value)}
+          aria-invalid={errors.note ? true : undefined}
+          aria-describedby={describe('note', 'tx-note-count')}
+        />
+        <p id="tx-note-count" aria-live="off" className={cn('text-right text-xs tabular-nums text-muted-foreground', noteCount > TRANSACTION_NOTE_MAX && 'font-medium text-foreground')}>
+          {noteCount.toLocaleString('en-US')} / {TRANSACTION_NOTE_MAX.toLocaleString('en-US')}
+        </p>
+        {errors.note ? <FieldError id="tx-note-error">{errors.note}</FieldError> : null}
+      </Field>
+
+      <div role="status" className={cn('rounded-md bg-muted p-3 text-sm', preview?.kind !== 'after' && 'sr-only')}>
+        {preview?.kind === 'after'
+          ? preview.position.soldOut || preview.position.shares === '0.0000'
+            ? t('preview.soldOut')
+            : t('preview.after', { shares: formatShares(preview.position.shares) ?? '', average: formatExactMoney(preview.position.averageCost, currency) ?? '' })
+          : ''}
+      </div>
+
+      <DialogFooter className="gap-2">
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t('dialog.cancel')}
+        </Button>
+        <Button type="submit" aria-disabled={pending}>
+          {pending ? <Loader2Icon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
+          {mode === 'add' ? t('dialog.add') : t('dialog.save')}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}

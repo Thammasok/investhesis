@@ -49,7 +49,7 @@ export function PositionCard({ className }: { className?: string }) {
   const loaded = state.status === 'ready'
   const log = state.log
   const full = (log?.transactions.length ?? 0) >= 1000
-  const addDisabled = !loaded || !onAdd || full
+  const addDisabled = !loaded || full
 
   return (
     <Card aria-labelledby={titleId} className={className}>
@@ -60,7 +60,7 @@ export function PositionCard({ className }: { className?: string }) {
           </h2>
         </CardTitle>
         <CardAction>
-          <Button type="button" variant="outline" size="sm" aria-disabled={addDisabled} onClick={() => !addDisabled && onAdd?.()}>
+          <Button type="button" variant="outline" size="sm" aria-disabled={addDisabled} onClick={(e) => !addDisabled && onAdd(e.currentTarget)}>
             <PlusIcon aria-hidden="true" />
             {t('shares:position.addTrade')}
           </Button>
@@ -111,7 +111,7 @@ function Body({
   currency: 'USD' | 'THB'
   lng: 'en' | 'th'
   busy: boolean
-  onAddBuy: (() => void) | undefined
+  onAddBuy: ((opener?: HTMLElement) => void) | undefined
   onSubmit: (intent: 'set-held-unknown' | 'clear-held-unknown') => void
 }) {
   const { t } = useTranslation('shares')
@@ -128,7 +128,7 @@ function Body({
       <div className="space-y-3">
         <p>{log.heldUnknown ? t('position.heldUnknown') : t('position.notHeld')}</p>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" aria-disabled={!onAddBuy} onClick={() => onAddBuy?.()}>
+          <Button type="button" size="sm" aria-disabled={!onAddBuy} onClick={(e) => onAddBuy?.(e.currentTarget)}>
             <PlusIcon aria-hidden="true" />
             {t('position.addBuy')}
           </Button>

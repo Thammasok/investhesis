@@ -53,5 +53,64 @@ export default {
     "buy": "Buy",
     "sell": "Sell"
   },
+  "fields": {
+    "type": "Type",
+    "date": "Date",
+    "time": "Time",
+    "shares": "Shares",
+    "price": "Price per share",
+    "fee": "Fee",
+    "currency": "Currency",
+    "note": "Note"
+  },
+  "dialog": {
+    "addTitle": "Add trade",
+    "editTitle": "Edit trade",
+    "heading": "{{label}} · {{ticker}}",
+    "description": "Date, shares and price are required.",
+    "type": "Type",
+    "date": "Date",
+    "time": "Time (optional)",
+    "shares": "Shares",
+    "price": "Price per share",
+    "fee": "Fee (optional)",
+    "currency": "Currency",
+    "currencyHint": "Set by this stock's first trade.",
+    "note": "Note (optional)",
+    "cancel": "Cancel",
+    "add": "Add trade",
+    "save": "Save changes",
+    "backToStocks": "Back to stocks"
+  },
+  "preview": {
+    "after": "After this trade: {{shares}} shares · average {{average}}",
+    "soldOut": "After this trade: sold out"
+  },
+  "errors": {
+    "dateFuture": "Date can't be in the future.",
+    "negative": "Only {{held}} shares are held on {{date}}. A sell can't take the total below 0.",
+    "negativeServer": "A sell can't take the total below 0 on {{date}}.",
+    "currencyMismatch": "This stock's trades are in {{currency}}.",
+    "saveFailed": "Couldn't save the trade. Try again.",
+    "stockGone": "This stock no longer exists.",
+    "gone": "This trade or stock no longer exists."
+  },
+  "delete": {
+    "title": "Delete this trade?",
+    "body": "{{type}} · {{shares}} shares at {{price}} on {{date}}. Your position will be recalculated.",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "blocked": "A later sell on {{date}} needs these shares.",
+    "failed": "Couldn't delete the trade. Try again."
+  },
+  "results": {
+    "added_buy": "Buy added",
+    "added_sell": "Sell added",
+    "updated": "Trade updated",
+    "deleted": "Trade deleted",
+    "restored": "Trade restored",
+    "restoreFailed": "Couldn't restore the trade."
+  },
   "dateTime": "{{date}} · {{time}}"
 } as const

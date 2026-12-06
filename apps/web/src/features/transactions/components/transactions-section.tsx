@@ -1,5 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, EllipsisIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRevalidator } from 'react-router'
 import { MAX_TRANSACTIONS_PER_STOCK, parseDecimal, type Transaction } from '@investhesis/domain'
@@ -48,9 +48,12 @@ function Opening() {
   )
 }
 
-/** The row menu. Edit and Delete open nothing until T-006 wires them, so both are `aria-disabled`. */
+/** The row menu: Edit and Delete… open the panel's dialogs. */
 function RowMenu({ entry }: { entry: Transaction }) {
   const { t, day } = useRowText()
+  const { onEdit, onDelete } = useTransactions()
+  // A dialog opened from an item puts focus back on the trigger when the menu closes; the panel decides instead.
+  const chose = useRef(false)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -64,12 +67,29 @@ function RowMenu({ entry }: { entry: Transaction }) {
           <EllipsisIcon aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem aria-disabled="true" onSelect={(e) => e.preventDefault()}>
+      <DropdownMenuContent
+        align="end"
+        onCloseAutoFocus={(event) => {
+          if (chose.current) event.preventDefault()
+          chose.current = false
+        }}
+      >
+        <DropdownMenuItem
+          onSelect={() => {
+            chose.current = true
+            onEdit(entry)
+          }}
+        >
           <PencilIcon aria-hidden="true" />
           {t('section.edit')}
         </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" aria-disabled="true" onSelect={(e) => e.preventDefault()}>
+        <DropdownMenuItem
+          variant="destructive"
+          onSelect={() => {
+            chose.current = true
+            onDelete(entry)
+          }}
+        >
           <Trash2Icon aria-hidden="true" />
           {t('section.delete')}
         </DropdownMenuItem>
@@ -157,12 +177,12 @@ export function TransactionsSection() {
   const titleId = useId()
   const entries = state.log?.transactions ?? []
   const full = entries.length >= MAX_TRANSACTIONS_PER_STOCK
-  const addDisabled = state.status !== 'ready' || !onAdd || full
+  const addDisabled = state.status !== 'ready' || full
   return (
     <Card aria-labelledby={titleId}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-baseline gap-x-2">
-          <h2 id={titleId} tabIndex={-1}>
+          <h2 id={titleId} tabIndex={-1} data-transactions-heading="">
             {t('shares:section.title')}
           </h2>
           {state.status === 'ready' && entries.length > 0 ? (
@@ -171,7 +191,7 @@ export function TransactionsSection() {
         </CardTitle>
         {state.status === 'ready' && entries.length > 0 ? (
           <CardAction>
-            <Button type="button" variant="outline" size="sm" aria-disabled={addDisabled} onClick={() => !addDisabled && onAdd?.()}>
+            <Button type="button" variant="outline" size="sm" aria-disabled={addDisabled} onClick={(e) => !addDisabled && onAdd(e.currentTarget)}>
               <PlusIcon aria-hidden="true" />
               {t('shares:position.addTrade')}
             </Button>
@@ -206,7 +226,7 @@ export function TransactionsSection() {
         ) : entries.length === 0 ? (
           <div className="space-y-3 py-4">
             <p className="text-sm text-muted-foreground">{t('shares:section.emptyBody')}</p>
-            <Button type="button" size="sm" aria-disabled={addDisabled} onClick={() => !addDisabled && onAdd?.()}>
+            <Button type="button" size="sm" aria-disabled={addDisabled} onClick={(e) => !addDisabled && onAdd(e.currentTarget)}>
               <PlusIcon aria-hidden="true" />
               {t('shares:position.addBuy')}
             </Button>
