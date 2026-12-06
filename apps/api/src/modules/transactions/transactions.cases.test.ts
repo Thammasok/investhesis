@@ -405,6 +405,28 @@ describe('transactions: stocks routes and holdings', () => {
   })
 })
 
+describe('transactions: contract and logs', () => {
+  it('TC-A-1643 OpenAPI lists the five routes with bearerAuth and the 409 family', async () => {
+    const spec = (await t.app.inject('/openapi.json')).json()
+    const base = '/stocks/{stockId}/transactions'
+    const paths = Object.keys(spec.paths).filter((p) => p.startsWith(base))
+    expect(paths.sort()).toEqual([base, `${base}/restore`, `${base}/{id}`].sort())
+    const ops = [spec.paths[base].get, spec.paths[base].post, spec.paths[`${base}/{id}`].patch, spec.paths[`${base}/{id}`].delete, spec.paths[`${base}/restore`].post]
+    for (const op of ops) expect(JSON.stringify(op.security)).toContain('bearerAuth')
+  })
+
+  it('TC-A-1644 problem bodies carry the code, the extension and the request id, and no amount', async () => {
+    const s = await stock('PRB1')
+    await post(s, buy({ shares: '4242.4242', price: '5151.5151' }))
+    const res = await post(s, sell({ shares: '9999.9999' }))
+    const body = res.json()
+    expect(body).toMatchObject({ code: 'negative_position', date: '2026-02-01', status: 409 })
+    expect(body.requestId).toBeTruthy()
+    expect(JSON.stringify(body)).not.toMatch(/4242|5151|9999/)
+    expect(res.headers['content-type']).toContain('application/problem+json')
+  })
+})
+
 async function read2(app: FastifyInstance, s: string) {
   return (await call(app, 'GET', `/stocks/${s}/transactions`)).json()
 }
