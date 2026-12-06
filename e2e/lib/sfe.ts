@@ -42,7 +42,7 @@ export async function openAs(page: Page, user: TestUser, path = '/stocks') {
 }
 
 /** The tickers in the table, top to bottom. */
-export const tableTickers = async (page: Page) => (await page.locator('tbody tr td:first-child').allTextContents()).map((t) => t.trim())
+export const tableTickers = async (page: Page) => (await page.locator('tbody tr td:nth-child(2)').allTextContents()).map((t) => t.trim())
 
 export const searchBox = (page: Page) => page.getByRole('searchbox', { name: 'Search stocks' })
 export const filtersButton = (page: Page) => page.getByRole('button', { name: /^Filters/ })

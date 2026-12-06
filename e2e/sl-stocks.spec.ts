@@ -280,7 +280,7 @@ test.describe('stocks', () => {
     const list = await api.list('Study')
     for (const t of ['AAPL', 'PTTEP', 'NVDA']) await api.addToList(list.id, saved.find((s) => s.ticker === t)!.id)
     await openSignedIn(page, user, '/stocks')
-    const tickers = async () => (await page.locator('tbody tr').locator('td:first-child').allTextContents()).map((t) => t.trim())
+    const tickers = async () => (await page.locator('tbody tr').locator('td:nth-child(2)').allTextContents()).map((t) => t.trim())
     const sortBy = (column: string) => page.getByRole('button', { name: `Sort by ${column}` })
     const header = (column: string) => page.getByRole('columnheader', { name: new RegExp(column) })
 

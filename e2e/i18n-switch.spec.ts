@@ -341,7 +341,7 @@ test.describe('in place', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'th')
     const titles: string[] = []
     for (const name of ['การกระจุกตัว', 'ห่วงโซ่คุณค่า', 'รายการ', 'นำเข้า/ส่งออก', 'หุ้น']) {
-      await page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('link', { name }).click()
+      await page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('link', { name, exact: true }).click()
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('lang', 'th')
       titles.push(await page.title())

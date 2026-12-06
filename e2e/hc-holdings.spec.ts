@@ -218,7 +218,7 @@ test.describe('holdings in the stock UI', () => {
     await expect(page.getByRole('columnheader', { name: /Held/ })).toHaveAttribute('aria-sort', 'descending')
 
     // Assert: held with larger shares first, AAPL (held, no shares), then not held
-    const tickers = async () => (await page.locator('tbody tr td:first-child').allTextContents()).map((t) => t.trim())
+    const tickers = async () => (await page.locator('tbody tr td:nth-child(2)').allTextContents()).map((t) => t.trim())
     expect((await tickers()).slice(0, 5)).toEqual(['PTTEP', 'KBANK', 'MSFT', 'NVDA', 'AAPL'])
     for (const [t, shares] of [['NVDA', '10'], ['MSFT', '20'], ['PTTEP', '1,000'], ['KBANK', '100']] as const) {
       await expect(stockRow(page, t)).toContainText('Held')
