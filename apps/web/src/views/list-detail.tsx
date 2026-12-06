@@ -11,6 +11,8 @@ import { DeleteListDialog } from '@/features/lists/components/delete-list-dialog
 import { ListNameDialog } from '@/features/lists/components/list-name-dialog'
 import type { ListPageData } from '@/features/lists/lists-data'
 import { useMembership } from '@/features/lists/use-membership'
+import { useFavoriteOverlay } from '@/features/favorites/use-favorite-overlay'
+import { useRemovalFocus } from '@/features/favorites/use-removal-focus'
 import { ExportMenu } from '@/features/exports/export-menu'
 import { sortStocks } from '@/features/stocks/sort-stocks'
 import { SeeConcentration } from '@/features/concentration/components/see-concentration'
@@ -23,7 +25,8 @@ import { StockTable } from '@/features/stocks/components/stock-table'
 
 export function Component() {
   const { t } = useTranslation(['lists', 'stocks'])
-  const { list, members, candidates, lists } = useLoaderData() as ListPageData
+  const { list, members: loadedMembers, candidates, lists } = useLoaderData() as ListPageData
+  const members = useFavoriteOverlay(loadedMembers)
   const membership = useMembership(list.name)
   const filters = useStockFilters(members)
   // What the table shows, in the order it shows it: the rows the Export menu writes.
@@ -31,6 +34,7 @@ export function Component() {
     () => sortStocks(filters.shown, filters.sort.column, filters.sort.direction),
     [filters.shown, filters.sort],
   )
+  const removal = useRemovalFocus(ordered)
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
   const renameRef = useRef<HTMLButtonElement>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
@@ -131,6 +135,7 @@ export function Component() {
               sort={filters.sort}
               onSort={filters.toggleSort}
               showLists={false}
+              onFavoritePress={removal.onPress}
               caption={t('lists:detail.tableCaption', { name: list.name })}
               renderRowAction={(stock) => (
                 <Button
@@ -161,6 +166,9 @@ export function Component() {
         onOpenChange={(next) => !next && setDialog(null)}
         returnFocusTo={returnRef}
       />
+      <div aria-live="polite" className="sr-only">
+        {removal.status}
+      </div>
     </section>
   )
 }

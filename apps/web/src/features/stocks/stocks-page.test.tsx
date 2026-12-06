@@ -18,7 +18,7 @@ const tickerOrder = () =>
   screen
     .getAllByRole('row')
     .slice(1)
-    .map((row) => within(row).getAllByRole('cell')[0]?.textContent)
+    .map((row) => within(row).getAllByRole('cell')[1]?.textContent)
 
 const msft = makeStock({ ticker: 'MSFT', name: 'Microsoft' })
 const aapl = makeStock({ ticker: 'AAPL', name: 'Apple' })
@@ -66,11 +66,12 @@ describe('stocks page', () => {
     expect(within(row).getByText('Resources')).toBeInTheDocument()
   })
 
-  it('TC-C-110: has the columns in order, sortable headers only on five, and an updating caption', async () => {
+  it('TC-C-110: has the columns in order, sortable headers only on six, and an updating caption', async () => {
     renderApp('/stocks', stocksApi())
     const table = await screen.findByRole('table')
     const heads = within(table).getAllByRole('columnheader')
     expect(heads.map((h) => h.textContent)).toEqual([
+      'Favorite',
       'Ticker',
       'Name',
       'Market',
@@ -84,7 +85,8 @@ describe('stocks page', () => {
     const sortable = within(table)
       .getAllByRole('button')
       .map((b) => b.getAttribute('aria-label') ?? b.textContent)
-    expect(sortable).toEqual(['Sort by Ticker', 'Sort by Name', 'Sort by Market', 'Sort by Sector', 'Sort by Held'])
+      .filter((name) => name?.startsWith('Sort by'))
+    expect(sortable).toEqual(['Sort by Favorite', 'Sort by Ticker', 'Sort by Name', 'Sort by Market', 'Sort by Sector', 'Sort by Held'])
     expect(heads.filter((h) => h.getAttribute('aria-sort') && h.getAttribute('aria-sort') !== 'none')).toHaveLength(1)
     expect(within(table).getByText('Saved stocks, sorted by Ticker ascending', { selector: 'caption' })).toBeInTheDocument()
 
@@ -150,11 +152,11 @@ describe('stocks page', () => {
       .map((l) => l.textContent)
     const buttons = within(main).getAllByRole('button')
     expect(stops).toEqual(['Import', 'Add stock', 'See concentration', 'AAPL', 'MSFT', 'PTTEP'])
-    expect(buttons).toHaveLength(7) // Filters, Export and the five sort buttons
+    expect(buttons).toHaveLength(11) // Filters, Export, the six sort buttons and the three stars
     const all = Array.from(main.querySelectorAll<HTMLElement>('a[href], button, input[type="search"]')).map((e) =>
       e instanceof HTMLInputElement ? e.getAttribute('aria-label') : (e.getAttribute('aria-label') ?? e.textContent?.trim()),
     )
-    expect(all).toEqual(['Import', 'Add stock', 'Search stocks', 'Filters', 'Export', 'See concentration', 'Sort by Ticker', 'Sort by Name', 'Sort by Market', 'Sort by Sector', 'Sort by Held', 'AAPL', 'MSFT', 'PTTEP'])
+    expect(all).toEqual(['Import', 'Add stock', 'Search stocks', 'Filters', 'Export', 'See concentration', 'Sort by Favorite', 'Sort by Ticker', 'Sort by Name', 'Sort by Market', 'Sort by Sector', 'Sort by Held', 'Favorite AAPL', 'AAPL', 'Favorite MSFT', 'MSFT', 'Favorite PTTEP', 'PTTEP'])
   })
 
   it('TC-C-113: shows the count text with singular and plural, and links in the header', async () => {

@@ -5,6 +5,8 @@ import { Link, Outlet, useLoaderData, useRouteLoaderData } from 'react-router'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { FavoriteButton } from '@/features/favorites/favorite-button'
+import { useBindOverlay } from '@/features/favorites/use-favorite-overlay'
 import { ClassificationCard } from '@/features/stocks/components/classification-card'
 import { StockChainsCard } from '@/features/stocks/components/stock-chains-card'
 import { DeleteStockDialog } from '@/features/stocks/components/delete-stock-dialog'
@@ -22,6 +24,7 @@ export function Component() {
   // The `:id` route loads the stock (it also gives the breadcrumb its ticker); this page loads the lists.
   const stock = useRouteLoaderData(STOCK_ROUTE_ID) as Stock
   const { lists, theses, relations, relationReads } = useLoaderData() as StockDetailData
+  useBindOverlay(stock)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const [thesisCount, setThesisCount] = useState<number | null>(null)
@@ -31,6 +34,7 @@ export function Component() {
     <section className="space-y-6">
       <PageHeader
         title={stock.ticker}
+        leading={<FavoriteButton stock={stock} className="-ml-1.5" />}
         heading={
           <>
             <span className="tabular-nums">{stock.ticker}</span>{' '}

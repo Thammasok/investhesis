@@ -1,10 +1,11 @@
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, StarIcon } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { FavoriteButton } from '@/features/favorites/favorite-button'
 import { useLensLabels } from '@/i18n/labels'
 import { formatShares } from '@/lib/number-format'
 import { cn } from '@/lib/utils'
@@ -23,6 +24,8 @@ type StockTableProps = {
   /** A trailing column with this control for each row (e.g. a remove button); a click in it never opens the stock. */
   renderRowAction?: (stock: Stock) => ReactNode
   caption?: string
+  /** Called before a star request is sent; the page uses it to move focus when the row leaves the view. */
+  onFavoritePress?: (stock: Stock, wanted: boolean) => void
 }
 
 /** The Lists cell: up to two list badges, then `+N`; a dash with a screen-reader label when none. */
@@ -73,11 +76,14 @@ function SortHead({
   sort,
   onSort,
   className,
+  iconOnly = false,
 }: {
   column: SortColumn
   sort: SortState
   onSort: (column: SortColumn) => void
   className?: string
+  /** The column is shown as a star; its name is for screen readers only. */
+  iconOnly?: boolean
 }) {
   const { t } = useTranslation('stocks')
   const active = sort.column === column
@@ -96,7 +102,14 @@ function SortHead({
         aria-label={t('table.sortBy', { column: label })}
         onClick={() => onSort(column)}
       >
-        {label}
+        {iconOnly ? (
+          <>
+            <StarIcon className="size-3.5" aria-hidden="true" />
+            <span className="sr-only">{label}</span>
+          </>
+        ) : (
+          label
+        )}
         <Icon className="size-3.5" aria-hidden="true" />
       </Button>
     </TableHead>
@@ -108,7 +121,7 @@ function SortHead({
  * client-side but the sort itself is controlled by the page (it lives in the address); a row opens
  * the stock (the ticker link is the keyboard path).
  */
-export function StockTable({ stocks, sort, onSort, lists = [], showLists = true, renderRowAction, caption }: StockTableProps) {
+export function StockTable({ stocks, sort, onSort, lists = [], showLists = true, renderRowAction, caption, onFavoritePress }: StockTableProps) {
   const navigate = useNavigate()
   const { t } = useTranslation('stocks')
   const labels = useLensLabels()
@@ -127,7 +140,8 @@ export function StockTable({ stocks, sort, onSort, lists = [], showLists = true,
         </TableCaption>
         <TableHeader>
           <TableRow>
-            <SortHead column="ticker" sort={sort} onSort={onSort} className="sticky left-0" />
+            <SortHead column="favorite" sort={sort} onSort={onSort} className="sticky left-0 w-10" iconOnly />
+            <SortHead column="ticker" sort={sort} onSort={onSort} className="sticky left-10" />
             <SortHead column="name" sort={sort} onSort={onSort} />
             <SortHead column="market" sort={sort} onSort={onSort} />
             <TableHead className="bg-background">{t('table.columns.exchange')}</TableHead>
@@ -150,7 +164,10 @@ export function StockTable({ stocks, sort, onSort, lists = [], showLists = true,
               className="cursor-pointer hover:bg-muted/50"
               onClick={() => navigate(`/stocks/${stock.id}`)}
             >
-              <TableCell className="sticky left-0 font-medium tabular-nums">
+              <TableCell className="sticky left-0 w-10 px-1" onClick={(event) => event.stopPropagation()}>
+                <FavoriteButton stock={stock} onPress={() => onFavoritePress?.(stock, !stock.favorite)} />
+              </TableCell>
+              <TableCell className="sticky left-10 font-medium tabular-nums">
                 <Link
                   to={`/stocks/${stock.id}`}
                   className="underline-offset-4 hover:underline focus-visible:underline"

@@ -1,4 +1,9 @@
 export default {
+  "favorite": {
+    "name": "รายการโปรด {{ticker}}",
+    "removed": "นำ {{ticker}} ออกจากรายการโปรดแล้ว",
+    "saveFailed": "บันทึกดาวของ {{ticker}} ไม่ได้"
+  },
   "title": "หุ้น",
   "count_other": "{{count, number}} หุ้น",
   "actions": {
@@ -45,6 +50,7 @@ export default {
       "market": "ตลาด",
       "exchange": "ตลาดหลักทรัพย์",
       "sector": "ภาคธุรกิจ",
+      "favorite": "รายการโปรด",
       "held": "ถือ",
       "size": "ขนาด",
       "style": "สไตล์",

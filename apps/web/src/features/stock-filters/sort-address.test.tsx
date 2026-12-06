@@ -11,7 +11,7 @@ const tickers = () =>
   screen
     .getAllByRole('row')
     .slice(1)
-    .map((row) => within(row).getAllByRole('cell')[0]?.textContent)
+    .map((row) => within(row).getAllByRole('cell')[1]?.textContent)
 
 const api = () =>
   new StubApi({

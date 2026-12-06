@@ -5,6 +5,8 @@ import { Link, Outlet, useLoaderData } from 'react-router'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { useFavoriteOverlay } from '@/features/favorites/use-favorite-overlay'
+import { useRemovalFocus } from '@/features/favorites/use-removal-focus'
 import { ExportMenu } from '@/features/exports/export-menu'
 import { sortStocks } from '@/features/stocks/sort-stocks'
 import { SeeConcentration } from '@/features/concentration/components/see-concentration'
@@ -18,7 +20,9 @@ import type { StocksPageData } from '@/features/stocks/stocks-data'
 
 export function Component() {
   const { t } = useTranslation('stocks')
-  const { stocks, lists } = useLoaderData() as StocksPageData
+  const { stocks: loaded, lists } = useLoaderData() as StocksPageData
+  // The stars as the investor sees them, so filter and sort agree with them (favorite-stocks ADR-003).
+  const stocks = useFavoriteOverlay(loaded)
   const filters = useStockFilters(stocks)
   const empty = stocks.length === 0
   // What the table shows, in the order it shows it: the rows the Export menu writes.
@@ -26,6 +30,7 @@ export function Component() {
     () => sortStocks(filters.shown, filters.sort.column, filters.sort.direction),
     [filters.shown, filters.sort],
   )
+  const removal = useRemovalFocus(ordered)
 
   // One tree for both states, with the Outlet (the Add stock dialog) always in the same slot: when the
   // first stock appears while the dialog is open, the dialog and its form must not remount.
@@ -91,10 +96,13 @@ export function Component() {
               }}
             />
           ) : (
-            <StockTable stocks={filters.shown} lists={lists} sort={filters.sort} onSort={filters.toggleSort} />
+            <StockTable stocks={filters.shown} lists={lists} sort={filters.sort} onSort={filters.toggleSort} onFavoritePress={removal.onPress} />
           )}
         </div>
       )}
+      <div aria-live="polite" className="sr-only">
+        {removal.status}
+      </div>
       <Outlet />
     </section>
   )

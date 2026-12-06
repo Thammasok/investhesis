@@ -1,7 +1,7 @@
 import { parseDecimal } from '@investhesis/domain'
 import type { Stock } from './types'
 
-export const SORTABLE_COLUMNS = ['ticker', 'name', 'market', 'sector', 'held'] as const
+export const SORTABLE_COLUMNS = ['ticker', 'name', 'market', 'sector', 'held', 'favorite'] as const
 export type SortColumn = (typeof SORTABLE_COLUMNS)[number]
 export type SortDirection = 'asc' | 'desc'
 export type SortState = { column: SortColumn; direction: SortDirection }
@@ -29,7 +29,8 @@ function keyOf(stock: Stock, column: SortColumn): string | null {
     case 'sector':
       return stock.gicsSector
     case 'held':
-      return null // sorted by heldRank in sortStocks
+    case 'favorite':
+      return null // sorted by heldRank or by the flag in sortStocks
   }
 }
 
@@ -56,6 +57,10 @@ export function sortStocks(stocks: readonly Stock[], column: SortColumn, directi
       const rb = heldRank(b)
       return (ra === rb ? 0 : (ra < rb ? -1 : 1) * sign) || tieBreak(a, b)
     })
+  }
+  if (column === 'favorite') {
+    // Ascending puts the stars first; ties by ticker either way.
+    return [...stocks].sort((a, b) => (a.favorite === b.favorite ? 0 : (a.favorite ? -1 : 1) * sign) || tieBreak(a, b))
   }
   return [...stocks].sort((a, b) => {
     const ka = keyOf(a, column)

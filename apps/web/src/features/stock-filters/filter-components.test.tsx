@@ -12,7 +12,7 @@ import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 
 const th = { market: 'TH', exchange: 'SET', currency: 'THB' } as const
 const rowsOf = () => within(screen.getByRole('table')).getAllByRole('row', { hidden: true }).slice(1)
-const tickers = () => rowsOf().map((r) => within(r).getAllByRole('cell', { hidden: true })[0]?.textContent)
+const tickers = () => rowsOf().map((r) => within(r).getAllByRole('cell', { hidden: true })[1]?.textContent)
 const apiFor = (items: Stock[]) =>
   new StubApi({
     'GET /stocks': { items },

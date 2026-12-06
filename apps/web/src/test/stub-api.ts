@@ -31,6 +31,8 @@ export class StubApi {
       const first = [...byId.values()]
       return { chains: first.map((c, i) => ({ c, i })).sort((a, b) => a.c.order - b.c.order || a.i - b.i).map(({ c }, order) => ({ ...c, order })) }
     })
+    // Unless a test scripts it, a star press is answered with the value it asked for (like the API).
+    this.on('PUT /stocks/:id/favorite', (request: Request) => ({ id: request.params?.['id'], favorite: (request.body as { favorite: boolean }).favorite }))
     // Unless a test scripts it, a stock has no relations (so a page test does not meet a second failed section).
     this.on('GET /stocks/:id/relations', { parties: {}, relations: [], watchPoints: [] })
     // Unless a test scripts it, the investor has no relations between stocks (the /chains loader reads them with the page).

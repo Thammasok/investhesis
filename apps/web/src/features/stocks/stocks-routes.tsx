@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router'
+import { favoriteRoute } from '@/features/favorites/favorite-route'
 import type { ApiClient } from '@/lib/api-client'
 import type { RouteHandle } from '@/routers/route-handle'
 import { STOCK_ROUTE_ID } from '@/routers/route-ids'
@@ -73,6 +74,8 @@ export function stocksRoutes(api: ApiClient): RouteObject {
               },
             ],
           },
+          // Action-only: the star on the table and on the stock page submit here (favorite-stocks ADR-004).
+          favoriteRoute(api),
         ],
       },
     ],

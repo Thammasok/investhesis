@@ -1,4 +1,9 @@
 export default {
+  "favorite": {
+    "name": "Favorite {{ticker}}",
+    "removed": "{{ticker}} removed from favorites",
+    "saveFailed": "Couldn't save the star for {{ticker}}."
+  },
   "title": "Stocks",
   "count_one": "{{count, number}} stock",
   "count_other": "{{count, number}} stocks",
@@ -46,6 +51,7 @@ export default {
       "market": "Market",
       "exchange": "Exchange",
       "sector": "Sector",
+      "favorite": "Favorite",
       "held": "Held",
       "size": "Size",
       "style": "Style",

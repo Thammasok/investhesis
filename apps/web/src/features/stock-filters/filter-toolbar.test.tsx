@@ -13,7 +13,7 @@ import { useStockFilters } from './use-stock-filters'
 const status = () => screen.getByRole('status')
 // `hidden`: while the sheet is open, the page behind it is out of the accessibility tree.
 const rows = () => within(screen.getByRole('table', { hidden: true })).getAllByRole('row', { hidden: true }).slice(1)
-const tickers = () => rows().map((r) => within(r).getAllByRole('cell', { hidden: true })[0]?.textContent)
+const tickers = () => rows().map((r) => within(r).getAllByRole('cell', { hidden: true })[1]?.textContent)
 const stocksApi = (items: Stock[], lists = [makeList('core', 'Core', 0)]) =>
   new StubApi({ 'GET /stocks': { items }, 'GET /lists': { items: lists }, 'GET /lists/core': makeList('core', 'Core', 3) })
 const reads = (stub: StubApi) => stub.calls.filter((c) => c.path !== '/me').length

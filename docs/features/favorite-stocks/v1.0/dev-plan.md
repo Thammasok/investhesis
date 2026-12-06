@@ -323,7 +323,7 @@ moves `updated_at`. Add `favorite` to the `apiAs` stock shape in `e2e/lib` only 
   ADR-003, ADR-004.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: review
 - size: L
 ```
 

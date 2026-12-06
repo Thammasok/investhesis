@@ -38,8 +38,8 @@ describe('sortStocks', () => {
     expect(stocks).toEqual(copy)
   })
 
-  it('TC-U-133: only ticker, name, market, sector and held are sortable', () => {
-    expect(SORTABLE_COLUMNS).toEqual(['ticker', 'name', 'market', 'sector', 'held'])
+  it('TC-U-133: only ticker, name, market, sector, held and favorite are sortable', () => {
+    expect(SORTABLE_COLUMNS).toEqual(['ticker', 'name', 'market', 'sector', 'held', 'favorite'])
   })
 
   it('TC-C-411: held sort is held first, shares descending (exact), held without shares, then not held; ties by ticker', () => {
