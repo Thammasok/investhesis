@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { buildErrorCsv } from '@/features/imports/error-csv'
 import { withLanguage } from '@/test/i18n'
+import { answer, entry as tradeEntry } from '@/features/transactions/test-helpers'
 import { renderApp } from '@/test/render-app'
 import { chainIdFor, makeList, makeStock, makeThesis } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
@@ -144,16 +145,23 @@ describe('requests and files are the same in both languages', () => {
     record(api)
     view.unmount()
 
-    // save a holding
+    // add a trade (was: save a holding, stock-shares T-007)
     api = apiFor([aapl])
-    api.on(`PATCH /stocks/${aapl.id}`, { ...aapl, holding: { shares: '5', averageCost: null, costCurrency: 'USD' } })
+    api.on(`POST /stocks/${aapl.id}/transactions`, { transaction: tradeEntry({}), position: answer([]).position })
     view = renderApp(`/stocks/${aapl.id}`, api)
     user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: t('stocks:holdingCard.markAsHeld') }))
+    const addTrade = await waitFor(() => {
+      const button = screen.getAllByRole('button', { name: t('shares:position.addTrade') })[0]!
+      expect(button).not.toHaveAttribute('aria-disabled', 'true')
+      return button
+    })
+    await user.click(addTrade)
     const dialog = await screen.findByRole('dialog')
-    fireEvent.change(within(dialog).getByLabelText(t('stocks:holdingDialog.shares')), { target: { value: '5' } })
-    await user.click(within(dialog).getByRole('button', { name: t('stocks:holdingDialog.save') }))
-    await waitFor(() => expect(api.callsTo(`PATCH /stocks/${aapl.id}`)).toHaveLength(1))
+    fireEvent.change(within(dialog).getByLabelText(t('shares:dialog.date')), { target: { value: '2026-11-20' } })
+    fireEvent.change(within(dialog).getByLabelText(t('shares:dialog.shares')), { target: { value: '5' } })
+    fireEvent.change(within(dialog).getByLabelText(t('shares:dialog.price')), { target: { value: '100' } })
+    await user.click(within(dialog).getByRole('button', { name: t('shares:dialog.add') }))
+    await waitFor(() => expect(api.callsTo(`POST /stocks/${aapl.id}/transactions`)).toHaveLength(1))
     record(api)
     view.unmount()
 
@@ -313,12 +321,15 @@ describe('order does not depend on language', () => {
 describe('numbers and dates', () => {
   const numbers = (text: string) => text.match(/[฿$]?\d[\d,]*(?:\.\d+)?%?/g) ?? []
 
-  it('TC-C-1037 the holding card, the table and the concentration values carry the same figures in both languages, with Arabic digits', async () => {
+  it('TC-C-1037 the position card, the table and the concentration values carry the same figures in both languages, with Arabic digits', async () => {
     const reads: string[][] = []
     for (const lng of ['en', 'th'] as const) {
-      const stock = makeStock({ ticker: 'NUM', market: 'TH', exchange: 'SET', currency: 'THB', holding: { shares: '1234567.5', averageCost: '34.5', costCurrency: 'THB' } })
-      const view = await open(lng, `/stocks/${stock.id}`, apiFor([stock]))
-      const card = (await screen.findByRole('heading', { level: 2, name: t('stocks:holdingCard.title') })).closest('[data-slot="card"]') as HTMLElement
+      const stock = makeStock({ ticker: 'NUM', market: 'TH', exchange: 'SET', currency: 'THB' })
+      const api = apiFor([stock])
+      api.on(`GET /stocks/${stock.id}/transactions`, answer([tradeEntry({ shares: '1234567.5000', price: '34.5000', currency: 'THB' })]))
+      const view = await open(lng, `/stocks/${stock.id}`, api)
+      const card = (await screen.findAllByRole('heading', { level: 2, name: t('shares:position.title') }))[0]!.closest('[data-slot="card"]') as HTMLElement
+      await within(card).findByText('1,234,567.5')
       const one: string[] = numbers(card.textContent ?? '')
       view.unmount()
       const conc = await open(lng, '/concentration?lens=gicsSector&measure=value', apiFor([stock]))

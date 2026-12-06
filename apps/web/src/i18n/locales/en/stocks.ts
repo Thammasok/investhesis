@@ -35,8 +35,12 @@ export default {
     "customers": "Customers",
     "revenueTypes": "Revenue types",
     "themes": "Themes",
-    "holdingShares": "Shares",
-    "holdingAverageCost": "Average cost"
+    "buyDate": "Date",
+    "buyTime": "Time",
+    "buyShares": "Shares",
+    "buyPrice": "Price per share",
+    "buyFee": "Fee",
+    "buyNote": "Note"
   },
   "table": {
     "caption": "Saved stocks",
@@ -113,11 +117,20 @@ export default {
     "chooseMarketFirst": "Choose a market first",
     "chooseMarketIndexes": "Choose a market to see its indexes.",
     "default": "Default",
-    "held": "I hold this stock",
-    "shares": "Shares (optional)",
-    "averageCost": "Average cost per share (optional)",
-    "costCurrency": "Cost currency",
-    "amountHint": "Leave shares or cost empty if you don't want to track the amount.",
+    "held": "I already hold this stock",
+    "holdTrade": "I know the trade",
+    "holdUnknown": "Amount not recorded",
+    "holdMode": "How much do you hold?",
+    "buyDate": "Date",
+    "buyTime": "Time (optional)",
+    "buyShares": "Shares",
+    "buyPrice": "Price per share",
+    "buyFee": "Fee (optional)",
+    "buyNote": "Note (optional)",
+    "costCurrency": "Currency",
+    "amountHint": "You can add more trades later on the stock page.",
+    "heldNowTrades": "Shares are now tracked as trades.",
+    "goToPosition": "Go to Position on the stock page",
     "noLists": "No lists yet — you can create one on the <lists>Lists page</lists>.",
     "saving": "Saving…",
     "saveChanges": "Save changes",
@@ -160,29 +173,6 @@ export default {
     "removed": "Removed from {{name}}",
     "added": "Added to {{name}}"
   },
-  "holdingCard": {
-    "title": "Holding",
-    "markAsHeld": "Mark as held",
-    "amountNotEntered": "Amount not entered.",
-    "addFigures": "Add shares and cost to include it in value weights.",
-    "rows": {
-      "shares": "Shares",
-      "averageCost": "Average cost",
-      "cost": "Cost"
-    },
-    "saved": "Holding saved",
-    "marked": "{{ticker}} marked as held",
-    "stopped": "{{ticker}} no longer held",
-    "restoreFailed": "Couldn't restore the holding. Mark it as held again."
-  },
-  "holdingDialog": {
-    "title": "Holding · {{ticker}}",
-    "shares": "Shares (optional)",
-    "averageCost": "Average cost per share (optional)",
-    "costCurrency": "Cost currency",
-    "stop": "Stop holding",
-    "save": "Save"
-  },
   "delete": {
     "title": "Delete {{ticker}}?",
     "fromLists_one": "It will be removed from {{count}} list.",
@@ -205,7 +195,6 @@ export default {
     "alreadyRemoved": "Already removed from {{name}}. The page was refreshed.",
     "removeFailed": "Couldn't remove from {{name}}. Try again.",
     "stockGone": "This stock no longer exists.",
-    "holdingFailed": "Couldn't save the holding. Try again.",
     "added": "{{ticker}} added",
     "updated": "{{ticker}} updated"
   }

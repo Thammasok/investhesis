@@ -6,6 +6,7 @@ import { i18n, resources } from '@/i18n/i18n'
 import { serverMessageText } from '@/i18n/messages'
 import { ApiError } from '@/lib/api-client'
 import { withLanguage } from '@/test/i18n'
+import { answer, entry } from '@/features/transactions/test-helpers'
 import { renderApp } from '@/test/render-app'
 import { makeList, makeStock } from '@/test/stock-fixtures'
 import { StubApi } from '@/test/stub-api'
@@ -118,30 +119,20 @@ describe('stocks in Thai', () => {
     expect(screen.queryByText(/You already saved/)).not.toBeInTheDocument()
   })
 
-  it('TC-U-1045: the holding card is Thai and keeps the number formats', async () => {
-    const stock = makeStock({
-      ticker: 'PTT',
-      market: 'TH',
-      exchange: 'SET',
-      currency: 'THB',
-      holding: { shares: '1250.5000', averageCost: '35.2500', costCurrency: 'THB' },
-    })
+  // Was: the holding card in Thai. The Position card replaces it (stock-shares T-007).
+  it('TC-U-1045: the position card is Thai and keeps the number formats', async () => {
+    const stock = makeStock({ ticker: 'PTT', market: 'TH', exchange: 'SET', currency: 'THB' })
     const api = new StubApi({
       [`GET /stocks/${stock.id}`]: stock,
       [`GET /stocks/${stock.id}/theses`]: { items: [] },
+      [`GET /stocks/${stock.id}/transactions`]: answer([entry({ shares: '1250.5000', price: '35.2500', currency: 'THB' })]),
       'GET /lists': { items: [] },
     })
     await withLanguage('th', () => renderApp(`/stocks/${stock.id}`, api))
-    const card = (await screen.findByRole('heading', { level: 2, name: th.stocks.holdingCard.title })).closest('[data-slot="card"]') as HTMLElement
-    expect(within(card).getByText('1,250.5')).toBeInTheDocument()
-    expect(within(card).getByText('฿35.25')).toBeInTheDocument()
-    expect(within(card).getByText(th.lenses.holding.held)).toBeInTheDocument()
-    expect(within(card).getByText(th.stocks.holdingCard.rows.shares)).toBeInTheDocument()
+    const card = (await screen.findAllByRole('heading', { level: 2, name: th.shares.position.title }))[0]!.closest('[data-slot="card"]') as HTMLElement
+    expect(await within(card).findByText('1,250.5')).toBeInTheDocument()
+    expect(within(card).getAllByText(/฿35\.25/).length).toBeGreaterThan(0)
     expect(within(card).queryByText('Shares')).not.toBeInTheDocument()
-    await userEvent.click(within(card).getByRole('button', { name: th.common.edit }))
-    const dialog = await screen.findByRole('dialog', { name: /PTT/ })
-    expect(within(dialog).getByLabelText(th.stocks.holdingDialog.shares)).toHaveValue('1250.5')
-    expect(within(dialog).getByRole('button', { name: th.stocks.holdingDialog.stop })).toBeInTheDocument()
   })
 
   it('TC-U-1046: the remove-from-list toast and its Undo are Thai, the list name stays', async () => {

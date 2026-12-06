@@ -18,7 +18,6 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { serverMessageText } from '@/i18n/messages'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import type { StockFormResult } from '../stocks-data'
 import {
@@ -28,6 +27,7 @@ import {
   defaultCycle,
   emptyValues,
   firstInvalid,
+  localToday,
   patchBody,
   splitServerErrors,
   valuesFromStock,
@@ -36,6 +36,7 @@ import {
   type FieldName,
   type FormValues,
 } from '../stock-form-model'
+import { BuyInput } from './buy-input'
 import type { ListSummary, Stock } from '../types'
 import { ValueChainsField, type ChainChoice } from './value-chains-field'
 import { CheckGroup, FieldMessage, Required, SelectField } from './form-controls'
@@ -124,7 +125,8 @@ export function StockForm(props: StockFormProps) {
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((v) => ({ ...v, [key]: value }))
     if (key in errors) setErrors(({ [key as FieldName]: _gone, ...rest }) => rest)
-    if (key === 'held' && value === false) setErrors(({ holdingShares: _s, holdingAverageCost: _c, ...rest }) => rest)
+    if ((key === 'held' && value === false) || key === 'heldMode')
+      setErrors(({ buyDate: _d, buyTime: _t, buyShares: _s, buyPrice: _p, buyFee: _f, buyNote: _n, ...rest }) => rest)
   }
 
   const setMarket = (next: Market) => {
@@ -147,8 +149,8 @@ export function StockForm(props: StockFormProps) {
     setErrors({})
     setChainErrors({ rows: {} })
     const body = stock
-      ? patchBody(checked.input, values, stock, checked.holding)
-      : createBody(checked.input, values, values.economicCycle !== '', checked.holding)
+      ? patchBody(checked.input, values, stock)
+      : createBody(checked.input, values, values.economicCycle !== '', checked.held)
     if (stock && Object.keys(body).length === 0) {
       toast(t('form.noChanges'))
       return
@@ -436,83 +438,88 @@ export function StockForm(props: StockFormProps) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <FieldGroup className="grid gap-4 md:grid-cols-2">
-            <Field orientation="horizontal" className={half}>
-              <Checkbox
-                id="stock-held"
-                data-field="held"
-                checked={values.held}
-                disabled={pending}
-                onCheckedChange={(on) => set('held', on === true)}
-              />
-              <FieldLabel htmlFor="stock-held" className="font-normal">
-                {t('form.held')}
-              </FieldLabel>
-            </Field>
-            {values.held ? (
-              <>
-                <Field data-invalid={errors.holdingShares ? true : undefined}>
-                  <FieldLabel htmlFor="stock-holdingShares">{t('form.shares')}</FieldLabel>
-                  <Input
-                    id="stock-holdingShares"
-                    data-field="holdingShares"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={values.holdingShares}
-                    disabled={pending}
-                    onChange={(e) => set('holdingShares', e.target.value)}
-                    className="tabular-nums"
-                    {...errorProps('holdingShares', errors.holdingShares)}
-                  />
-                  <FieldMessage name="holdingShares" error={errors.holdingShares} />
-                </Field>
-                <Field data-invalid={errors.holdingAverageCost ? true : undefined}>
-                  <FieldLabel htmlFor="stock-holdingAverageCost">{t('form.averageCost')}</FieldLabel>
-                  <InputGroup>
-                    <InputGroupAddon>
-                      <span aria-hidden="true">{costCurrency === 'THB' ? '฿' : '$'}</span>
-                    </InputGroupAddon>
-                    <InputGroupInput
-                      id="stock-holdingAverageCost"
-                      data-field="holdingAverageCost"
-                      type="text"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      value={values.holdingAverageCost}
+          {props.mode === 'edit' ? (
+            <div className="space-y-2 text-sm">
+              <p>{t('form.heldNowTrades')}</p>
+              <Link to={`/stocks/${encodeURIComponent(props.stock.id)}#position`} className="underline">
+                {t('form.goToPosition')} →
+              </Link>
+            </div>
+          ) : (
+            <FieldGroup className="grid gap-4 md:grid-cols-2">
+              <Field orientation="horizontal" className={half}>
+                <Checkbox
+                  id="stock-held"
+                  data-field="held"
+                  checked={values.held}
+                  disabled={pending}
+                  onCheckedChange={(on) => set('held', on === true)}
+                />
+                <FieldLabel htmlFor="stock-held" className="font-normal">
+                  {t('form.held')}
+                </FieldLabel>
+              </Field>
+              {values.held ? (
+                <>
+                  <FieldSet className={half}>
+                    <FieldLegend variant="label" id="stock-heldMode-legend">
+                      {t('form.holdMode')}
+                    </FieldLegend>
+                    <RadioGroup
+                      value={values.heldMode}
+                      onValueChange={(next) => set('heldMode', next as 'trade' | 'unknown')}
+                      aria-labelledby="stock-heldMode-legend"
                       disabled={pending}
-                      onChange={(e) => set('holdingAverageCost', e.target.value)}
-                      className="tabular-nums"
-                      {...errorProps('holdingAverageCost', errors.holdingAverageCost)}
-                    />
-                  </InputGroup>
-                  <FieldMessage name="holdingAverageCost" error={errors.holdingAverageCost} />
-                </Field>
-                <FieldSet className={half}>
-                  <FieldLegend variant="label" id="stock-costCurrency-legend">
-                    {t('form.costCurrency')}
-                  </FieldLegend>
-                  <RadioGroup
-                    value={costCurrency}
-                    onValueChange={(next) => set('costCurrency', next as 'USD' | 'THB')}
-                    aria-labelledby="stock-costCurrency-legend"
-                    disabled={pending}
-                    className="flex gap-4"
-                  >
-                    {(['USD', 'THB'] as const).map((c) => (
-                      <Field key={c} orientation="horizontal" className="w-auto">
-                        <RadioGroupItem value={c} id={`stock-costCurrency-${c}`} />
-                        <FieldLabel htmlFor={`stock-costCurrency-${c}`} className="font-normal">
-                          {c}
-                        </FieldLabel>
-                      </Field>
-                    ))}
-                  </RadioGroup>
-                </FieldSet>
-                <FieldDescription className={half}>{t('form.amountHint')}</FieldDescription>
-              </>
-            ) : null}
-          </FieldGroup>
+                      className="flex flex-wrap gap-4"
+                    >
+                      {(['trade', 'unknown'] as const).map((mode) => (
+                        <Field key={mode} orientation="horizontal" className="w-auto">
+                          <RadioGroupItem value={mode} id={`stock-heldMode-${mode}`} />
+                          <FieldLabel htmlFor={`stock-heldMode-${mode}`} className="font-normal">
+                            {mode === 'trade' ? t('form.holdTrade') : t('form.holdUnknown')}
+                          </FieldLabel>
+                        </Field>
+                      ))}
+                    </RadioGroup>
+                  </FieldSet>
+                  {values.heldMode === 'trade' ? (
+                    <>
+                      <BuyInput name="buyDate" label={t('form.buyDate')} type="date" required values={values} errors={errors} pending={pending} set={set} max={localToday()} />
+                      <BuyInput name="buyTime" label={t('form.buyTime')} type="time" values={values} errors={errors} pending={pending} set={set} />
+                      <BuyInput name="buyShares" label={t('form.buyShares')} required decimal values={values} errors={errors} pending={pending} set={set} />
+                      <BuyInput name="buyPrice" label={t('form.buyPrice')} required decimal addon={costCurrency === 'THB' ? '฿' : '$'} values={values} errors={errors} pending={pending} set={set} />
+                      <BuyInput name="buyFee" label={t('form.buyFee')} decimal addon={costCurrency === 'THB' ? '฿' : '$'} values={values} errors={errors} pending={pending} set={set} />
+                      <FieldSet>
+                        <FieldLegend variant="label" id="stock-costCurrency-legend">
+                          {t('form.costCurrency')}
+                        </FieldLegend>
+                        <RadioGroup
+                          value={costCurrency}
+                          onValueChange={(next) => set('costCurrency', next as 'USD' | 'THB')}
+                          aria-labelledby="stock-costCurrency-legend"
+                          disabled={pending}
+                          className="flex gap-4"
+                        >
+                          {(['USD', 'THB'] as const).map((c) => (
+                            <Field key={c} orientation="horizontal" className="w-auto">
+                              <RadioGroupItem value={c} id={`stock-costCurrency-${c}`} />
+                              <FieldLabel htmlFor={`stock-costCurrency-${c}`} className="font-normal">
+                                {c}
+                              </FieldLabel>
+                            </Field>
+                          ))}
+                        </RadioGroup>
+                      </FieldSet>
+                      <div className={half}>
+                        <BuyInput name="buyNote" label={t('form.buyNote')} values={values} errors={errors} pending={pending} set={set} />
+                      </div>
+                    </>
+                  ) : null}
+                  <FieldDescription className={half}>{t('form.amountHint')}</FieldDescription>
+                </>
+              ) : null}
+            </FieldGroup>
+          )}
         </CardContent>
       </Card>
 

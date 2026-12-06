@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { renderApp } from '@/test/render-app'
 import { makeList, makeStock } from '@/test/stock-fixtures'
 import { StubApi } from '@/test/stub-api'
+import { answer, entry } from '@/features/transactions/test-helpers'
 import type { Stock } from './types'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
@@ -40,17 +41,17 @@ describe('Held marker on the list page and the stock page', () => {
     expect(within(row('AAPL')).getByText('Not held')).toHaveClass('sr-only')
   })
 
-  it('TC-C-412: the stock page shows Held with the shares when known, and Held alone when not', async () => {
-    const { unmount } = renderApp(`/stocks/${nvda.id}`, new StubApi({ 'GET /stocks': { items: [nvda] }, 'GET /lists': { items: [] }, [`GET /stocks/${nvda.id}`]: nvda }))
-    const card = (await screen.findByRole('heading', { level: 2, name: 'Position' })).closest('[data-slot="card"]') as HTMLElement
-    expect(within(card).getByText('Held')).toBeInTheDocument()
-    expect(within(card).getByText('120.5')).toBeInTheDocument()
+  // Was: the Holding card showed Held and the shares. Now the Position card shows them (stock-shares T-007).
+  it('TC-C-412: the stock page shows the position when trades exist, and Held · amount not recorded when marked held', async () => {
+    const log = answer([entry({ shares: '120.5000', price: '412.3300' })])
+    const { unmount } = renderApp(`/stocks/${nvda.id}`, new StubApi({ 'GET /stocks': { items: [nvda] }, 'GET /lists': { items: [] }, [`GET /stocks/${nvda.id}`]: nvda, [`GET /stocks/${nvda.id}/transactions`]: log }))
+    const card = (await screen.findAllByRole('heading', { level: 2, name: 'Position' }))[0]!.closest('[data-slot="card"]') as HTMLElement
+    expect(await within(card).findByText('120.5')).toBeInTheDocument()
     unmount()
 
-    renderApp(`/stocks/${pttep.id}`, new StubApi({ 'GET /stocks': { items: [pttep] }, 'GET /lists': { items: [] }, [`GET /stocks/${pttep.id}`]: pttep }))
-    const card2 = (await screen.findByRole('heading', { level: 2, name: 'Position' })).closest('[data-slot="card"]') as HTMLElement
-    expect(within(card2).getByText('Held')).toBeInTheDocument()
-    expect(within(card2).getByText('Amount not entered.')).toBeInTheDocument()
+    renderApp(`/stocks/${pttep.id}`, new StubApi({ 'GET /stocks': { items: [pttep] }, 'GET /lists': { items: [] }, [`GET /stocks/${pttep.id}`]: pttep, [`GET /stocks/${pttep.id}/transactions`]: answer([], true) }))
+    const card2 = (await screen.findAllByRole('heading', { level: 2, name: 'Position' }))[0]!.closest('[data-slot="card"]') as HTMLElement
+    expect(await within(card2).findByText('Held · amount not recorded')).toBeInTheDocument()
   })
 
   it('TC-C-412: Remove from list and its Undo still work with the Held column', async () => {

@@ -7,7 +7,7 @@ const read = (file: string) => readFileSync(path.join(SRC, file), 'utf8')
 
 describe('motion preferences on the new animations', () => {
   it.each([
-    ['holding dialog Save', 'features/stocks/components/holding-dialog.tsx'],
+    ['transaction dialog Save', 'features/transactions/components/transaction-dialog.tsx'],
     ['settings dialog Save', 'features/concentration/components/settings-dialog.tsx'],
     ['stock form Save', 'features/stocks/components/stock-form.tsx'],
   ])('TC-C-436: the %s spinner has motion-reduce:animate-none', (_name, file) => {
@@ -28,7 +28,7 @@ describe('motion preferences on the new animations', () => {
   })
 
   it('TC-C-436: no animated class in the new files lacks its reduced-motion pair', () => {
-    for (const file of ['features/stocks/components/holding-dialog.tsx', 'features/stocks/components/holding-card.tsx', 'features/concentration/components/settings-dialog.tsx', 'features/concentration/components/group-table.tsx']) {
+    for (const file of ['features/transactions/components/transaction-dialog.tsx', 'features/transactions/components/position-card.tsx', 'features/concentration/components/settings-dialog.tsx', 'features/concentration/components/group-table.tsx']) {
       const text = read(file)
       expect((text.match(/animate-spin/g) ?? []).length, file).toBeLessThanOrEqual((text.match(/motion-reduce:animate-none/g) ?? []).length)
       expect((text.match(/(?<![:\w-])transition-\w+/g) ?? []).length, file).toBeLessThanOrEqual((text.match(/motion-reduce:transition-none/g) ?? []).length)

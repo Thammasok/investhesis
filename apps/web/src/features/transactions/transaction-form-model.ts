@@ -65,9 +65,9 @@ const isField = (key: unknown): key is TransactionField => FIELD_ORDER.includes(
 
 export type Checked = { ok: true; input: TransactionInput } | { ok: false; errors: FieldErrors }
 
-/** Validates with the domain schema; spaces around the numbers are dropped first (the domain does not trim them). */
-export function checkValues(values: FormValues, today: string): Checked {
-  const result = transactionInput({ today }).safeParse({
+/** What the domain schema is asked to check; spaces around the numbers are dropped first (the domain does not trim them). */
+function candidate(values: FormValues) {
+  return {
     type: values.type === '' ? undefined : values.type,
     date: values.date,
     time: values.time.trim() || null,
@@ -76,16 +76,31 @@ export function checkValues(values: FormValues, today: string): Checked {
     fee: values.fee.trim() || null,
     currency: values.currency,
     note: values.note,
-  })
+  }
+}
+
+/** The domain's own rule messages per field (English, as raised), for a form that words them at render. */
+export function checkRaw(values: FormValues, today: string): { ok: true; input: TransactionInput } | { ok: false; errors: FieldErrors } {
+  const result = transactionInput({ today }).safeParse(candidate(values))
   if (result.success) return { ok: true, input: result.data }
   const errors: FieldErrors = {}
   for (const issue of result.error.issues) {
     const key = issue.path[0]
-    if (!isField(key) || errors[key]) continue
-    errors[key] = key === 'date' && issue.message === MESSAGES.thesisDateFuture ? i18n.t('shares:errors.dateFuture') : problem(key, issue.message)
+    if (isField(key) && !errors[key]) errors[key] = issue.message
   }
   for (const key of ['shares', 'price', 'date'] as const) {
-    if (errors[key] && values[key].trim() === '') errors[key] = problem(key, MESSAGES.required)
+    if (errors[key] && values[key].trim() === '') errors[key] = MESSAGES.required
+  }
+  return { ok: false, errors }
+}
+
+/** Validates with the domain schema and words the problems for this dialog. */
+export function checkValues(values: FormValues, today: string): Checked {
+  const raw = checkRaw(values, today)
+  if (raw.ok) return raw
+  const errors: FieldErrors = {}
+  for (const [key, message] of Object.entries(raw.errors) as [TransactionField, string][]) {
+    errors[key] = key === 'date' && message === MESSAGES.thesisDateFuture ? i18n.t('shares:errors.dateFuture') : problem(key, message)
   }
   return { ok: false, errors }
 }

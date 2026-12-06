@@ -1,7 +1,7 @@
 import { InfoIcon, Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useFetcher, useRevalidator } from 'react-router'
+import { useFetcher, useLocation, useRevalidator } from 'react-router'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -50,12 +50,19 @@ export function PositionCard({ className }: { className?: string }) {
   const log = state.log
   const full = (log?.transactions.length ?? 0) >= 1000
   const addDisabled = !loaded || full
+  // `/stocks/:id#position` (the Edit stock link) lands here: only the copy that is shown can take focus.
+  const { hash } = useLocation()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const el = headingRef.current
+    if (hash === '#position' && el && el.getClientRects().length > 0) el.focus()
+  }, [hash])
 
   return (
     <Card aria-labelledby={titleId} className={className}>
       <CardHeader>
         <CardTitle>
-          <h2 id={titleId} className="scroll-mt-20" tabIndex={-1}>
+          <h2 ref={headingRef} id={titleId} className="scroll-mt-20" tabIndex={-1}>
             {t('shares:position.title')}
           </h2>
         </CardTitle>

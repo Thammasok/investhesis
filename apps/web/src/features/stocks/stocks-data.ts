@@ -1,7 +1,6 @@
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import { i18n } from '@/i18n/i18n'
-import { serverMessageText } from '@/i18n/messages'
 import { ApiError, type ApiClient } from '@/lib/api-client'
 import { changeThesis, isThesisIntent, type ThesisActionResult } from '@/features/theses/thesis-actions'
 import type { Thesis } from '@/features/theses/types'
@@ -77,11 +76,6 @@ const relationReads = (api: ApiClient): RelationReads => ({
 })
 
 type Intent = 'delete' | 'add-to-list' | 'remove-from-list' | 'undo-remove'
-/** What `set-holding` and `clear-holding` answer. `field` names the input a 400 points at. */
-export type HoldingActionResult =
-  | { intent: 'set-holding' | 'clear-holding'; ok: true; ticker: string; undo: boolean }
-  | { intent: 'set-holding' | 'clear-holding'; ok: false; message: string; undo: boolean; field?: 'shares' | 'averageCost' }
-
 /** What `set-held-unknown` and `clear-held-unknown` answer. */
 export type HeldMarkResult =
   | { intent: 'set-held-unknown' | 'clear-held-unknown'; ok: true }
@@ -102,11 +96,9 @@ const isStatus = (error: unknown, status: number) => error instanceof ApiError &
  */
 export const createStockDetailAction =
   (api: ApiClient) =>
-  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HoldingActionResult | HeldMarkResult | TransactionActionResult | ThesisActionResult | RelationActionResult | Response> => {
+  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HeldMarkResult | TransactionActionResult | ThesisActionResult | RelationActionResult | Response> => {
     const form = await request.formData()
     const intentName = text(form, 'intent')
-    if (intentName === 'set-holding' || intentName === 'clear-holding')
-      return changeHolding(api, params.id ?? '', intentName, form)
     if (intentName === 'set-held-unknown' || intentName === 'clear-held-unknown') return changeHeldMark(api, params.id ?? '', intentName)
     if (isTransactionIntent(intentName)) return changeTransaction(api, params.id ?? '', intentName, form)
     if (isThesisIntent(intentName)) return changeThesis(api, params.id ?? '', intentName, form)
@@ -155,40 +147,6 @@ async function changeHeldMark(api: ApiClient, id: string, intent: 'set-held-unkn
     if (error.status === 404) return { intent, ok: false, message: i18n.t('stocks:results.stockGone') }
     if (error.code === 'has_transactions') return { intent, ok: false, message: i18n.t('shares:position.hasTrades') }
     return { intent, ok: false, message: i18n.t('shares:position.markFailed') }
-  }
-}
-
-/** PATCHes `{ holding }`: the whole holding (empty fields are `null`), or `null` to stop holding. */
-async function changeHolding(
-  api: ApiClient,
-  id: string,
-  intent: 'set-holding' | 'clear-holding',
-  form: FormData,
-): Promise<HoldingActionResult> {
-  const ticker = text(form, 'ticker')
-  const undo = text(form, 'undo') === '1'
-  const holding =
-    intent === 'clear-holding'
-      ? null
-      : {
-          shares: text(form, 'shares') || null,
-          averageCost: text(form, 'averageCost') || null,
-          costCurrency: text(form, 'costCurrency'),
-        }
-  try {
-    await api.patch(`/stocks/${encodeURIComponent(id)}`, { body: { holding } })
-    return { intent, ok: true, ticker, undo }
-  } catch (error) {
-    if (!(error instanceof ApiError) || error.status === 401) throw error
-    if (error.status === 404) return { intent, ok: false, undo, message: i18n.t('stocks:results.stockGone') }
-    if (error.status === 400) {
-      const problem = error.errors.find((e) => e.path === 'holding.shares' || e.path === 'holding.averageCost')
-      if (problem) {
-        const field = problem.path === 'holding.shares' ? 'shares' : 'averageCost'
-        return { intent, ok: false, undo, field, message: i18n.t('stocks:form.problem', { field: i18n.t(field === 'shares' ? 'stocks:fields.holdingShares' : 'stocks:fields.holdingAverageCost'), message: serverMessageText(problem.message, i18n.t) }) }
-      }
-    }
-    return { intent, ok: false, undo, message: i18n.t('stocks:results.holdingFailed') }
   }
 }
 

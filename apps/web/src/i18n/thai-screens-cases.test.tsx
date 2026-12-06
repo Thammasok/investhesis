@@ -6,6 +6,7 @@ import { apiOf, vcA } from '@/features/chains/cases-helpers'
 import { ApiError } from '@/lib/api-client'
 import { FakeAuthClient } from '@/test/fake-auth-client'
 import { withLanguage } from '@/test/i18n'
+import { answer, entry as tradeEntry } from '@/features/transactions/test-helpers'
 import { renderApp } from '@/test/render-app'
 import { chainIdFor, makeList, makeStock, makeThesis } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
@@ -113,45 +114,29 @@ describe('stocks in Thai', () => {
     expect(reads).toEqual(['No stocks yet', '1 stock', '2 stocks', '1,000 stocks'])
   })
 
-  it('TC-C-1019 the holding card reads ถือ, ไม่ได้ถือ and ถือ with the amount-not-entered note, and keeps the number formats', async () => {
-    const unknownAmount = makeStock({ ticker: 'UNK', holding: { shares: null, averageCost: null, costCurrency: 'USD' } })
-    const api = dataApi([ptt, unheld, unknownAmount])
+  // Was: the Holding card and its dialogs in Thai. The Position card replaces them (stock-shares T-007).
+  it('TC-C-1019 the position card reads ไม่ได้ถือ, ถือ with the amount-not-recorded note, and keeps the number formats', async () => {
     const seen: string[] = []
-    for (const stock of [ptt, unheld, unknownAmount]) {
-      const view = await inThai(`/stocks/${stock.id}`, api)
-      const card = (await screen.findByRole('heading', { level: 2, name: th.stocks.holdingCard.title })).closest('[data-slot="card"]') as HTMLElement
-      const state = within(card).queryByText(/^(ถือ|ไม่ได้ถือ)$/)?.textContent ?? ''
-      seen.push(stock === unknownAmount ? `${state} + ${within(card).queryByText(th.stocks.holdingCard.amountNotEntered) ? 'amountNotEntered' : 'none'}` : state)
-      if (stock === ptt) {
-        expect(within(card).getByText('1,234.5')).toBeInTheDocument()
-        expect(within(card).getByText('฿34.50')).toBeInTheDocument()
-        expect(within(card).getByText('฿42,590.25')).toBeInTheDocument()
+    const cases: [string, ReturnType<typeof answer>][] = [
+      ['trades', answer([tradeEntry({ shares: '1234.5000', price: '34.5000', currency: 'THB' })])],
+      ['none', answer([])],
+      ['unknown', answer([], true)],
+    ]
+    for (const [name, log] of cases) {
+      const api = dataApi([ptt])
+      api.on(`GET /stocks/${ptt.id}/transactions`, log)
+      const view = await inThai(`/stocks/${ptt.id}`, api)
+      const card = (await screen.findAllByRole('heading', { level: 2, name: th.shares.position.title }))[0]!.closest('[data-slot="card"]') as HTMLElement
+      if (name === 'trades') {
+        expect(await within(card).findByText('1,234.5')).toBeInTheDocument()
         expect(card.textContent).not.toMatch(/[๐-๙]/)
       }
+      if (name === 'none') await within(card).findByText(th.shares.position.notHeld)
+      if (name === 'unknown') await within(card).findByText(th.shares.position.heldUnknown)
+      seen.push(name)
       view.unmount()
     }
-    expect(seen).toEqual(['ถือ', 'ไม่ได้ถือ', 'ถือ + amountNotEntered'])
-  })
-
-  it('TC-C-1019 Mark as held, Edit and Stop holding dialogs, and the Undo toast, are Thai', async () => {
-    const api = dataApi()
-    api.on(`PATCH /stocks/${ptt.id}`, { ...ptt, holding: null })
-    await inThai(`/stocks/${unheld.id}`, api)
-    await userEvent.click(await screen.findByRole('button', { name: th.stocks.holdingCard.markAsHeld }))
-    const mark = await screen.findByRole('dialog')
-    expect(within(mark).getByLabelText(th.stocks.holdingDialog.shares)).toBeInTheDocument()
-    expect(within(mark).getByRole('button', { name: th.stocks.holdingDialog.save })).toBeInTheDocument()
-    await userEvent.click(within(mark).getByRole('button', { name: th.common.cancel }))
-    document.body.innerHTML = ''
-
-    await inThai(`/stocks/${ptt.id}`, api)
-    await userEvent.click(await screen.findByRole('button', { name: th.common.edit }))
-    await userEvent.click(await screen.findByRole('button', { name: th.stocks.holdingDialog.stop }))
-    await waitFor(() => expect(toast).toHaveBeenCalled())
-    const [text, options] = vi.mocked(toast).mock.calls.at(-1) as unknown as [string, { action: { label: string }; duration: number }]
-    expect(text).toMatch(THAI)
-    expect(options.action.label).toBe(th.common.undo)
-    expect(options.duration).toBe(5000)
+    expect(seen).toEqual(['trades', 'none', 'unknown'])
   })
 
   it('TC-C-1020 the create form is Thai from section titles to selects, and an empty submit shows Thai errors', async () => {

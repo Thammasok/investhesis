@@ -1,8 +1,8 @@
-import { CURRENCY_BY_MARKET, HoldingInput, MESSAGES, resolveEconomicCycle, StockInput, type GicsSector, type Position, type StockChainRef } from '@investhesis/domain'
+import { CURRENCY_BY_MARKET, MESSAGES, resolveEconomicCycle, StockInput, type GicsSector, type Position, type StockChainRef } from '@investhesis/domain'
 import { loose, type AnyT } from '@/i18n/loose-t'
 import { serverMessageText } from '@/i18n/messages'
-import { decimalForInput } from '@/lib/number-format'
-import type { Holding, Stock } from './types'
+import type { Stock } from './types'
+import { checkRaw as checkTrade, emptyValues as emptyTrade, createBody as tradeBody, localToday, type FormValues as TradeValues } from '@/features/transactions/transaction-form-model'
 
 /** One row of the Value chains section: a saved chain (`chainId`) or one to create (`chainId` null, `name` typed). */
 export type ChainRow = { key: string; chainId: string | null; name: string; position: Position | '' }
@@ -35,16 +35,25 @@ export type FormValues = {
   revenueTypes: string[]
   themes: string[]
   listIds: string[]
-  /** The "I hold this stock" box. */
+  /** The "I already hold this stock" box (create only). */
   held: boolean
-  /** Typed text, `''` while empty (held, amount unknown). Sent as strings, never parsed to numbers. */
-  holdingShares: string
-  holdingAverageCost: string
-  /** `''` until the investor picks one; then the cost currency follows the market (`costCurrencyOf`). */
+  /** `trade`: the first buy is typed below; `unknown`: held, amount not recorded. */
+  heldMode: 'trade' | 'unknown'
+  /** The first buy, typed as text and sent as strings, never parsed to numbers. */
+  buyDate: string
+  buyTime: string
+  buyShares: string
+  buyPrice: string
+  buyFee: string
+  buyNote: string
+  /** `''` until the investor picks one; then the buy currency follows the market (`costCurrencyOf`). */
   costCurrency: '' | 'USD' | 'THB'
 }
 
-export type FieldName = Exclude<keyof FormValues, 'listIds' | 'held' | 'costCurrency'>
+export type FieldName = Exclude<keyof FormValues, 'listIds' | 'held' | 'heldMode' | 'costCurrency'>
+
+/** The first-buy fields and the trade field each stands for. */
+export const BUY_FIELDS = { buyDate: 'date', buyTime: 'time', buyShares: 'shares', buyPrice: 'price', buyFee: 'fee', buyNote: 'note' } as const
 
 /** DOM order of the form: the first invalid field in this order gets focus. */
 export const FIELD_ORDER: readonly FieldName[] = [
@@ -66,8 +75,12 @@ export const FIELD_ORDER: readonly FieldName[] = [
   'customers',
   'revenueTypes',
   'themes',
-  'holdingShares',
-  'holdingAverageCost',
+  'buyDate',
+  'buyTime',
+  'buyShares',
+  'buyPrice',
+  'buyFee',
+  'buyNote',
 ]
 
 /** Per field, the domain's own rule message as raised (English); `describeProblem` words it for the screen. */
@@ -94,8 +107,13 @@ export const emptyValues = (): FormValues => ({
   themes: [],
   listIds: [],
   held: false,
-  holdingShares: '',
-  holdingAverageCost: '',
+  heldMode: 'trade',
+  buyDate: '',
+  buyTime: '',
+  buyShares: '',
+  buyPrice: '',
+  buyFee: '',
+  buyNote: '',
   costCurrency: '',
 })
 
@@ -123,10 +141,7 @@ export function valuesFromStock(stock: Stock): FormValues {
     revenueTypes: stock.revenueTypes,
     themes: stock.themes,
     listIds: [],
-    held: stock.holding !== null,
-    holdingShares: decimalForInput(stock.holding?.shares ?? null),
-    holdingAverageCost: decimalForInput(stock.holding?.averageCost ?? null),
-    costCurrency: stock.holding?.costCurrency ?? '',
+    ...emptyValuesBuy(),
   }
 }
 
@@ -135,14 +150,18 @@ export function costCurrencyOf(values: Pick<FormValues, 'costCurrency' | 'market
   return values.costCurrency || (values.market ? CURRENCY_BY_MARKET[values.market] : 'USD')
 }
 
-/** The holding the form describes, trimmed; empty fields are `null` ("held, amount unknown"). */
-function holdingCandidate(v: FormValues) {
-  return {
-    shares: v.holdingShares.trim() || null,
-    averageCost: v.holdingAverageCost.trim() || null,
-    costCurrency: costCurrencyOf(v),
-  }
+function emptyValuesBuy() {
+  const { held, heldMode, buyDate, buyTime, buyShares, buyPrice, buyFee, buyNote, costCurrency } = emptyValues()
+  return { held, heldMode, buyDate, buyTime, buyShares, buyPrice, buyFee, buyNote, costCurrency }
 }
+
+/** The first buy as the transaction form's values: the date defaults to today, the currency to the market's. */
+function tradeValues(v: FormValues, today: string): TradeValues {
+  return { ...emptyTrade(today, costCurrencyOf(v)), date: v.buyDate || today, time: v.buyTime, shares: v.buyShares, price: v.buyPrice, fee: v.buyFee, note: v.buyNote }
+}
+
+/** What a ticked box sends: a first buy, or a held mark with no amount. */
+export type HeldChoice = { kind: 'trade'; body: Record<string, string> } | { kind: 'unknown' } | null
 
 /** The cycle the select shows when nothing is chosen: the sector default, or none. */
 export function defaultCycle(gicsSector: string): string {
@@ -192,8 +211,8 @@ function candidate(v: FormValues) {
   }
 }
 
-/** API and schema names of the holding's parts, to the form's field names. */
-const HOLDING_FIELD: Record<string, FieldName | undefined> = { shares: 'holdingShares', averageCost: 'holdingAverageCost' }
+/** API and schema names of the first buy's parts, to the form's field names. */
+const BUY_FIELD: Record<string, FieldName | undefined> = { date: 'buyDate', time: 'buyTime', shares: 'buyShares', price: 'buyPrice', fee: 'buyFee', note: 'buyNote' }
 
 const isField = (key: unknown): key is FieldName => typeof key === 'string' && (FIELD_ORDER as readonly string[]).includes(key)
 
@@ -201,16 +220,17 @@ const isField = (key: unknown): key is FieldName => typeof key === 'string' && (
 export const describeProblem = (field: FieldName, message: string, t: AnyT) =>
   loose(t)('stocks:form.problem', { field: loose(t)(`stocks:fields.${field}`), message: serverMessageText(message, t) })
 
-/** `holding` is `null` while the box is unticked. */
-export type Checked = { ok: true; input: StockInput; holding: Holding | null } | { ok: false; errors: FieldErrors; chains: ChainErrors }
+/** `held` is `null` while the box is unticked. */
+export type Checked = { ok: true; input: StockInput; held: HeldChoice } | { ok: false; errors: FieldErrors; chains: ChainErrors }
 
 /** Validates the whole form with the domain schema. In edit mode this is the stored stock merged with the edits (market and ticker come from the stock). */
-export function checkValues(values: FormValues): Checked {
+export function checkValues(values: FormValues, today: string = localToday()): Checked {
   const result = StockInput.safeParse(candidate(values))
-  const held = values.held ? HoldingInput.safeParse(holdingCandidate(values)) : null
+  const trade = values.held && values.heldMode === 'trade' ? checkTrade(tradeValues(values, today), today) : null
   const allChosen = values.chains.every(rowChosen)
-  if (result.success && allChosen && (!held || held.success)) {
-    return { ok: true, input: result.data, holding: held?.success ? { shares: held.data.shares ?? null, averageCost: held.data.averageCost ?? null, costCurrency: held.data.costCurrency ?? costCurrencyOf(values) } : null }
+  if (result.success && allChosen && (!trade || trade.ok)) {
+    const held: HeldChoice = !values.held ? null : trade?.ok ? { kind: 'trade', body: tradeBody(trade.input, costCurrencyOf(values)) } : { kind: 'unknown' }
+    return { ok: true, input: result.data, held }
   }
   const errors: FieldErrors = {}
   const chains: ChainErrors = { rows: {} }
@@ -230,9 +250,11 @@ export function checkValues(values: FormValues): Checked {
     } else if (isField(key) && !errors[key]) errors[key] = issue.message
   }
   if (Object.keys(chains.rows).length > 0 || chains.list) errors.chains = chains.list ?? Object.values(chains.rows)[0]
-  for (const issue of held?.error?.issues ?? []) {
-    const key = HOLDING_FIELD[String(issue.path[0])]
-    if (key && !errors[key]) errors[key] = issue.message
+  if (trade && !trade.ok) {
+    for (const [field, message] of Object.entries(trade.errors)) {
+      const key = BUY_FIELD[field]
+      if (key && !errors[key]) errors[key] = message
+    }
   }
   // A blank choice reads "is required", not the enum's "must be one of".
   for (const key of ['market', 'exchange'] as const) {
@@ -244,7 +266,7 @@ export function checkValues(values: FormValues): Checked {
 export const firstInvalid = (errors: FieldErrors): FieldName | undefined => FIELD_ORDER.find((f) => errors[f])
 
 /** The POST body: the validated input without `currency`, unset values left out, plus the ticked lists. */
-export function createBody(input: StockInput, values: FormValues, economicCycleChosen: boolean, holding: Holding | null = null): Record<string, unknown> {
+export function createBody(input: StockInput, values: FormValues, economicCycleChosen: boolean, held: HeldChoice = null): Record<string, unknown> {
   const { currency: _currency, ...rest } = input
   const body: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(rest)) if (value !== null) body[key] = value
@@ -253,7 +275,8 @@ export function createBody(input: StockInput, values: FormValues, economicCycleC
   body.listIds = values.listIds
   const refs = chainRefs(values.chains)
   if (refs.length > 0) body.chains = refs
-  if (holding) body.holding = holding
+  if (held?.kind === 'trade') body.firstBuy = held.body
+  else if (held?.kind === 'unknown') body.holding = {}
   return body
 }
 
@@ -274,15 +297,8 @@ const PATCHABLE = [
   'volatility',
 ] as const
 
-/** A stored holding in the shape the form produces, so the two compare. */
-const holdingForInput = (h: Holding): Holding => ({
-  shares: decimalForInput(h.shares) || null,
-  averageCost: decimalForInput(h.averageCost) || null,
-  costCurrency: h.costCurrency,
-})
-
 /** The PATCH body: only what differs from the stored stock, `null` for a cleared field. `{}` means nothing changed. */
-export function patchBody(input: StockInput, values: FormValues, stock: Stock, holding: Holding | null = null): Record<string, unknown> {
+export function patchBody(input: StockInput, values: FormValues, stock: Stock): Record<string, unknown> {
   const patch: Record<string, unknown> = {}
   for (const key of PATCHABLE) {
     const next = input[key]
@@ -298,12 +314,7 @@ export function patchBody(input: StockInput, values: FormValues, stock: Stock, h
   } else if (manualBefore) {
     patch.economicCycle = null
   }
-  // The API replaces the whole holding, so a change sends all of it; unticking sends null.
-  if (!holding) {
-    if (stock.holding) patch.holding = null
-  } else if (!stock.holding || JSON.stringify(holding) !== JSON.stringify(holdingForInput(stock.holding))) {
-    patch.holding = holding
-  }
+  // Shares are trades now: an edit never sends `holding`.
   return patch
 }
 
@@ -325,10 +336,13 @@ export function splitServerErrors(problems: { path: string; message: string }[])
       fields.chains ??= message
       continue
     }
-    const key = head === 'holding' ? HOLDING_FIELD[part ?? ''] : head
+    const key = head === 'firstBuy' ? BUY_FIELD[part ?? ''] : head
     if (isField(key)) {
       if (!fields[key]) fields[key] = message
     } else rest.push({ path, message })
   }
   return { fields, chains, rest }
 }
+
+
+export { localToday }

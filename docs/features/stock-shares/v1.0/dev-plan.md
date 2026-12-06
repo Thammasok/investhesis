@@ -721,7 +721,7 @@ from state set during render: the chains `ChainDialog` lesson under StrictMode.
   Covers FR-010, FR-009 (unchanged Held column, re-proved), FR-014.
 - agent: react-vite-developer
 - depends_on: [T-005, T-006]
-- status: backlog
+- status: test
 - size: M
 ```
 

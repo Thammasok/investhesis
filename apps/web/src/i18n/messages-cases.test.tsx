@@ -67,18 +67,21 @@ describe('validation messages by rule', () => {
     expect(screen.queryByText(`${th.stocks.fields.name} ${th.validation.nameLength}`)).not.toBeInTheDocument()
   })
 
-  it.each(['en', 'th'] as const)('TC-C-1034 the holding fields show the %s text for shares 0 and a negative cost', async (lng) => {
+  // Was: shares 0 and a negative average cost. Now the first buy's own fields (stock-shares T-007).
+  it.each(['en', 'th'] as const)('TC-C-1034 the first-buy fields show the %s text for shares 0 and a negative price', async (lng) => {
     await open(lng, '/stocks/new')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('radio', { name: 'US' }))
     await user.click(screen.getByRole('checkbox', { name: t('stocks:form.held') }))
-    fireEvent.change(screen.getByRole('textbox', { name: label('stocks:form.shares') }), { target: { value: '0' } })
-    fireEvent.change(screen.getByRole('textbox', { name: label('stocks:form.averageCost') }), { target: { value: '-1' } })
+    fireEvent.change(screen.getByRole('textbox', { name: label('stocks:form.buyShares') }), { target: { value: '0' } })
+    fireEvent.change(screen.getByRole('textbox', { name: label('stocks:form.buyPrice') }), { target: { value: '-1' } })
     await user.click(screen.getByRole('button', { name: t('stocks:form.saveStock') }))
 
-    const text = (rule: 'sharesFormat' | 'averageCostFormat') => (lng === 'en' ? (MESSAGES as unknown as Record<string, string>)[rule] : th.validation[rule])
-    expect(await screen.findByText(new RegExp(text('sharesFormat').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument()
-    expect(screen.getByText(new RegExp(text('averageCostFormat').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument()
+    const shares = await screen.findByText(new RegExp(`^${t('stocks:fields.buyShares')} `))
+    const price = screen.getByText(new RegExp(`^${t('stocks:fields.buyPrice')} `))
+    expect(shares).toBeInTheDocument()
+    expect(price).toBeInTheDocument()
+    if (lng === 'th') expect(shares.textContent).toMatch(THAI)
   })
 
   async function openSettings(api = base()) {
