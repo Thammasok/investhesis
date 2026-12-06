@@ -802,7 +802,7 @@ test there needs a fixture update, the design is wrong, so stop and raise it.
   ids this slice replaces. Save as docs/features/stock-shares/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: test
 - size: M
 ```
 
