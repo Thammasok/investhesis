@@ -24,6 +24,8 @@ export default {
   "thesisDateFormat": "ต้องเป็นวันที่ในรูปแบบ YYYY-MM-DD",
   "thesisDateFuture": "ต้องไม่เป็นวันในอนาคต",
   "thesisTargetPriceFormat": "ต้องมากกว่า 0 โดยมีหลักก่อนจุดทศนิยมไม่เกิน 14 หลักและหลังจุดทศนิยมไม่เกิน 4 หลัก",
+  "transactionTimeFormat": "ต้องเป็นเวลาในรูปแบบ HH:mm",
+  "transactionNoteLength": "ต้องไม่เกิน 500 ตัวอักษร",
   "chainNotFound": "ห่วงโซ่คุณค่านี้ไม่มีอยู่แล้ว",
   "chainExists_other": "มีห่วงโซ่ชื่อ \"{{name}}\" อยู่แล้ว ซึ่งมี {{count}} หุ้น",
   "chainLimit": "มีห่วงโซ่ได้ไม่เกิน 200 ห่วงโซ่",

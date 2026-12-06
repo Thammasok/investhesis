@@ -42,13 +42,13 @@ describe('Held marker on the list page and the stock page', () => {
 
   it('TC-C-412: the stock page shows Held with the shares when known, and Held alone when not', async () => {
     const { unmount } = renderApp(`/stocks/${nvda.id}`, new StubApi({ 'GET /stocks': { items: [nvda] }, 'GET /lists': { items: [] }, [`GET /stocks/${nvda.id}`]: nvda }))
-    const card = (await screen.findByRole('heading', { level: 2, name: 'Holding' })).closest('[data-slot="card"]') as HTMLElement
+    const card = (await screen.findByRole('heading', { level: 2, name: 'Position' })).closest('[data-slot="card"]') as HTMLElement
     expect(within(card).getByText('Held')).toBeInTheDocument()
     expect(within(card).getByText('120.5')).toBeInTheDocument()
     unmount()
 
     renderApp(`/stocks/${pttep.id}`, new StubApi({ 'GET /stocks': { items: [pttep] }, 'GET /lists': { items: [] }, [`GET /stocks/${pttep.id}`]: pttep }))
-    const card2 = (await screen.findByRole('heading', { level: 2, name: 'Holding' })).closest('[data-slot="card"]') as HTMLElement
+    const card2 = (await screen.findByRole('heading', { level: 2, name: 'Position' })).closest('[data-slot="card"]') as HTMLElement
     expect(within(card2).getByText('Held')).toBeInTheDocument()
     expect(within(card2).getByText('Amount not entered.')).toBeInTheDocument()
   })

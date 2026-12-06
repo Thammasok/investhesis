@@ -43,3 +43,17 @@ export function decimalForInput(text: string | null): string {
   const scaled = parseDecimal(text, API_SCALE)
   return scaled === null ? text : trimmed(formatDecimal(scaled, API_SCALE), 0).replaceAll(',', '')
 }
+
+/** `"110.5000"` to `$110.5000`: every place the API sends, for an average cost. */
+export function formatExactMoney(text: string | null, currency: CostCurrency): string | null {
+  if (text === null) return null
+  const scaled = parseDecimal(text, API_SCALE)
+  return scaled === null ? null : `${SYMBOL[currency]}${group(formatDecimal(scaled, API_SCALE).split('.')[0] ?? '0')}.${formatDecimal(scaled, API_SCALE).split('.')[1] ?? '0000'}`
+}
+
+/** `"100.0000"` to `$100`, `"95.5000"` to `$95.5`: no more places than the figure needs. */
+export function formatPlainMoney(text: string | null, currency: CostCurrency): string | null {
+  if (text === null) return null
+  const scaled = parseDecimal(text, API_SCALE)
+  return scaled === null ? null : `${SYMBOL[currency]}${trimmed(formatDecimal(scaled, API_SCALE), 0)}`
+}

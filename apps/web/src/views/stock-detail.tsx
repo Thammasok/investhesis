@@ -10,12 +10,14 @@ import { useBindOverlay } from '@/features/favorites/use-favorite-overlay'
 import { ClassificationCard } from '@/features/stocks/components/classification-card'
 import { StockChainsCard } from '@/features/stocks/components/stock-chains-card'
 import { DeleteStockDialog } from '@/features/stocks/components/delete-stock-dialog'
-import { HoldingCard } from '@/features/stocks/components/holding-card'
 import { StockListsCard } from '@/features/stocks/components/stock-lists-card'
 import { identityLine } from '@/features/stocks/format'
 import type { StockDetailData } from '@/features/stocks/stocks-data'
 import type { Stock } from '@/features/stocks/types'
 import { RelationsPanel } from '@/features/relations/components/relations-panel'
+import { PositionCard } from '@/features/transactions/components/position-card'
+import { TransactionsPanel } from '@/features/transactions/components/transactions-panel'
+import { TransactionsSection } from '@/features/transactions/components/transactions-section'
 import { ThesisPanel } from '@/features/theses/components/thesis-panel'
 import { STOCK_ROUTE_ID } from '@/routers/route-ids'
 
@@ -23,7 +25,7 @@ export function Component() {
   const { t } = useTranslation('stocks')
   // The `:id` route loads the stock (it also gives the breadcrumb its ticker); this page loads the lists.
   const stock = useRouteLoaderData(STOCK_ROUTE_ID) as Stock
-  const { lists, theses, relations, relationReads } = useLoaderData() as StockDetailData
+  const { lists, theses, transactions, relations, relationReads } = useLoaderData() as StockDetailData
   useBindOverlay(stock)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
@@ -66,18 +68,23 @@ export function Component() {
           </>
         }
       />
+      <TransactionsPanel stock={stock} transactions={transactions}>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <ClassificationCard stock={stock} />
+          {/* Below lg Position follows Classification; from lg it sits at the top of the right column. */}
+          <PositionCard className="lg:hidden" />
+          <TransactionsSection />
           <StockChainsCard stock={stock} />
           <RelationsPanel stock={stock} relations={relations} reads={relationReads} onCount={setRelationCount} />
         </div>
         <div className="flex flex-col gap-6">
-          <HoldingCard stock={stock} />
+          <PositionCard className="hidden lg:flex" />
           <StockListsCard stock={stock} lists={lists} />
           <ThesisPanel stock={stock} theses={theses} onCount={setThesisCount} />
         </div>
       </div>
+      </TransactionsPanel>
       <Outlet />
       <DeleteStockDialog stock={stock} thesisCount={thesisCount} relationCount={relationCount} open={confirmOpen} onOpenChange={setConfirmOpen} returnFocusTo={moreRef} />
     </section>

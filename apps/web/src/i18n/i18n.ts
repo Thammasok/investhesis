@@ -11,6 +11,7 @@ import enLenses from '@/i18n/locales/en/lenses'
 import enLists from '@/i18n/locales/en/lists'
 import enProblems from '@/i18n/locales/en/problems'
 import enRelations from '@/i18n/locales/en/relations'
+import enShares from '@/i18n/locales/en/shares'
 import enStocks from '@/i18n/locales/en/stocks'
 import enTheses from '@/i18n/locales/en/theses'
 import enValidation from '@/i18n/locales/en/validation'
@@ -25,6 +26,7 @@ import thLenses from '@/i18n/locales/th/lenses'
 import thLists from '@/i18n/locales/th/lists'
 import thProblems from '@/i18n/locales/th/problems'
 import thRelations from '@/i18n/locales/th/relations'
+import thShares from '@/i18n/locales/th/shares'
 import thStocks from '@/i18n/locales/th/stocks'
 import thTheses from '@/i18n/locales/th/theses'
 import thValidation from '@/i18n/locales/th/validation'
@@ -52,6 +54,7 @@ export const resources = {
     chains: enChains,
     theses: enTheses,
     relations: enRelations,
+    shares: enShares,
     lenses: enLenses,
     validation: enValidation,
     problems: enProblems,
@@ -68,6 +71,7 @@ export const resources = {
     chains: thChains,
     theses: thTheses,
     relations: thRelations,
+    shares: thShares,
     lenses: thLenses,
     validation: thValidation,
     problems: thProblems,

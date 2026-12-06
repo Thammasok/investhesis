@@ -197,7 +197,7 @@ describe('thesis section cases', () => {
 
     const alert = await screen.findByRole('alert', {}, { timeout: 4000 })
     expect(alert).toHaveTextContent("Couldn't load the thesis entries.")
-    for (const name of ['Classification', 'Holding']) expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+    for (const name of ['Classification', 'Position']) expect(screen.getAllByRole('heading', { name })[0]).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Lists' })).toBeInTheDocument()
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', `/stocks/${usd.id}/edit`)

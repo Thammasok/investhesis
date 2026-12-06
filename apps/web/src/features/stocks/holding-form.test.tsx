@@ -50,7 +50,7 @@ async function openEdit(stock = held(), patch: unknown = stock) {
 describe('stock form: holding (create)', () => {
   it('TC-C-401: the card shows only the checkbox until ticked; focus stays; Tab order', async () => {
     const { user } = await openNew()
-    expect(screen.getByRole('heading', { level: 2, name: 'Holding' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Position' })).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /^Shares/ })).not.toBeInTheDocument()
     const box = screen.getByRole('checkbox', { name: 'I hold this stock' })
     box.focus()

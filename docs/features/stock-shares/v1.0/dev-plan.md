@@ -60,7 +60,7 @@ report together with the id that replaces it.
   Covers FR-001, FR-003, FR-004, FR-005, FR-006, FR-013, NFR-005.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: test
 - size: M
 ```
 
@@ -202,7 +202,7 @@ reads the clock. `rational.ts` is internal: do not export it from `index.ts`.
   NFR-003.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: test
 - size: S
 ```
 
@@ -284,7 +284,7 @@ the migration applied to seeded data.
   Covers FR-001..FR-008, FR-015, NFR-001, NFR-003, NFR-004.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: backlog
+- status: test
 - size: L
 ```
 
@@ -430,7 +430,7 @@ unit:
   TC id mapped in a comment to its replacement. Covers FR-007, FR-010 (API), FR-013, NFR-008.
 - agent: software-engineer-backend
 - depends_on: [T-003]
-- status: backlog
+- status: test
 - size: M
 ```
 
@@ -527,7 +527,7 @@ module needs no hook for it.
   NFR-007.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: test
 - size: M
 ```
 

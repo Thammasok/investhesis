@@ -35,7 +35,7 @@ const undoOf = (message: string) => {
 
 const card = () => screen.getByRole('heading', { level: 2, name: 'Holding', hidden: true }).closest('[data-slot="card"]') as HTMLElement
 const open = async (name: string) => {
-  const stock = await screen.findByRole('heading', { level: 2, name: 'Holding' })
+  const stock = await screen.findByRole('heading', { level: 2, name: 'Position' })
   void stock
   await userEvent.click(within(card()).getByRole('button', { name }))
   return screen.findByRole('dialog', { name: /Holding · / })
@@ -50,7 +50,7 @@ beforeEach(() => {
 describe('holding card', () => {
   it('TC-C-406: not held shows the text and Mark as held only', async () => {
     renderApp('/stocks/s-AAPL', holdingApi(makeStock({ ticker: 'AAPL' })))
-    await screen.findByRole('heading', { level: 2, name: 'Holding' })
+    await screen.findByRole('heading', { level: 2, name: 'Position' })
     const c = within(card())
     expect(c.getByText('Not held')).toBeInTheDocument()
     expect(c.getByRole('button', { name: 'Mark as held' })).toBeInTheDocument()
@@ -60,7 +60,7 @@ describe('holding card', () => {
 
   it('TC-C-406: held without amounts says so', async () => {
     renderApp('/stocks/s-PTTEP', holdingApi(makeStock({ ticker: 'PTTEP', holding: { shares: null, averageCost: null, costCurrency: 'THB' } })))
-    await screen.findByRole('heading', { level: 2, name: 'Holding' })
+    await screen.findByRole('heading', { level: 2, name: 'Position' })
     const c = within(card())
     expect(c.getByText('Held')).toBeInTheDocument()
     expect(c.getByText('Amount not entered.')).toBeInTheDocument()
@@ -70,7 +70,7 @@ describe('holding card', () => {
 
   it('TC-U-461: the card shows shares, average cost and cost', async () => {
     renderApp('/stocks/s-NVDA', holdingApi(makeStock({ ticker: 'NVDA', holding: held() })))
-    await screen.findByRole('heading', { level: 2, name: 'Holding' })
+    await screen.findByRole('heading', { level: 2, name: 'Position' })
     const c = within(card())
     expect(c.getByText('Shares').nextElementSibling).toHaveTextContent('120.5')
     expect(c.getByText('Average cost').nextElementSibling).toHaveTextContent('$412.33')
@@ -83,7 +83,7 @@ describe('holding card', () => {
     ['cost only', { shares: null }, 'Average cost', 'Cost'],
   ])('TC-C-406: %s shows its row, no Cost row and the hint', async (_n, partial, row, missing) => {
     renderApp('/stocks/s-NVDA', holdingApi(makeStock({ ticker: 'NVDA', holding: held(partial) })))
-    await screen.findByRole('heading', { level: 2, name: 'Holding' })
+    await screen.findByRole('heading', { level: 2, name: 'Position' })
     const c = within(card())
     expect(c.getByText(row)).toBeInTheDocument()
     expect(c.queryByText(missing, { selector: 'dt' })).not.toBeInTheDocument()
@@ -93,7 +93,7 @@ describe('holding card', () => {
 
   it('TC-C-406: a THB cost on a TH stock and a USD cost keep their own symbol', async () => {
     renderApp('/stocks/s-KBANK', holdingApi(makeStock({ ticker: 'KBANK', market: 'TH', currency: 'THB', holding: held({ shares: '1000.0000', averageCost: '20.5000', costCurrency: 'THB' }) })))
-    await screen.findByRole('heading', { level: 2, name: 'Holding' })
+    await screen.findByRole('heading', { level: 2, name: 'Position' })
     expect(within(card()).getByText('Cost').nextElementSibling).toHaveTextContent('฿20,500.00')
   })
 
@@ -103,7 +103,7 @@ describe('holding card', () => {
     ['99999999999999.9999', '99999999999999.9999', 'THB', '฿9,999,999,999,999,999,980,000,000,000.00'],
   ] as const)('TC-C-407: cost of %s x %s is exact', async (shares, averageCost, costCurrency, expected) => {
     renderApp('/stocks/s-X', holdingApi(makeStock({ ticker: 'X', holding: { shares, averageCost, costCurrency } })))
-    await screen.findByRole('heading', { level: 2, name: 'Holding' })
+    await screen.findByRole('heading', { level: 2, name: 'Position' })
     expect(within(card()).getByText('Cost').nextElementSibling).toHaveTextContent(expected)
   })
 })

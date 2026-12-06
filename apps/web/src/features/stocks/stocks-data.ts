@@ -5,6 +5,7 @@ import { serverMessageText } from '@/i18n/messages'
 import { ApiError, type ApiClient } from '@/lib/api-client'
 import { changeThesis, isThesisIntent, type ThesisActionResult } from '@/features/theses/thesis-actions'
 import type { Thesis } from '@/features/theses/types'
+import type { TransactionLog } from '@/features/transactions/types'
 import { changeRelation, isRelationIntent, type RelationActionResult } from '@/features/relations/relations-actions'
 import type { PastePreview, RelationReads, SavedStock, StockRelations } from '@/features/relations/types'
 import type { ListSummary, Stock } from './types'
@@ -30,6 +31,8 @@ export type StockDetailData = {
   lists: ListSummary[]
   /** Not awaited: the page shows the stock first and the Thesis section streams in (thesis-log ADR-004). */
   theses: Promise<Thesis[]>
+  /** Not awaited: the Position card and Transactions section stream in together (stock-shares T-005). */
+  transactions: Promise<TransactionLog>
   /** Not awaited either: the Relations section streams in beside it (stock-relations ADR-307). */
   relations: Promise<StockRelations>
   /** What the relation dialogs read on their own, bound to the API client. */
@@ -49,10 +52,12 @@ export const createStockDetailLoader =
       .then((r) => r.items)
     // The page reads it later through `Await`; until then a rejection must not count as unhandled.
     theses.catch(() => undefined)
+    const transactions = api.get<TransactionLog>(`/stocks/${encodeURIComponent(params.id ?? '')}/transactions`)
+    transactions.catch(() => undefined)
     const relations = api.get<StockRelations>(`/stocks/${encodeURIComponent(params.id ?? '')}/relations`)
     relations.catch(() => undefined)
     const lists = await api.get<{ items: ListSummary[] }>('/lists')
-    return { lists: lists.items, theses, relations, relationReads: relationReads(api) }
+    return { lists: lists.items, theses, transactions, relations, relationReads: relationReads(api) }
   }
 
 /** The reads of the relation dialogs: the saved stocks and outside companies, and the figures of a link. */
@@ -76,6 +81,11 @@ export type HoldingActionResult =
   | { intent: 'set-holding' | 'clear-holding'; ok: true; ticker: string; undo: boolean }
   | { intent: 'set-holding' | 'clear-holding'; ok: false; message: string; undo: boolean; field?: 'shares' | 'averageCost' }
 
+/** What `set-held-unknown` and `clear-held-unknown` answer. */
+export type HeldMarkResult =
+  | { intent: 'set-held-unknown' | 'clear-held-unknown'; ok: true }
+  | { intent: 'set-held-unknown' | 'clear-held-unknown'; ok: false; message: string }
+
 export type DetailActionResult =
   | { intent: Exclude<Intent, 'delete'>; ok: true; listId: string; listName: string }
   | { intent: Intent; ok: false; message: string }
@@ -91,11 +101,12 @@ const isStatus = (error: unknown, status: number) => error instanceof ApiError &
  */
 export const createStockDetailAction =
   (api: ApiClient) =>
-  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HoldingActionResult | ThesisActionResult | RelationActionResult | Response> => {
+  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HoldingActionResult | HeldMarkResult | ThesisActionResult | RelationActionResult | Response> => {
     const form = await request.formData()
     const intentName = text(form, 'intent')
     if (intentName === 'set-holding' || intentName === 'clear-holding')
       return changeHolding(api, params.id ?? '', intentName, form)
+    if (intentName === 'set-held-unknown' || intentName === 'clear-held-unknown') return changeHeldMark(api, params.id ?? '', intentName)
     if (isThesisIntent(intentName)) return changeThesis(api, params.id ?? '', intentName, form)
     if (isRelationIntent(intentName)) return changeRelation(api, params.id ?? '', intentName, form)
     const stockId = encodeURIComponent(params.id ?? '')
@@ -131,6 +142,19 @@ export const createStockDetailAction =
       return { intent, ok: false, message: failureMessage(intent, error, listName, text(form, 'ticker')) }
     }
   }
+
+/** PATCHes `{ holding: {} }` (held, amount not recorded) or `{ holding: null }`. A stock with trades answers 409. */
+async function changeHeldMark(api: ApiClient, id: string, intent: 'set-held-unknown' | 'clear-held-unknown'): Promise<HeldMarkResult> {
+  try {
+    await api.patch(`/stocks/${encodeURIComponent(id)}`, { body: { holding: intent === 'set-held-unknown' ? {} : null } })
+    return { intent, ok: true }
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status === 401) throw error
+    if (error.status === 404) return { intent, ok: false, message: i18n.t('stocks:results.stockGone') }
+    if (error.code === 'has_transactions') return { intent, ok: false, message: i18n.t('shares:position.hasTrades') }
+    return { intent, ok: false, message: i18n.t('shares:position.markFailed') }
+  }
+}
 
 /** PATCHes `{ holding }`: the whole holding (empty fields are `null`), or `null` to stop holding. */
 async function changeHolding(

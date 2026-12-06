@@ -8,6 +8,8 @@ type Handler = (request: Request) => unknown | Promise<unknown>
  * no key includes it). A value that is not a function is returned as is; an unscripted request is a 404
  * so a stray call is visible. Every request is recorded in `calls`.
  */
+const EMPTY_POSITION = { shares: '0.0000', averageCost: null, costBasis: null, minBuyPrice: null, maxBuyPrice: null, count: 0, firstDate: null, lastDate: null, currency: null, soldOut: false }
+
 export class StubApi {
   readonly calls: Request[] = []
   private readonly handlers = new Map<string, Handler>()
@@ -33,6 +35,8 @@ export class StubApi {
     })
     // Unless a test scripts it, a star press is answered with the value it asked for (like the API).
     this.on('PUT /stocks/:id/favorite', (request: Request) => ({ id: request.params?.['id'], favorite: (request.body as { favorite: boolean }).favorite }))
+    // Unless a test scripts it, a stock has no trades and is not held.
+    this.on('GET /stocks/:id/transactions', { position: EMPTY_POSITION, heldUnknown: false, transactions: [] })
     // Unless a test scripts it, a stock has no relations (so a page test does not meet a second failed section).
     this.on('GET /stocks/:id/relations', { parties: {}, relations: [], watchPoints: [] })
     // Unless a test scripts it, the investor has no relations between stocks (the /chains loader reads them with the page).

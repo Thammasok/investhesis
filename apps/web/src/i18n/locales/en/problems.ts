@@ -16,6 +16,7 @@ export default {
   "chain_limit": "You have 200 chains, the most allowed.",
   "not_found": "This item no longer exists.",
   "already_in_list": "The stock is already in this list.",
+  "has_transactions": "This stock has trades, so its position comes from them.",
   "thesis_exists": "This thesis entry already exists.",
   "watch_point_limit": "This stock already has 20 watch points.",
   "watch_point_exists": "This watch point is already there.",
