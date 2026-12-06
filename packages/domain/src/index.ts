@@ -7,7 +7,7 @@ export { ListName } from './list-name.ts'
 export { TEMPLATE_COLUMNS, canonicaliseRow } from './template.ts'
 export type { FieldError, RowResult, TemplateColumn } from './template.ts'
 export { MESSAGES, LENS_LABELS, NOT_SET_LABEL } from './messages.ts'
-export { HoldingInput, SettingsPatch } from './holding-schema.ts'
+export { HeldMark, HoldingInput, SettingsPatch } from './holding-schema.ts'
 export { atLeastPercent, formatDecimal, parseDecimal, percentOneDecimal } from './decimal.ts'
 export { CONCENTRATION_LENSES, VALUE_SCALE, groupConcentration, valueAtCost } from './concentration.ts'
 export type {
@@ -27,7 +27,7 @@ export type {
   LensFilterKey,
   StockFilter,
 } from './filters.ts'
-export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
+export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, BackupV6, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
 export type { ExportableStock } from './export.ts'
 export {
   THESIS_INVALIDATION_MAX,
@@ -113,3 +113,25 @@ export type {
   PasteSection,
   TickerPart,
 } from './relations-paste.ts'
+export {
+  MAX_TRANSACTIONS_PER_STOCK,
+  TRANSACTION_NOTE_MAX,
+  TRANSACTION_TYPES,
+  firstNegative,
+  holdingOfPosition,
+  logCurrency,
+  orderTransactions,
+  positionOf,
+  transactionInput,
+  transactionPatch,
+} from './share-transactions.ts'
+export type {
+  Position as SharePosition,
+  PositionHolding,
+  Transaction,
+  TransactionCurrency,
+  TransactionInput,
+  TransactionPatch,
+  TransactionSchemaArgs,
+  TransactionType,
+} from './share-transactions.ts'

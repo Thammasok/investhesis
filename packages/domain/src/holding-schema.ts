@@ -41,3 +41,9 @@ export const SettingsPatch = z.looseObject(settingsShape).superRefine((v, ctx) =
   rejectUnknownKeys(v, Object.keys(settingsShape), ctx)
 })
 export type SettingsPatch = z.output<typeof SettingsPatch>
+
+/** The only holding body the stock routes take now: `{}` = held, amount not recorded (stock-shares ADR-004). Amount keys fail with their path. */
+export const HeldMark = z.looseObject({}).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, [], ctx)
+})
+export type HeldMark = z.output<typeof HeldMark>

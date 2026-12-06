@@ -75,3 +75,12 @@ describe('SettingsPatch language', () => {
     expect(issues.map((i) => [i.path, i.message])).toEqual([[['language'], 'must be one of: en, th']])
   })
 })
+
+describe('HeldMark', () => {
+  it('TC-U-1654 accepts {} and names an amount key by its path', async () => {
+    const { HeldMark } = await import('./holding-schema.ts')
+    expect(HeldMark.safeParse({}).success).toBe(true)
+    const r = HeldMark.safeParse({ shares: '10', averageCost: '5' })
+    expect(r.error?.issues.map((i) => i.path.join('.')).sort()).toEqual(['averageCost', 'shares'])
+  })
+})

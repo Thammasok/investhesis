@@ -217,6 +217,34 @@ export const BackupV5 = z.strictObject({
 })
 export type BackupV5 = z.output<typeof BackupV5>
 
+// Stock Shares v1.0 (FR-013): format version 6 is version 5 plus the share transactions. The design
+// called this version 5; Favorite Stocks took 5 first.
+const backupTransactionShape = {
+  id: z.uuid(),
+  stockId: z.uuid(),
+  type: z.enum(['buy', 'sell']),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable(),
+  shares: z.string(),
+  price: z.string(),
+  fee: z.string().nullable(),
+  currency: z.enum(['USD', 'THB']),
+  note: z.string().nullable(),
+  openingBalance: z.boolean(),
+  createdAt: iso,
+  updatedAt: iso,
+}
+// Unknown keys fail with the key as the path (`transactions.0.bogus`).
+const BackupTransaction = z.looseObject(backupTransactionShape).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(backupTransactionShape), ctx)
+})
+export const BackupV6 = z.strictObject({
+  ...BackupV5.shape,
+  formatVersion: z.literal(6),
+  transactions: z.array(BackupTransaction),
+})
+export type BackupV6 = z.output<typeof BackupV6>
+
 /** The current backup version. */
-export const Backup = BackupV5
-export type Backup = BackupV5
+export const Backup = BackupV6
+export type Backup = BackupV6

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
+import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV6, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
 import { canonicaliseRow, TEMPLATE_COLUMNS } from './template.ts'
 import { StockInput } from './stock-schema.ts'
 
@@ -225,7 +225,7 @@ describe('BackupV2', () => {
 
   it('TC-U-709: accepts theses and keeps the strict rule', () => {
     expect(BackupV2.safeParse(v2).success).toBe(true)
-    expect(Backup).toBe(BackupV5)
+    expect(Backup).toBe(BackupV6)
     const extra = BackupV2.safeParse({ ...v2, theses: [{ ...thesis, userId: 'x' }] })
     expect(extra.error?.issues[0]?.path).toEqual(['theses', 0, 'userId'])
     const { theses: _theses, ...v1Shape } = { ...v2, formatVersion: 1 }
@@ -280,9 +280,9 @@ describe('favorite column and BackupV5 (v1.0)', () => {
   })
 
   it('TC-U-1706: the new backup needs a boolean favorite on every stock', () => {
-    const path = (v: unknown) => Backup.safeParse(v).error?.issues[0]?.path
+    const path = (v: unknown) => BackupV5.safeParse(v).error?.issues[0]?.path
     expect(path(v5(stock))).toEqual(['stocks', 0, 'favorite'])
-    expect(Backup.safeParse(v5({ ...stock, favorite: true })).success).toBe(true)
+    expect(BackupV5.safeParse(v5({ ...stock, favorite: true })).success).toBe(true)
     expect(path(v5({ ...stock, favorite: 'yes' }))).toEqual(['stocks', 0, 'favorite'])
   })
 
