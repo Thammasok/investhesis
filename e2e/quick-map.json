@@ -4,6 +4,7 @@
   "apps/web/src/features/chains/graph/": ["vcg-*", "sr-chains*"],
   "apps/web/src/features/concentration/": ["hc-concentration*", "sfe-concentration*"],
   "apps/web/src/features/exports/": ["sfe-export*"],
+  "apps/web/src/features/favorites/": ["fs-*"],
   "apps/web/src/features/imports/": ["sl-import*"],
   "apps/web/src/features/lists/": ["sl-lists*"],
   "apps/web/src/features/stock-filters/": ["sfe-*"],
