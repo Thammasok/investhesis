@@ -92,6 +92,16 @@ export async function updateStock(db: DbOrTx, userId: string, id: string, change
   return rows.length === 0 ? undefined : findOwnedStock(db, userId, id)
 }
 
+/** Favorite stocks ADR-001/002: writes only the flag and leaves `updated_at` alone. Undefined when the stock is not the user's. */
+export async function setFavorite(db: DbOrTx, userId: string, id: string, value: boolean): Promise<{ id: string; favorite: boolean } | undefined> {
+  const [row] = await db
+    .update(stocks)
+    .set({ favorite: value })
+    .where(and(eq(stocks.id, id), eq(stocks.userId, userId)))
+    .returning({ id: stocks.id, favorite: stocks.favorite })
+  return row
+}
+
 /** Moves `updated_at` only (a membership change counts as a stock write). */
 export async function touchStock(db: DbOrTx, userId: string, id: string): Promise<void> {
   await db.update(stocks).set({ updatedAt: new Date() }).where(and(eq(stocks.id, id), eq(stocks.userId, userId)))

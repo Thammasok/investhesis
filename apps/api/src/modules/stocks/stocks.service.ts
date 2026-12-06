@@ -79,8 +79,14 @@ export async function setStockChains(tx: Parameters<Parameters<Db['transaction']
 }
 
 function toInput(row: repo.StockRow): Record<string, unknown> {
-  const { id: _id, chains: _chains, currency: _currency, lensSources: _sources, listIds: _lists, holding: _holding, createdAt: _c, updatedAt: _u, ...rest } = row
+  const { id: _id, chains: _chains, currency: _currency, lensSources: _sources, listIds: _lists, holding: _holding, favorite: _favorite, createdAt: _c, updatedAt: _u, ...rest } = row
   return rest
+}
+
+export async function setFavorite(db: Db, userId: string, id: string, favorite: boolean): Promise<{ id: string; favorite: boolean }> {
+  const row = await repo.setFavorite(db, userId, id, favorite)
+  if (!row) throw notFound()
+  return row
 }
 
 export async function listStocks(db: Db, userId: string, listId?: string): Promise<StockView[]> {

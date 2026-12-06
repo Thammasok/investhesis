@@ -12,7 +12,7 @@ describe('FavoriteInput', () => {
     const paths = bodies.map((b) => {
       const issues = FavoriteInput.safeParse(b).error?.issues ?? []
       expect(issues).toHaveLength(1)
-      return issues[0]?.path[0] ?? (issues[0]?.code === 'unrecognized_keys' ? (issues[0] as { keys: string[] }).keys[0] : undefined)
+      return issues[0]?.path[0]
     })
     expect(paths).toEqual(['favorite', 'favorite', 'favorite', 'favorite', 'extra'])
   })

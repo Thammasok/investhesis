@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { BackupV4, EXPORT_COLUMNS } from '../packages/domain/src/index.ts'
+import { BackupV5, EXPORT_COLUMNS } from '../packages/domain/src/index.ts'
 import { parseCsv } from './lib/sfe.ts'
 import { ADVICE, addEntry, addFirstEntry, addViaUi, countText, dateBox, deleteConfirm, editButton, entryCards, entryDialog, entryWith, fillEntry, localToday, noteBox, openAdd, openStock, sectionCard, seedStockOnly, seedWithEntries, shown, ZONE } from './lib/tl.ts'
 import { apiAs, newUser, openSignedIn, settled, th, toast, us } from './lib/sl.ts'
@@ -170,8 +170,8 @@ test.describe('the stock and the backup', () => {
     const csv = await download(page, () => page.getByRole('button', { name: 'Download CSV' }).click())
 
     const text = json.bytes.toString('utf8')
-    const backup = BackupV4.parse(JSON.parse(text))
-    expect(backup.formatVersion).toBe(4)
+    const backup = BackupV5.parse(JSON.parse(text))
+    expect(backup.formatVersion).toBe(5)
     const stored = [...(await seed.api.theses(seed.nvda.id)), ...(await seed.api.theses(aapl.id))]
     const byStock = [...stored].sort((a, b) => (a.stockId < b.stockId ? -1 : a.stockId > b.stockId ? 1 : 0))
     expect(backup.theses).toEqual(byStock)

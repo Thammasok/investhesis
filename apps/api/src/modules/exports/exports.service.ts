@@ -1,4 +1,4 @@
-import { BACKUP_FORMAT, EXPORT_COLUMNS, exportRow, toDelimited, type BackupV4, type Thesis } from '@investhesis/domain'
+import { BACKUP_FORMAT, EXPORT_COLUMNS, exportRow, toDelimited, type BackupV5, type Thesis } from '@investhesis/domain'
 import type { Db } from '../../db/client.ts'
 import { toThesis } from '../theses/theses.service.ts'
 import { listThesesForUser } from '../theses/theses.repository.ts'
@@ -17,14 +17,14 @@ const byMarketThenTicker = (a: StockView, b: StockView) =>
 
 type Snapshot = {
   stocks: StockView[]
-  lists: BackupV4['lists']
-  settings: BackupV4['settings']
-  chains: BackupV4['chains']
-  chainMembers: Map<string, BackupV4['stocks'][number]['chains']>
+  lists: BackupV5['lists']
+  settings: BackupV5['settings']
+  chains: BackupV5['chains']
+  chainMembers: Map<string, BackupV5['stocks'][number]['chains']>
   theses: Thesis[]
-  outsideCompanies: BackupV4['outsideCompanies']
-  relations: BackupV4['relations']
-  watchPoints: BackupV4['watchPoints']
+  outsideCompanies: BackupV5['outsideCompanies']
+  relations: BackupV5['relations']
+  watchPoints: BackupV5['watchPoints']
   listNames: Map<string, string>
 }
 
@@ -49,7 +49,7 @@ async function snapshot(db: Db, userId: string): Promise<Snapshot> {
         createdAt: c.createdAt,
         updatedAt: c.updatedAt,
       }))
-      const chainMembers = new Map<string, BackupV4['stocks'][number]['chains']>()
+      const chainMembers = new Map<string, BackupV5['stocks'][number]['chains']>()
       for (const m of await listAllMemberships(tx, userId)) {
         chainMembers.set(m.stockId, [...(chainMembers.get(m.stockId) ?? []), { chainId: m.chainId, position: m.position, addedAt: m.addedAt }])
       }
@@ -100,14 +100,14 @@ async function snapshot(db: Db, userId: string): Promise<Snapshot> {
 }
 
 /**
- * FR-016, thesis-log FR-010, value-chains FR-216: the JSON backup (format version 4: version 3 plus outside companies, relations and watch points; version 3 was version 2 with the managed chains; a stock
+ * FR-016, thesis-log FR-010, value-chains FR-216: the JSON backup (format version 5: version 4 plus `favorite` on every stock; version 4 was version 3 plus outside companies, relations and watch points; version 3 was version 2 with the managed chains; a stock
  * carries its memberships and not the two old chain fields). A stock carries no `listIds`; membership is stated once, on the list.
  */
-export async function buildBackup(db: Db, userId: string, now: Date): Promise<BackupV4> {
+export async function buildBackup(db: Db, userId: string, now: Date): Promise<BackupV5> {
   const { stocks, lists, settings, theses, chains, chainMembers, outsideCompanies, relations, watchPoints } = await snapshot(db, userId)
   return {
     format: BACKUP_FORMAT,
-    formatVersion: 4,
+    formatVersion: 5,
     exportedAt: now.toISOString(),
     chains,
     stocks: stocks.map(({ listIds: _listIds, chains: _chains, ...stock }) => ({
@@ -127,7 +127,7 @@ export async function buildBackup(db: Db, userId: string, now: Date): Promise<Ba
 /** FR-015: the CSV backup, BOM first, one row per stock, header only when there are none. */
 export async function backupCsv(db: Db, userId: string): Promise<string> {
   const { stocks, listNames } = await snapshot(db, userId)
-  return BOM + toDelimited([EXPORT_COLUMNS, ...stocks.map((s) => exportRow({ ...s, favorite: false /* T-002 reads the column */ }, listNames))], ',')
+  return BOM + toDelimited([EXPORT_COLUMNS, ...stocks.map((s) => exportRow(s, listNames))], ',')
 }
 
 /** `investhesis-backup-YYYY-MM-DD.<ext>` with the UTC date; the web names the saved file by local date. */

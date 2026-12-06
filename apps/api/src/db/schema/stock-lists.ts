@@ -1,4 +1,4 @@
-import { jsonb, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, jsonb, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 const app = pgSchema('app')
 
@@ -27,6 +27,7 @@ export const stocks = app.table('stocks', {
   moat: text('moat'),
   themes: text('themes').array().notNull().default([]),
   volatility: text('volatility'),
+  favorite: boolean('favorite').notNull().default(false),
   lensSources: jsonb('lens_sources').$type<Record<string, LensSource>>().notNull().default({}),
   createdAt: stamp(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import type { ZodTypeProvider } from '@fastify/type-provider-zod'
 import { z } from 'zod'
-import { HoldingInput, StockInput, StockPatch } from '@investhesis/domain'
+import { FavoriteInput, HoldingInput, StockInput, StockPatch } from '@investhesis/domain'
 import type { Db } from '../../db/client.ts'
 import { AppError } from '../../lib/app-error.ts'
 import { requireIdentity } from '../../plugins/authenticate.ts'
@@ -79,6 +79,7 @@ const StockOut = z.object({
   lensSources: z.record(z.string(), z.enum(['manual', 'default'])),
   listIds: z.array(z.uuid()),
   holding: HoldingOut,
+  favorite: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -147,6 +148,19 @@ export const stocksRoutes: FastifyPluginAsync<{ db: Db | undefined }> = async (a
       },
     },
     async (req) => service.updateStock(need(), requireIdentity(req).userId, req.params.id, req.body.patch, req.body.holding),
+  )
+
+  r.put(
+    '/stocks/:id/favorite',
+    {
+      schema: {
+        tags: ['stocks'],
+        params: StockId,
+        body: FavoriteInput,
+        response: { 200: z.object({ id: z.uuid(), favorite: z.boolean() }), 400: ProblemOut, 401: ProblemOut, 404: ProblemOut },
+      },
+    },
+    async (req) => service.setFavorite(need(), requireIdentity(req).userId, req.params.id, req.body.favorite),
   )
 
   r.delete(

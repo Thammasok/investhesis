@@ -179,7 +179,7 @@ unit:
   NFR-001 (API), NFR-003, NFR-006, ADR-001, ADR-002.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: backlog
+- status: review
 - size: M
 ```
 

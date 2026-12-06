@@ -139,15 +139,15 @@ describe('paste save', () => {
 })
 
 describe('backup', () => {
-  it('TC-A-1543 carries the companies, relations and watch points in format version 4', async () => {
+  it('TC-A-1543 carries the companies, relations and watch points in format version 5', async () => {
     const x = await seeded()
     await call(x.app, 'POST', `/stocks/${x.s.NVDA}/watch-points`, { text: 'Watch' })
     const res = await call(x.app, 'GET', '/exports/backup.json')
     const body = res.json()
-    expect(body.formatVersion).toBe(4)
+    expect(body.formatVersion).toBe(5)
     expect([body.outsideCompanies.length, body.relations.length, body.watchPoints.length]).toEqual([1, 2, 1])
-    const { BackupV4 } = await import('@investhesis/domain')
-    expect(BackupV4.safeParse(body).success).toBe(true)
+    const { BackupV5 } = await import('@investhesis/domain')
+    expect(BackupV5.safeParse(body).success).toBe(true)
     expect(body.relations[0]).not.toHaveProperty('userId')
     const stranger = await t.appFor(newUserId())
     const own = (await call(stranger, 'GET', '/exports/backup.json')).json()

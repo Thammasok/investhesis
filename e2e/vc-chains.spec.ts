@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page, type Request } from '@playwright/test'
-import { BackupV4 } from '../packages/domain/src/index.ts'
+import { BackupV5 } from '../packages/domain/src/index.ts'
 import { groupRow, openAs as openConcentration } from './lib/hc.ts'
 import { closeSheet, openSheet, pick, resultLine, searchBox, tableTickers } from './lib/sfe.ts'
 import { apiAs, importButton, newUser, noHorizontalScroll, openSignedIn, pickFile, settled, summaryLine, th, toast, us, chooseTarget } from './lib/sl.ts'
@@ -447,7 +447,7 @@ test('TC-E-927: backups and the stock CSV carry the new name and nothing else ch
     const [file] = await Promise.all([page.waitForEvent('download'), trigger()])
     return readFileSync((await file.path())!, 'utf8')
   }
-  const json = BackupV4.parse(JSON.parse(await get(() => page.getByRole('button', { name: 'Download JSON' }).click())))
+  const json = BackupV5.parse(JSON.parse(await get(() => page.getByRole('button', { name: 'Download JSON' }).click())))
   const csv = await get(() => page.getByRole('button', { name: 'Download CSV' }).click())
   const energyId = json.chains.find((c) => c.name === 'Energy')?.id
   const energy = json.stocks.filter((s) => s.chains.some((c) => c.chainId === energyId)).map((s) => s.ticker).sort()
