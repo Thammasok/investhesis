@@ -27,6 +27,11 @@ export default {
     "noMatch": "No match",
     "option": "{{text}}, {{stocks}}"
   },
+  "noFavorites": {
+    "title": "No favorites yet",
+    "body": "Press the star beside a stock to add it.",
+    "clear": "Clear filters"
+  },
   "noMatches": {
     "title": "No stocks match",
     "body": "Try a different search or fewer filters.",
@@ -36,10 +41,12 @@ export default {
     "label": "Scope",
     "all": "All stocks ({{count}})",
     "held": "Held stocks ({{count}})",
+    "favorites": "Favorites ({{count}})",
     "lists": "Lists",
     "list": "{{name}} ({{count}})",
     "nameAll": "all stocks",
     "nameHeld": "held stocks",
+    "nameFavorites": "favorite stocks",
     "nameList": "list {{name}}"
   },
   "notes": {

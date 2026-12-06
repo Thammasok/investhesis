@@ -32,7 +32,7 @@ describe('scope, filters and search', () => {
     const { router } = await openChains('/chains', apiOf(vcA()))
 
     await userEvent.click(scopeSelect())
-    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['All stocks (12)', 'Held stocks (7)', 'Core (3)'])
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['All stocks (12)', 'Held stocks (7)', 'Favorites (0)', 'Core (3)'])
     expect(within(screen.getByRole('listbox')).getByText('Lists')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('option', { name: /^Held stocks/ }))
     await waitFor(() => expect(router.state.location.search).toBe('?scope=held'))

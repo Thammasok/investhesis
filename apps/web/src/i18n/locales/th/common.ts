@@ -33,6 +33,7 @@ export default {
   },
   "nav": {
     "stocks": "หุ้น",
+    "favorites": "รายการโปรด",
     "concentration": "การกระจุกตัว",
     "chains": "ห่วงโซ่คุณค่า",
     "lists": "รายการ",

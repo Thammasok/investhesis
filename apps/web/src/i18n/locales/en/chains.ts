@@ -120,6 +120,8 @@ export default {
     "noStocksBody": "Add stocks, then give each a value chain and a position.",
     "add": "Add stock",
     "import": "Import",
+    "noneFavorite": "No stock is starred yet.",
+    "markFavorites": "Press the star beside a stock on the Stocks page.",
     "noChainsTitle": "No value chains yet",
     "noChainsBody": "A chain groups your stocks by where they work: upstream, midstream or downstream.",
     "showNoChain_one": "Show the {{count}} stock with no chain",

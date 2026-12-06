@@ -253,7 +253,7 @@ describe('concentration page', () => {
     await open()
     await userEvent.click(screen.getByRole('combobox', { name: 'Scope' }))
     expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual([
-      'All stocks (8)', 'Held stocks (5)', 'Core holdings (3)', 'Empty list (0)',
+      'All stocks (8)', 'Held stocks (5)', 'Favorites (0)', 'Core holdings (3)', 'Empty list (0)',
     ])
     await userEvent.click(screen.getByRole('option', { name: 'Core holdings (3)' }))
     expect(await screen.findByRole('table', { name: /list Core holdings/ })).toBeInTheDocument()

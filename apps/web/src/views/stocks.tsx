@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { LineChartIcon, PlusIcon, UploadIcon } from 'lucide-react'
+import { LineChartIcon, PlusIcon, StarIcon, UploadIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLoaderData } from 'react-router'
 import { PageHeader } from '@/components/page-header'
@@ -20,11 +20,14 @@ import type { StocksPageData } from '@/features/stocks/stocks-data'
 
 export function Component() {
   const { t } = useTranslation('stocks')
+  const { t: tf } = useTranslation('filters')
   const { stocks: loaded, lists } = useLoaderData() as StocksPageData
   // The stars as the investor sees them, so filter and sort agree with them (favorite-stocks ADR-003).
   const stocks = useFavoriteOverlay(loaded)
   const filters = useStockFilters(stocks)
   const empty = stocks.length === 0
+  const picked = filters.state.picks.get('favorite')
+  const onlyFavoriteYes = picked?.size === 1 && picked.has('yes')
   // What the table shows, in the order it shows it: the rows the Export menu writes.
   const ordered = useMemo(
     () => sortStocks(filters.shown, filters.sort.column, filters.sort.direction),
@@ -88,7 +91,22 @@ export function Component() {
             actions={<ExportMenu stocks={ordered} lists={lists} />}
             trailing={<SeeConcentration scope="all" filters={filters.state} />}
           />
-          {filters.shown.length === 0 ? (
+          {filters.shown.length === 0 && onlyFavoriteYes && !stocks.some((s) => s.favorite) ? (
+            <Card className="items-center gap-3 py-12 text-center">
+              <StarIcon className="size-8 text-muted-foreground" aria-hidden="true" />
+              <h2 className="font-heading text-lg font-semibold">{tf('noFavorites.title')}</h2>
+              <p className="text-sm text-muted-foreground">{tf('noFavorites.body')}</p>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  filters.clearFilters(true)
+                  document.getElementById(SEARCH_ID)?.focus()
+                }}
+              >
+                {tf('noFavorites.clear')}
+              </Button>
+            </Card>
+          ) : filters.shown.length === 0 ? (
             <NoMatches
               onClearAll={() => {
                 filters.clearFilters(true)

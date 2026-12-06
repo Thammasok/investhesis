@@ -3,7 +3,7 @@ import type { ListSummary, Stock } from '@/features/stocks/types'
 
 /** What the address's `scope` param asks for, after the fallback. `notes` has one entry per correction. */
 export type ScopeRead = {
-  /** `all`, `held` or a list id. */
+  /** `all`, `held`, `favorites` or a list id. */
   scope: string
   list: ListSummary | null
   notes: string[]
@@ -18,7 +18,7 @@ export function readScope(params: URLSearchParams, lists: readonly ListSummary[]
   if (all.length > 0) {
     const raw = all.length === 1 ? (all[0] as string) : null
     const found = raw === null ? undefined : lists.find((l) => l.id === raw)
-    if (raw === 'all' || raw === 'held') scope = raw
+    if (raw === 'all' || raw === 'held' || raw === 'favorites') scope = raw
     else if (found) {
       scope = found.id
       list = found
@@ -30,6 +30,7 @@ export function readScope(params: URLSearchParams, lists: readonly ListSummary[]
 export function stocksInScope(stocks: readonly Stock[], scope: string): Stock[] {
   if (scope === 'all') return [...stocks]
   if (scope === 'held') return stocks.filter((s) => s.holding !== null)
+  if (scope === 'favorites') return stocks.filter((s) => s.favorite)
   return stocks.filter((s) => s.listIds.includes(scope))
 }
 
@@ -38,5 +39,7 @@ export function scopeName(view: Pick<ScopeRead, 'scope' | 'list'>): string {
     ? i18n.t('filters:scope.nameAll')
     : view.scope === 'held'
       ? i18n.t('filters:scope.nameHeld')
-      : i18n.t('filters:scope.nameList', { name: view.list?.name ?? '' })
+      : view.scope === 'favorites'
+        ? i18n.t('filters:scope.nameFavorites')
+        : i18n.t('filters:scope.nameList', { name: view.list?.name ?? '' })
 }

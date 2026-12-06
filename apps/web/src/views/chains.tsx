@@ -2,6 +2,7 @@ import { chainRelations, type ChainArea } from '@investhesis/domain'
 import { ChartPieIcon } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Card } from '@/components/ui/card'
 import { Link, useFetcher, useFetchers, useLoaderData, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -24,6 +25,7 @@ import { ViewSwitch } from '@/features/chains/components/view-switch'
 import { ChainGraphView } from '@/features/chains/graph/chain-graph-view'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
 import { FilterToolbar } from '@/features/stock-filters/filter-toolbar'
+import { useFavoriteOverlay } from '@/features/favorites/use-favorite-overlay'
 import { ScopeSelect } from '@/features/stock-filters/scope-select'
 import { stocksInScope } from '@/features/stock-filters/scope'
 import { useStockFilters } from '@/features/stock-filters/use-stock-filters'
@@ -57,7 +59,8 @@ const dataOf = (attr: 'chainHeading' | 'chainMenu' | 'areaHeading' | 'stockEntry
 
 export function Component() {
   const { t, i18n } = useTranslation('chains')
-  const { stocks, lists, settings, chains: saved, relations: relationsRead } = useLoaderData() as ChainsData
+  const { stocks: loaded, lists, settings, chains: saved, relations: relationsRead } = useLoaderData() as ChainsData
+  const stocks = useFavoriteOverlay(loaded)
   const [params] = useSearchParams()
   // Notes are worded when read, so a language switch reads again.
   // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -409,6 +412,16 @@ export function Component() {
         <ScopeSelect scope={view.scope} stocks={stocks} lists={lists} onChange={changeScope} id="chains-scope" inline />
       )}
       {switchView}
+      {view.scope === 'favorites' && !noStocks && plan.scopeCount === 0 ? (
+        <Card className="items-center gap-3 py-10 text-center">
+          <p className="text-sm">
+            {t('empty.noneFavorite')}{' '}
+            <Link to="/stocks" className="underline underline-offset-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              {t('empty.markFavorites')}
+            </Link>
+          </p>
+        </Card>
+      ) : null}
       {saved.length > 0 && noChainIds.length > 0 ? <NoChainNote count={noChainIds.length} href={noChainHref} /> : null}
       {hiddenEmpty > 0 ? <HiddenChainsNote count={hiddenEmpty} /> : null}
       {needsRate ? <RateNote /> : null}

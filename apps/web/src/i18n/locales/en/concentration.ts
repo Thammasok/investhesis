@@ -12,7 +12,9 @@ export default {
     "listEmpty": "{{name}} has no stocks yet.",
     "openList": "Open {{name}}",
     "noneHeld": "No stock is marked as held yet.",
-    "markHoldings": "Mark holdings on a stock's page."
+    "markHoldings": "Mark holdings on a stock's page.",
+    "noneFavorite": "No stock is starred yet.",
+    "markFavorites": "Press the star beside a stock on the Stocks page."
   },
   "controls": {
     "groupBy": "Group by",

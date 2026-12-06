@@ -12,6 +12,7 @@ import { ConcentrationSettingsDialog } from '@/features/concentration/components
 import { FallbackNotes, FlagSummary } from '@/features/concentration/components/summary'
 import type { ConcentrationData } from '@/features/concentration/concentration-data'
 import { planView, readView, type Measure } from '@/features/concentration/concentration-model'
+import { useFavoriteOverlay } from '@/features/favorites/use-favorite-overlay'
 import { stocksInScope } from '@/features/stock-filters/scope'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
 import { FilterToolbar } from '@/features/stock-filters/filter-toolbar'
@@ -24,7 +25,8 @@ const KEEP = ['scope', 'lens', 'measure'] as const
 
 export function Component() {
   const { t, i18n } = useTranslation('concentration')
-  const { stocks, lists, settings } = useLoaderData() as ConcentrationData
+  const { stocks: loaded, lists, settings } = useLoaderData() as ConcentrationData
+  const stocks = useFavoriteOverlay(loaded)
   const [params] = useSearchParams()
   const [settingsFocus, setSettingsFocus] = useState<'threshold' | 'rate' | null>(null)
   const settingsButton = useRef<HTMLButtonElement>(null)
@@ -143,9 +145,9 @@ export function Component() {
       ) : emptyScope ? (
         <Card className="items-center gap-3 py-10 text-center">
           <p className="text-sm">
-            {t('empty.noneHeld')}{' '}
+            {view.scope === 'favorites' ? t('empty.noneFavorite') : t('empty.noneHeld')}{' '}
             <Link to="/stocks" className="underline underline-offset-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              {t('empty.markHoldings')}
+              {view.scope === 'favorites' ? t('empty.markFavorites') : t('empty.markHoldings')}
             </Link>
           </p>
         </Card>

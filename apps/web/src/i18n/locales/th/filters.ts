@@ -27,6 +27,11 @@ export default {
     "noMatch": "ไม่พบที่ตรงกัน",
     "option": "{{text}}, {{stocks}}"
   },
+  "noFavorites": {
+    "title": "ยังไม่มีรายการโปรด",
+    "body": "กดดาวข้างหุ้นเพื่อเพิ่มเป็นรายการโปรด",
+    "clear": "ล้างตัวกรอง"
+  },
   "noMatches": {
     "title": "ไม่พบหุ้นที่ตรงกัน",
     "body": "ลองค้นหาด้วยคำอื่นหรือลดตัวกรอง",
@@ -36,10 +41,12 @@ export default {
     "label": "ขอบเขต",
     "all": "หุ้นทั้งหมด ({{count}})",
     "held": "หุ้นที่ถือ ({{count}})",
+    "favorites": "รายการโปรด ({{count}})",
     "lists": "รายการ",
     "list": "{{name}} ({{count}})",
     "nameAll": "หุ้นทั้งหมด",
     "nameHeld": "หุ้นที่ถือ",
+    "nameFavorites": "หุ้นรายการโปรด",
     "nameList": "รายการ {{name}}"
   },
   "notes": {

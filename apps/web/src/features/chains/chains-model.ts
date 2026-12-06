@@ -121,7 +121,8 @@ export function chainStocksHref(scope: string, filters: FilterState, chain: stri
   const picks = new Map(filters.picks)
   picks.set('valueChain', new Set([chain]))
   if (scope === 'held') picks.set('held', new Set(['yes']))
-  const base = scope === 'all' || scope === 'held' ? '/stocks' : `/lists/${scope}`
+  if (scope === 'favorites') picks.set('favorite', new Set(['yes']))
+  const base = scope === 'all' || scope === 'held' || scope === 'favorites' ? '/stocks' : `/lists/${scope}`
   return `${base}${filterSearch({ q: filters.q, picks })}`
 }
 

@@ -469,7 +469,7 @@ unit:
   FR-010..FR-013, FR-016 (these strings), NFR-002, ADR-005.
 - agent: react-vite-developer
 - depends_on: [T-001, T-003]
-- status: backlog
+- status: review
 - size: M
 ```
 

@@ -29,6 +29,7 @@ export function ScopeSelect({ scope, stocks, lists, onChange, id = 'concentratio
         <SelectContent>
           <SelectItem value="all">{t('scope.all', { count: stocks.length })}</SelectItem>
           <SelectItem value="held">{t('scope.held', { count: held })}</SelectItem>
+          <SelectItem value="favorites">{t('scope.favorites', { count: stocks.filter((s) => s.favorite).length })}</SelectItem>
           {lists.length > 0 ? (
             <SelectGroup>
               <SelectLabel>{t('scope.lists')}</SelectLabel>

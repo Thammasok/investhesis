@@ -33,6 +33,7 @@ export default {
   },
   "nav": {
     "stocks": "Stocks",
+    "favorites": "Favorites",
     "concentration": "Concentration",
     "chains": "Value chains",
     "lists": "Lists",

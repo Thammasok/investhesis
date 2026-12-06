@@ -12,7 +12,9 @@ export default {
     "listEmpty": "{{name}} ยังไม่มีหุ้น",
     "openList": "เปิด {{name}}",
     "noneHeld": "ยังไม่มีหุ้นที่ระบุว่าถืออยู่",
-    "markHoldings": "ระบุการถือครองในหน้าของหุ้น"
+    "markHoldings": "ระบุการถือครองในหน้าของหุ้น",
+    "noneFavorite": "ยังไม่มีหุ้นที่ติดดาว",
+    "markFavorites": "กดดาวข้างหุ้นในหน้าหุ้น"
   },
   "controls": {
     "groupBy": "จัดกลุ่มตาม",
