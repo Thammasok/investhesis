@@ -10,6 +10,7 @@ const chain = (id: string, name: string, order: number, position: Position | nul
 })
 const stock = (ticker: string, chains: StockChain[]): FilterableStock => ({
   id: ticker,
+  favorite: false,
   ticker,
   name: ticker,
   exchange: 'NASDAQ',

@@ -32,6 +32,8 @@ export type Stock = {
   volatility: string | null
   /** `null` = not held. */
   holding: Holding | null
+  /** Starred by the investor (favorite-stocks v1.0). */
+  favorite: boolean
   lensSources: Partial<Record<string, 'manual' | 'default'>>
   listIds: string[]
   createdAt: string

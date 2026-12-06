@@ -1,6 +1,8 @@
 export default {
+  "yesNo": { "yes": "Yes", "no": "No" },
   "labels": {
     "held": "Held",
+    "favorite": "Favorite",
     "exchange": "Exchange"
   },
   "toolbar": {

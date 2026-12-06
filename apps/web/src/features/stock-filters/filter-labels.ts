@@ -21,6 +21,7 @@ export function valueLabel(
   if (value === null) return labels.notSet
   if (key === 'valueChain' || key === 'valueChainPosition') return labels.chainValue(key, value, chainNames)
   if (key === 'held') return labels.holdingState(value === 'yes' ? 'held' : 'notHeld')
+  if (key === 'favorite') return loose(t)(`filters:yesNo.${value === 'yes' ? 'yes' : 'no'}`)
   if (key === 'exchange') return value
   return labels.lensValue(key, value)
 }

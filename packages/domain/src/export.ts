@@ -7,7 +7,7 @@ import { THESIS_TYPES } from './theses.ts'
 import { TEMPLATE_COLUMNS } from './template.ts'
 
 /** Columns written by the export that the import recognises and skips (FR-014). */
-export const EXPORT_ONLY_HEADERS = ['lists', 'held', 'shares', 'average_cost', 'cost_currency'] as const
+export const EXPORT_ONLY_HEADERS = ['lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency'] as const
 
 /** FR-012: the template columns in template order, then the export-only ones. */
 export const EXPORT_COLUMNS: readonly string[] = [...TEMPLATE_COLUMNS.map((c) => c.header), ...EXPORT_ONLY_HEADERS]
@@ -43,6 +43,7 @@ export function exportRow(stock: ExportableStock, listNamesById: ReadonlyMap<str
     ...cells,
     names.join(';'),
     h ? 'yes' : 'no',
+    stock.favorite ? 'yes' : 'no',
     h?.shares ?? '',
     h?.averageCost ?? '',
     h ? h.costCurrency : '',
@@ -204,6 +205,18 @@ export const BackupV4 = z.strictObject({
 })
 export type BackupV4 = z.output<typeof BackupV4>
 
+// Favorite Stocks v1.0 (ADR-006): format version 5 is version 4 plus `favorite` on every stock.
+const BackupStockV5Shape = { ...BackupStockV3Shape, favorite: z.boolean() }
+const BackupStockV5 = z.looseObject(BackupStockV5Shape).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(BackupStockV5Shape), ctx)
+})
+export const BackupV5 = z.strictObject({
+  ...BackupV4.shape,
+  formatVersion: z.literal(5),
+  stocks: z.array(BackupStockV5),
+})
+export type BackupV5 = z.output<typeof BackupV5>
+
 /** The current backup version. */
-export const Backup = BackupV4
-export type Backup = BackupV4
+export const Backup = BackupV5
+export type Backup = BackupV5

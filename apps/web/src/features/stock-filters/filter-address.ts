@@ -16,7 +16,7 @@ export type AddressView = { state: FilterState; sort: SortState; notes: string[]
 
 /** What a filter is called on screen: the lens name, or "Held" / "Exchange". */
 export function filterLabel(key: FilterKey, t: AnyT = i18n.t): string {
-  if (key === 'held' || key === 'exchange') return loose(t)(`filters:labels.${key}`)
+  if (key === 'held' || key === 'favorite' || key === 'exchange') return loose(t)(`filters:labels.${key}`)
   return lensLabels(t).lensName(key as LensName)
 }
 

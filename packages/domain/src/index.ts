@@ -2,6 +2,7 @@ export * from './vocabulary.ts'
 export { CYCLE_BY_GICS, resolveEconomicCycle } from './economic-cycle.ts'
 export type { CycleSource, ResolveEconomicCycleArgs, ResolvedCycle } from './economic-cycle.ts'
 export { StockInput, StockPatch } from './stock-schema.ts'
+export { FavoriteInput } from './favorites.ts'
 export { ListName } from './list-name.ts'
 export { TEMPLATE_COLUMNS, canonicaliseRow } from './template.ts'
 export type { FieldError, RowResult, TemplateColumn } from './template.ts'
@@ -26,7 +27,7 @@ export type {
   LensFilterKey,
   StockFilter,
 } from './filters.ts'
-export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
+export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
 export type { ExportableStock } from './export.ts'
 export {
   THESIS_INVALIDATION_MAX,

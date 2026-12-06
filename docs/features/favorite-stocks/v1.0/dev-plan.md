@@ -74,7 +74,7 @@ adds to, and they change in the task that adds them, never by loosening an asser
   FR-014, FR-015 (header list), ADR-006, ADR-007.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
 ```
 
@@ -600,7 +600,7 @@ directly. `chainStocksHref` and `concentrationHref` pass `scope=favorites` throu
   variants. Save as docs/features/favorite-stocks/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
 ```
 

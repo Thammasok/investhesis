@@ -99,7 +99,7 @@ describe('filter sheet', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Filters' })
     const triggers = within(dialog).getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded'))
     expect(triggers.map((b) => b.textContent?.replace(/\(\d+\)/, '').trim())).toEqual([
-      'Market', 'Held', 'Exchange', 'Sector (GICS)', 'SET industry group', 'Value chain position', 'Value chain name',
+      'Market', 'Held', 'Favorite', 'Exchange', 'Sector (GICS)', 'SET industry group', 'Value chain position', 'Value chain name',
       'Size', 'Style', 'Economic cycle', 'Lynch type', 'Life cycle', 'Customers', 'Revenue types', 'Moat', 'Themes',
       'Volatility', 'Index membership',
     ])

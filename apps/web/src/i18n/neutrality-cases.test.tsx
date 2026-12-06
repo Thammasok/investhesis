@@ -298,7 +298,7 @@ describe('order does not depend on language', () => {
     const back = Object.fromEntries(Object.entries(resources.th.lenses.values.gicsSector).map(([en, th]) => [th, en]))
     expect(thai.map((n) => back[n] ?? n)).toEqual(english)
     expect(CONCENTRATION_LENSES.length).toBe(16)
-    expect(STOCK_FILTERS.length).toBe(18)
+    expect(STOCK_FILTERS.length).toBe(19)
   })
 
   it('TC-C-1033 the source has no localeCompare with a locale and no sort by label', async () => {

@@ -178,7 +178,7 @@ test.describe('the stock and the backup', () => {
     expect(text).not.toMatch(/"user_?[iI]d"/)
     expect(text).not.toContain(seed.user.id)
     const rows = parseCsv(csv.bytes.toString('utf8'))
-    expect(rows[0]).toHaveLength(25)
+    expect(rows[0]).toHaveLength(26)
     expect(rows[0]).toEqual([...EXPORT_COLUMNS])
     // fetch().text() drops the BOM the file starts with
     expect(csv.bytes.toString('utf8')).toBe(`\uFEFF${csvBefore}`)

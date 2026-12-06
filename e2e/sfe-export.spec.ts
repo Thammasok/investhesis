@@ -65,7 +65,7 @@ test.describe('export the shown rows', () => {
     await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible()
     await expect(page.getByText('12 new')).toBeVisible()
     await expect(page.getByText('0 error')).toBeVisible()
-    await expect(page.getByText('Lists and holdings columns are not imported: lists, held, shares, average_cost, cost_currency.')).toBeVisible()
+    await expect(page.getByText('Lists and holdings columns are not imported: lists, held, favorite, shares, average_cost, cost_currency.')).toBeVisible()
     await expect(page.getByText(/Unknown column/)).toHaveCount(0)
 
     await chooseTarget(page, 'New list…')
@@ -94,7 +94,7 @@ test.describe('export the shown rows', () => {
     expect(text.startsWith('﻿')).toBe(false)
     const rows = parseCsv(text, '\t')
     expect(rows).toHaveLength(13)
-    expect(rows.every((r) => r.length === 25)).toBe(true)
+    expect(rows.every((r) => r.length === 26)).toBe(true)
     expect(rows[0]).toEqual([...EXPORT_COLUMNS])
 
     // Refused: the browser rejects the write

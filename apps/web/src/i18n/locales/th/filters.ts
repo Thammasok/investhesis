@@ -1,6 +1,8 @@
 export default {
+  "yesNo": { "yes": "ใช่", "no": "ไม่ใช่" },
   "labels": {
     "held": "ถือ",
+    "favorite": "รายการโปรด",
     "exchange": "ตลาดหลักทรัพย์"
   },
   "toolbar": {

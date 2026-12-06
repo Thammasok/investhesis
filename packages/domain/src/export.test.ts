@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Backup, BackupV1, BackupV2, BackupV4, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
+import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
 import { canonicaliseRow, TEMPLATE_COLUMNS } from './template.ts'
 import { StockInput } from './stock-schema.ts'
 
@@ -25,16 +25,17 @@ const base = (over: Partial<ExportableStock>): ExportableStock => ({
   volatility: null,
   indexMembership: [],
   holding: null,
+  favorite: false,
   listIds: [],
   ...over,
 })
 const col = (row: string[], header: string) => row[EXPORT_COLUMNS.indexOf(header)]
 
 describe('EXPORT_COLUMNS and exportRow', () => {
-  it('TC-U-520: the template headers (now 20), then the five export-only columns', () => {
-    expect(EXPORT_COLUMNS).toHaveLength(25)
+  it('TC-U-520: the template headers (now 20), then the six export-only columns', () => {
+    expect(EXPORT_COLUMNS).toHaveLength(26)
     expect(EXPORT_COLUMNS.slice(0, 20)).toEqual(TEMPLATE_COLUMNS.map((c) => c.header))
-    expect(EXPORT_COLUMNS.slice(20)).toEqual(['lists', 'held', 'shares', 'average_cost', 'cost_currency'])
+    expect(EXPORT_COLUMNS.slice(20)).toEqual(['lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency'])
   })
 
   it('TC-U-521: a US stock puts GICS in sector and leaves gics_sector empty', () => {
@@ -42,7 +43,7 @@ describe('EXPORT_COLUMNS and exportRow', () => {
       base({ gicsSector: 'Information Technology', indexMembership: ['S&P 500', 'Nasdaq-100'] }),
       new Map(),
     )
-    expect(row).toHaveLength(25)
+    expect(row).toHaveLength(26)
     expect(col(row, 'sector')).toBe('Information Technology')
     expect(col(row, 'gics_sector')).toBe('')
     expect(col(row, 'index_membership')).toBe('S&P 500;Nasdaq-100')
@@ -120,7 +121,7 @@ describe('EXPORT_COLUMNS and exportRow', () => {
       const result = canonicaliseRow(cells)
       expect(result.ok).toBe(true)
       if (!result.ok) return
-      const { id: _i, createdAt: _c, holding: _h, listIds: _l, chains, ...expected } = stock
+      const { id: _i, createdAt: _c, holding: _h, favorite: _f, listIds: _l, chains, ...expected } = stock
       expect(result.input).toEqual(StockInput.parse(expected))
       expect(result.chains).toEqual(chains.map((c) => ({ name: c.name, position: c.position })))
     }
@@ -224,7 +225,7 @@ describe('BackupV2', () => {
 
   it('TC-U-709: accepts theses and keeps the strict rule', () => {
     expect(BackupV2.safeParse(v2).success).toBe(true)
-    expect(Backup).toBe(BackupV4)
+    expect(Backup).toBe(BackupV5)
     const extra = BackupV2.safeParse({ ...v2, theses: [{ ...thesis, userId: 'x' }] })
     expect(extra.error?.issues[0]?.path).toEqual(['theses', 0, 'userId'])
     const { theses: _theses, ...v1Shape } = { ...v2, formatVersion: 1 }
@@ -248,5 +249,48 @@ describe('value chains columns (v2.0)', () => {
     ])
     const none = exportRow(base({}), new Map())
     expect([col(none, 'value_chain'), col(none, 'value_chain_position'), col(none, 'value_chains')]).toEqual(['', '', ''])
+  })
+})
+
+describe('favorite column and BackupV5 (v1.0)', () => {
+  const held = { shares: '1.0000', averageCost: null, costCurrency: 'USD' as const }
+
+  it('TC-U-1705: exportRow writes the favorite cell after held', () => {
+    const a = exportRow(base({ favorite: true, holding: held }), new Map())
+    const b = exportRow(base({ favorite: false, holding: null }), new Map())
+    expect(EXPORT_COLUMNS.indexOf('favorite')).toBe(EXPORT_COLUMNS.indexOf('held') + 1)
+    expect([col(a, 'held'), col(a, 'favorite')]).toEqual(['yes', 'yes'])
+    expect([col(b, 'held'), col(b, 'favorite')]).toEqual(['no', 'no'])
+  })
+
+  const stamp = '2026-12-06T09:30:00.000Z'
+  const uuid = '0193a0aa-0000-7000-8000-000000000001'
+  const stock = {
+    id: uuid, market: 'US', ticker: 'NVDA', exchange: 'NASDAQ', currency: 'USD', name: 'NVIDIA',
+    indexMembership: [], gicsSector: null, setIndustryGroup: null, chains: [],
+    size: null, style: null, economicCycle: null, lynchType: null, lifeCycle: null,
+    customers: [], revenueTypes: [], moat: null, themes: [], volatility: null,
+    lensSources: {}, holding: null, createdAt: stamp, updatedAt: stamp,
+  }
+  const v5 = (st: unknown) => ({
+    format: 'investhesis-backup', formatVersion: 5, exportedAt: stamp, chains: [],
+    stocks: [st], lists: [],
+    settings: { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null },
+    theses: [], outsideCompanies: [], relations: [], watchPoints: [],
+  })
+
+  it('TC-U-1706: the new backup needs a boolean favorite on every stock', () => {
+    const path = (v: unknown) => Backup.safeParse(v).error?.issues[0]?.path
+    expect(path(v5(stock))).toEqual(['stocks', 0, 'favorite'])
+    expect(Backup.safeParse(v5({ ...stock, favorite: true })).success).toBe(true)
+    expect(path(v5({ ...stock, favorite: 'yes' }))).toEqual(['stocks', 0, 'favorite'])
+  })
+
+  it('TC-U-1707: the old version still parses its own file, and rejects favorite', () => {
+    const v4 = { ...v5(stock), formatVersion: 4 }
+    expect(BackupV4.safeParse(v4).success).toBe(true)
+    expect(BackupV4.safeParse({ ...v4, stocks: [{ ...stock, favorite: true }] }).error?.issues[0]?.path).toEqual([
+      'stocks', 0, 'favorite',
+    ])
   })
 })

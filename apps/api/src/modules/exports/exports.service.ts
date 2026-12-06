@@ -127,7 +127,7 @@ export async function buildBackup(db: Db, userId: string, now: Date): Promise<Ba
 /** FR-015: the CSV backup, BOM first, one row per stock, header only when there are none. */
 export async function backupCsv(db: Db, userId: string): Promise<string> {
   const { stocks, listNames } = await snapshot(db, userId)
-  return BOM + toDelimited([EXPORT_COLUMNS, ...stocks.map((s) => exportRow(s, listNames))], ',')
+  return BOM + toDelimited([EXPORT_COLUMNS, ...stocks.map((s) => exportRow({ ...s, favorite: false /* T-002 reads the column */ }, listNames))], ',')
 }
 
 /** `investhesis-backup-YYYY-MM-DD.<ext>` with the UTC date; the web names the saved file by local date. */

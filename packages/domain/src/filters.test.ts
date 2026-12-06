@@ -31,6 +31,7 @@ const stock = (over: Partial<FilterableStock> & { ticker: string }): FilterableS
   volatility: null,
   indexMembership: [],
   holding: null,
+  favorite: false,
   ...over,
 })
 
@@ -210,6 +211,7 @@ describe('STOCK_FILTERS', () => {
     expect(STOCK_FILTERS.map((f) => f.key)).toEqual([
       'market',
       'held',
+      'favorite',
       'exchange',
       'gicsSector',
       'setIndustryGroup',
@@ -237,5 +239,38 @@ describe('STOCK_FILTERS', () => {
       expect(f?.get).toBe(lens.get)
       expect(f?.kind).toBe(lens.kind)
     }
+  })
+})
+
+describe('favorite filter (v1.0)', () => {
+  const A = stock({ ticker: 'A', favorite: true })
+  const B = stock({ ticker: 'B' })
+  const C = stock({ ticker: 'C', favorite: true })
+  const held = { shares: null, averageCost: null, costCurrency: 'USD' as const }
+
+  it('TC-U-1702: keeps starred stocks', () => {
+    const all = [A, B, C]
+    expect(tickers(applyStockFilters(all, state('', { favorite: ['yes'] })))).toEqual(['A', 'C'])
+    expect(tickers(applyStockFilters(all, state('', { favorite: ['no'] })))).toEqual(['B'])
+    expect(tickers(applyStockFilters(all, state('', { favorite: ['yes', 'no'] })))).toEqual(['A', 'B', 'C'])
+  })
+
+  it('TC-U-1703: favorite ANDs with held', () => {
+    const a = stock({ ticker: 'A', favorite: true, holding: held })
+    const b = stock({ ticker: 'B', favorite: true })
+    const c = stock({ ticker: 'C', holding: held })
+    expect(tickers(applyStockFilters([a, b, c], state('', { favorite: ['yes'], held: ['yes'] })))).toEqual(['A'])
+  })
+
+  it('TC-U-1704: options count both values and have no Not set', () => {
+    const five = [A, C, stock({ ticker: 'D', favorite: true }), B, stock({ ticker: 'E' })]
+    const o = filterOptions(five).favorite
+    expect(o.map((x) => [x.value, x.count])).toEqual([['yes', 3], ['no', 2]])
+    expect(o.some((x) => x.value === null)).toBe(false)
+  })
+
+  it('TC-U-1709: favorite is the third filter, right after held', () => {
+    expect(STOCK_FILTERS).toHaveLength(19)
+    expect(STOCK_FILTERS.findIndex((f) => f.key === 'favorite')).toBe(2)
   })
 })

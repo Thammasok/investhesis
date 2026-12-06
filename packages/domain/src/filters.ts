@@ -7,10 +7,11 @@ export interface FilterableStock extends GroupableStock {
   ticker: string
   name: string
   exchange: string
+  favorite: boolean
 }
 
 export type LensFilterKey = Exclude<(typeof CONCENTRATION_LENSES)[number]['key'], 'market'>
-export type FilterKey = 'market' | 'exchange' | 'held' | LensFilterKey
+export type FilterKey = 'market' | 'exchange' | 'held' | 'favorite' | LensFilterKey
 
 export interface StockFilter {
   key: FilterKey
@@ -18,7 +19,7 @@ export interface StockFilter {
   kind: 'single' | 'multi'
   /** Fixed vocabulary in display order, or `fromData` for free text taken from the stocks. */
   vocabulary: readonly string[] | 'fromData'
-  /** False when every stock always has a value (market, exchange, held). */
+  /** False when every stock always has a value (market, exchange, held, favorite). */
   allowNotSet: boolean
   get: (stock: FilterableStock) => string | readonly string[] | null
   /** Display order of the values, read from the stocks; set for the chain filters, whose values are ids matched exactly. */
@@ -75,6 +76,14 @@ export const STOCK_FILTERS: readonly StockFilter[] = [
     vocabulary: ['yes', 'no'],
     allowNotSet: false,
     get: (s) => (s.holding === null ? 'no' : 'yes'),
+  },
+  {
+    key: 'favorite',
+    label: 'Favorite',
+    kind: 'single',
+    vocabulary: ['yes', 'no'],
+    allowNotSet: false,
+    get: (s) => (s.favorite ? 'yes' : 'no'),
   },
   {
     key: 'exchange',
