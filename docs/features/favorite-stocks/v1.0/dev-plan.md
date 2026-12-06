@@ -74,7 +74,7 @@ adds to, and they change in the task that adds them, never by loosening an asser
   FR-014, FR-015 (header list), ADR-006, ADR-007.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -179,7 +179,7 @@ unit:
   NFR-001 (API), NFR-003, NFR-006, ADR-001, ADR-002.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -323,7 +323,7 @@ moves `updated_at`. Add `favorite` to the `apiAs` stock shape in `e2e/lib` only 
   ADR-003, ADR-004.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -469,7 +469,7 @@ unit:
   FR-010..FR-013, FR-016 (these strings), NFR-002, ADR-005.
 - agent: react-vite-developer
 - depends_on: [T-001, T-003]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -600,7 +600,7 @@ directly. `chainStocksHref` and `concentrationHref` pass `scope=favorites` throu
   variants. Save as docs/features/favorite-stocks/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -637,7 +637,7 @@ directly. `chainStocksHref` and `concentrationHref` pass `scope=favorites` throu
       commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005]
-- status: review
+- status: done
 - size: M
 ```
 

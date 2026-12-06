@@ -6,13 +6,13 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
-| Favorite Stocks — star flag, filter, scope and sidebar entry | v1.0 | [dev-plan.md](features/favorite-stocks/v1.0/dev-plan.md) | in review | Dev plan approved | 2026-12-06 |
-| Stock Shares — buy and sell transactions per stock | v1.0 | [dev-plan.md](features/stock-shares/v1.0/dev-plan.md) | in review | Dev plan approved | 2026-12-05 |
+| Favorite Stocks — star flag, filter, scope and sidebar entry | v1.0 | [dev-plan.md](features/favorite-stocks/v1.0/dev-plan.md) | done | Dev plan approved | 2026-12-06 |
+| Stock Shares — buy and sell transactions per stock | v1.0 | [dev-plan.md](features/stock-shares/v1.0/dev-plan.md) | done | Dev plan approved | 2026-12-05 |
 | Stock Relations — suppliers, customers and competitors | v1.0 | [dev-plan.md](features/stock-relations/v1.0/dev-plan.md) | todo | Dev plan approved; starts after Value Chains v2.0 and the F-VC-4, F-VC-5, HF-8 fixes | 2026-12-04 |
-| Value Chains — Managed chains and membership editing | v2.0 | [dev-plan.md](features/value-chains/v2.0/dev-plan.md) | in review | Dev plan approved | 2026-11-30 |
+| Value Chains — Managed chains and membership editing | v2.0 | [dev-plan.md](features/value-chains/v2.0/dev-plan.md) | done | Dev plan approved | 2026-11-30 |
 | Faster Test Suite (gate under 10 min) | v1.0 | [dev-plan.md](features/test-speed/v1.0/dev-plan.md) | done | Released as v0.10.0 | 2026-12-04 |
 | Thai and English UI (react-i18next) | v2.0 | [dev-plan.md](features/i18n/v2.0/dev-plan.md) | done | Released as v0.8.0 | 2026-11-28 |
-| Value Chains — Graph view (React Flow) | v1.1 | [dev-plan.md](features/value-chains/v1.1/dev-plan.md) | in review | Dev plan approved | 2026-11-27 |
+| Value Chains — Graph view (React Flow) | v1.1 | [dev-plan.md](features/value-chains/v1.1/dev-plan.md) | done | Dev plan approved | 2026-11-27 |
 | Value Chains | v1.0 | [dev-plan.md](features/value-chains/v1.0/dev-plan.md) | done | Released as v0.7.0 | 2026-11-26 |
 | Thesis Log | v1.0 | [dev-plan.md](features/thesis-log/v1.0/dev-plan.md) | done | Released as v0.6.0 | 2026-11-25 |
 | Search, Filter and Export | v1.0 | [dev-plan.md](features/search-filter-export/v1.0/dev-plan.md) | done | Released as v0.5.0 | 2026-11-24 |
