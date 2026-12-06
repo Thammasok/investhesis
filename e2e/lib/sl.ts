@@ -13,6 +13,8 @@ export type Seed = Record<string, unknown>
 export type SavedHolding = { shares: string | null; averageCost: string | null; costCurrency: 'USD' | 'THB' }
 export type SavedStock = { id: string; ticker: string; name: string; market: 'US' | 'TH'; listIds: string[]; holding: SavedHolding | null } & Seed
 export type SavedSettings = { concentrationThreshold: number; usdThbRate: string | null; usdThbRateUpdatedAt: string | null }
+export type Trade = { id: string; type: 'buy' | 'sell'; date: string; time: string | null; shares: string; price: string; fee: string | null; currency: 'USD' | 'THB'; note: string | null; openingBalance: boolean; seq: number } & Seed
+export type TransactionLog = { position: Seed; heldUnknown: boolean; transactions: Trade[] }
 export type SavedList = { id: string; name: string; stockCount: number }
 
 export type TestUser = { id: string; email: string; password: string }
@@ -37,6 +39,25 @@ function chainsOf(body: Seed, current?: { chains?: { chainId: string; position: 
   }
   const named = typeof valueChain === 'string' && valueChain.trim() !== ''
   return { ...rest, chains: named ? [{ name: valueChain, position: positionOf(chainPosition) }] : [] }
+}
+
+type LegacyHolding = { shares?: string | null; averageCost?: string | null; costCurrency?: 'USD' | 'THB' } | null | undefined
+const utcToday = () => new Date().toISOString().slice(0, 10)
+const hasAmounts = (h: LegacyHolding): h is { shares: string; averageCost: string; costCurrency?: 'USD' | 'THB' } => !!h && h.shares != null && h.averageCost != null
+
+/**
+ * The old one-step `holding` shorthand of a seed body (`{ shares, averageCost, costCurrency }`): since stock-shares the API
+ * takes the amounts only as a trade, so a body with both amounts becomes a `firstBuy` dated today (no fee, so the derived
+ * average equals `averageCost`), and a body with one amount or none is "held, amount unknown" (`{}`).
+ */
+function holdingOf(body: Seed): Seed {
+  if (!('holding' in body)) return body
+  const { holding, ...rest } = body as { holding?: LegacyHolding } & Seed
+  if (holding === undefined || holding === null) return rest
+  if (hasAmounts(holding)) {
+    return { ...rest, firstBuy: { type: 'buy', date: utcToday(), shares: holding.shares, price: holding.averageCost, ...(holding.costCurrency && { currency: holding.costCurrency }) } }
+  }
+  return { ...rest, holding: {} }
 }
 
 /** A stock as read back, plus the derived `valueChain` and `chainPosition` of its first chain (null without one). */
@@ -65,15 +86,36 @@ export async function apiAs(user: { email: string; password?: string }, origin =
   return {
     token: session.access_token,
     call,
-    stock: async (body: Seed) => withFirstChain(await must<SavedStock>('POST', '/stocks', chainsOf(body))),
+    stock: async (body: Seed) => withFirstChain(await must<SavedStock>('POST', '/stocks', holdingOf(chainsOf(body)))),
     stocks: async () => (await must<{ items: SavedStock[] }>('GET', '/stocks')).items.map(withFirstChain),
     getStock: async (id: string) => withFirstChain(await must<SavedStock>('GET', `/stocks/${id}`)),
-    /** PATCH a stock; `{ holding: {...} }` sets the holding, `{ holding: null }` clears it. */
+    /**
+     * PATCH a stock. The old `holding` shorthand still works: `{ holding: {...} }` replaces the log with one buy (or the
+     * held-unknown mark), `{ holding: null }` clears the log and the mark.
+     */
     patchStock: async (id: string, body: Seed) => {
-      const needsCurrent = body['valueChain'] === undefined && body['chainPosition'] !== undefined
+      const legacy = 'holding' in body
+      const { holding, ...plain } = body as { holding?: LegacyHolding } & Seed
+      if (legacy) {
+        const log = (await must<{ transactions: { id: string }[] }>('GET', `/stocks/${id}/transactions`)).transactions
+        for (const e of log) await must('DELETE', `/stocks/${id}/transactions/${e.id}`)
+        const current = await must<SavedStock>('GET', `/stocks/${id}`)
+        if (current.holding) await must('PATCH', `/stocks/${id}`, { holding: null })
+        if (hasAmounts(holding)) {
+          await must('POST', `/stocks/${id}/transactions`, { type: 'buy', date: utcToday(), shares: holding.shares, price: holding.averageCost, ...(holding.costCurrency && { currency: holding.costCurrency }) })
+        } else if (holding !== null && holding !== undefined) await must('PATCH', `/stocks/${id}`, { holding: {} })
+      }
+      if (legacy && Object.keys(plain).length === 0) return withFirstChain(await must<SavedStock>('GET', `/stocks/${id}`))
+      const needsCurrent = plain['valueChain'] === undefined && plain['chainPosition'] !== undefined
       const current = needsCurrent ? await must<SavedStock>('GET', `/stocks/${id}`) : undefined
-      return withFirstChain(await must<SavedStock>('PATCH', `/stocks/${id}`, chainsOf(body, current as { chains?: { chainId: string; position: string | null }[] } | undefined)))
+      return withFirstChain(await must<SavedStock>('PATCH', `/stocks/${id}`, chainsOf(plain, current as { chains?: { chainId: string; position: string | null }[] } | undefined)))
     },
+    /** Stock shares: the log of a stock (newest first) with its position, and the four writes. */
+    transactions: (stockId: string) => must<TransactionLog>('GET', `/stocks/${stockId}/transactions`),
+    addTransaction: (stockId: string, body: Seed) => call<{ transaction: Trade; position: Seed; code?: string }>('POST', `/stocks/${stockId}/transactions`, body),
+    patchTransaction: (stockId: string, id: string, body: Seed) => call<{ transaction: Trade; position: Seed; code?: string }>('PATCH', `/stocks/${stockId}/transactions/${id}`, body),
+    deleteTransaction: (stockId: string, id: string) => call<{ snapshot: Trade; position: Seed; code?: string }>('DELETE', `/stocks/${stockId}/transactions/${id}`),
+    restoreTransaction: (stockId: string, entry: Trade) => call<{ transaction: Trade; position: Seed; code?: string }>('POST', `/stocks/${stockId}/transactions/restore`, { entry }),
     deleteStock: (id: string) => must<undefined>('DELETE', `/stocks/${id}`),
     deleteList: (id: string) => must<undefined>('DELETE', `/lists/${id}`),
     settings: () => must<SavedSettings>('GET', '/settings'),
