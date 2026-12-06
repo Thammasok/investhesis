@@ -1,4 +1,14 @@
-import { StockInput, resolveEconomicCycle, type HoldingInput, type StockChainRef, type StockPatch } from '@investhesis/domain'
+import {
+  StockInput,
+  holdingOfPosition,
+  latestThesisDate,
+  positionOf,
+  resolveEconomicCycle,
+  transactionInput,
+  type HeldMark,
+  type StockChainRef,
+  type StockPatch,
+} from '@investhesis/domain'
 import type { Db } from '../../db/client.ts'
 import type { LensSource } from '../../db/schema/index.ts'
 import { AppError, type FieldError } from '../../lib/app-error.ts'
@@ -8,6 +18,9 @@ import { addMemberships, findOwnedList, pgError } from '../lists/lists.repositor
 import { lockChains } from '../chains/chain-lock.ts'
 import { lockRelations } from '../relations/relation-lock.ts'
 import { sweepOrphanCompanies } from '../relations/sweep.ts'
+import { addInTx } from '../transactions/transactions.service.ts'
+import { transactionsRepo } from '../transactions/transactions.repository.ts'
+import { deleteHolding, upsertHeldUnknown } from './holdings-writes.ts'
 import * as repo from './stocks.repository.ts'
 
 type Market = 'US' | 'TH'
@@ -109,14 +122,31 @@ export function toNewStock(input: Parsed): repo.NewStock {
   }
 }
 
-/** `costCurrency` defaults to the stock's currency here, not in the database (design: Data Model). */
-const holdingRow = (h: HoldingInput, currency: 'USD' | 'THB'): repo.HoldingRow => ({
-  shares: h.shares ?? null,
-  averageCost: h.averageCost ?? null,
-  costCurrency: h.costCurrency ?? currency,
-})
+const issues = (error: { issues: { path: PropertyKey[]; message: string }[] }): FieldError[] =>
+  error.issues.map((i) => ({ path: ['firstBuy', ...i.path].join('.'), message: i.message }))
 
-export async function createStock(db: Db, userId: string, input: Parsed, listIds: readonly string[], holding?: HoldingInput | null): Promise<StockView> {
+/** Checks `firstBuy` before anything is written: a buy that parses, dated no later than today. */
+function parseFirstBuy(firstBuy: unknown, now: () => Date) {
+  const parsed = transactionInput({ today: latestThesisDate(now()) }).safeParse(firstBuy)
+  const errors: FieldError[] = parsed.success ? [] : issues(parsed.error)
+  if (parsed.success) {
+    if (parsed.data.type !== 'buy') errors.push({ path: 'firstBuy.type', message: 'must be buy' })
+    if (parsed.data.note?.includes('\u0000')) errors.push({ path: 'firstBuy.note', message: 'must not contain a NUL character' })
+  }
+  if (errors.length > 0 || !parsed.success) throw new AppError({ status: 400, code: 'validation_failed', errors })
+  return parsed.data
+}
+
+export async function createStock(
+  db: Db,
+  userId: string,
+  input: Parsed,
+  listIds: readonly string[],
+  holding?: HeldMark | null,
+  firstBuy?: unknown,
+  now: () => Date = () => new Date(),
+): Promise<StockView> {
+  const buy = firstBuy === undefined || firstBuy === null ? undefined : parseFirstBuy(firstBuy, now)
   const row = toNewStock(input)
   const id = row.id
   const wanted = [...new Set(listIds)]
@@ -125,7 +155,11 @@ export async function createStock(db: Db, userId: string, input: Parsed, listIds
       for (const listId of wanted) if (!(await findOwnedList(tx, userId, listId))) throw notFound()
       await repo.insertStock(tx, userId, row)
       for (const listId of wanted) await addMemberships(tx, userId, listId, [id])
-      if (holding) await repo.upsertHolding(tx, userId, id, holdingRow(holding, row.currency as 'USD' | 'THB'))
+      if (holding) await upsertHeldUnknown(tx, userId, id, row.currency as 'USD' | 'THB')
+      if (buy) {
+        const { next } = await addInTx(tx, transactionsRepo, userId, id, row.currency as 'USD' | 'THB', [], buy, now())
+        await transactionsRepo.syncHolding(tx, userId, id, holdingOfPosition(positionOf(next)), false)
+      }
       const refs = input.chains ?? []
       if (refs.length > 0) await setStockChains(tx, userId, id, refs)
     })
@@ -139,8 +173,8 @@ export async function createStock(db: Db, userId: string, input: Parsed, listIds
   return view(await owned(db, userId, id))
 }
 
-/** `holding`: undefined = unchanged, null = not held, object = replace. */
-export async function updateStock(db: Db, userId: string, id: string, patch: StockPatch, holding?: HoldingInput | null): Promise<StockView> {
+/** `holding`: undefined = unchanged, null = not held, `{}` = held with no amounts; both marks only while the stock has no trades. */
+export async function updateStock(db: Db, userId: string, id: string, patch: StockPatch, holding?: HeldMark | null): Promise<StockView> {
   const current = await owned(db, userId, id)
   const touched = new Set(Object.keys(patch).filter((k) => patch[k as keyof StockPatch] !== undefined))
 
@@ -181,8 +215,11 @@ export async function updateStock(db: Db, userId: string, id: string, patch: Sto
     }
     if (holding !== undefined) {
       try {
-        if (holding === null) await repo.deleteHolding(tx, userId, id)
-        else await repo.upsertHolding(tx, userId, id, holdingRow(holding, current.currency as 'USD' | 'THB'))
+        if ((await transactionsRepo.listEntries(tx, userId, id)).length > 0) {
+          throw new AppError({ status: 409, code: 'has_transactions', detail: 'This stock has trades; change its position there.' })
+        }
+        if (holding === null) await deleteHolding(tx, userId, id)
+        else await upsertHeldUnknown(tx, userId, id, current.currency as 'USD' | 'THB')
       } catch (e) {
         if (pgError(e)?.code === '23503') throw notFound()
         throw e

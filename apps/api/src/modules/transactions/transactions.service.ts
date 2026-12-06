@@ -1,0 +1,306 @@
+import { z } from 'zod'
+import {
+  MAX_TRANSACTIONS_PER_STOCK,
+  firstNegative,
+  holdingOfPosition,
+  latestThesisDate,
+  orderTransactions,
+  parseDecimal,
+  positionOf,
+  transactionInput,
+  transactionPatch,
+  type SharePosition,
+  type Transaction,
+  type TransactionCurrency,
+} from '@investhesis/domain'
+import type { Db, DbOrTx } from '../../db/client.ts'
+import { AppError, type FieldError } from '../../lib/app-error.ts'
+import { pgError } from '../lists/lists.repository.ts'
+import { transactionsRepo, TRANSACTION_PKEYS, type NewTransaction, type TransactionRow, type TransactionsRepo } from './transactions.repository.ts'
+
+type Clock = () => Date
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+
+const notFound = () => new AppError({ status: 404, code: 'not_found' })
+const invalid = (errors: FieldError[]) => new AppError({ status: 400, code: 'validation_failed', errors })
+const issues = (error: z.ZodError, prefix = ''): FieldError[] =>
+  error.issues.map((i) => ({ path: prefix + i.path.join('.'), message: i.message }))
+
+export function toTransaction(row: TransactionRow): Transaction {
+  return {
+    id: row.id,
+    type: row.type,
+    date: row.tradeDate,
+    time: row.tradeTime === null ? null : row.tradeTime.slice(0, 5),
+    shares: row.shares,
+    price: row.price,
+    fee: row.fee,
+    currency: row.currency,
+    note: row.note,
+    openingBalance: row.openingBalance,
+    seq: row.seq,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  }
+}
+
+/** Domain view of a stored row, for the pure functions. */
+const entryOf = (t: Transaction) => t
+
+/** Postgres text cannot hold NUL; refuse it so it is a 400, not a 500. */
+const nulErrors = (note: string | null | undefined, prefix = ''): FieldError[] =>
+  note?.includes('\u0000') ? [{ path: `${prefix}note`, message: 'must not contain a NUL character' }] : []
+
+type Answer = { transaction: Transaction; position: SharePosition }
+
+const sameDecimal = (a: string | null, b: string | null) =>
+  a === null || b === null ? a === b : parseDecimal(a, 4) === parseDecimal(b, 4)
+
+/** Runs `fn` in one transaction with the stock row locked; `fn` returns the next log and does its write. */
+async function write<T>(
+  db: Db,
+  r: TransactionsRepo,
+  userId: string,
+  stockId: string,
+  fn: (tx: Tx, stock: { currency: TransactionCurrency }, log: Transaction[]) => Promise<{ result: T; next: Transaction[] }>,
+): Promise<T> {
+  return await db.transaction(async (tx) => {
+    const stock = await r.lockStock(tx, userId, stockId)
+    if (!stock) throw notFound()
+    const log = (await r.listEntries(tx, userId, stockId)).map(toTransaction)
+    const { result, next } = await fn(tx, stock, log)
+    await r.syncHolding(tx, userId, stockId, holdingOfPosition(positionOf(next.map(entryOf))), next.length === 0)
+    return result
+  })
+}
+
+function checkNext(next: Transaction[], others: Transaction[], entry: Transaction, adding: boolean, log: Transaction[]): void {
+  if (adding && log.length >= MAX_TRANSACTIONS_PER_STOCK) {
+    throw new AppError({ status: 409, code: 'transaction_limit', extensions: { limit: MAX_TRANSACTIONS_PER_STOCK } })
+  }
+  const other = others[0]
+  if (other && other.currency !== entry.currency) {
+    throw new AppError({ status: 409, code: 'currency_mismatch', extensions: { currency: other.currency } })
+  }
+  const date = firstNegative(next)
+  if (date !== null) throw new AppError({ status: 409, code: 'negative_position', extensions: { date } })
+}
+
+const answer = (log: Transaction[], changed: Transaction | undefined, extra: object = {}) => ({
+  position: positionOf(log),
+  ...(changed ? { transaction: changed } : {}),
+  ...extra,
+})
+
+export async function list(db: Db, userId: string, stockId: string, r: TransactionsRepo = transactionsRepo) {
+  if (!(await r.stockExists(db, userId, stockId))) throw notFound()
+  const log = (await r.listEntries(db, userId, stockId)).map(toTransaction)
+  const ordered = orderTransactions(log).reverse()
+  return {
+    position: positionOf(log),
+    heldUnknown: log.length === 0 && (await r.isHeldUnknown(db, userId, stockId)),
+    transactions: ordered,
+  }
+}
+
+function newRow(stockId: string, v: z.output<ReturnType<typeof transactionInput>>, currency: TransactionCurrency): NewTransaction {
+  return ({
+    stockId,
+    type: v.type,
+    tradeDate: v.date,
+    tradeTime: v.time,
+    shares: v.shares,
+    price: v.price,
+    fee: v.fee,
+    currency,
+    note: v.note,
+  })
+}
+
+/** Adds one entry; `defaults` is the clock-checked input. Also used by POST /stocks firstBuy. */
+export async function addInTx(
+  tx: DbOrTx,
+  r: TransactionsRepo,
+  userId: string,
+  stockId: string,
+  stockCurrency: TransactionCurrency,
+  log: Transaction[],
+  body: z.output<ReturnType<typeof transactionInput>>,
+  at: Date,
+): Promise<{ transaction: Transaction; next: Transaction[] }> {
+  const currency = body.currency ?? log[0]?.currency ?? stockCurrency
+  const row = await r.insertEntry(tx, userId, { ...newRow(stockId, body, currency), createdAt: at, updatedAt: at })
+  const transaction = toTransaction(row)
+  const next = [...log, transaction]
+  checkNext(next, log, transaction, true, log)
+  return { transaction, next }
+}
+
+export async function create(
+  db: Db,
+  now: Clock,
+  userId: string,
+  stockId: string,
+  body: unknown,
+  r: TransactionsRepo = transactionsRepo,
+): Promise<Answer> {
+  const parsed = transactionInput({ today: latestThesisDate(now()) }).safeParse(body)
+  if (!parsed.success) throw invalid(issues(parsed.error))
+  const nul = nulErrors(parsed.data.note)
+  if (nul.length > 0) throw invalid(nul)
+  return write(db, r, userId, stockId, async (tx, stock, log) => {
+    const { transaction, next } = await addInTx(tx, r, userId, stockId, stock.currency, log, parsed.data, now())
+    return { result: answer(next, transaction) as Answer, next }
+  })
+}
+
+export async function update(
+  db: Db,
+  now: Clock,
+  userId: string,
+  stockId: string,
+  id: string,
+  body: unknown,
+  r: TransactionsRepo = transactionsRepo,
+): Promise<Answer> {
+  const today = latestThesisDate(now())
+  const patch = transactionPatch({ today }).safeParse(body)
+  if (!patch.success) throw invalid(issues(patch.error))
+  return write(db, r, userId, stockId, async (tx, _stock, log) => {
+    const current = log.find((t) => t.id === id)
+    if (!current) throw notFound()
+    const merged: Record<string, unknown> = {
+      type: current.type,
+      date: current.date,
+      time: current.time,
+      shares: current.shares,
+      price: current.price,
+      fee: current.fee,
+      currency: current.currency,
+      note: current.note,
+    }
+    for (const [key, value] of Object.entries(patch.data)) if (value !== undefined) merged[key] = value
+    const parsed = transactionInput({ today }).safeParse(merged)
+    if (!parsed.success) throw invalid(issues(parsed.error))
+    const nul = nulErrors(parsed.data.note)
+    if (nul.length > 0) throw invalid(nul)
+    const v = parsed.data
+    const currency = v.currency ?? current.currency
+    const changes = {
+      ...(v.type !== current.type && { type: v.type }),
+      ...(v.date !== current.date && { tradeDate: v.date }),
+      ...(v.time !== current.time && { tradeTime: v.time }),
+      ...(!sameDecimal(v.shares, current.shares) && { shares: v.shares }),
+      ...(!sameDecimal(v.price, current.price) && { price: v.price }),
+      ...(!sameDecimal(v.fee, current.fee) && { fee: v.fee }),
+      ...(currency !== current.currency && { currency }),
+      ...(v.note !== current.note && { note: v.note }),
+    }
+    if (Object.keys(changes).length === 0) return { result: answer(log, current) as Answer, next: log }
+
+    const others = log.filter((t) => t.id !== id)
+    const updated: Transaction = {
+      ...current,
+      type: v.type,
+      date: v.date,
+      time: v.time,
+      shares: v.shares,
+      price: v.price,
+      fee: v.fee,
+      currency,
+      note: v.note,
+    }
+    const next = [...others, updated]
+    checkNext(next, others, updated, false, log)
+    const row = await r.updateEntry(tx, userId, stockId, id, { ...changes, updatedAt: now() })
+    if (!row) throw notFound()
+    const saved = toTransaction(row)
+    return { result: answer(next.map((t) => (t.id === id ? saved : t)), saved) as Answer, next }
+  })
+}
+
+export async function remove(
+  db: Db,
+  userId: string,
+  stockId: string,
+  id: string,
+  r: TransactionsRepo = transactionsRepo,
+) {
+  return write(db, r, userId, stockId, async (tx, _stock, log) => {
+    const current = log.find((t) => t.id === id)
+    if (!current) throw notFound()
+    const next = log.filter((t) => t.id !== id)
+    const date = firstNegative(next)
+    if (date !== null) throw new AppError({ status: 409, code: 'negative_position', extensions: { date } })
+    await r.deleteEntry(tx, userId, stockId, id)
+    return { result: { snapshot: current, position: positionOf(next) }, next }
+  })
+}
+
+const RESTORE_KEYS = ['id', 'type', 'date', 'time', 'shares', 'price', 'fee', 'currency', 'note', 'openingBalance', 'seq', 'createdAt', 'updatedAt']
+const Stamps = z.object({
+  id: z.uuid(),
+  seq: z.number().int().min(1),
+  openingBalance: z.boolean(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+})
+
+/** Puts a whole deleted entry back with its id and seq (Undo). */
+export async function restore(
+  db: Db,
+  now: Clock,
+  userId: string,
+  stockId: string,
+  body: unknown,
+  r: TransactionsRepo = transactionsRepo,
+): Promise<Answer> {
+  const entry = (body as { entry?: unknown } | null)?.entry
+  if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+    throw invalid([{ path: 'entry', message: 'is required' }])
+  }
+  const raw = entry as Record<string, unknown>
+  const errors: FieldError[] = Object.keys(raw)
+    .filter((k) => !RESTORE_KEYS.includes(k))
+    .map((k) => ({ path: `entry.${k}`, message: 'is not an accepted field' }))
+  const stamps = Stamps.safeParse(raw)
+  if (!stamps.success) errors.push(...issues(stamps.error, 'entry.'))
+  else {
+    if (Date.parse(stamps.data.createdAt) > Date.parse(stamps.data.updatedAt)) errors.push({ path: 'entry.updatedAt', message: 'must not be before createdAt' })
+    if (Date.parse(stamps.data.updatedAt) > now().getTime()) errors.push({ path: 'entry.updatedAt', message: "can't be in the future" })
+  }
+  if (raw.currency === undefined) errors.push({ path: 'entry.currency', message: 'is required' })
+  const fields = Object.fromEntries(Object.entries(raw).filter(([k]) => ['type', 'date', 'time', 'shares', 'price', 'fee', 'currency', 'note'].includes(k)))
+  const parsed = transactionInput({ today: latestThesisDate(now()) }).safeParse(fields)
+  if (!parsed.success) errors.push(...issues(parsed.error, 'entry.'))
+  else errors.push(...nulErrors(parsed.data.note, 'entry.'))
+  if (errors.length > 0 || !parsed.success || !stamps.success) throw invalid(errors)
+
+  const v = parsed.data
+  const currency = v.currency ?? 'USD'
+  return write(db, r, userId, stockId, async (tx, _stock, log) => {
+    let row: TransactionRow
+    try {
+      row = await r.restoreEntry(tx, userId, {
+        ...newRow(stockId, v, currency),
+        id: stamps.data.id,
+        seq: stamps.data.seq,
+        openingBalance: stamps.data.openingBalance,
+        createdAt: new Date(stamps.data.createdAt),
+        updatedAt: new Date(stamps.data.updatedAt),
+      })
+    } catch (e) {
+      const pg = pgError(e)
+      if (pg?.code === '23505' && TRANSACTION_PKEYS.includes(pg.constraint ?? '')) {
+        throw new AppError({ status: 409, code: 'transaction_exists', detail: 'An entry with this id already exists.' })
+      }
+      throw e
+    }
+    const transaction = toTransaction(row)
+    const next = [...log, transaction]
+    checkNext(next, log, transaction, true, log)
+    return { result: answer(next, transaction) as Answer, next }
+  })
+}
+
+export const defaultRepo = transactionsRepo

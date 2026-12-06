@@ -1,6 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "oxc", "import", "vitest", "node"],
+  "plugins": [
+    "typescript",
+    "oxc",
+    "import",
+    "vitest",
+    "node"
+  ],
   "categories": {
     "correctness": "error",
     "suspicious": "warn"
@@ -8,7 +14,45 @@
   "rules": {
     "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "error",
-    "oxc/no-async-endpoint-handlers": "off"
+    "oxc/no-async-endpoint-handlers": "off",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "**/db/schema",
+              "**/db/schema/index.ts",
+              "**/db/schema/holdings.ts"
+            ],
+            "importNames": [
+              "holdings"
+            ],
+            "message": "Only modules/transactions and modules/stocks write the holdings cache (stock-shares ADR-004)."
+          },
+          {
+            "group": [
+              "**/holdings-writes.ts"
+            ],
+            "message": "Only modules/transactions and modules/stocks may call the holdings write functions."
+          }
+        ]
+      }
+    ]
   },
-  "ignorePatterns": ["dist", "coverage"]
+  "ignorePatterns": [
+    "dist",
+    "coverage"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "src/modules/transactions/**",
+        "src/modules/stocks/**"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
 }

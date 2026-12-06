@@ -42,7 +42,7 @@ const counts = async () =>
     )
   ).rows[0] as Record<string, string>
 
-const heldBody = { ticker: 'A400', market: 'US', exchange: 'NASDAQ', name: 'TC-A-400 should not exist', holding: { shares: '1', averageCost: '2' } }
+const heldBody = { ticker: 'A400', market: 'US', exchange: 'NASDAQ', name: 'TC-A-400 should not exist', firstBuy: { type: 'buy', date: '2026-01-02', shares: '1', price: '2' } }
 const rows: [string, string, unknown?][] = [
   ['GET', '/stocks'],
   ['GET', `/stocks/${ID}`],
@@ -75,7 +75,7 @@ describe('TC-A-422 (settings and 401 part) no rate or amount reaches a log line'
     const headers = bearer(await signTestToken(keys, { sub: SUB_SETTINGS }))
     const bad = bearer('not.a.jwt')
     const sentinels = ['7351.2468', '9182.7364', '36.482917', '36.4829171']
-    const stock = { ticker: 'LOG422S', market: 'US', exchange: 'NASDAQ', name: 'Log', holding: { shares: '7351.2468', averageCost: '9182.7364' } }
+    const stock = { ticker: 'LOG422S', market: 'US', exchange: 'NASDAQ', name: 'Log', firstBuy: { type: 'buy', date: '2026-01-02', shares: '7351.2468', price: '9182.7364' } }
     const responses = [
       await app.inject({ method: 'PATCH', url: '/settings', headers, payload: { usdThbRate: '36.482917' } }),
       await app.inject({ method: 'PATCH', url: '/settings', headers, payload: { usdThbRate: '36.4829171' } }),
@@ -109,11 +109,11 @@ describe('TC-A-425 no third party is contacted while holdings and settings are u
     ]
     try {
       const headers = bearer(await signTestToken(keys, { sub: SUB }))
-      const create = await app.inject({ method: 'POST', url: '/stocks', headers, payload: { ticker: 'NET425', market: 'US', exchange: 'NASDAQ', name: 'Net', holding: { shares: '3', averageCost: '4' } } })
+      const create = await app.inject({ method: 'POST', url: '/stocks', headers, payload: { ticker: 'NET425', market: 'US', exchange: 'NASDAQ', name: 'Net' } })
       expect(create.statusCode).toBe(201)
       const id = create.json().id
       const steps = [
-        await app.inject({ method: 'PATCH', url: `/stocks/${id}`, headers, payload: { holding: { shares: '5' } } }),
+        await app.inject({ method: 'PATCH', url: `/stocks/${id}`, headers, payload: { holding: {} } }),
         await app.inject({ method: 'PATCH', url: `/stocks/${id}`, headers, payload: { holding: null } }),
         await app.inject({ method: 'GET', url: '/stocks', headers }),
         await app.inject({ method: 'PATCH', url: '/settings', headers, payload: { usdThbRate: '36.25' } }),

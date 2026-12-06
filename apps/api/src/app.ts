@@ -14,6 +14,8 @@ import { importsRoutes } from './modules/imports/imports.routes.ts'
 import type { ImportRepo } from './modules/imports/imports.service.ts'
 import { listsRoutes } from './modules/lists/lists.routes.ts'
 import { settingsRoutes } from './modules/settings/settings.routes.ts'
+import { transactionsRoutes } from './modules/transactions/transactions.routes.ts'
+import type { TransactionsRepo } from './modules/transactions/transactions.repository.ts'
 import { thesesRoutes } from './modules/theses/theses.routes.ts'
 import { stocksRoutes } from './modules/stocks/stocks.routes.ts'
 import { meRoutes } from './modules/me/me.routes.ts'
@@ -37,6 +39,8 @@ export type AppDeps = {
   importRepo?: Partial<ImportRepo>
   /** Test seam: replaces repository calls of the chain rename to inject failures. */
   chainsRepo?: Partial<ChainsRepo>
+  /** Test seam: replaces repository calls of the transactions module to inject failures. */
+  transactionsRepo?: Partial<TransactionsRepo>
   db?: DbHealth & { close?(): Promise<void>; db?: Db }
   /** Defaults to the resolver for config.authMode; tests pass their own. */
   resolveIdentity?: IdentityResolver
@@ -73,10 +77,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(multipartPlugin)
   await app.register(meRoutes)
   await app.register(listsRoutes, { db: deps.db?.db })
-  await app.register(stocksRoutes, { db: deps.db?.db })
+  await app.register(stocksRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()) })
   await app.register(settingsRoutes, { db: deps.db?.db })
   await app.register(importsRoutes, { db: deps.db?.db, repo: deps.importRepo })
   await app.register(thesesRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()) })
+  await app.register(transactionsRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()), repo: deps.transactionsRepo })
   await app.register(chainsRoutes, { db: deps.db?.db, repo: deps.chainsRepo })
   await app.register(relationsRoutes, { db: deps.db?.db })
   await app.register(watchPointsRoutes, { db: deps.db?.db })

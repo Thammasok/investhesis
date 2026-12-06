@@ -106,7 +106,7 @@ describe('import of a file written by the export', () => {
       lynchType: 'Fast Grower', lifeCycle: 'Growth', customers: ['B2B', 'B2C'], revenueTypes: ['Product sale'],
       moat: 'Network effect', themes: ['AI', 'GPU'], volatility: 'High',
     }
-    await api(source, 'POST', '/stocks', { ticker: 'NVDA', market: 'US', exchange: 'NASDAQ', name: 'NVIDIA, "Corp"', indexMembership: ['S&P 500', 'Nasdaq-100'], gicsSector: 'Information Technology', ...lenses, holding: { shares: '10', averageCost: '100' } })
+    await api(source, 'POST', '/stocks', { ticker: 'NVDA', market: 'US', exchange: 'NASDAQ', name: 'NVIDIA, "Corp"', indexMembership: ['S&P 500', 'Nasdaq-100'], gicsSector: 'Information Technology', ...lenses, firstBuy: { type: 'buy', date: '2026-01-02', shares: '10', price: '100' } })
     await api(source, 'POST', '/stocks', { ticker: 'PTTEP', market: 'TH', exchange: 'SET', name: 'บริษัท ปตท. สำรวจ', indexMembership: ['SET50'], gicsSector: 'Energy', setIndustryGroup: 'Resources', ...lenses, chains: [{ name: 'Oil and gas', position: 'Upstream' }] })
     const core = await api(source, 'POST', '/lists', { name: 'Core' })
     const stocksOf = async (a: FastifyInstance) => ((await api(a, 'GET', '/stocks')) as { items: Json[] }).items
@@ -146,7 +146,7 @@ describe('import of a file written by the export', () => {
   it('TC-A-512 an update import leaves an existing holding and its lists alone', async () => {
     const user = newUserId()
     const a = await t.appFor(user)
-    const ptt = await api(a, 'POST', '/stocks', { ticker: 'PTT', market: 'TH', exchange: 'SET', name: 'Old name', holding: { shares: '1000', averageCost: '34.5' } })
+    const ptt = await api(a, 'POST', '/stocks', { ticker: 'PTT', market: 'TH', exchange: 'SET', name: 'Old name', firstBuy: { type: 'buy', date: '2026-01-02', shares: '1000', price: '34.5' } })
     const core = await api(a, 'POST', '/lists', { name: 'Core' })
     await api(a, 'POST', `/lists/${core['id']}/stocks`, { stockId: ptt['id'] })
     const text = file([exportRow(stockOf({ ticker: 'PTT', market: 'TH', exchange: 'SET', name: 'New name', holding: null, listIds: ['x'] }), new Map([['x', 'Other']]))])

@@ -1,7 +1,7 @@
 import { parse } from 'csv-parse/sync'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV5, EXPORT_COLUMNS } from '@investhesis/domain'
+import { BackupV6, EXPORT_COLUMNS } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 
 const NOW = new Date('2026-11-24T09:30:00.000Z')
@@ -43,7 +43,7 @@ describe('backup export (account with data)', () => {
   let core: Json
   beforeAll(async () => {
     // Arrange: PTT (TH, held), AAPL (US, not held), a list with AAPL added first, settings
-    ptt = await post(app, '/stocks', th('PTT', { holding: { shares: '1000', averageCost: '34.5' } }))
+    ptt = await post(app, '/stocks', th('PTT', { firstBuy: { type: 'buy', date: '2026-01-02', shares: '1000', price: '34.5' } }))
     aapl = await post(app, '/stocks', stock('AAPL'))
     core = await post(app, '/lists', { name: 'Core' })
     await post(app, `/lists/${core.id}/stocks`, { stockId: aapl.id })
@@ -52,14 +52,14 @@ describe('backup export (account with data)', () => {
     await post(app, '/settings', { concentrationThreshold: 35, usdThbRate: '34.045' }, 'PATCH')
   })
 
-  it('TC-U-540 and TC-A-500 answers the full JSON backup that parses with BackupV5', async () => {
+  it('TC-U-540 and TC-A-500 answers the full JSON backup that parses with BackupV6', async () => {
     const { res, body } = await json()
     expect(res.statusCode).toBe(200)
     expect(res.headers['content-type']).toContain('application/json')
     expect(res.headers['content-disposition']).toBe('attachment; filename="investhesis-backup-2026-11-24.json"')
-    expect(BackupV5.safeParse(body).success).toBe(true)
+    expect(BackupV6.safeParse(body).success).toBe(true)
     expect(body['format']).toBe('investhesis-backup')
-    expect(body['formatVersion']).toBe(5)
+    expect(body['formatVersion']).toBe(6)
     expect(body['exportedAt']).toBe(NOW.toISOString())
     expect(body['stocks'].map((s: Json) => s['ticker'])).toEqual(['PTT', 'AAPL']) // TH before US
     expect(body['stocks'][0]['holding']).toEqual({ shares: '1000.0000', averageCost: '34.5000', costCurrency: 'THB' })
@@ -72,7 +72,7 @@ describe('backup export (account with data)', () => {
 
   it('TC-A-501 carries no user id, no list ids on stocks and no unexpected key', async () => {
     const { res, body } = await json()
-    expect(Object.keys(body).sort()).toEqual(['chains', 'exportedAt', 'format', 'formatVersion', 'lists', 'outsideCompanies', 'relations', 'settings', 'stocks', 'theses', 'watchPoints'])
+    expect(Object.keys(body).sort()).toEqual(['chains', 'exportedAt', 'format', 'formatVersion', 'lists', 'outsideCompanies', 'relations', 'settings', 'stocks', 'theses', 'transactions', 'watchPoints'])
     for (const s of body['stocks']) expect(s).not.toHaveProperty('listIds')
     for (const word of [u, 'userId', 'user_id', 'listIds']) expect(res.payload).not.toContain(word)
   })
@@ -118,7 +118,7 @@ describe('backup export (other cases)', () => {
     const empty = newUserId()
     const a = await t.appFor(empty)
     const { body } = await json(a)
-    expect(BackupV5.safeParse(body).success).toBe(true)
+    expect(BackupV6.safeParse(body).success).toBe(true)
     expect(body['stocks']).toEqual([])
     expect(body['lists']).toEqual([])
     expect(body['settings']).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null })
@@ -134,7 +134,7 @@ describe('backup export (other cases)', () => {
     const w = newUserId()
     const ax = await t.appFor(x)
     const aw = await t.appFor(w)
-    const sx = await post(ax, '/stocks', stock('XONLY', { holding: { shares: '11', averageCost: '22' } }))
+    const sx = await post(ax, '/stocks', stock('XONLY', { firstBuy: { type: 'buy', date: '2026-01-02', shares: '11', price: '22' } }))
     const lx = await post(ax, '/lists', { name: 'X list' })
     await post(ax, `/lists/${lx['id']}/stocks`, { stockId: sx['id'] })
     await ax.inject({ method: 'PATCH', url: '/settings', payload: { concentrationThreshold: 35 } })
@@ -155,7 +155,7 @@ describe('backup export (other cases)', () => {
 
   it('TC-A-503 keeps exact decimals and held-with-unknown-amounts in both formats', async () => {
     const a = await t.appFor(newUserId())
-    await post(a, '/stocks', stock('DEC1', { holding: { shares: '0.0001', averageCost: '99999999999999.9999' } }))
+    await post(a, '/stocks', stock('DEC1', { firstBuy: { type: 'buy', date: '2026-01-02', shares: '0.0001', price: '99999999999999.9999' } }))
     await post(a, '/stocks', stock('DEC2', { holding: {} }))
     await post(a, '/stocks', stock('DEC3'))
     const { body } = await json(a)
@@ -184,7 +184,7 @@ describe('backup export (other cases)', () => {
     expect(text.split('\r\n').filter(Boolean)).toHaveLength(3)
   })
 
-  it('TC-A-513 declares both backup routes, the BackupV5 body and the ignored-columns field in the OpenAPI document', async () => {
+  it('TC-A-513 declares both backup routes, the BackupV6 body and the ignored-columns field in the OpenAPI document', async () => {
     const doc = (await app.inject({ method: 'GET', url: '/openapi.json' })).json() as Json
     for (const path of ['/exports/backup.json', '/exports/backup.csv']) {
       const op = doc['paths'][path]['get']
@@ -192,7 +192,7 @@ describe('backup export (other cases)', () => {
       expect(Object.keys(op['responses'])).toEqual(expect.arrayContaining(['200', '401', '503']))
     }
     const body = doc['paths']['/exports/backup.json']['get']['responses']['200']['content']['application/json']['schema']
-    expect(Object.keys(body['properties']).sort()).toEqual(['chains', 'exportedAt', 'format', 'formatVersion', 'lists', 'outsideCompanies', 'relations', 'settings', 'stocks', 'theses', 'watchPoints'])
+    expect(Object.keys(body['properties']).sort()).toEqual(['chains', 'exportedAt', 'format', 'formatVersion', 'lists', 'outsideCompanies', 'relations', 'settings', 'stocks', 'theses', 'transactions', 'watchPoints'])
     expect(doc['paths']['/exports/backup.csv']['get']['produces'] ?? Object.keys(doc['paths']['/exports/backup.csv']['get']['responses']['200']['content'] ?? {})).toEqual(expect.arrayContaining(['text/csv']))
     const preview = doc['paths']['/imports/preview']['post']['responses']['200']['content']['application/json']['schema']
     expect(preview['properties']['ignoredColumns']).toMatchObject({ type: 'array', items: { type: 'string' } })

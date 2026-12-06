@@ -71,7 +71,7 @@ describe('TC-A-509 no amount, rate or body reaches a log line', () => {
     const headers = bearer(await signTestToken(keys, { sub: SUB }))
     const sentinels = ['7654321.1234', '0.7777', '34.123456', 'SENTINEL-NAME-31']
     const setup = [
-      await app.inject({ method: 'POST', url: '/stocks', headers, payload: { ticker: 'LOG509', market: 'US', exchange: 'NASDAQ', name: 'SENTINEL-NAME-31', holding: { shares: '7654321.1234', averageCost: '0.7777' } } }),
+      await app.inject({ method: 'POST', url: '/stocks', headers, payload: { ticker: 'LOG509', market: 'US', exchange: 'NASDAQ', name: 'SENTINEL-NAME-31', firstBuy: { type: 'buy', date: '2026-01-02', shares: '7654321.1234', price: '0.7777' } } }),
       await app.inject({ method: 'PATCH', url: '/settings', headers, payload: { usdThbRate: '34.123456' } }),
     ]
     expect(setup.map((r) => r.statusCode)).toEqual([201, 200])

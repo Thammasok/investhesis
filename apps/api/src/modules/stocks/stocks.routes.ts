@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import type { ZodTypeProvider } from '@fastify/type-provider-zod'
 import { z } from 'zod'
-import { FavoriteInput, HoldingInput, StockInput, StockPatch } from '@investhesis/domain'
+import { FavoriteInput, HeldMark, StockInput, StockPatch } from '@investhesis/domain'
 import type { Db } from '../../db/client.ts'
 import { AppError } from '../../lib/app-error.ts'
 import { requireIdentity } from '../../plugins/authenticate.ts'
@@ -19,21 +19,25 @@ function rejectNul(value: Record<string, unknown>, ctx: z.RefinementCtx) {
 
 /** A StockInput plus `listIds` and `holding`; StockInput's own strictness rejects every other unknown key. */
 const CreateBody = z
-  .looseObject({ listIds: z.array(z.uuid()).max(100).default([]), holding: HoldingInput.nullish() })
+  .looseObject({ listIds: z.array(z.uuid()).max(100).default([]), holding: HeldMark.nullish(), firstBuy: z.unknown().optional() })
   .transform((body, ctx) => {
-    const { listIds, holding, ...rest } = body
+    const { listIds, holding, firstBuy, ...rest } = body
+    if (holding && firstBuy !== undefined && firstBuy !== null) {
+      ctx.issues.push({ code: 'custom', message: 'cannot be sent together with holding', path: ['firstBuy'], input: body })
+      return z.NEVER
+    }
     const parsed = StockInput.safeParse(rest)
     if (!parsed.success) {
       for (const issue of parsed.error.issues) ctx.issues.push({ code: 'custom', message: issue.message, path: issue.path, input: body })
       return z.NEVER
     }
     rejectNul(parsed.data, ctx)
-    return { input: parsed.data, listIds, holding }
+    return { input: parsed.data, listIds, holding, firstBuy }
   })
 
 /** StockPatch plus `holding` (omitted = unchanged, null = not held, object = replace). */
 const PatchBody = z
-  .looseObject({ holding: HoldingInput.nullish() })
+  .looseObject({ holding: HeldMark.nullish() })
   .transform((body, ctx) => {
     const { holding, ...rest } = body
     const parsed = StockPatch.safeParse(rest)
@@ -96,7 +100,7 @@ const ProblemOut = z.object({
 const StockExistsOut = ProblemOut.extend({ existingStockId: z.uuid().optional() })
 const StockId = z.object({ id: z.uuid() })
 
-export const stocksRoutes: FastifyPluginAsync<{ db: Db | undefined }> = async (app, { db }) => {
+export const stocksRoutes: FastifyPluginAsync<{ db: Db | undefined; now?: () => Date }> = async (app, { db, now = () => new Date() }) => {
   const r = app.withTypeProvider<ZodTypeProvider>()
   const need = (): Db => {
     if (!db) throw new AppError({ status: 503, code: 'db_unavailable' })
@@ -125,8 +129,8 @@ export const stocksRoutes: FastifyPluginAsync<{ db: Db | undefined }> = async (a
       },
     },
     async (req, reply) => {
-      const { input, listIds, holding } = req.body
-      const created = await service.createStock(need(), requireIdentity(req).userId, input, listIds, holding)
+      const { input, listIds, holding, firstBuy } = req.body
+      const created = await service.createStock(need(), requireIdentity(req).userId, input, listIds, holding, firstBuy, now)
       return reply.code(201).header('location', `/stocks/${created.id}`).send(created)
     },
   )
@@ -144,7 +148,7 @@ export const stocksRoutes: FastifyPluginAsync<{ db: Db | undefined }> = async (a
         tags: ['stocks'],
         params: StockId,
         body: PatchBody,
-        response: { 200: StockOut, 400: ProblemOut, 401: ProblemOut, 404: ProblemOut },
+        response: { 200: StockOut, 400: ProblemOut, 401: ProblemOut, 404: ProblemOut, 409: ProblemOut },
       },
     },
     async (req) => service.updateStock(need(), requireIdentity(req).userId, req.params.id, req.body.patch, req.body.holding),

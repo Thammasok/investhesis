@@ -1,0 +1,46 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { buildTestApp, type TestApp } from '../../../test/db.ts'
+import { seedStock } from '../../../test/seed.ts'
+
+let t: TestApp
+beforeAll(async () => {
+  t = await buildTestApp(undefined, { now: () => new Date('2026-12-05T11:00:00Z') })
+})
+afterAll(() => t.cleanup())
+
+const p95 = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.ceil(xs.length * 0.95) - 1] as number
+
+describe('transactions timing', () => {
+  it('p95 of POST, PATCH and DELETE on a stock with 1,000 entries is under 500 ms', async () => {
+    const s = await seedStock(t.handle, t.userId, 'SS1699')
+    await t.handle.pool.query(
+      `insert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency)
+       select $1, $2, 'buy', date '2025-01-01' + (g % 300), 1, 10 + (g % 7), 'USD' from generate_series(1, 980) g`,
+      [t.userId, s],
+    )
+    const timed = async (fn: () => Promise<{ statusCode: number }>) => {
+      const t0 = performance.now()
+      const res = await fn()
+      expect(res.statusCode).toBeLessThan(300)
+      return performance.now() - t0
+    }
+    const post: number[] = []
+    const patch: number[] = []
+    const del: number[] = []
+    for (let i = 0; i < 15; i++) {
+      let id = ''
+      post.push(
+        await timed(async () => {
+          const r = await t.app.inject({ method: 'POST', url: `/stocks/${s}/transactions`, payload: { type: 'buy', date: '2026-06-01', shares: '2', price: '12.5' } })
+          id = r.json().transaction.id
+          return r
+        }),
+      )
+      patch.push(await timed(() => t.app.inject({ method: 'PATCH', url: `/stocks/${s}/transactions/${id}`, payload: { shares: '3' } })))
+      del.push(await timed(() => t.app.inject({ method: 'DELETE', url: `/stocks/${s}/transactions/${id}` })))
+    }
+    const figures = { post: p95(post), patch: p95(patch), delete: p95(del) }
+    console.log(`transactions p95 (ms): ${JSON.stringify(figures)}`)
+    for (const v of Object.values(figures)) expect(v).toBeLessThan(500)
+  })
+})
