@@ -60,7 +60,7 @@ report together with the id that replaces it.
   Covers FR-001, FR-003, FR-004, FR-005, FR-006, FR-013, NFR-005.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -202,7 +202,7 @@ reads the clock. `rational.ts` is internal: do not export it from `index.ts`.
   NFR-003.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -284,7 +284,7 @@ the migration applied to seeded data.
   Covers FR-001..FR-008, FR-015, NFR-001, NFR-003, NFR-004.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -430,7 +430,7 @@ unit:
   TC id mapped in a comment to its replacement. Covers FR-007, FR-010 (API), FR-013, NFR-008.
 - agent: software-engineer-backend
 - depends_on: [T-003]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -527,7 +527,7 @@ module needs no hook for it.
   NFR-007.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -618,7 +618,7 @@ empty log. The Holding card's tests move in T-007.
   NFR-006.
 - agent: react-vite-developer
 - depends_on: [T-005]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -721,7 +721,7 @@ from state set during render: the chains `ChainDialog` lesson under StrictMode.
   Covers FR-010, FR-009 (unchanged Held column, re-proved), FR-014.
 - agent: react-vite-developer
 - depends_on: [T-005, T-006]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -802,7 +802,7 @@ test there needs a fixture update, the design is wrong, so stop and raise it.
   ids this slice replaces. Save as docs/features/stock-shares/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -834,7 +834,7 @@ test there needs a fixture update, the design is wrong, so stop and raise it.
   CLAUDE.md (module, table, routes, backup version, web folder, commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008]
-- status: review
+- status: done
 - size: L
 ```
 
