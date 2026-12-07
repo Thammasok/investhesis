@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildTestApp, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, mainPortfolio, type TestApp } from '../../../test/db.ts'
 
 let t: TestApp
 beforeAll(async () => {
@@ -70,8 +70,9 @@ describe('NFR-002 holding writes against local Supabase', () => {
     const patch = (i: number, holding: unknown) => t.app.inject({ method: 'PATCH', url: `/stocks/${ids[i]}`, payload: { holding } as object })
     const sets = await series(50, async (i) => (await patch(i, {})).statusCode)
     const clears = await series(50, async (i) => (await patch(i, null)).statusCode)
+    const portfolioId = await mainPortfolio(t.handle.pool, t.userId)
     const posts = await series(50, async (i) =>
-      (await t.app.inject({ method: 'POST', url: '/stocks', payload: { ticker: `HPOST${i}`, market: 'US', exchange: 'NASDAQ', name: 'Held', firstBuy: { type: 'buy', date: '2026-01-02', shares: '1', price: '2' } } })).statusCode,
+      (await t.app.inject({ method: 'POST', url: '/stocks', payload: { ticker: `HPOST${i}`, market: 'US', exchange: 'NASDAQ', name: 'Held', firstBuy: { type: 'buy', date: '2026-01-02', shares: '1', price: '2', portfolioId } } })).statusCode,
     )
     for (const [label, xs] of [['PATCH holding', sets], ['PATCH clear', clears], ['POST with holding', posts]] as const) {
       console.log(`NFR-002 ${label}: min ${Math.min(...xs).toFixed(1)} ms, median ${percentile(xs, 50).toFixed(1)} ms, p95 ${percentile(xs, 95).toFixed(1)} ms, max ${Math.max(...xs).toFixed(1)} ms`)

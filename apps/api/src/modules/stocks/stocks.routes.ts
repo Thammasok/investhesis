@@ -53,6 +53,12 @@ const Lens = z.string().nullable()
 const HoldingOut = z
   .object({ shares: z.string().nullable(), averageCost: z.string().nullable(), costCurrency: z.enum(['USD', 'THB']) })
   .nullable()
+const StockPortfolioOut = z.object({
+  portfolioId: z.uuid(),
+  shares: z.string(),
+  averageCost: z.string(),
+  costCurrency: z.enum(['USD', 'THB']),
+})
 const StockChainOut = z.object({
   chainId: z.string(),
   name: z.string(),
@@ -83,6 +89,7 @@ const StockOut = z.object({
   lensSources: z.record(z.string(), z.enum(['manual', 'default'])),
   listIds: z.array(z.uuid()),
   holding: HoldingOut,
+  portfolios: z.array(StockPortfolioOut),
   favorite: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),

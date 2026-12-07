@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { holdingOfPosition, positionOf, type Transaction } from '@investhesis/domain'
-import { buildTestApp, mainPortfolio, newUserId, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, mainPortfolio, newUserId, withPortfolio, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 
 // T-009: the TC-A-16xx cases of docs/features/stock-shares/v1.0/test-cases.md that need the real database.
@@ -18,7 +18,8 @@ afterAll(() => t.cleanup())
 const call = (app: FastifyInstance, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: unknown) =>
   app.inject({ method, url, ...(payload !== undefined && { payload: payload as object }) })
 const stock = (tk: string, user = U) => seedStock(t.handle, user, tk)
-const post = (s: string, body: unknown, app = t.app) => call(app, 'POST', `/stocks/${s}/transactions`, body)
+const post = async (s: string, body: unknown, app = t.app) =>
+  call(app, 'POST', `/stocks/${s}/transactions`, await withPortfolio(t.handle.pool, app === t.app ? U : V, body))
 const read = async (s: string) => (await call(t.app, 'GET', `/stocks/${s}/transactions`)).json()
 const buy = (extra: Record<string, unknown> = {}) => ({ type: 'buy', date: '2026-01-10', shares: '10', price: '100', ...extra })
 const sell = (extra: Record<string, unknown> = {}) => ({ type: 'sell', date: '2026-02-01', shares: '5', price: '1', ...extra })
@@ -313,7 +314,7 @@ describe('transactions: currency, patch, restore, limit', () => {
 describe('transactions: stocks routes and holdings', () => {
   it('TC-A-1621 POST /stocks with firstBuy', async () => {
     const body = { market: 'TH', exchange: 'SET', ticker: 'FBY1', name: 'First' }
-    const ok = await call(t.app, 'POST', '/stocks', { ...body, firstBuy: buy({ shares: '3', price: '50' }) })
+    const ok = await call(t.app, 'POST', '/stocks', { ...body, firstBuy: buy({ shares: '3', price: '50', portfolioId: await mainPortfolio(t.handle.pool, U) }) })
     expect([ok.statusCode, ok.statusCode === 201 ? '' : ok.body]).toEqual([201, ''])
     expect(ok.json().holding).toEqual({ shares: '3.0000', averageCost: '50.0000', costCurrency: 'THB' })
     const log = await read(ok.json().id)

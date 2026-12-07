@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { BackupV6, EXPORT_COLUMNS } from '@investhesis/domain'
-import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, newUserId, withPortfolio, type TestApp } from '../../../test/db.ts'
 
 let t: TestApp
 const V = newUserId()
@@ -9,7 +9,16 @@ beforeAll(async () => {
 })
 afterAll(() => t.cleanup())
 
-const post = (url: string, payload: unknown, app = t.app) => app.inject({ method: 'POST', url, payload: payload as object })
+const post = async (url: string, payload: unknown, app = t.app) => {
+  const user = app === t.app ? t.userId : V
+  const p = payload as { firstBuy?: object }
+  const body = url.endsWith('/transactions')
+    ? await withPortfolio(t.handle.pool, user, payload)
+    : p.firstBuy
+      ? { ...p, firstBuy: await withPortfolio(t.handle.pool, user, p.firstBuy) }
+      : payload
+  return app.inject({ method: 'POST', url, payload: body as object })
+}
 const stock = async (ticker: string, extra: object = {}, app = t.app) =>
   (await post('/stocks', { ticker, market: 'US', exchange: 'NASDAQ', name: `${ticker} Inc`, ...extra }, app)).json()
 const buy = (shares: string, price: string, extra: object = {}) => ({ type: 'buy', date: '2026-01-10', shares, price, ...extra })

@@ -10,6 +10,7 @@ import * as service from './transactions.service.ts'
 
 const TransactionOut = z.object({
   id: z.uuid(),
+  portfolioId: z.uuid(),
   type: z.enum(TRANSACTION_TYPES),
   date: z.string(),
   time: z.string().nullable(),
@@ -37,6 +38,8 @@ const PositionOut = z.object({
   soldOut: z.boolean(),
 })
 
+const PositionsOut = z.array(z.object({ portfolioId: z.uuid(), position: PositionOut }))
+
 const ProblemOut = z.object({
   type: z.string(),
   title: z.string(),
@@ -48,6 +51,8 @@ const ProblemOut = z.object({
   currency: z.string().optional(),
   date: z.string().optional(),
   limit: z.number().optional(),
+  portfolioId: z.string().optional(),
+  field: z.string().optional(),
 })
 
 const StockParams = z.object({ stockId: z.uuid() })
@@ -75,7 +80,7 @@ export const transactionsRoutes: FastifyPluginAsync<{
       schema: {
         tags,
         params: StockParams,
-        response: { 200: z.object({ position: PositionOut, heldUnknown: z.boolean(), transactions: z.array(TransactionOut) }), ...errors },
+        response: { 200: z.object({ position: PositionOut, positions: PositionsOut, heldUnknown: z.boolean(), transactions: z.array(TransactionOut) }), ...errors },
       },
     },
     async (req) => service.list(need(), requireIdentity(req).userId, req.params.stockId, rr),
@@ -83,7 +88,7 @@ export const transactionsRoutes: FastifyPluginAsync<{
 
   r.post(
     '/stocks/:stockId/transactions',
-    { schema: { tags, params: StockParams, body: AnyBody, response: { 201: z.object({ transaction: TransactionOut, position: PositionOut }), ...errors } } },
+    { schema: { tags, params: StockParams, body: AnyBody, response: { 201: z.object({ transaction: TransactionOut, position: PositionOut, positions: PositionsOut }), ...errors } } },
     async (req, reply) => {
       const out = await service.create(need(), now, requireIdentity(req).userId, req.params.stockId, req.body, rr)
       return reply.code(201).send(out)
@@ -92,7 +97,7 @@ export const transactionsRoutes: FastifyPluginAsync<{
 
   r.post(
     '/stocks/:stockId/transactions/restore',
-    { schema: { tags, params: StockParams, body: AnyBody, response: { 201: z.object({ transaction: TransactionOut, position: PositionOut }), ...errors } } },
+    { schema: { tags, params: StockParams, body: AnyBody, response: { 201: z.object({ transaction: TransactionOut, position: PositionOut, positions: PositionsOut }), ...errors } } },
     async (req, reply) => {
       const out = await service.restore(need(), now, requireIdentity(req).userId, req.params.stockId, req.body, rr)
       return reply.code(201).send(out)
@@ -101,13 +106,13 @@ export const transactionsRoutes: FastifyPluginAsync<{
 
   r.patch(
     '/stocks/:stockId/transactions/:id',
-    { schema: { tags, params: EntryParams, body: AnyBody, response: { 200: z.object({ transaction: TransactionOut, position: PositionOut }), ...errors } } },
+    { schema: { tags, params: EntryParams, body: AnyBody, response: { 200: z.object({ transaction: TransactionOut, position: PositionOut, positions: PositionsOut }), ...errors } } },
     async (req) => service.update(need(), now, requireIdentity(req).userId, req.params.stockId, req.params.id, req.body, rr),
   )
 
   r.delete(
     '/stocks/:stockId/transactions/:id',
-    { schema: { tags, params: EntryParams, response: { 200: z.object({ snapshot: TransactionOut, position: PositionOut }), ...errors } } },
+    { schema: { tags, params: EntryParams, response: { 200: z.object({ snapshot: TransactionOut, position: PositionOut, positions: PositionsOut }), ...errors } } },
     async (req) => service.remove(need(), requireIdentity(req).userId, req.params.stockId, req.params.id, rr),
   )
 }

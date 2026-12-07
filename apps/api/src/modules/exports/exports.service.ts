@@ -46,7 +46,7 @@ async function snapshot(db: Db, userId: string): Promise<Snapshot> {
       const theses = (await listThesesForUser(tx, userId)).map(toThesis)
       const entries = (await listEntriesForUser(tx, userId)).map((row) => ({ stockId: row.stockId, ...toTransaction(row) }))
       const transactions = [...new Set(entries.map((e) => e.stockId))].sort().flatMap((stockId) =>
-        orderTransactions(entries.filter((e) => e.stockId === stockId)).map(({ seq: _seq, ...e }) => e),
+        orderTransactions(entries.filter((e) => e.stockId === stockId)).map(({ seq: _seq, portfolioId: _portfolioId, ...e }) => e),
       )
       const chains = (await listChains(tx, userId)).map((c) => ({
         id: c.id,
@@ -118,7 +118,7 @@ export async function buildBackup(db: Db, userId: string, now: Date): Promise<Ba
     formatVersion: 6,
     exportedAt: now.toISOString(),
     chains,
-    stocks: stocks.map(({ listIds: _listIds, chains: _chains, ...stock }) => ({
+    stocks: stocks.map(({ listIds: _listIds, chains: _chains, portfolios: _portfolios, ...stock }) => ({
       ...stock,
       chains: chainMembers.get(stock.id) ?? [],
     })),

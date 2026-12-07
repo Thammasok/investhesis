@@ -19,6 +19,7 @@ export const entry = (over: Partial<Transaction>): Transaction => ({
   currency: 'USD',
   note: null,
   openingBalance: false,
+  portfolioId: '00000000-0000-7000-8000-0000000000aa',
   seq,
   createdAt: '2026-01-10T00:00:00.000Z',
   updatedAt: '2026-01-10T00:00:00.000Z',

@@ -202,11 +202,19 @@ function failure(error: ApiError): StockFormResult {
  * stock. Problems the user can act on (400, 404, 409, 5xx, no network) come back as data for the form;
  * a 401 means the session ended, which the API client has already handled.
  */
+/** Interim until the portfolio picker (portfolios T-008): a first buy goes to the first portfolio once the investor has one. */
+async function withFirstBuyPortfolio(api: ApiClient, body: unknown): Promise<unknown> {
+  const buy = (body as { firstBuy?: Record<string, unknown> } | null)?.firstBuy
+  if (!buy || 'portfolioId' in buy) return body
+  const first = (await api.get<{ items: { id: string }[] }>('/portfolios')).items[0]
+  return first ? { ...(body as object), firstBuy: { ...buy, portfolioId: first.id } } : body
+}
+
 export const createStockCreateAction =
   (api: ApiClient) =>
   async ({ request }: ActionFunctionArgs): Promise<StockFormResult | Response> => {
     try {
-      const stock = await api.post<Stock>('/stocks', { body: await request.json() })
+      const stock = await api.post<Stock>('/stocks', { body: await withFirstBuyPortfolio(api, await request.json()) })
       toast.success(i18n.t('stocks:results.added', { ticker: stock.ticker }))
       return redirect(`/stocks/${encodeURIComponent(stock.id)}`)
     } catch (error) {

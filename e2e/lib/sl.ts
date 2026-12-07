@@ -86,7 +86,21 @@ export async function apiAs(user: { email: string; password?: string }, origin =
   return {
     token: session.access_token,
     call,
-    stock: async (body: Seed) => withFirstChain(await must<SavedStock>('POST', '/stocks', holdingOf(chainsOf(body)))),
+    stock: async (body: Seed) => {
+      const seed = holdingOf(chainsOf(body)) as Seed & { firstBuy?: Seed }
+      // Interim until the portfolios helpers (T-010): a first buy names the first portfolio once one exists.
+      const first = seed.firstBuy && seed.firstBuy['portfolioId'] === undefined ? (await must<{ items: { id: string }[] }>('GET', '/portfolios')).items[0] : undefined
+      const payload = first && seed.firstBuy ? { ...seed, firstBuy: { ...seed.firstBuy, portfolioId: first.id } } : seed
+      if (!seed.firstBuy || first) return withFirstChain(await must<SavedStock>('POST', '/stocks', payload))
+      // Seeds run in parallel: a sibling may create Main between the read and the write, so retry once naming it.
+      const res = await call<SavedStock>('POST', '/stocks', payload)
+      if (res.status !== 400) {
+        if (res.status >= 300) throw new Error(`POST /stocks -> ${res.status} ${JSON.stringify(res.body)}`)
+        return withFirstChain(res.body)
+      }
+      const main = (await must<{ items: { id: string }[] }>('GET', '/portfolios')).items[0]
+      return withFirstChain(await must<SavedStock>('POST', '/stocks', { ...seed, firstBuy: { ...seed.firstBuy, portfolioId: main?.id } }))
+    },
     stocks: async () => (await must<{ items: SavedStock[] }>('GET', '/stocks')).items.map(withFirstChain),
     getStock: async (id: string) => withFirstChain(await must<SavedStock>('GET', `/stocks/${id}`)),
     /**
@@ -102,7 +116,9 @@ export async function apiAs(user: { email: string; password?: string }, origin =
         const current = await must<SavedStock>('GET', `/stocks/${id}`)
         if (current.holding) await must('PATCH', `/stocks/${id}`, { holding: null })
         if (hasAmounts(holding)) {
-          await must('POST', `/stocks/${id}/transactions`, { type: 'buy', date: utcToday(), shares: holding.shares, price: holding.averageCost, ...(holding.costCurrency && { currency: holding.costCurrency }) })
+          // Interim until the portfolios helpers (T-010): name the first portfolio once the investor has one.
+          const first = (await must<{ items: { id: string }[] }>('GET', '/portfolios')).items[0]
+          await must('POST', `/stocks/${id}/transactions`, { ...(first && { portfolioId: first.id }), type: 'buy', date: utcToday(), shares: holding.shares, price: holding.averageCost, ...(holding.costCurrency && { currency: holding.costCurrency }) })
         } else if (holding !== null && holding !== undefined) await must('PATCH', `/stocks/${id}`, { holding: {} })
       }
       if (legacy && Object.keys(plain).length === 0) return withFirstChain(await must<SavedStock>('GET', `/stocks/${id}`))
@@ -112,7 +128,11 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     },
     /** Stock shares: the log of a stock (newest first) with its position, and the four writes. */
     transactions: (stockId: string) => must<TransactionLog>('GET', `/stocks/${stockId}/transactions`),
-    addTransaction: (stockId: string, body: Seed) => call<{ transaction: Trade; position: Seed; code?: string }>('POST', `/stocks/${stockId}/transactions`, body),
+    addTransaction: async (stockId: string, body: Seed) => {
+      // Interim until the portfolios helpers (T-010): name the first portfolio once the investor has one.
+      const first = body['portfolioId'] === undefined ? (await must<{ items: { id: string }[] }>('GET', '/portfolios')).items[0] : undefined
+      return call<{ transaction: Trade; position: Seed; code?: string }>('POST', `/stocks/${stockId}/transactions`, first ? { ...body, portfolioId: first.id } : body)
+    },
     patchTransaction: (stockId: string, id: string, body: Seed) => call<{ transaction: Trade; position: Seed; code?: string }>('PATCH', `/stocks/${stockId}/transactions/${id}`, body),
     deleteTransaction: (stockId: string, id: string) => call<{ snapshot: Trade; position: Seed; code?: string }>('DELETE', `/stocks/${stockId}/transactions/${id}`),
     restoreTransaction: (stockId: string, entry: Trade) => call<{ transaction: Trade; position: Seed; code?: string }>('POST', `/stocks/${stockId}/transactions/restore`, { entry }),

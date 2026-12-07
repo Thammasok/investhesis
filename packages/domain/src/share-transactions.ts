@@ -18,8 +18,7 @@ export type TransactionCurrency = 'USD' | 'THB'
 /** A stored entry as the API returns it and the backup holds it (time is HH:mm). */
 export interface Transaction {
   id: string
-  /** Optional only until the API stores it (portfolios T-003 makes it required). */
-  portfolioId?: string
+  portfolioId: string
   type: TransactionType
   date: string
   time: string | null

@@ -8,7 +8,7 @@ beforeAll(async () => {
   t = await buildTestApp(undefined, {
     logStream: { write: (line: string) => void logs.push(line) },
     transactionsRepo: {
-      syncHolding: async () => {
+      syncPositions: async () => {
         throw new Error('boom SENTINEL-FAULT')
       },
     },

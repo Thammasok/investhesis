@@ -1,8 +1,6 @@
 import {
   StockInput,
-  holdingOfPosition,
   latestThesisDate,
-  positionOf,
   resolveEconomicCycle,
   transactionInput,
   type HeldMark,
@@ -18,7 +16,8 @@ import { addMemberships, findOwnedList, pgError } from '../lists/lists.repositor
 import { lockChains } from '../chains/chain-lock.ts'
 import { lockRelations } from '../relations/relation-lock.ts'
 import { sweepOrphanCompanies } from '../relations/sweep.ts'
-import { addInTx } from '../transactions/transactions.service.ts'
+import { lockPortfolios } from '../portfolios/portfolio-lock.ts'
+import { addInTx, resolvePortfolio } from '../transactions/transactions.service.ts'
 import { transactionsRepo } from '../transactions/transactions.repository.ts'
 import { deleteHolding, upsertHeldUnknown } from './holdings-writes.ts'
 import * as repo from './stocks.repository.ts'
@@ -92,7 +91,7 @@ export async function setStockChains(tx: Parameters<Parameters<Db['transaction']
 }
 
 function toInput(row: repo.StockRow): Record<string, unknown> {
-  const { id: _id, chains: _chains, currency: _currency, lensSources: _sources, listIds: _lists, holding: _holding, favorite: _favorite, createdAt: _c, updatedAt: _u, ...rest } = row
+  const { id: _id, chains: _chains, currency: _currency, lensSources: _sources, listIds: _lists, holding: _holding, portfolios: _portfolios, favorite: _favorite, createdAt: _c, updatedAt: _u, ...rest } = row
   return rest
 }
 
@@ -157,8 +156,10 @@ export async function createStock(
       for (const listId of wanted) await addMemberships(tx, userId, listId, [id])
       if (holding) await upsertHeldUnknown(tx, userId, id, row.currency as 'USD' | 'THB')
       if (buy) {
-        const { next } = await addInTx(tx, transactionsRepo, userId, id, row.currency as 'USD' | 'THB', [], buy, now())
-        await transactionsRepo.syncHolding(tx, userId, id, holdingOfPosition(positionOf(next)), false)
+        await lockPortfolios(tx, userId)
+        const portfolioId = await resolvePortfolio(tx, userId, buy.portfolioId)
+        const { next } = await addInTx(tx, transactionsRepo, userId, id, row.currency as 'USD' | 'THB', [], buy, now(), portfolioId)
+        await transactionsRepo.syncPositions(tx, userId, id, next)
       }
       const refs = input.chains ?? []
       if (refs.length > 0) await setStockChains(tx, userId, id, refs)

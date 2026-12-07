@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { holdingOfPosition, positionOf, type Transaction } from '@investhesis/domain'
-import { buildTestApp, mainPortfolio, newUserId, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, mainPortfolio, newUserId, withPortfolio, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 import { uuidv7 } from '../../lib/ids.ts'
 
@@ -25,7 +25,7 @@ const thbStock = async (tk: string) => {
   await t.handle.pool.query("update app.stocks set market='TH', exchange='SET', currency='THB' where id=$1", [id])
   return id
 }
-const post = (s: string, body: unknown) => call(t.app, 'POST', `/stocks/${s}/transactions`, body)
+const post = async (s: string, body: unknown) => call(t.app, 'POST', `/stocks/${s}/transactions`, await withPortfolio(t.handle.pool, U, body))
 const list = async (s: string) => (await call(t.app, 'GET', `/stocks/${s}/transactions`)).json()
 const holdingRow = async (s: string) =>
   (await t.handle.pool.query('select shares::text, average_cost::text, cost_currency from app.holdings where stock_id=$1', [s])).rows[0] as

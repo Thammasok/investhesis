@@ -15,6 +15,8 @@ export class StubApi {
   private readonly handlers = new Map<string, Handler>()
 
   constructor(routes: Record<string, unknown> = {}) {
+    // A user with no portfolio, unless a test scripts one (portfolios T-003 bridge).
+    this.on('GET /portfolios', { items: [] })
     this.on('GET /me', { id: 'user-1', email: 'investor@example.com', displayName: null })
     // Like the API: a patch answers the settings with the changed fields laid over the defaults.
     this.on('PATCH /settings', (request: Request) => ({ ...DEFAULT_SETTINGS, ...(request.body as object) }))

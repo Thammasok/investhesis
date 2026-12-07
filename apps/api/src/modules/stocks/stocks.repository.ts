@@ -6,7 +6,8 @@ export const STOCK_UNIQUE = 'stocks_user_market_ticker'
 
 export type HoldingRow = { shares: string | null; averageCost: string | null; costCurrency: CostCurrency }
 export type StockChainRow = { chainId: string; name: string; order: number; position: 'Upstream' | 'Midstream' | 'Downstream' | 'Integrated' | null }
-export type StockRow = Omit<typeof stocks.$inferSelect, 'userId'> & { listIds: string[]; holding: HoldingRow | null; chains: StockChainRow[] }
+export type StockPortfolioRow = { portfolioId: string; shares: string; averageCost: string; costCurrency: CostCurrency }
+export type StockRow = Omit<typeof stocks.$inferSelect, 'userId'> & { listIds: string[]; holding: HoldingRow | null; chains: StockChainRow[]; portfolios: StockPortfolioRow[] }
 export type NewStock = Omit<typeof stocks.$inferInsert, 'userId' | 'createdAt' | 'updatedAt'>
 export type StockChanges = Partial<Omit<typeof stocks.$inferInsert, 'id' | 'userId' | 'market' | 'ticker' | 'currency' | 'createdAt'>> & {
   lensSources?: Record<string, LensSource>
@@ -17,11 +18,14 @@ const listIds = sql<string[]>`coalesce((select array_agg(ls.list_id::text order 
 // numeric goes through ::text so the JSON carries exact decimal strings, never a float.
 const holding = sql<HoldingRow | null>`(select json_build_object('shares', h.shares::text, 'averageCost', h.average_cost::text, 'costCurrency', h.cost_currency) from app.holdings h where h.stock_id = ${stocks.id} and h.user_id = ${stocks.userId})`
 
+// Held portfolios only, in portfolio name order: one indexed sub-select per stock (portfolios ADR-001).
+const portfolioPositions = sql<StockPortfolioRow[]>`coalesce((select json_agg(json_build_object('portfolioId', ph.portfolio_id, 'shares', ph.shares::text, 'averageCost', ph.average_cost::text, 'costCurrency', ph.cost_currency) order by p.name_key, p.id) from app.portfolio_holdings ph join app.portfolios p on p.id = ph.portfolio_id and p.user_id = ph.user_id where ph.stock_id = "stocks"."id" and ph.user_id = "stocks"."user_id"), '[]'::json)`
+
 // One aggregate per stock, in chain order (value-chains ADR-206).
 const chains = sql<StockChainRow[]>`coalesce((select json_agg(json_build_object('chainId', cs.chain_id, 'name', c.name, 'order', c.sort_order, 'position', cs.position) order by c.sort_order) from app.chain_stocks cs join app.chains c on c.id = cs.chain_id and c.user_id = cs.user_id where cs.stock_id = "stocks"."id"), '[]'::json)`
 
 const { userId: _userId, ...stockColumns } = getTableColumns(stocks)
-const columns = { ...stockColumns, listIds, holding, chains }
+const columns = { ...stockColumns, listIds, holding, chains, portfolios: portfolioPositions }
 
 const byTicker = sql`${stocks.ticker} collate "C"`
 

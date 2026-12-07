@@ -14,6 +14,7 @@ import { importsRoutes } from './modules/imports/imports.routes.ts'
 import type { ImportRepo } from './modules/imports/imports.service.ts'
 import { listsRoutes } from './modules/lists/lists.routes.ts'
 import { settingsRoutes } from './modules/settings/settings.routes.ts'
+import { portfoliosRoutes } from './modules/portfolios/portfolios.routes.ts'
 import { transactionsRoutes } from './modules/transactions/transactions.routes.ts'
 import type { TransactionsRepo } from './modules/transactions/transactions.repository.ts'
 import { thesesRoutes } from './modules/theses/theses.routes.ts'
@@ -81,6 +82,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(settingsRoutes, { db: deps.db?.db })
   await app.register(importsRoutes, { db: deps.db?.db, repo: deps.importRepo })
   await app.register(thesesRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()) })
+  await app.register(portfoliosRoutes, { db: deps.db?.db })
   await app.register(transactionsRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()), repo: deps.transactionsRepo })
   await app.register(chainsRoutes, { db: deps.db?.db, repo: deps.chainsRepo })
   await app.register(relationsRoutes, { db: deps.db?.db })

@@ -23,12 +23,14 @@
             "group": [
               "**/db/schema",
               "**/db/schema/index.ts",
-              "**/db/schema/holdings.ts"
+              "**/db/schema/holdings.ts",
+              "**/db/schema/portfolios.ts"
             ],
             "importNames": [
-              "holdings"
+              "holdings",
+              "portfolioHoldings"
             ],
-            "message": "Only modules/transactions and modules/stocks write the holdings cache (stock-shares ADR-004)."
+            "message": "Only modules/transactions, modules/stocks and modules/portfolios write the position caches (stock-shares ADR-004, portfolios ADR-001)."
           },
           {
             "group": [
@@ -48,7 +50,8 @@
     {
       "files": [
         "src/modules/transactions/**",
-        "src/modules/stocks/**"
+        "src/modules/stocks/**",
+        "src/modules/portfolios/**"
       ],
       "rules": {
         "no-restricted-imports": "off"

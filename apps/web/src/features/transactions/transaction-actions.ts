@@ -32,6 +32,17 @@ const extension = (body: unknown, key: string): string => {
 }
 
 /** POST, PATCH, DELETE or restore one trade. The dialog sends its JSON body as `payload`; the server validates again. */
+/**
+ * Interim until the portfolio picker (portfolios T-008): a new trade goes to the investor's first portfolio
+ * by name once they have one; with none the API creates Main itself.
+ */
+async function withPortfolio(api: ApiClient, body: unknown): Promise<unknown> {
+  if (typeof body !== 'object' || body === null || 'portfolioId' in body) return body
+  const { items } = await api.get<{ items: { id: string }[] }>('/portfolios')
+  const first = items[0]
+  return first ? { ...body, portfolioId: first.id } : body
+}
+
 export async function changeTransaction(api: ApiClient, stockId: string, intent: TransactionIntent, form: FormData): Promise<TransactionActionResult> {
   const base = `/stocks/${encodeURIComponent(stockId)}/transactions`
   const failed = i18n.t(
@@ -53,7 +64,7 @@ export async function changeTransaction(api: ApiClient, stockId: string, intent:
     }
     const out =
       intent === 'add-transaction'
-        ? await api.post<{ transaction: Transaction }>(base, { body })
+        ? await api.post<{ transaction: Transaction }>(base, { body: await withPortfolio(api, body) })
         : intent === 'edit-transaction'
           ? await api.patch<{ transaction: Transaction }>(entryPath, { body })
           : await api.post<{ transaction: Transaction }>(`${base}/restore`, { body })

@@ -1,12 +1,12 @@
 import { z } from 'zod'
 import {
   MAX_TRANSACTIONS_PER_STOCK,
-  firstNegative,
-  holdingOfPosition,
+  MESSAGES,
+  firstNegativeByPortfolio,
   latestThesisDate,
   orderTransactions,
   parseDecimal,
-  positionOf,
+  positionsOf,
   transactionInput,
   transactionPatch,
   type SharePosition,
@@ -16,6 +16,8 @@ import {
 import type { Db, DbOrTx } from '../../db/client.ts'
 import { AppError, type FieldError } from '../../lib/app-error.ts'
 import { pgError } from '../lists/lists.repository.ts'
+import { lockPortfolios } from '../portfolios/portfolio-lock.ts'
+import { countPortfolios, ensureDefaultPortfolio, findOwnedPortfolio, listPortfolioRows } from '../portfolios/portfolios.repository.ts'
 import { transactionsRepo, TRANSACTION_PKEYS, type NewTransaction, type TransactionRow, type TransactionsRepo } from './transactions.repository.ts'
 
 type Clock = () => Date
@@ -29,6 +31,7 @@ const issues = (error: z.ZodError, prefix = ''): FieldError[] =>
 export function toTransaction(row: TransactionRow): Transaction {
   return {
     id: row.id,
+    portfolioId: row.portfolioId,
     type: row.type,
     date: row.tradeDate,
     time: row.tradeTime === null ? null : row.tradeTime.slice(0, 5),
@@ -44,14 +47,29 @@ export function toTransaction(row: TransactionRow): Transaction {
   }
 }
 
-/** Domain view of a stored row, for the pure functions. */
-const entryOf = (t: Transaction) => t
+const portfolioNotFound = () => new AppError({ status: 404, code: 'not_found', extensions: { field: 'portfolioId' } })
+
+/**
+ * The portfolio a new entry goes to. With portfolios, `portfolioId` is required and must be the
+ * investor's own; with none it must be omitted and "Main" is created (FR-005, ADR-006).
+ * Call under `lockPortfolios`.
+ */
+export async function resolvePortfolio(tx: DbOrTx, userId: string, requested: string | undefined): Promise<string> {
+  if ((await countPortfolios(tx, userId)) === 0) {
+    if (requested !== undefined) throw portfolioNotFound()
+    return ensureDefaultPortfolio(tx, userId)
+  }
+  if (requested === undefined) throw invalid([{ path: 'portfolioId', message: MESSAGES.required }])
+  if (!(await findOwnedPortfolio(tx, userId, requested))) throw portfolioNotFound()
+  return requested
+}
 
 /** Postgres text cannot hold NUL; refuse it so it is a 400, not a 500. */
 const nulErrors = (note: string | null | undefined, prefix = ''): FieldError[] =>
   note?.includes('\u0000') ? [{ path: `${prefix}note`, message: 'must not contain a NUL character' }] : []
 
-type Answer = { transaction: Transaction; position: SharePosition }
+type Positions = { portfolioId: string; position: SharePosition }[]
+type Answer = { transaction: Transaction; position: SharePosition; positions: Positions }
 
 const sameDecimal = (a: string | null, b: string | null) =>
   a === null || b === null ? a === b : parseDecimal(a, 4) === parseDecimal(b, 4)
@@ -63,13 +81,16 @@ async function write<T>(
   userId: string,
   stockId: string,
   fn: (tx: Tx, stock: { currency: TransactionCurrency }, log: Transaction[]) => Promise<{ result: T; next: Transaction[] }>,
+  namesPortfolio = false,
 ): Promise<T> {
   return await db.transaction(async (tx) => {
+    // Lock order (ADR-005): the portfolios lock, then the stock row.
+    if (namesPortfolio) await lockPortfolios(tx, userId)
     const stock = await r.lockStock(tx, userId, stockId)
     if (!stock) throw notFound()
     const log = (await r.listEntries(tx, userId, stockId)).map(toTransaction)
     const { result, next } = await fn(tx, stock, log)
-    await r.syncHolding(tx, userId, stockId, holdingOfPosition(positionOf(next.map(entryOf))), next.length === 0)
+    await r.syncPositions(tx, userId, stockId, next)
     return result
   })
 }
@@ -82,30 +103,44 @@ function checkNext(next: Transaction[], others: Transaction[], entry: Transactio
   if (other && other.currency !== entry.currency) {
     throw new AppError({ status: 409, code: 'currency_mismatch', extensions: { currency: other.currency } })
   }
-  const date = firstNegative(next)
-  if (date !== null) throw new AppError({ status: 409, code: 'negative_position', extensions: { date } })
+  assertNotNegative(next)
 }
 
-const answer = (log: Transaction[], changed: Transaction | undefined, extra: object = {}) => ({
-  position: positionOf(log),
-  ...(changed ? { transaction: changed } : {}),
-  ...extra,
-})
+function assertNotNegative(next: Transaction[]): void {
+  const negative = firstNegativeByPortfolio(next)
+  if (negative !== null) throw new AppError({ status: 409, code: 'negative_position', extensions: { date: negative.date, portfolioId: negative.portfolioId } })
+}
+
+/** Every portfolio with an entry (sold-out included), in portfolio name order. */
+async function positionsIn(db: DbOrTx, userId: string, log: Transaction[]): Promise<{ total: SharePosition; positions: Positions }> {
+  const { byPortfolio, total } = positionsOf(log)
+  const order = await listPortfolioRows(db, userId)
+  const positions = order.filter((p) => byPortfolio.has(p.id)).map((p) => ({ portfolioId: p.id, position: byPortfolio.get(p.id) as SharePosition }))
+  return { total, positions }
+}
+
+async function answer(db: DbOrTx, userId: string, log: Transaction[], changed: Transaction | undefined, extra: object = {}) {
+  const { total, positions } = await positionsIn(db, userId, log)
+  return { position: total, positions, ...(changed ? { transaction: changed } : {}), ...extra }
+}
 
 export async function list(db: Db, userId: string, stockId: string, r: TransactionsRepo = transactionsRepo) {
   if (!(await r.stockExists(db, userId, stockId))) throw notFound()
   const log = (await r.listEntries(db, userId, stockId)).map(toTransaction)
   const ordered = orderTransactions(log).reverse()
+  const { total, positions } = await positionsIn(db, userId, log)
   return {
-    position: positionOf(log),
+    position: total,
+    positions,
     heldUnknown: log.length === 0 && (await r.isHeldUnknown(db, userId, stockId)),
     transactions: ordered,
   }
 }
 
-function newRow(stockId: string, v: z.output<ReturnType<typeof transactionInput>>, currency: TransactionCurrency): NewTransaction {
+function newRow(stockId: string, portfolioId: string, v: z.output<ReturnType<typeof transactionInput>>, currency: TransactionCurrency): NewTransaction {
   return ({
     stockId,
+    portfolioId,
     type: v.type,
     tradeDate: v.date,
     tradeTime: v.time,
@@ -127,9 +162,10 @@ export async function addInTx(
   log: Transaction[],
   body: z.output<ReturnType<typeof transactionInput>>,
   at: Date,
+  portfolioId: string,
 ): Promise<{ transaction: Transaction; next: Transaction[] }> {
   const currency = body.currency ?? log[0]?.currency ?? stockCurrency
-  const row = await r.insertEntry(tx, userId, { ...newRow(stockId, body, currency), createdAt: at, updatedAt: at })
+  const row = await r.insertEntry(tx, userId, { ...newRow(stockId, portfolioId, body, currency), createdAt: at, updatedAt: at })
   const transaction = toTransaction(row)
   const next = [...log, transaction]
   checkNext(next, log, transaction, true, log)
@@ -149,9 +185,10 @@ export async function create(
   const nul = nulErrors(parsed.data.note)
   if (nul.length > 0) throw invalid(nul)
   return write(db, r, userId, stockId, async (tx, stock, log) => {
-    const { transaction, next } = await addInTx(tx, r, userId, stockId, stock.currency, log, parsed.data, now())
-    return { result: answer(next, transaction) as Answer, next }
-  })
+    const portfolioId = await resolvePortfolio(tx, userId, parsed.data.portfolioId)
+    const { transaction, next } = await addInTx(tx, r, userId, stockId, stock.currency, log, parsed.data, now(), portfolioId)
+    return { result: (await answer(tx, userId, next, transaction)) as Answer, next }
+  }, true)
 }
 
 export async function update(
@@ -170,6 +207,7 @@ export async function update(
     const current = log.find((t) => t.id === id)
     if (!current) throw notFound()
     const merged: Record<string, unknown> = {
+      portfolioId: current.portfolioId,
       type: current.type,
       date: current.date,
       time: current.time,
@@ -186,7 +224,10 @@ export async function update(
     if (nul.length > 0) throw invalid(nul)
     const v = parsed.data
     const currency = v.currency ?? current.currency
+    const portfolioId = v.portfolioId ?? current.portfolioId
+    if (portfolioId !== current.portfolioId && !(await findOwnedPortfolio(tx, userId, portfolioId))) throw portfolioNotFound()
     const changes = {
+      ...(portfolioId !== current.portfolioId && { portfolioId }),
       ...(v.type !== current.type && { type: v.type }),
       ...(v.date !== current.date && { tradeDate: v.date }),
       ...(v.time !== current.time && { tradeTime: v.time }),
@@ -196,11 +237,12 @@ export async function update(
       ...(currency !== current.currency && { currency }),
       ...(v.note !== current.note && { note: v.note }),
     }
-    if (Object.keys(changes).length === 0) return { result: answer(log, current) as Answer, next: log }
+    if (Object.keys(changes).length === 0) return { result: (await answer(tx, userId, log, current)) as Answer, next: log }
 
     const others = log.filter((t) => t.id !== id)
     const updated: Transaction = {
       ...current,
+      portfolioId,
       type: v.type,
       date: v.date,
       time: v.time,
@@ -215,8 +257,9 @@ export async function update(
     const row = await r.updateEntry(tx, userId, stockId, id, { ...changes, updatedAt: now() })
     if (!row) throw notFound()
     const saved = toTransaction(row)
-    return { result: answer(next.map((t) => (t.id === id ? saved : t)), saved) as Answer, next }
-  })
+    const finalLog = next.map((t) => (t.id === id ? saved : t))
+    return { result: (await answer(tx, userId, finalLog, saved)) as Answer, next: finalLog }
+  }, true)
 }
 
 export async function remove(
@@ -230,18 +273,19 @@ export async function remove(
     const current = log.find((t) => t.id === id)
     if (!current) throw notFound()
     const next = log.filter((t) => t.id !== id)
-    const date = firstNegative(next)
-    if (date !== null) throw new AppError({ status: 409, code: 'negative_position', extensions: { date } })
+    assertNotNegative(next)
     await r.deleteEntry(tx, userId, stockId, id)
-    return { result: { snapshot: current, position: positionOf(next) }, next }
+    const { total, positions } = await positionsIn(tx, userId, next)
+    return { result: { snapshot: current, position: total, positions }, next }
   })
 }
 
-const RESTORE_KEYS = ['id', 'type', 'date', 'time', 'shares', 'price', 'fee', 'currency', 'note', 'openingBalance', 'seq', 'createdAt', 'updatedAt']
+const RESTORE_KEYS = ['id', 'portfolioId', 'type', 'date', 'time', 'shares', 'price', 'fee', 'currency', 'note', 'openingBalance', 'seq', 'createdAt', 'updatedAt']
 const Stamps = z.object({
   id: z.uuid(),
   seq: z.number().int().min(1),
   openingBalance: z.boolean(),
+  portfolioId: z.uuid(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
@@ -279,10 +323,14 @@ export async function restore(
   const v = parsed.data
   const currency = v.currency ?? 'USD'
   return write(db, r, userId, stockId, async (tx, _stock, log) => {
+    // A portfolio deleted since the snapshot was taken (or never the investor's) cannot take the entry back.
+    if (!(await findOwnedPortfolio(tx, userId, stamps.data.portfolioId))) {
+      throw new AppError({ status: 409, code: 'portfolio_gone', detail: 'The portfolio of this entry no longer exists.' })
+    }
     let row: TransactionRow
     try {
       row = await r.restoreEntry(tx, userId, {
-        ...newRow(stockId, v, currency),
+        ...newRow(stockId, stamps.data.portfolioId, v, currency),
         id: stamps.data.id,
         seq: stamps.data.seq,
         openingBalance: stamps.data.openingBalance,
@@ -299,8 +347,8 @@ export async function restore(
     const transaction = toTransaction(row)
     const next = [...log, transaction]
     checkNext(next, log, transaction, true, log)
-    return { result: answer(next, transaction) as Answer, next }
-  })
+    return { result: (await answer(tx, userId, next, transaction)) as Answer, next }
+  }, true)
 }
 
 export const defaultRepo = transactionsRepo

@@ -12,7 +12,7 @@ export default defineConfig({
     // stocks, lists, imports, settings and exports modules at or above 85 % (stock-lists T-013).
     coverage: {
       provider: 'v8',
-      include: ['src/auth/**', 'src/modules/stocks/**', 'src/modules/lists/**', 'src/modules/imports/**', 'src/modules/settings/**', 'src/modules/exports/**', 'src/modules/theses/**', 'src/modules/transactions/**', 'src/modules/chains/**', 'src/modules/relations/**'],
+      include: ['src/auth/**', 'src/modules/stocks/**', 'src/modules/lists/**', 'src/modules/imports/**', 'src/modules/settings/**', 'src/modules/exports/**', 'src/modules/theses/**', 'src/modules/transactions/**', 'src/modules/chains/**', 'src/modules/relations/**', 'src/modules/portfolios/**'],
       exclude: ['src/**/*.test.ts'],
       reporter: ['text'],
       thresholds: {

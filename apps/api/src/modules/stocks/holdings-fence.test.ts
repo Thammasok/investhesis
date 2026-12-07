@@ -20,7 +20,7 @@ describe('holdings write fence', () => {
     try {
       writeFileSync(
         file,
-        "import { syncHolding } from '../transactions/holdings-writes.ts'\nimport { holdings } from '../../db/schema/index.ts'\nexport const x = [syncHolding, holdings]\n",
+        "import { syncPositions } from '../transactions/holdings-writes.ts'\nimport { holdings } from '../../db/schema/index.ts'\nexport const x = [syncPositions, holdings]\n",
       )
       const { out, status } = lint(file)
       expect(status).not.toBe(0)

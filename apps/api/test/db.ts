@@ -32,6 +32,13 @@ export async function mainPortfolio(pool: Pool, userId: string): Promise<string>
   return rows[0].id as string
 }
 
+/** Adds the investor's first portfolio as `portfolioId` to a trade body that names none (when they have one). */
+export async function withPortfolio<T>(pool: Pool, userId: string, body: T): Promise<T> {
+  if (typeof body !== 'object' || body === null || Array.isArray(body) || 'portfolioId' in body) return body
+  const { rows } = await pool.query('select id from app.portfolios where user_id = $1 order by name_key, id limit 1', [userId])
+  return rows[0] ? ({ ...body, portfolioId: rows[0].id } as T) : body
+}
+
 export type TestApp = {
   app: FastifyInstance
   handle: DbHandle

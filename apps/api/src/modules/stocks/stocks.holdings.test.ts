@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, newUserId, withPortfolio, type TestApp } from '../../../test/db.ts'
 import { csv } from '../../../test/fixtures/imports/build.ts'
 import { filePart, multipart } from '../../../test/multipart.ts'
 import { seedList, seedMembership, seedStock } from '../../../test/seed.ts'
@@ -27,8 +27,21 @@ afterAll(async () => {
 })
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
-const call = (a: FastifyInstance, method: Method, url: string, payload?: unknown) =>
-  a.inject({ method, url, ...(payload !== undefined && { payload: payload as object }) })
+/** Trade bodies name the investor's first portfolio once they have one (portfolios T-003). */
+async function withPf(a: FastifyInstance, method: Method, url: string, payload: unknown): Promise<unknown> {
+  if (method !== 'POST' || typeof payload !== 'object' || payload === null) return payload
+  const user = a === app ? t.userId : V
+  if (url.endsWith('/transactions')) return withPortfolio(t.handle.pool, user, payload)
+  const firstBuy = (payload as { firstBuy?: unknown }).firstBuy
+  if (url === '/stocks' && typeof firstBuy === 'object' && firstBuy !== null) {
+    return { ...payload, firstBuy: await withPortfolio(t.handle.pool, user, firstBuy) }
+  }
+  return payload
+}
+const call = async (a: FastifyInstance, method: Method, url: string, payload?: unknown) => {
+  const body = await withPf(a, method, url, payload)
+  return a.inject({ method, url, ...(body !== undefined && { payload: body as object }) })
+}
 const base = (ticker: string, extra: object = {}) => ({ ticker, market: 'US', exchange: 'NASDAQ', name: `${ticker} Inc`, ...extra })
 const th = (ticker: string, extra: object = {}) => ({ ticker, market: 'TH', exchange: 'SET', name: `${ticker} Plc`, ...extra })
 const create = (body: object, a = app) => call(a, 'POST', '/stocks', body)

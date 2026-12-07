@@ -66,6 +66,7 @@ describe('POST /stocks', () => {
       lensSources: {},
       listIds: [],
       holding: null,
+      portfolios: [],
       favorite: false,
       createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/),
       updatedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/),
