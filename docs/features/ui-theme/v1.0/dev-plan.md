@@ -1,6 +1,6 @@
 ---
 version: 1.0
-status: active
+status: done
 date: 2026-12-06
 requires: design.md
 ux-design: ux-design.md
@@ -71,7 +71,7 @@ preference and sets the class, which is what the store does for `System`
   FR-009, NFR-004, ADR-009.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -176,7 +176,7 @@ table, so no new policy work is needed.
   yet. Covers FR-002, FR-003, FR-004, FR-005 (device side), FR-007, NFR-002, NFR-005.
 - agent: react-vite-developer
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -305,7 +305,7 @@ together. Do not touch any colour token.
   common.theme.* entries in en and th. Covers FR-001, FR-005, FR-006, FR-008, NFR-003.
 - agent: react-vite-developer
 - depends_on: [T-001, T-002]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -438,7 +438,7 @@ from `i18n.t` at the time of the failure.
   docs/features/ui-theme/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -476,7 +476,7 @@ from `i18n.t` at the time of the failure.
       the applyScheme note in e2e/lib/hc.ts, commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004]
-- status: review
+- status: done
 - size: M
 ```
 
