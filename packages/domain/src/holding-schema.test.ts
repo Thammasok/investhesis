@@ -84,3 +84,17 @@ describe('HeldMark', () => {
     expect(r.error?.issues.map((i) => i.path.join('.')).sort()).toEqual(['averageCost', 'shares'])
   })
 })
+
+describe('SettingsPatch theme', () => {
+  it.each([[{ theme: 'light' }], [{ theme: 'dark' }], [{ theme: 'system' }], [{ theme: null }], [{}]])(
+    'TC-U-1800 accepts %j and parses to the same object',
+    (input) => {
+      expect(SettingsPatch.parse(input)).toEqual(input)
+    },
+  )
+
+  it.each(['Dark', '', 'auto', 1, true])('TC-U-1801 rejects %j on the theme path with the oneOf message', (theme) => {
+    const issues = SettingsPatch.safeParse({ theme }).error?.issues ?? []
+    expect(issues.map((i) => [i.path, i.message])).toEqual([[['theme'], 'must be one of: light, dark, system']])
+  })
+})

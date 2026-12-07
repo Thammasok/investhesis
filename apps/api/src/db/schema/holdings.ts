@@ -21,5 +21,6 @@ export const userSettings = app.table('user_settings', {
   usdThbRate: numeric('usd_thb_rate', { precision: 18, scale: 6 }),
   usdThbRateUpdatedAt: timestamp('usd_thb_rate_updated_at', { withTimezone: true }),
   language: text('language').$type<'en' | 'th'>(),
+  theme: text('theme').$type<'light' | 'dark' | 'system'>(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

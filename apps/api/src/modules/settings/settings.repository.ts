@@ -7,15 +7,24 @@ export type SettingsRow = {
   usdThbRate: string | null
   usdThbRateUpdatedAt: Date | null
   language: 'en' | 'th' | null
+  theme: Theme | null
 }
 
-export type SettingsChange = { concentrationThreshold?: number; usdThbRate?: string | null; language?: 'en' | 'th' | null }
+export type Theme = 'light' | 'dark' | 'system'
+
+export type SettingsChange = {
+  concentrationThreshold?: number
+  usdThbRate?: string | null
+  language?: 'en' | 'th' | null
+  theme?: Theme | null
+}
 
 const columns = {
   concentrationThreshold: userSettings.concentrationThreshold,
   usdThbRate: userSettings.usdThbRate,
   usdThbRateUpdatedAt: userSettings.usdThbRateUpdatedAt,
   language: userSettings.language,
+  theme: userSettings.theme,
 }
 
 export async function findSettings(db: DbOrTx, userId: string): Promise<SettingsRow | undefined> {
@@ -32,6 +41,7 @@ export async function upsertSettings(db: Db, userId: string, change: SettingsCha
       usdThbRateUpdatedAt: change.usdThbRate === null ? null : sql`now()`,
     }),
     ...(change.language !== undefined && { language: change.language }),
+    ...(change.theme !== undefined && { theme: change.theme }),
     updatedAt: sql`now()`,
   }
   const [row] = await db

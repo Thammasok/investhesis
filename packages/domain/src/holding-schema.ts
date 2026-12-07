@@ -34,9 +34,10 @@ const settingsShape = {
     .refine((s) => RATE_PATTERN.test(s) && isPositive(s), { error: MESSAGES.usdThbRateFormat })
     .nullish(),
   language: oneOf(['en', 'th']).nullable().optional(),
+  theme: oneOf(['light', 'dark', 'system']).nullable().optional(),
 }
 
-/** Absent = unchanged; usdThbRate and language: null clears them. */
+/** Absent = unchanged; usdThbRate, language and theme: null clears them. */
 export const SettingsPatch = z.looseObject(settingsShape).superRefine((v, ctx) => {
   rejectUnknownKeys(v, Object.keys(settingsShape), ctx)
 })

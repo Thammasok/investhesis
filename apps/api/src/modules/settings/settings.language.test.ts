@@ -26,7 +26,7 @@ const row = async (id: string) =>
     | { language: string | null; concentration_threshold: number; usd_thb_rate: string | null; usd_thb_rate_updated_at: Date | null }
     | undefined
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const DEFAULTS = { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null }
+const DEFAULTS = { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null, theme: null }
 
 describe('language setting', () => {
   it('TC-A-1001 saving th and then en round-trips through GET and creates one row with the defaults', async () => {

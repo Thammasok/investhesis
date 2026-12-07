@@ -29,7 +29,7 @@ describe('settings', () => {
     for (let i = 0; i < 3; i++) {
       const res = await get(a)
       expect(res.statusCode).toBe(200)
-      expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
+      expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null, theme: null })
     }
     expect(await rows(u)).toBe(0)
   })
@@ -59,7 +59,7 @@ describe('settings', () => {
     await patch({ usdThbRate: '36.25' }, a)
     const res = await patch({ usdThbRate: null }, a)
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
+    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null, theme: null })
   })
 
   it('TC-A-418 the rate date moves on every rate save, not on other changes', async () => {
@@ -97,7 +97,7 @@ describe('settings', () => {
       [{ usdThbRate: '36,25' }, 'usdThbRate'],
       [{ usdThbRate: ' 36' }, 'usdThbRate'],
       [{ usdThbRate: '' }, 'usdThbRate'],
-      [{ theme: 'dark' }, 'theme'],
+      [{ colour: 'dark' }, 'colour'],
       [{ userId: u, concentrationThreshold: 10 }, 'userId'],
       [[], ''],
     ]
@@ -120,14 +120,14 @@ describe('settings', () => {
     const a = await t.appFor(u)
     await patch({ concentrationThreshold: 55, usdThbRate: '36.25' }, a)
     const before = (await get(a)).json()
-    for (const body of [{ concentrationThreshold: 0 }, { usdThbRate: '1.1234567' }, { theme: 'dark' }, { concentrationThreshold: 101, usdThbRate: '40' }]) {
+    for (const body of [{ concentrationThreshold: 0 }, { usdThbRate: '1.1234567' }, { colour: 'dark' }, { concentrationThreshold: 101, usdThbRate: '40' }]) {
       expect((await patch(body, a)).statusCode).toBe(400)
       expect((await get(a)).json()).toEqual(before)
     }
     expect((await patch({ concentrationThreshold: 1 }, a)).json().concentrationThreshold).toBe(1)
     expect((await patch({ concentrationThreshold: 100 }, a)).json().concentrationThreshold).toBe(100)
     expect((await patch({ usdThbRate: '0.000001' }, a)).json().usdThbRate).toBe('0.000001')
-    expect((await patch({ usdThbRate: null }, a)).json()).toMatchObject({ usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
+    expect((await patch({ usdThbRate: null }, a)).json()).toMatchObject({ usdThbRate: null, usdThbRateUpdatedAt: null, language: null, theme: null })
   })
 
   it('accepts the limits, including 1e2', async () => {
@@ -143,7 +143,7 @@ describe('settings', () => {
     const a = await t.appFor(u)
     const res = await patch({}, a)
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
+    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null, theme: null })
     expect(await rows(u)).toBe(0)
     await patch({ concentrationThreshold: 20 }, a)
     expect((await patch({}, a)).json().concentrationThreshold).toBe(20)
@@ -196,13 +196,13 @@ describe('settings', () => {
     await patch({ concentrationThreshold: 25, usdThbRate: '36.482917' }, aU)
     const uDate = (await get(aU)).json().usdThbRateUpdatedAt
     const v = await t.appFor(V)
-    expect((await get(v)).json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
+    expect((await get(v)).json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null, theme: null })
     expect(await rows(V)).toBe(0)
     expect((await patch({ concentrationThreshold: 90 }, v)).json()).toMatchObject({ concentrationThreshold: 90, usdThbRate: null })
     const total = Number((await t.handle.pool.query('select count(*) n from app.user_settings where user_id = any($1)', [[U, V]])).rows[0].n)
     expect(total).toBe(2)
-    expect((await get(v)).json()).toEqual({ concentrationThreshold: 90, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
-    expect((await get(aU)).json()).toEqual({ concentrationThreshold: 25, usdThbRate: '36.482917', usdThbRateUpdatedAt: uDate, language: null })
+    expect((await get(v)).json()).toEqual({ concentrationThreshold: 90, usdThbRate: null, usdThbRateUpdatedAt: null, language: null, theme: null })
+    expect((await get(aU)).json()).toEqual({ concentrationThreshold: 25, usdThbRate: '36.482917', usdThbRateUpdatedAt: uDate, language: null, theme: null })
     const sneaky = await patch({ userId: U, concentrationThreshold: 10 }, v)
     expect(sneaky.statusCode).toBe(400)
     expect(sneaky.json().errors.map((e: { path: string }) => e.path)).toContain('userId')
@@ -243,7 +243,7 @@ describe('settings language', () => {
     const a = await t.appFor(u)
     const res = await get(a)
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null })
+    expect(res.json()).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null, theme: null })
     expect(await rows(u)).toBe(0)
   })
 
@@ -258,6 +258,7 @@ describe('settings language', () => {
       usdThbRate: '35.500000',
       usdThbRateUpdatedAt: first.usdThbRateUpdatedAt,
       language: 'th',
+      theme: null,
     })
     expect((await patch({ language: 'en' }, a)).json().language).toBe('en')
   })

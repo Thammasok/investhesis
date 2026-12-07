@@ -41,8 +41,8 @@ async function snapshot(db: Db, userId: string): Promise<Snapshot> {
       const stocks = (await listOwnedStocks(tx, userId)).map(view).sort(byMarketThenTicker)
       const lists = await listLists(tx, userId)
       const memberships = await listMembershipsForUser(tx, userId)
-      // The language is a UI preference, not part of the backup (BackupV3 settings are threshold and rate).
-      const { language: _language, ...settings } = await getSettings(tx, userId)
+      // Language and theme are UI preferences, not part of the backup (settings are threshold and rate).
+      const { language: _language, theme: _theme, ...settings } = await getSettings(tx, userId)
       const theses = (await listThesesForUser(tx, userId)).map(toThesis)
       const entries = (await listEntriesForUser(tx, userId)).map((row) => ({ stockId: row.stockId, ...toTransaction(row) }))
       const transactions = [...new Set(entries.map((e) => e.stockId))].sort().flatMap((stockId) =>

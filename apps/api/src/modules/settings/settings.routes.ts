@@ -12,6 +12,7 @@ const SettingsOut = z.object({
   usdThbRate: z.string().nullable(),
   usdThbRateUpdatedAt: z.string().nullable(),
   language: z.enum(['en', 'th']).nullable(),
+  theme: z.enum(['light', 'dark', 'system']).nullable(),
 })
 
 const ProblemOut = z.object({

@@ -71,7 +71,7 @@ preference and sets the class, which is what the store does for `System`
   FR-009, NFR-004, ADR-009.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
 ```
 
@@ -176,7 +176,7 @@ table, so no new policy work is needed.
   yet. Covers FR-002, FR-003, FR-004, FR-005 (device side), FR-007, NFR-002, NFR-005.
 - agent: react-vite-developer
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -438,7 +438,7 @@ from `i18n.t` at the time of the failure.
   docs/features/ui-theme/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: doing
 - size: S
 ```
 
