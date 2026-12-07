@@ -62,6 +62,9 @@ describe('TC-C-1339 the catalogues', () => {
   })
 })
 
+// Added by stock-shares (shadcn's Date Picker in the trade dialog, c1bb408), a later slice than this one.
+const LATER_SLICE_DEPENDENCIES = ['date-fns', 'react-day-picker']
+
 describe('TC-C-1340 sources and dependencies', () => {
   const chainCode = sources('features/chains', 'features/stocks/components', 'features/imports', 'features/stock-filters')
 
@@ -84,7 +87,8 @@ describe('TC-C-1340 sources and dependencies', () => {
       const then = at(before, file)
       const now = JSON.parse(text(join(REPO, file))) as typeof then
       const added = (a: Record<string, string> = {}, b: Record<string, string> = {}) => Object.keys(b).filter((k) => !(k in a))
-      expect(added(then.dependencies, now.dependencies), `${file} dependencies`).toEqual([])
+      const fromLaterSlices = file === 'apps/web/package.json' ? LATER_SLICE_DEPENDENCIES : []
+      expect(added(then.dependencies, now.dependencies).filter((k) => !fromLaterSlices.includes(k)), `${file} dependencies`).toEqual([])
     }
   })
 })
