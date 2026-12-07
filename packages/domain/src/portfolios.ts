@@ -57,6 +57,20 @@ export type PortfolioPatch = z.output<typeof PortfolioPatch>
 export const PortfolioMove = strict({ to: z.uuid({ error: () => MESSAGES.required }) })
 export type PortfolioMove = z.output<typeof PortfolioMove>
 
+const Instant = z.string({ error: () => MESSAGES.required }).refine((v) => !Number.isNaN(Date.parse(v)), { message: MESSAGES.required })
+
+/** The snapshot a delete answered, sent back to undo it (paths are prefixed `entry.` by the API). */
+export const PortfolioRestore = strict({
+  entry: strict({
+    id: z.uuid({ error: () => MESSAGES.required }),
+    name: PortfolioName,
+    description: PortfolioDescription.nullable(),
+    createdAt: Instant,
+    updatedAt: Instant,
+  }),
+})
+export type PortfolioRestore = z.output<typeof PortfolioRestore>
+
 export interface Portfolio {
   id: string
   name: string

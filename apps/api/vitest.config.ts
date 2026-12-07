@@ -26,6 +26,7 @@ export default defineConfig({
         'src/modules/transactions/**': { lines: 85 },
         'src/modules/chains/**': { lines: 85 },
         'src/modules/relations/**': { lines: 85 },
+        'src/modules/portfolios/**': { lines: 85 },
       },
     },
   },

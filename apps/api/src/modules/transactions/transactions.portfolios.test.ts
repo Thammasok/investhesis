@@ -174,7 +174,7 @@ describe('transactions with portfolios', () => {
 })
 
 describe('the cache invariant', () => {
-  it('TC-U-1940 holdings = total and portfolio_holdings = held rows after 200 random writes over 3 portfolios', async () => {
+  it('TC-U-1939a holdings = total and portfolio_holdings = held rows after 200 random writes over 3 portfolios', async () => {
     const a = newUserId()
     const app = await t.appFor(a)
     const pfs = [await portfolio(a, 'A1'), await portfolio(a, 'B1'), await portfolio(a, 'C1')]

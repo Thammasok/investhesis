@@ -1,7 +1,7 @@
 import { and, asc, count, eq, sql } from 'drizzle-orm'
 import { DEFAULT_PORTFOLIO_NAME, portfolioKey } from '@investhesis/domain'
 import type { DbOrTx } from '../../db/client.ts'
-import { portfolios } from '../../db/schema/index.ts'
+import { portfolios, shareTransactions } from '../../db/schema/index.ts'
 
 export type PortfolioRow = typeof portfolios.$inferSelect
 
@@ -84,3 +84,75 @@ export async function listPortfolioSummaries(db: DbOrTx, userId: string): Promis
     costThb: r.cost_thb,
   }))
 }
+
+export async function insertPortfolio(
+  db: DbOrTx,
+  row: { id?: string; userId: string; name: string; nameKey: string; description: string | null; createdAt?: Date; updatedAt?: Date },
+): Promise<void> {
+  await db.insert(portfolios).values(row)
+}
+
+export async function updatePortfolio(
+  db: DbOrTx,
+  userId: string,
+  id: string,
+  changes: { name?: string; nameKey?: string; description?: string | null },
+): Promise<void> {
+  await db
+    .update(portfolios)
+    .set({ ...changes, updatedAt: new Date() })
+    .where(and(eq(portfolios.id, id), eq(portfolios.userId, userId)))
+}
+
+export async function deletePortfolio(db: DbOrTx, userId: string, id: string): Promise<void> {
+  await db.delete(portfolios).where(and(eq(portfolios.id, id), eq(portfolios.userId, userId)))
+}
+
+export async function countTransactionsIn(db: DbOrTx, userId: string, id: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(shareTransactions)
+    .where(and(eq(shareTransactions.userId, userId), eq(shareTransactions.portfolioId, id)))
+  return row?.n ?? 0
+}
+
+/** The stocks with at least one entry in the portfolio, in id order. */
+export async function stockIdsIn(db: DbOrTx, userId: string, id: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ stockId: shareTransactions.stockId })
+    .from(shareTransactions)
+    .where(and(eq(shareTransactions.userId, userId), eq(shareTransactions.portfolioId, id)))
+    .orderBy(asc(shareTransactions.stockId))
+  return rows.map((r) => r.stockId)
+}
+
+/** Locks the stock rows in id order, so a move never interleaves with a trade write. */
+export async function lockStockRows(db: DbOrTx, userId: string, stockIds: string[]): Promise<void> {
+  if (stockIds.length === 0) return
+  await db.execute(sql`select id from app.stocks where user_id = ${userId} and id in (${sql.join(stockIds.map((id) => sql`${id}::uuid`), sql`, `)}) order by id for update`)
+}
+
+/** Points every entry of `from` at `to`; answers how many moved. */
+export async function moveEntries(db: DbOrTx, userId: string, from: string, to: string): Promise<number> {
+  const moved = await db
+    .update(shareTransactions)
+    .set({ portfolioId: to })
+    .where(and(eq(shareTransactions.userId, userId), eq(shareTransactions.portfolioId, from)))
+    .returning({ id: shareTransactions.id })
+  return moved.length
+}
+
+export const portfoliosRepo = {
+  findOwnedPortfolio,
+  countPortfolios,
+  listPortfolioRows,
+  listPortfolioSummaries,
+  insertPortfolio,
+  updatePortfolio,
+  deletePortfolio,
+  countTransactionsIn,
+  stockIdsIn,
+  lockStockRows,
+  moveEntries,
+}
+export type PortfoliosRepo = typeof portfoliosRepo

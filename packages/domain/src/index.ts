@@ -144,6 +144,7 @@ export {
   PortfolioInput,
   PortfolioMove,
   PortfolioPatch,
+  PortfolioRestore,
   portfolioKey,
 } from './portfolios.ts'
 export type { Portfolio, PortfolioSummary, StockPortfolioPosition } from './portfolios.ts'
