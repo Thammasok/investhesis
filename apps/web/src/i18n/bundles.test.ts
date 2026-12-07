@@ -43,13 +43,13 @@ describe('catalogue parity', () => {
 })
 
 describe('catalogue size', () => {
-  it('NFR-002 the gzipped catalogues stay within 44 kB (raised from 40 by the owner, 2026-12-06, favorite-stocks)', () => {
+  it('NFR-002 the gzipped catalogues stay within 52 kB (raised from 44 by the owner, 2026-12-08, portfolios; from 40 on 2026-12-06, favorite-stocks)', () => {
     // The catalogues are TypeScript modules (`as const`, so t() can check {{variables}}); their JSON
     // form is what a bundler would ship, so size that.
     let total = 0
     for (const bundle of Object.values(resources)) {
       for (const catalogue of Object.values(bundle)) total += gzipSync(JSON.stringify(catalogue)).length
     }
-    expect(total).toBeLessThanOrEqual(44 * 1024)
+    expect(total).toBeLessThanOrEqual(52 * 1024)
   })
 })

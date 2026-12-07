@@ -15,6 +15,7 @@ const TIMING_FILES = [
   'src/features/chains/graph/chain-graph-model.test.ts',
   'src/features/concentration/concentration-page.test.tsx',
   'src/features/exports/export-menu.test.tsx',
+  'src/features/portfolios/portfolio-detail-timing.test.tsx',
   'src/features/stock-filters/filter-toolbar.test.tsx',
   'src/features/stocks/stocks-page.test.tsx',
   'src/features/theses/thesis-cases-page.test.tsx',

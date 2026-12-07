@@ -10,6 +10,7 @@ import { createAuthLoaders } from '@/features/auth/loaders'
 import { chainsRoute } from '@/features/chains/chains-routes'
 import { concentrationRoute } from '@/features/concentration/concentration-routes'
 import { importExportRoute } from '@/features/imports/imports-routes'
+import { portfoliosRoutes } from '@/features/portfolios/portfolios-routes'
 import { listsRoutes } from '@/features/lists/lists-routes'
 import { stocksRoutes } from '@/features/stocks/stocks-routes'
 import { AccountSaverProvider } from '@/lib/account-saver'
@@ -114,6 +115,7 @@ export function createRoutes(
         concentrationRoute(apiClient),
         chainsRoute(apiClient),
         listsRoutes(apiClient),
+        portfoliosRoutes(apiClient),
         importExportRoute(apiClient),
         {
           path: '*',

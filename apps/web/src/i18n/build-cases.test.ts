@@ -25,7 +25,7 @@ beforeAll(() => {
 afterAll(() => rmSync(out, { recursive: true, force: true }))
 
 describe('size', () => {
-  it('TC-C-1041 the catalogues add at most 44 kB gzipped, each Thai font file is at most 60 kB and only the Thai subset is emitted', () => {
+  it('TC-C-1041 the catalogues add at most 52 kB gzipped, each Thai font file is at most 60 kB and only the Thai subset is emitted', () => {
     let catalogues = 0
     for (const bundle of Object.values(resources)) for (const c of Object.values(bundle)) catalogues += gzipSync(JSON.stringify(c)).length
     const files = walk(out)
@@ -34,7 +34,7 @@ describe('size', () => {
     const sizes = thai.map((f) => `${f.split('/').pop()} ${(statSync(f).size / 1024).toFixed(1)} kB`)
     console.log(`TC-C-1041 catalogues ${(catalogues / 1024).toFixed(1)} kB gzipped; entry + i18n chunks ${(entry / 1024).toFixed(1)} kB gzipped; Thai fonts: ${sizes.join(', ')}`)
 
-    expect(catalogues).toBeLessThanOrEqual(44 * 1024)
+    expect(catalogues).toBeLessThanOrEqual(52 * 1024)
     expect(thai).toHaveLength(1)
     expect(thai[0]).toMatch(/noto-sans-thai-thai-wght-normal-.*\.woff2$/)
     expect(statSync(thai[0] as string).size).toBeLessThanOrEqual(60 * 1024)

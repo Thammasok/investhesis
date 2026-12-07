@@ -67,7 +67,7 @@ describe('the shell in Thai', () => {
     const nav = await screen.findByRole('navigation', { name: 'เมนูหลัก' })
 
     const labels = within(nav).getAllByRole('link').map((a) => a.textContent)
-    expect(labels).toEqual(['หุ้น', 'รายการโปรด', 'การกระจุกตัว', 'ห่วงโซ่คุณค่า', 'รายการ', 'นำเข้า/ส่งออก'])
+    expect(labels).toEqual(['หุ้น', 'รายการโปรด', 'พอร์ต', 'การกระจุกตัว', 'ห่วงโซ่คุณค่า', 'รายการ', 'นำเข้า/ส่งออก'])
     expect(screen.getByRole('navigation', { name: th.common.ui.breadcrumb })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: th.common.ui.toggleSidebar })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'เมนูบัญชี' }))

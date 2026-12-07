@@ -45,6 +45,7 @@ export default {
     "concentration": "Concentration",
     "chains": "Value chains",
     "lists": "Lists",
+    "portfolios": "Portfolios",
     "importExport": "Import / export"
   },
   "crumbs": {
@@ -54,6 +55,7 @@ export default {
     "newStock": "New stock",
     "edit": "Edit",
     "lists": "Lists",
+    "portfolios": "Portfolios",
     "importExport": "Import / export",
     "import": "Import",
     "concentration": "Concentration",

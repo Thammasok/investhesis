@@ -206,7 +206,7 @@ test.describe('Thai at desktop width', () => {
     const labels = await page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('link').evaluateAll((els) =>
       els.map((el) => ({ text: (el.textContent ?? '').trim(), clipped: [el, ...el.querySelectorAll('*')].some((n) => n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflow !== 'visible') })),
     )
-    expect(labels.map((l) => l.text)).toEqual(['หุ้น', 'รายการโปรด', 'การกระจุกตัว', 'ห่วงโซ่คุณค่า', 'รายการ', 'นำเข้า/ส่งออก'])
+    expect(labels.map((l) => l.text)).toEqual(['หุ้น', 'รายการโปรด', 'พอร์ต', 'การกระจุกตัว', 'ห่วงโซ่คุณค่า', 'รายการ', 'นำเข้า/ส่งออก'])
     expect(labels.filter((l) => l.clipped)).toEqual([])
     const headers = await page.getByRole('columnheader').evaluateAll((els) => els.map((el) => ({ text: el.textContent, overflow: getComputedStyle(el).textOverflow, clipped: el.scrollWidth > el.clientWidth + 1 })))
     expect(headers.length).toBeGreaterThan(5)

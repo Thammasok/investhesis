@@ -141,6 +141,8 @@ export type {
 export {
   DEFAULT_PORTFOLIO_NAME,
   MAX_PORTFOLIOS,
+  PORTFOLIO_DESCRIPTION_MAX,
+  PORTFOLIO_NAME_MAX,
   PortfolioInput,
   PortfolioMove,
   PortfolioPatch,

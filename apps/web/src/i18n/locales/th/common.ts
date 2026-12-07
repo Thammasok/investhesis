@@ -45,6 +45,7 @@ export default {
     "concentration": "การกระจุกตัว",
     "chains": "ห่วงโซ่คุณค่า",
     "lists": "รายการ",
+    "portfolios": "พอร์ต",
     "importExport": "นำเข้า/ส่งออก"
   },
   "crumbs": {
@@ -54,6 +55,7 @@ export default {
     "newStock": "หุ้นใหม่",
     "edit": "แก้ไข",
     "lists": "รายการ",
+    "portfolios": "พอร์ต",
     "importExport": "นำเข้า / ส่งออก",
     "import": "นำเข้า",
     "concentration": "ความกระจุกตัว",
