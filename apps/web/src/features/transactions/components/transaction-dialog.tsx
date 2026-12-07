@@ -213,7 +213,7 @@ function TransactionForm({ mode, stock, entries, entry, onSaved, onCancel }: Omi
             value={values.time}
             disabled={pending}
             onChange={(e) => set('time', e.target.value)}
-            className="tabular-nums"
+            className="appearance-none bg-background tabular-nums [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
             aria-invalid={errors.time ? true : undefined}
             aria-describedby={describe('time')}
           />

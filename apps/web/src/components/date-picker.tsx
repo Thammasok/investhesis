@@ -53,7 +53,7 @@ export function DatePicker({ id, value, onChange, max, disabled, triggerRef, ...
           {...aria}
         >
           <CalendarIcon aria-hidden="true" />
-          {selected ? formatDay(value, lng) : <span aria-hidden="true">&nbsp;</span>}
+          {selected ? formatDay(value, lng) : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
