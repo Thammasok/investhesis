@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { screen } from '@testing-library/react'
 import { positionOf, type Transaction } from '@investhesis/domain'
 import { renderApp } from '@/test/render-app'
@@ -38,3 +39,18 @@ export const open = (stubs: StubApi) => renderApp(`/stocks/${stock.id}`, stubs)
 
 
 export const TWO_BUYS = [entry({ date: '2026-01-10', price: '100.0000' }), entry({ date: '2026-08-08', price: '120.0000', fee: '10.0000' })]
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** Picks a `YYYY-MM-DD` day in the open Date Picker of a dialog: opens it, pages to the month, presses the day. */
+export async function pickDate(scope: { getByRole: typeof screen.getByRole }, text: string) {
+  const [year, month, day] = text.split('-').map(Number) as [number, number, number]
+  await userEvent.click(scope.getByRole('button', { name: /^Date|\d{4}$/ }))
+  const caption = `${MONTH_NAMES[month - 1]} ${year}`
+  for (let i = 0; i < 240 && !screen.queryByText(caption); i++) {
+    const shown = screen.getByRole('grid').getAttribute('aria-label') ?? ''
+    const [name, y] = shown.split(' ')
+    const current = Number(y) * 12 + MONTH_NAMES.indexOf(name!)
+    await userEvent.click(screen.getByRole('button', { name: current > year * 12 + month - 1 ? /previous month/i : /next month/i }))
+  }
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(`${MONTH_NAMES[month - 1]} ${day}(st|nd|rd|th), ${year}$`) }))
+}

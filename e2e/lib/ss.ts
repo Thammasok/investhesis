@@ -51,10 +51,29 @@ export const tradeDialog = (page: Page) => page.getByRole('dialog')
 export const addTradeButton = (page: Page) => transactionsCard(page).getByRole('button', { name: /^Add (trade|buy)$/ }).first()
 export const rowMenu = (page: Page, tradeId: string) => page.locator(`[data-transaction-menu="${tradeId}"]:visible`)
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** Picks a `YYYY-MM-DD` day in the dialog's Date Picker: opens the calendar, pages to the month, presses the day. */
+export async function pickDate(dialog: Locator, date: string) {
+  const page = dialog.page()
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
+  await dialog.getByLabel('Date').click()
+  const grid = page.getByRole('grid')
+  await grid.waitFor()
+  for (let i = 0; i < 240; i++) {
+    const [name, y] = ((await grid.getAttribute('aria-label')) ?? '').split(' ')
+    const gap = year * 12 + month - (Number(y) * 12 + MONTHS.indexOf(name!) + 1)
+    if (gap === 0) break
+    await page.getByRole('button', { name: gap < 0 ? /previous month/i : /next month/i }).click()
+  }
+  await page.getByRole('button', { name: new RegExp(`${MONTHS[month - 1]} ${day}(st|nd|rd|th), ${year}$`) }).click()
+  await grid.waitFor({ state: 'detached' })
+}
+
 /** Types a trade into the open dialog. */
 export async function fillTrade(dialog: Locator, t: { type?: 'Buy' | 'Sell'; date?: string; time?: string; shares: string; price: string; fee?: string; note?: string }) {
   if (t.type) await dialog.getByRole('radio', { name: t.type }).click()
-  if (t.date) await dialog.getByLabel('Date').fill(t.date)
+  if (t.date) await pickDate(dialog, t.date)
   if (t.time) await dialog.getByLabel('Time').fill(t.time)
   await dialog.getByLabel('Shares').fill(t.shares)
   await dialog.getByLabel('Price per share').fill(t.price)

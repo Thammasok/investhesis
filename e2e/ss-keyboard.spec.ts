@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { storeSession, toast } from './lib/sl.ts'
-import { addTradeButton, positionCard, seedSsA, tradeDialog } from './lib/ss.ts'
+import { pickDate, addTradeButton, positionCard, seedSsA, tradeDialog } from './lib/ss.ts'
 
 test('TC-E-1654: add a trade with the keyboard only, focus returns to the row menu', async ({ page }) => {
   const { user, stocks } = await seedSsA()
@@ -11,7 +11,7 @@ test('TC-E-1654: add a trade with the keyboard only, focus returns to the row me
   await page.keyboard.press('Enter')
   const dialog = tradeDialog(page)
   await expect(dialog).toBeVisible()
-  await dialog.getByLabel('Date').fill('2026-06-01')
+  await pickDate(dialog, '2026-06-01')
   await dialog.getByLabel('Shares').fill('10')
   await dialog.getByLabel('Price per share').fill('100')
   await dialog.getByRole('button', { name: 'Add trade' }).focus()

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { apiAs, newUser, toast, us } from './lib/sl.ts'
-import { openStock, runMigrationInsert, seedLegacyHolding, tradeDialog, transactionsCard, positionCard, rowMenu } from './lib/ss.ts'
+import { pickDate, openStock, runMigrationInsert, seedLegacyHolding, tradeDialog, transactionsCard, positionCard, rowMenu } from './lib/ss.ts'
 
 test.describe('the holdings migration, seen from the browser', () => {
   test('TC-E-1620: an opening balance appears for a holding with amounts only', async ({ page }) => {
@@ -43,7 +43,7 @@ test.describe('the holdings migration, seen from the browser', () => {
     await openStock(page, user, s.id)
     await rowMenu(page, entry.id).first().click()
     await page.getByRole('menuitem', { name: 'Edit' }).click()
-    await tradeDialog(page).getByLabel('Date').fill('2026-01-02')
+    await pickDate(tradeDialog(page), '2026-01-02')
     await tradeDialog(page).getByRole('button', { name: 'Save changes' }).click()
     await expect(tradeDialog(page)).toBeHidden()
     await rowMenu(page, entry.id).first().click()

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useFetcher } from 'react-router'
 import { TRANSACTION_NOTE_MAX, type Transaction, type TransactionCurrency } from '@investhesis/domain'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { DatePicker } from '@/components/date-picker'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
@@ -190,15 +191,13 @@ function TransactionForm({ mode, stock, entries, entry, onSaved, onCancel }: Omi
       <div className="grid gap-4 sm:grid-cols-2">
         <Field data-invalid={errors.date ? true : undefined}>
           <FieldLabel htmlFor="tx-date">{t('dialog.date')}</FieldLabel>
-          <Input
+          <DatePicker
             id="tx-date"
-            ref={(el) => void (refs.current.date = el)}
-            type="date"
+            triggerRef={(el) => void (refs.current.date = el)}
             max={today}
             value={values.date}
             disabled={pending}
-            onChange={(e) => set('date', e.target.value)}
-            className="tabular-nums"
+            onChange={(v) => set('date', v)}
             aria-invalid={errors.date ? true : undefined}
             aria-describedby={describe('date')}
           />

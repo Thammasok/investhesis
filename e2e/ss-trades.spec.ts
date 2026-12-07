@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { toast } from './lib/sl.ts'
-import { addTrade, addTradeButton, fillTrade, openStock, positionCard, rowMenu, seedSsA, tradeDialog, transactionsCard } from './lib/ss.ts'
+import { pickDate, addTrade, addTradeButton, fillTrade, openStock, positionCard, rowMenu, seedSsA, tradeDialog, transactionsCard } from './lib/ss.ts'
 
 test.describe('trades on the stock page', () => {
   test('TC-E-1600: add a buy, read the position, reload', async ({ page }) => {
@@ -60,10 +60,10 @@ test.describe('trades on the stock page', () => {
     await rowMenu(page, buy.id).click()
     await page.getByRole('menuitem', { name: 'Edit' }).click()
     const dialog = tradeDialog(page)
-    await dialog.getByLabel('Date').fill('2026-03-01')
+    await pickDate(dialog, '2026-03-01')
     await dialog.getByRole('button', { name: 'Save changes' }).click()
     await expect(dialog).toContainText('10 Feb 2026')
-    await dialog.getByLabel('Date').fill('2026-01-11')
+    await pickDate(dialog, '2026-01-11')
     await dialog.getByRole('button', { name: 'Save changes' }).click()
     await expect(dialog).toBeHidden()
     await expect.poll(async () => (await api.transactions(stocks.SOLD.id)).transactions.find((t) => t.id === buy.id)?.date).toBe('2026-01-11')

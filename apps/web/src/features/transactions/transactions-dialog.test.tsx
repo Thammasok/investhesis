@@ -1,11 +1,11 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Transaction } from '@investhesis/domain'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { ApiError } from '@/lib/api-client'
 import { localToday } from './transaction-form-model'
-import { answer, api, entry, open, stock } from './test-helpers'
+import { answer, api, entry, open, pickDate, stock } from './test-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -58,7 +58,7 @@ describe('Transaction dialog', () => {
     open(stubs)
     const d = await openAdd()
     await userEvent.click(d.getByRole('radio', { name: 'Sell' }))
-    fireEvent.change(d.getByLabelText('Date'), { target: { value: '2026-02-01' } })
+    await pickDate(d, '2026-02-01')
     await userEvent.type(d.getByLabelText('Shares'), '15')
     await userEvent.type(d.getByLabelText('Price per share'), '120')
     await userEvent.click(d.getByRole('button', { name: 'Add trade' }))
