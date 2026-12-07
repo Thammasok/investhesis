@@ -39,6 +39,7 @@ export default {
     "zeroCost": "Every valued stock has a cost of 0, so there are no shares."
   },
   "notes": {
+    "portfolioScope": "Figures are for {{name}} only.",
     "badLens": "That grouping isn't available. Showing {{lens}}.",
     "badMeasure": "That measure isn't available. Showing Count.",
     "notInValue": "Not in the value:",

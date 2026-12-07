@@ -122,7 +122,7 @@ describe('scope, filters and search', () => {
     const { router } = await openChains('/chains', stub)
     const baseline = stub.calls.map((c) => `${c.method} ${c.path}`)
     // Two /settings reads: the page's, and the saved language's (once per user per tab, i18n T-003).
-    expect(baseline.sort()).toEqual(['GET /chains', 'GET /lists', 'GET /me', 'GET /relations', 'GET /settings', 'GET /settings', 'GET /stocks'])
+    expect(baseline.sort()).toEqual(['GET /chains', 'GET /lists', 'GET /me', 'GET /portfolios', 'GET /relations', 'GET /settings', 'GET /settings', 'GET /stocks'])
 
     await pickScope(/^Held stocks/)
     await pickScope(/^Core/)
@@ -155,7 +155,7 @@ describe('scope, filters and search', () => {
 
     const after = stub.calls.slice(before).map((c) => `${c.method} ${c.path}`)
     // The case asks for nothing but the three reads; the app route also re-reads /me after any form submit (once), as on every other page.
-    expect(after.sort()).toEqual(['GET /chains', 'GET /lists', 'GET /me', 'GET /relations', 'GET /settings', 'GET /stocks', `PATCH /chains/${chainIdFor('Oil & Gas')}`])
+    expect(after.sort()).toEqual(['GET /chains', 'GET /lists', 'GET /me', 'GET /portfolios', 'GET /relations', 'GET /settings', 'GET /stocks', `PATCH /chains/${chainIdFor('Oil & Gas')}`])
     const settled = stub.calls.length
     await act(async () => {
       await router.navigate('/chains?scope=held', { replace: true })

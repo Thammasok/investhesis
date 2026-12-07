@@ -100,7 +100,7 @@ export const DEFAULT_SETTINGS = { concentrationThreshold: 40, usdThbRate: null, 
 
 /** An API where the user has no stocks and no lists: enough for tests that only need a page to land on. */
 export function emptyApi(): StubApi {
-  return new StubApi({ 'GET /stocks': { items: [] }, 'GET /lists': { items: [] }, 'GET /settings': DEFAULT_SETTINGS })
+  return new StubApi({ 'GET /stocks': { items: [] }, 'GET /lists': { items: [] }, 'GET /settings': DEFAULT_SETTINGS, 'GET /portfolios': { items: [] } })
 }
 
 /** A promise a test settles itself, for a request that must stay pending (a handler may return it). */

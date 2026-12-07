@@ -1,3 +1,4 @@
+import type { PortfolioSummary } from '@investhesis/domain'
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import { i18n } from '@/i18n/i18n'
@@ -10,15 +11,16 @@ import { changeRelation, isRelationIntent, type RelationActionResult } from '@/f
 import type { PastePreview, RelationReads, SavedStock, StockRelations } from '@/features/relations/types'
 import type { ListSummary, Stock } from './types'
 
-export type StocksPageData = { stocks: Stock[]; lists: ListSummary[] }
+export type StocksPageData = { stocks: Stock[]; lists: ListSummary[]; portfolios: PortfolioSummary[] }
 
 /** Loader of `/stocks`: every stock and every list (for the Lists column). */
 export const createStocksLoader = (api: ApiClient) => async (): Promise<StocksPageData> => {
-  const [stocks, lists] = await Promise.all([
+  const [stocks, lists, portfolios] = await Promise.all([
     api.get<{ items: Stock[] }>('/stocks'),
     api.get<{ items: ListSummary[] }>('/lists'),
+    api.get<{ items: PortfolioSummary[] }>('/portfolios'),
   ])
-  return { stocks: stocks.items, lists: lists.items }
+  return { stocks: stocks.items, lists: lists.items, portfolios: portfolios.items }
 }
 
 /** Loader of `/stocks/:id` (the route that gives the breadcrumb its ticker). A 404 is the not-found page. */

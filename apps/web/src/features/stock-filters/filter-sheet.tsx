@@ -45,9 +45,10 @@ type SectionProps = {
   onOpenChange: (open: boolean) => void
   onToggle: (value: string | null) => void
   chainNames: ReadonlyMap<string, string>
+  portfolioNames: ReadonlyMap<string, string>
 }
 
-function FilterSection({ filter, options, picked, open, onOpenChange, onToggle, chainNames }: SectionProps) {
+function FilterSection({ filter, options, picked, open, onOpenChange, onToggle, chainNames, portfolioNames }: SectionProps) {
   const { t } = useTranslation(['filters', 'stocks'])
   const base = useId()
   const title = filterLabel(filter.key, t)
@@ -58,7 +59,7 @@ function FilterSection({ filter, options, picked, open, onOpenChange, onToggle, 
   const matches = (o: FilterOption) =>
     o.value !== null &&
     ((!filter.order && (o.value as string).toLocaleLowerCase('en').includes(needle)) ||
-      valueLabel(filter.key, o.value, t, chainNames).toLocaleLowerCase('en').includes(needle))
+      valueLabel(filter.key, o.value, t, chainNames, portfolioNames).toLocaleLowerCase('en').includes(needle))
   const visible = options.filter((o) => needle === '' || o.value === null || picked.has(o.value) || matches(o))
   const noMatch = needle !== '' && !options.some(matches)
 
@@ -92,7 +93,7 @@ function FilterSection({ filter, options, picked, open, onOpenChange, onToggle, 
           ) : null}
           {visible.map((option, i) => {
             const id = `${base}-${i}`
-            const text = valueLabel(filter.key, option.value, t, chainNames)
+            const text = valueLabel(filter.key, option.value, t, chainNames, portfolioNames)
             return (
               <div key={option.value ?? '__not_set__'} className="flex items-center gap-2 py-1.5">
                 <Checkbox
@@ -183,7 +184,7 @@ function SheetBody({ filters }: { filters: StockFilters }) {
 
   return (
     <div className="flex-1 overflow-y-auto px-4">
-      {STOCK_FILTERS.filter((f) => f.key !== 'portfolio' /* portfolios T-006 adds its section */).map((filter) => {
+      {STOCK_FILTERS.filter((f) => f.key !== 'portfolio' || filters.portfolioNames.size > 0).map((filter) => {
         const picked = filters.state.picks.get(filter.key) ?? new Set<string | null>()
         return (
           <FilterSection
@@ -195,6 +196,7 @@ function SheetBody({ filters }: { filters: StockFilters }) {
             onOpenChange={(next) => toggleOpen(filter.key, next)}
             onToggle={(value) => filters.togglePick(filter.key, value)}
             chainNames={filters.chainNames}
+            portfolioNames={filters.portfolioNames}
           />
         )
       })}

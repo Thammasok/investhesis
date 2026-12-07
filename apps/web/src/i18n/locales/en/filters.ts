@@ -1,9 +1,11 @@
 export default {
   "yesNo": { "yes": "Yes", "no": "No" },
+  "notHeldAnywhere": "Not held in any portfolio",
   "labels": {
     "held": "Held",
     "favorite": "Favorite",
-    "exchange": "Exchange"
+    "exchange": "Exchange",
+    "portfolio": "Portfolio"
   },
   "toolbar": {
     "searchLabel": "Search stocks",
@@ -42,12 +44,15 @@ export default {
     "all": "All stocks ({{count}})",
     "held": "Held stocks ({{count}})",
     "favorites": "Favorites ({{count}})",
+    "portfolios": "Portfolios",
+    "portfolio": "{{name}} ({{count}})",
     "lists": "Lists",
     "list": "{{name}} ({{count}})",
     "nameAll": "all stocks",
     "nameHeld": "held stocks",
     "nameFavorites": "favorite stocks",
-    "nameList": "list {{name}}"
+    "nameList": "list {{name}}",
+    "namePortfolio": "portfolio {{name}}"
   },
   "notes": {
     "emptyValue": "An empty {{label}} value isn't valid, so it was left out.",
@@ -58,6 +63,7 @@ export default {
     "dirTwice": "The sort direction was given more than once, so ascending is used.",
     "badDir": "\"{{raw}}\" isn't a sort direction, so ascending is used.",
     "scopeGone": "That list no longer exists. Showing all stocks.",
+    "portfolioGone": "\"{{raw}}\" isn't one of your portfolios, so that filter was left out.",
     "chainGone": "\"{{raw}}\" isn't one of your chains, so that filter was left out.",
     "barePosition": "\"{{raw}}\" names a position without a chain, so that filter was left out. Pick a chain and position instead."
   }

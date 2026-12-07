@@ -25,7 +25,7 @@ const KEEP = ['scope', 'lens', 'measure'] as const
 
 export function Component() {
   const { t, i18n } = useTranslation('concentration')
-  const { stocks: loaded, lists, settings } = useLoaderData() as ConcentrationData
+  const { stocks: loaded, lists, settings, portfolios } = useLoaderData() as ConcentrationData
   const stocks = useFavoriteOverlay(loaded)
   const [params] = useSearchParams()
   const [settingsFocus, setSettingsFocus] = useState<'threshold' | 'rate' | null>(null)
@@ -34,10 +34,10 @@ export function Component() {
 
   // Notes are worded when read, so a language switch reads again.
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  const view = useMemo(() => readView(params, lists), [params, lists, i18n.language])
+  const view = useMemo(() => readView(params, lists, portfolios), [params, lists, portfolios, i18n.language])
   const scoped = useMemo(() => stocksInScope(stocks, view.scope), [stocks, view.scope])
   // Search and filters work inside the scope: the options count over it, and the grouping uses what passes.
-  const filters = useStockFilters(scoped, { keep: KEEP, sort: false })
+  const filters = useStockFilters(scoped, { keep: KEEP, sort: false, portfolios })
   const plan = useMemo(
     () => planView({ stocks, view, settings, filters: filters.deferredState }),
     [stocks, view, settings, filters.deferredState],
@@ -126,8 +126,8 @@ export function Component() {
           </Button>
         }
       />
-      <FallbackNotes notes={view.notes} />
-      <Controls view={view} plan={plan} stocks={stocks} lists={lists} onChange={change} onSetRate={setRate} />
+      <FallbackNotes notes={view.portfolio ? [...view.notes, t('notes.portfolioScope', { name: view.portfolio.name })] : view.notes} />
+      <Controls view={view} plan={plan} stocks={stocks} lists={lists} portfolios={portfolios} onChange={change} onSetRate={setRate} />
       {emptyScope ? null : (
         <div className="space-y-3">
           <AddressNotes notes={filters.notes} />

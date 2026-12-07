@@ -1,13 +1,16 @@
 import { useTranslation } from 'react-i18next'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
+import type { PortfolioSummary } from '@investhesis/domain'
 import type { ListSummary, Stock } from '@/features/stocks/types'
-import { stocksInScope } from './scope'
+import { PORTFOLIO_SCOPE, stocksInScope } from './scope'
 
 type Props = {
   scope: string
   stocks: readonly Stock[]
   lists: readonly ListSummary[]
+  /** The investor's portfolios in name order; the group is left out when there are none. */
+  portfolios?: readonly PortfolioSummary[]
   onChange: (scope: string) => void
   /** Id of the trigger, so a page can label or test it. */
   id?: string
@@ -16,7 +19,7 @@ type Props = {
 }
 
 /** The Scope select: All, Held and a Lists group, each with its count. Shared by `/concentration` and `/chains`. */
-export function ScopeSelect({ scope, stocks, lists, onChange, id = 'concentration-scope', inline = false }: Props) {
+export function ScopeSelect({ scope, stocks, lists, portfolios = [], onChange, id = 'concentration-scope', inline = false }: Props) {
   const { t } = useTranslation('filters')
   const held = stocks.filter((s) => s.holding !== null).length
   return (
@@ -30,6 +33,16 @@ export function ScopeSelect({ scope, stocks, lists, onChange, id = 'concentratio
           <SelectItem value="all">{t('scope.all', { count: stocks.length })}</SelectItem>
           <SelectItem value="held">{t('scope.held', { count: held })}</SelectItem>
           <SelectItem value="favorites">{t('scope.favorites', { count: stocks.filter((s) => s.favorite).length })}</SelectItem>
+          {portfolios.length > 0 ? (
+            <SelectGroup>
+              <SelectLabel>{t('scope.portfolios')}</SelectLabel>
+              {portfolios.map((p) => (
+                <SelectItem key={p.id} value={`${PORTFOLIO_SCOPE}${p.id}`}>
+                  {t('scope.portfolio', { name: p.name, count: stocksInScope(stocks, `${PORTFOLIO_SCOPE}${p.id}`).length })}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ) : null}
           {lists.length > 0 ? (
             <SelectGroup>
               <SelectLabel>{t('scope.lists')}</SelectLabel>

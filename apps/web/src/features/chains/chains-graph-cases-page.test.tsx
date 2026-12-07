@@ -291,7 +291,7 @@ describe('whole journeys', () => {
     await waitFor(() => expect(posts(stub)).toHaveLength(1))
     await canvas('Energy')
     for (const spy of outside) expect(spy).not.toHaveBeenCalled()
-    expect(new Set(stub.calls.map((c) => `${c.method} ${c.path}`))).toEqual(new Set(['GET /me', 'GET /stocks', 'GET /chains', 'GET /lists', 'GET /settings', 'GET /relations', `PATCH /chains/${chainIdFor('Oil & Gas')}`]))
+    expect(new Set(stub.calls.map((c) => `${c.method} ${c.path}`))).toEqual(new Set(['GET /me', 'GET /stocks', 'GET /chains', 'GET /lists', 'GET /settings', 'GET /relations', 'GET /portfolios', `PATCH /chains/${chainIdFor('Oil & Gas')}`]))
     expect(stub.callsTo('GET /stocks').length).toBeLessThanOrEqual(3)
     expect(errors).not.toHaveBeenCalled()
     expect(warns).not.toHaveBeenCalled()

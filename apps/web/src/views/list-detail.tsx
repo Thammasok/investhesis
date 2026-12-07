@@ -25,10 +25,10 @@ import { StockTable } from '@/features/stocks/components/stock-table'
 
 export function Component() {
   const { t } = useTranslation(['lists', 'stocks'])
-  const { list, members: loadedMembers, candidates, lists } = useLoaderData() as ListPageData
+  const { list, members: loadedMembers, candidates, lists, portfolios } = useLoaderData() as ListPageData
   const members = useFavoriteOverlay(loadedMembers)
   const membership = useMembership(list.name)
-  const filters = useStockFilters(members)
+  const filters = useStockFilters(members, { portfolios })
   // What the table shows, in the order it shows it: the rows the Export menu writes.
   const ordered = useMemo(
     () => sortStocks(filters.shown, filters.sort.column, filters.sort.direction),

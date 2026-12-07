@@ -598,7 +598,7 @@ unit:
   change sends no request. Covers FR-014, FR-015, FR-020, NFR-002.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: review
 - size: M
 ```
 

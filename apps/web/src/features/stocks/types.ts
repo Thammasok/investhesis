@@ -1,4 +1,4 @@
-import type { Exchange, Market, StockChain } from '@investhesis/domain'
+import type { Exchange, Market, StockChain, StockPortfolioPosition } from '@investhesis/domain'
 
 /** A holding as the API returns it: decimal strings with 4 places, or `null` when the amount is not entered. */
 export type Holding = {
@@ -32,6 +32,8 @@ export type Stock = {
   volatility: string | null
   /** `null` = not held. */
   holding: Holding | null
+  /** Held rows per portfolio, in portfolio name order; `[]` when held nowhere (portfolios v1.0). */
+  portfolios: StockPortfolioPosition[]
   /** Starred by the investor (favorite-stocks v1.0). */
   favorite: boolean
   lensSources: Partial<Record<string, 'manual' | 'default'>>

@@ -78,7 +78,7 @@ test.describe('addresses, requests and figures', () => {
     const writes = seen.filter((r) => r.method !== 'GET')
     const reads = seen.filter((r) => r.method === 'GET')
     expect(writes.map((r) => `${r.method} ${r.path}`)).toEqual(['POST /chains'])
-    expect(reads.map((r) => r.path).sort()).toEqual(['/chains', '/lists', '/me', '/relations', '/settings', '/stocks'].filter((p) => reads.some((r) => r.path === p)).sort())
+    expect(reads.map((r) => r.path).sort()).toEqual(['/chains', '/lists', '/me', '/portfolios', '/relations', '/settings', '/stocks'].filter((p) => reads.some((r) => r.path === p)).sort())
     expect(reads.filter((r) => r.path === '/stocks')).toHaveLength(1)
     for (const r of seen) {
       expect(r.auth, r.path).toMatch(/^Bearer /)

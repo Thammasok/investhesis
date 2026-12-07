@@ -8,6 +8,7 @@ import {
   type ConcentrationLens,
   type ConcentrationResult,
   type FilterState,
+  type PortfolioSummary,
 } from '@investhesis/domain'
 import { i18n, isLanguage, type Language } from '@/i18n/i18n'
 import { lensLabels, type LensLabels } from '@/i18n/labels'
@@ -15,7 +16,7 @@ import { loose, type AnyT } from '@/i18n/loose-t'
 import { formatInstantDay } from '@/lib/format-date'
 import { filterPairs } from '@/features/stock-filters/filter-address'
 import { readScope, stocksInScope } from '@/features/stock-filters/scope'
-import type { Settings } from '@/features/stock-filters/portfolio'
+import type { Settings } from '@/features/stock-filters/page-data'
 import { formatMoney } from '@/lib/number-format'
 import type { ListSummary, Stock } from '@/features/stocks/types'
 
@@ -30,6 +31,7 @@ export type View = {
   /** `all`, `held` or a list id. */
   scope: string
   list: ListSummary | null
+  portfolio: PortfolioSummary | null
   lens: ConcentrationLens
   /** What the address asks for; `plan` may still show count when value cannot be computed. */
   measure: Measure
@@ -37,8 +39,8 @@ export type View = {
 }
 
 /** Reads `?scope=&lens=&measure=` (FR-012). Absent is the default without a note; present but wrong is the default with one. */
-export function readView(params: URLSearchParams, lists: readonly ListSummary[]): View {
-  const { scope, list, notes } = readScope(params, lists)
+export function readView(params: URLSearchParams, lists: readonly ListSummary[], portfolios: readonly PortfolioSummary[] = []): View {
+  const { scope, list, portfolio, notes } = readScope(params, lists, portfolios)
   const one = (name: string): string | null | undefined => {
     const all = params.getAll(name)
     if (all.length === 0) return undefined
@@ -59,7 +61,7 @@ export function readView(params: URLSearchParams, lists: readonly ListSummary[])
     if (rawMeasure === 'count' || rawMeasure === 'value') measure = rawMeasure
     else notes.push(i18n.t('concentration:notes.badMeasure'))
   }
-  return { scope, list, lens, measure, notes }
+  return { scope, list, portfolio, lens, measure, notes }
 }
 
 /** The canonical address of a view: every control, always in this order, then the search and filters (FR-010). */

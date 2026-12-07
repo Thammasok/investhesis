@@ -22,7 +22,7 @@ function meFetch(email: string | null) {
       })
     }
     // The pages behind the menu load their own data; the user has none.
-    if (url.endsWith('/stocks') || url.endsWith('/lists')) {
+    if (url.endsWith('/stocks') || url.endsWith('/lists') || url.endsWith('/portfolios')) {
       return new Response(JSON.stringify({ items: [] }), { status: 200, headers: { 'content-type': 'application/json' } })
     }
     return new Response('{}', { status: 404 })

@@ -16,7 +16,7 @@ export type AddressView = { state: FilterState; sort: SortState; notes: string[]
 
 /** What a filter is called on screen: the lens name, or "Held" / "Exchange". */
 export function filterLabel(key: FilterKey, t: AnyT = i18n.t): string {
-  if (key === 'held' || key === 'favorite' || key === 'exchange') return loose(t)(`filters:labels.${key}`)
+  if (key === 'held' || key === 'favorite' || key === 'exchange' || key === 'portfolio') return loose(t)(`filters:labels.${key}`)
   return lensLabels(t).lensName(key as LensName)
 }
 
@@ -62,7 +62,13 @@ function readChainValue(filter: StockFilter, raw: string, chains: readonly Chain
   return byName ?? null
 }
 
-function readPicks(filter: StockFilter, values: string[], notes: string[], chains: readonly ChainRef[]): Set<string | null> | null {
+function readPicks(
+  filter: StockFilter,
+  values: string[],
+  notes: string[],
+  chains: readonly ChainRef[],
+  portfolios: readonly { id: string }[] | undefined,
+): Set<string | null> | null {
   const picked = new Set<string | null>()
   const fromData = filter.vocabulary === 'fromData'
   const vocabulary = fromData ? [] : (filter.vocabulary as readonly string[])
@@ -71,6 +77,11 @@ function readPicks(filter: StockFilter, values: string[], notes: string[], chain
     if (raw === '') {
       if (filter.allowNotSet) picked.add(null)
       else notes.push(i18n.t('filters:notes.emptyValue', { label: filterLabel(filter.key) }))
+      continue
+    }
+    if (filter.key === 'portfolio') {
+      if (portfolios && !portfolios.some((p) => p.id === raw)) notes.push(i18n.t('filters:notes.portfolioGone', { raw }))
+      else picked.add(raw)
       continue
     }
     if (filter.order) {
@@ -96,7 +107,7 @@ function readPicks(filter: StockFilter, values: string[], notes: string[], chain
  */
 export function readFilters(
   params: URLSearchParams,
-  options: { sort?: boolean; chains?: readonly ChainRef[] } = {},
+  options: { sort?: boolean; chains?: readonly ChainRef[]; portfolios?: readonly { id: string }[] } = {},
 ): AddressView {
   const withSort = options.sort ?? true
   const notes: string[] = []
@@ -110,7 +121,7 @@ export function readFilters(
   for (const filter of STOCK_FILTERS) {
     const values = params.getAll(filter.key)
     if (values.length === 0) continue
-    const picked = readPicks(filter, values, notes, options.chains ?? [])
+    const picked = readPicks(filter, values, notes, options.chains ?? [], options.portfolios)
     if (picked) picks.set(filter.key, picked)
   }
 

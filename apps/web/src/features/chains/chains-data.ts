@@ -1,7 +1,7 @@
 import type { ChainArea, ChainRestore, Relation } from '@investhesis/domain'
 import type { ActionFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
-import { readPortfolio, type Portfolio } from '@/features/stock-filters/portfolio'
+import { readPageData, type PageData } from '@/features/stock-filters/page-data'
 import { i18n } from '@/i18n/i18n'
 import { ApiError, type ApiClient } from '@/lib/api-client'
 
@@ -19,14 +19,14 @@ export type ChainSummary = {
 /** `GET /relations`: relations between two saved stocks, and how many relations each stock has with outside companies. */
 export type StockRelationsRead = { relations: Relation[]; outsideCounts: Record<string, number> }
 
-export type ChainsData = Portfolio & { chains: ChainSummary[]; relations: StockRelationsRead }
+export type ChainsData = PageData & { chains: ChainSummary[]; relations: StockRelationsRead }
 
 /** Loader of `/chains`: the three reads of `/concentration` plus `GET /chains` and `GET /relations`, in parallel. Any failure is the route error page. */
 export const createChainsLoader =
   (api: ApiClient) =>
   async (): Promise<ChainsData> => {
     const [portfolio, chains, relations] = await Promise.all([
-      readPortfolio(api),
+      readPageData(api),
       api.get<{ chains: ChainSummary[] }>('/chains'),
       api.get<StockRelationsRead>('/relations'),
     ])

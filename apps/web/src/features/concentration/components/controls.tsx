@@ -1,4 +1,4 @@
-import { CONCENTRATION_LENSES } from '@investhesis/domain'
+import { CONCENTRATION_LENSES, type PortfolioSummary } from '@investhesis/domain'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
@@ -15,17 +15,18 @@ type Props = {
   plan: Plan
   stocks: readonly Stock[]
   lists: readonly ListSummary[]
+  portfolios: readonly PortfolioSummary[]
   onChange: (next: { scope?: string; lensKey?: string; measure?: Measure }) => void
   onSetRate: () => void
 }
 
 /** Scope, Group by and Measure (ux-design.md §Concentration). Changing one navigates with `replace`; focus stays put. */
-export function Controls({ view, plan, stocks, lists, onChange, onSetRate }: Props) {
+export function Controls({ view, plan, stocks, lists, portfolios, onChange, onSetRate }: Props) {
   const { t } = useTranslation('concentration')
   const labels = useLensLabels()
   return (
     <div className="flex flex-wrap items-end gap-4">
-      <ScopeSelect scope={view.scope} stocks={stocks} lists={lists} onChange={(scope) => onChange({ scope })} />
+      <ScopeSelect scope={view.scope} stocks={stocks} lists={lists} portfolios={portfolios} onChange={(scope) => onChange({ scope })} />
       <Field className="w-full sm:w-56">
         <FieldLabel htmlFor="concentration-lens">{t('controls.groupBy')}</FieldLabel>
         <Select value={view.lens.key} onValueChange={(lensKey) => onChange({ lensKey })}>

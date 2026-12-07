@@ -103,6 +103,7 @@ export default {
     "both": "{{amount}}, {{rate}}, and they are left out of the value."
   },
   "notes": {
+    "portfolioScope": "Figures are for {{name}} only.",
     "noChain_one": "{{stocks}} in view has no value chain.",
     "noChain_other": "{{stocks}} in view have no value chain.",
     "showThem": "Show them",

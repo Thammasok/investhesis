@@ -21,10 +21,10 @@ import type { StocksPageData } from '@/features/stocks/stocks-data'
 export function Component() {
   const { t } = useTranslation('stocks')
   const { t: tf } = useTranslation('filters')
-  const { stocks: loaded, lists } = useLoaderData() as StocksPageData
+  const { stocks: loaded, lists, portfolios } = useLoaderData() as StocksPageData
   // The stars as the investor sees them, so filter and sort agree with them (favorite-stocks ADR-003).
   const stocks = useFavoriteOverlay(loaded)
-  const filters = useStockFilters(stocks)
+  const filters = useStockFilters(stocks, { portfolios })
   const empty = stocks.length === 0
   const picked = filters.state.picks.get('favorite')
   const onlyFavoriteYes = picked?.size === 1 && picked.has('yes')

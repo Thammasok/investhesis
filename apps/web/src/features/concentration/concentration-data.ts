@@ -2,12 +2,12 @@ import type { ActionFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import { i18n } from '@/i18n/i18n'
 import { ApiError, type ApiClient } from '@/lib/api-client'
-import { readPortfolio, type Portfolio } from '@/features/stock-filters/portfolio'
+import { readPageData, type PageData } from '@/features/stock-filters/page-data'
 
-export type ConcentrationData = Portfolio
+export type ConcentrationData = PageData
 
 /** Loader of `/concentration`: the three reads run in parallel. Any failure is the route error page. */
-export const createConcentrationLoader = (api: ApiClient) => (): Promise<ConcentrationData> => readPortfolio(api)
+export const createConcentrationLoader = (api: ApiClient) => (): Promise<ConcentrationData> => readPageData(api)
 
 /** Fields the settings form may send; the dialog sends only the changed ones. */
 export type SettingsChange = { concentrationThreshold?: number; usdThbRate?: string | null }

@@ -35,7 +35,7 @@ const lists = [makeList('core', 'Core holdings', 3), makeList('empty', 'Empty li
 const RATE = { ...DEFAULT_SETTINGS, usdThbRate: '36.250000', usdThbRateUpdatedAt: '2026-11-23T10:00:00.000Z' }
 
 function api(stocks: Stock[] = hcA(), settings: unknown = RATE) {
-  return new StubApi({ 'GET /stocks': { items: stocks }, 'GET /lists': { items: lists }, 'GET /settings': settings })
+  return new StubApi({ 'GET /stocks': { items: stocks }, 'GET /lists': { items: lists }, 'GET /settings': settings, 'GET /portfolios': { items: [] } })
 }
 
 const open = async (search = '', stub = api()) => {
@@ -359,10 +359,11 @@ describe('concentration page', () => {
 })
 
 describe('concentration route', () => {
-  it('TC-C-432: any failing read is the route error page and the three reads start together', async () => {
+  it('TC-C-432: any failing read is the route error page and the four reads start together', async () => {
     const stub = new StubApi({
       'GET /stocks': { items: [] },
       'GET /lists': { items: [] },
+      'GET /portfolios': { items: [] },
       'GET /settings': () => {
         throw new ApiError(500, { code: 'internal' })
       },
@@ -371,7 +372,7 @@ describe('concentration route', () => {
     renderApp('/concentration', stub)
     // The page's own read and the saved-language read both fail; the second never shows.
     await waitFor(() => expect(stub.callsTo('GET /settings')).toHaveLength(2))
-    expect(stub.calls.filter((c) => c.path !== '/me').map((c) => c.path).sort()).toEqual(['/lists', '/settings', '/settings', '/stocks'])
+    expect(stub.calls.filter((c) => c.path !== '/me').map((c) => c.path).sort()).toEqual(['/lists', '/portfolios', '/settings', '/settings', '/stocks'])
     expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     spy.mockRestore()

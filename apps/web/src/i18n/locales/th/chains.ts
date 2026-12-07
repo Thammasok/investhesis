@@ -96,6 +96,7 @@ export default {
     "both": "{{amount}} และ{{rate}} จึงไม่รวมในมูลค่า"
   },
   "notes": {
+    "portfolioScope": "ตัวเลขเป็นของ {{name}} เท่านั้น",
     "noChain_other": "{{stocks}}ในมุมมองนี้ไม่มีห่วงโซ่คุณค่า",
     "showThem": "แสดงหุ้นเหล่านั้น",
     "notInView": "ไม่พบห่วงโซ่ที่เลือกในมุมมองนี้ แสดง {{title}} แทน",

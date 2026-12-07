@@ -49,6 +49,7 @@ export function makeStock(input: StockOverrides = {}): Stock {
     themes: [],
     volatility: null,
     holding: null,
+    portfolios: [],
     favorite: false,
     lensSources: {},
     listIds: [],

@@ -1,3 +1,4 @@
+import type { PortfolioSummary } from '@investhesis/domain'
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import type { Stock, ListSummary } from '@/features/stocks/types'
@@ -19,6 +20,8 @@ export type ListPageData = {
   candidates: Stock[]
   /** Every list, to name the lists a stock is in (the `lists` column of the export). */
   lists: ListSummary[]
+  /** The investor's portfolios, to label the Portfolio filter. */
+  portfolios: PortfolioSummary[]
 }
 
 /** Loader of `/lists/:id`. A 404 on the list is the not-found page. Membership comes from each stock's `listIds`. */
@@ -26,14 +29,16 @@ export const createListLoader =
   (api: ApiClient) =>
   async ({ params }: LoaderFunctionArgs): Promise<ListPageData> => {
     const id = params.id ?? ''
-    const [list, stocks, lists] = await Promise.all([
+    const [list, stocks, lists, portfolios] = await Promise.all([
       api.get<ListSummary>(`/lists/${encodeURIComponent(id)}`),
       api.get<{ items: Stock[] }>('/stocks'),
       api.get<{ items: ListSummary[] }>('/lists'),
+      api.get<{ items: PortfolioSummary[] }>('/portfolios'),
     ])
     return {
       list,
       lists: lists.items,
+      portfolios: portfolios.items,
       members: stocks.items.filter((s) => s.listIds.includes(id)),
       candidates: stocks.items.filter((s) => !s.listIds.includes(id)),
     }

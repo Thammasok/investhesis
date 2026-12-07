@@ -59,15 +59,15 @@ const dataOf = (attr: 'chainHeading' | 'chainMenu' | 'areaHeading' | 'stockEntry
 
 export function Component() {
   const { t, i18n } = useTranslation('chains')
-  const { stocks: loaded, lists, settings, chains: saved, relations: relationsRead } = useLoaderData() as ChainsData
+  const { stocks: loaded, lists, settings, portfolios, chains: saved, relations: relationsRead } = useLoaderData() as ChainsData
   const stocks = useFavoriteOverlay(loaded)
   const [params] = useSearchParams()
   // Notes are worded when read, so a language switch reads again.
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  const view = useMemo(() => readChainsView(params, lists), [params, lists, i18n.language])
+  const view = useMemo(() => readChainsView(params, lists, portfolios), [params, lists, portfolios, i18n.language])
   const scoped = useMemo(() => stocksInScope(stocks, view.scope), [stocks, view.scope])
   // Search and filters work inside the scope: the options count over it, and the grouping uses what passes.
-  const filters = useStockFilters(scoped, { keep: KEEP, sort: false })
+  const filters = useStockFilters(scoped, { keep: KEEP, sort: false, portfolios })
   const plan = useMemo(
     () => planChains({ stocks, scope: view.scope, filters: filters.deferredState, usdThbRate: settings.usdThbRate, chains: saved }),
     [stocks, view.scope, filters.deferredState, settings.usdThbRate, saved],
@@ -330,6 +330,7 @@ export function Component() {
     </div>
   )
   const notes = [...view.notes, ...filters.notes]
+  if (view.portfolio) notes.push(t('notes.portfolioScope', { name: view.portfolio.name }))
   if (graphAsked && isMobile && chains.length > 0) notes.push(t('notes.phone'))
   if (graphChain && selection.notInView && pendingChain === null) notes.push(t('notes.notInView', { title: graphChain.title }))
 
@@ -406,10 +407,10 @@ export function Component() {
       {noStocks ? null : plan.scopeCount > 0 ? (
         <FilterToolbar
           filters={filters}
-          afterSearch={<ScopeSelect scope={view.scope} stocks={stocks} lists={lists} onChange={changeScope} id="chains-scope" inline />}
+          afterSearch={<ScopeSelect scope={view.scope} stocks={stocks} lists={lists} portfolios={portfolios} onChange={changeScope} id="chains-scope" inline />}
         />
       ) : (
-        <ScopeSelect scope={view.scope} stocks={stocks} lists={lists} onChange={changeScope} id="chains-scope" inline />
+        <ScopeSelect scope={view.scope} stocks={stocks} lists={lists} portfolios={portfolios} onChange={changeScope} id="chains-scope" inline />
       )}
       {switchView}
       {view.scope === 'favorites' && !noStocks && plan.scopeCount === 0 ? (

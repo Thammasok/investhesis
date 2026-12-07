@@ -20,7 +20,7 @@ const CHANGED = [
   'features/concentration/concentration-data.ts',
   'features/concentration/concentration-model.ts',
   'features/stock-filters/use-filter-state.ts',
-  'features/stock-filters/portfolio.ts',
+  'features/stock-filters/page-data.ts',
   'features/stock-filters/scope.ts',
   'features/stock-filters/scope-select.tsx',
   'views/chains.tsx',

@@ -54,7 +54,7 @@ export function FilterToolbar({ filters, countSuffix = '', afterSearch, actions,
     sent.current.add(value.trim())
     setQuery(value)
   }
-  const badges = activeFilters(state, t, filters.chainNames)
+  const badges = activeFilters(state, t, filters.chainNames, filters.portfolioNames)
   const searchText = state.q.trim()
   const anyActive = searchText !== '' || badges.length > 0
 

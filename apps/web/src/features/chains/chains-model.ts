@@ -1,4 +1,4 @@
-import { applyStockFilters, chainKey, groupChains, type Chain, type ChainsResult, type FilterState } from '@investhesis/domain'
+import { applyStockFilters, chainKey, groupChains, type Chain, type ChainsResult, type FilterState, type PortfolioSummary } from '@investhesis/domain'
 import { filterSearch } from '@/features/stock-filters/filter-address'
 import { readScope, stocksInScope, type ScopeRead } from '@/features/stock-filters/scope'
 import { thb } from '@/features/concentration/concentration-model'
@@ -20,8 +20,8 @@ export type ChainsView = ScopeRead & {
 }
 
 /** Reads `?scope=`, `?view=` (`graph`, else lanes with a note when present but wrong) and `?chain=`. */
-export const readChainsView = (params: URLSearchParams, lists: readonly ListSummary[]): ChainsView => {
-  const read = readScope(params, lists)
+export const readChainsView = (params: URLSearchParams, lists: readonly ListSummary[], portfolios: readonly PortfolioSummary[] = []): ChainsView => {
+  const read = readScope(params, lists, portfolios)
   const notes = [...read.notes]
   let view: ChainsViewMode = 'lanes'
   const views = params.getAll('view')
