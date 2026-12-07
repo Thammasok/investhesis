@@ -1,39 +1,135 @@
 {
-  "apps/web/src/features/auth/": ["auth-*"],
-  "apps/web/src/features/chains/": ["vc-*", "sr-chains*"],
-  "apps/web/src/features/chains/graph/": ["vcg-*", "sr-chains*"],
-  "apps/web/src/features/concentration/": ["hc-concentration*", "sfe-concentration*"],
-  "apps/web/src/features/exports/": ["sfe-export*"],
-  "apps/web/src/features/favorites/": ["fs-*"],
-  "apps/web/src/features/imports/": ["sl-import*"],
-  "apps/web/src/features/lists/": ["sl-lists*"],
-  "apps/web/src/features/stock-filters/": ["sfe-*"],
-  "apps/web/src/features/stocks/": ["sl-stocks*", "hc-holdings*"],
-  "apps/web/src/features/relations/": ["sr-entries*", "sr-paste*", "sr-keyboard*", "sr-a11y*", "sr-privacy*", "sr-responsive*"],
-  "apps/web/src/features/theses/": ["tl-*"],
-  "apps/web/src/i18n/": ["i18n-*"],
-  "apps/web/src/views/chains.tsx": ["vc-*"],
-  "apps/web/src/views/concentration.tsx": ["hc-concentration*", "sfe-concentration*"],
-  "apps/web/src/views/import-export.tsx": ["sl-import*", "sfe-export*"],
-  "apps/web/src/views/import-dialog.tsx": ["sl-import*"],
-  "apps/web/src/views/lists.tsx": ["sl-lists*"],
-  "apps/web/src/views/list-detail.tsx": ["sl-lists*"],
-  "apps/web/src/views/stocks.tsx": ["sl-stocks*"],
-  "apps/web/src/views/stock-detail.tsx": ["sl-stocks*", "hc-holdings*", "tl-entries*"],
-  "apps/web/src/views/stock-new.tsx": ["sl-stocks*"],
-  "apps/web/src/views/stock-edit.tsx": ["sl-stocks*"],
-  "apps/web/src/views/sign-in.tsx": ["auth-*"],
-  "apps/web/src/views/forgot-password.tsx": ["auth-reset*"],
-  "apps/web/src/views/reset-password.tsx": ["auth-reset*"],
-  "apps/web/src/views/check-email.tsx": ["auth-*"],
-  "apps/web/src/views/link-expired.tsx": ["auth-reset*"],
-  "apps/api/src/modules/chains/": ["vc-*"],
-  "apps/api/src/modules/relations/": ["sr-*"],
-  "apps/api/src/modules/exports/": ["sfe-export*"],
-  "apps/api/src/modules/imports/": ["sl-import*"],
-  "apps/api/src/modules/lists/": ["sl-lists*"],
-  "apps/api/src/modules/me/": ["auth-account-api*"],
-  "apps/api/src/modules/settings/": ["hc-concentration*", "i18n-switch*"],
-  "apps/api/src/modules/stocks/": ["sl-stocks*", "hc-holdings*"],
-  "apps/api/src/modules/theses/": ["tl-*"]
+  "apps/web/src/features/auth/": [
+    "auth-*"
+  ],
+  "apps/web/src/features/chains/": [
+    "vc-*",
+    "sr-chains*"
+  ],
+  "apps/web/src/features/chains/graph/": [
+    "vcg-*",
+    "sr-chains*"
+  ],
+  "apps/web/src/features/concentration/": [
+    "hc-concentration*",
+    "sfe-concentration*"
+  ],
+  "apps/web/src/features/exports/": [
+    "sfe-export*"
+  ],
+  "apps/web/src/features/favorites/": [
+    "fs-*"
+  ],
+  "apps/web/src/features/imports/": [
+    "sl-import*"
+  ],
+  "apps/web/src/features/lists/": [
+    "sl-lists*"
+  ],
+  "apps/web/src/features/stock-filters/": [
+    "sfe-*"
+  ],
+  "apps/web/src/features/stocks/": [
+    "sl-stocks*",
+    "hc-holdings*"
+  ],
+  "apps/web/src/features/relations/": [
+    "sr-entries*",
+    "sr-paste*",
+    "sr-keyboard*",
+    "sr-a11y*",
+    "sr-privacy*",
+    "sr-responsive*"
+  ],
+  "apps/web/src/features/theses/": [
+    "tl-*"
+  ],
+  "apps/web/src/i18n/": [
+    "i18n-*"
+  ],
+  "apps/web/src/views/chains.tsx": [
+    "vc-*"
+  ],
+  "apps/web/src/views/concentration.tsx": [
+    "hc-concentration*",
+    "sfe-concentration*"
+  ],
+  "apps/web/src/views/import-export.tsx": [
+    "sl-import*",
+    "sfe-export*"
+  ],
+  "apps/web/src/views/import-dialog.tsx": [
+    "sl-import*"
+  ],
+  "apps/web/src/views/lists.tsx": [
+    "sl-lists*"
+  ],
+  "apps/web/src/views/list-detail.tsx": [
+    "sl-lists*"
+  ],
+  "apps/web/src/views/stocks.tsx": [
+    "sl-stocks*"
+  ],
+  "apps/web/src/views/stock-detail.tsx": [
+    "sl-stocks*",
+    "hc-holdings*",
+    "tl-entries*",
+    "ss-*"
+  ],
+  "apps/web/src/views/stock-new.tsx": [
+    "sl-stocks*"
+  ],
+  "apps/web/src/views/stock-edit.tsx": [
+    "sl-stocks*"
+  ],
+  "apps/web/src/views/sign-in.tsx": [
+    "auth-*"
+  ],
+  "apps/web/src/views/forgot-password.tsx": [
+    "auth-reset*"
+  ],
+  "apps/web/src/views/reset-password.tsx": [
+    "auth-reset*"
+  ],
+  "apps/web/src/views/check-email.tsx": [
+    "auth-*"
+  ],
+  "apps/web/src/views/link-expired.tsx": [
+    "auth-reset*"
+  ],
+  "apps/api/src/modules/chains/": [
+    "vc-*"
+  ],
+  "apps/api/src/modules/relations/": [
+    "sr-*"
+  ],
+  "apps/api/src/modules/exports/": [
+    "sfe-export*"
+  ],
+  "apps/api/src/modules/imports/": [
+    "sl-import*"
+  ],
+  "apps/api/src/modules/lists/": [
+    "sl-lists*"
+  ],
+  "apps/api/src/modules/me/": [
+    "auth-account-api*"
+  ],
+  "apps/api/src/modules/settings/": [
+    "hc-concentration*",
+    "i18n-switch*"
+  ],
+  "apps/api/src/modules/stocks/": [
+    "sl-stocks*",
+    "hc-holdings*"
+  ],
+  "apps/api/src/modules/theses/": [
+    "tl-*"
+  ],
+  "apps/web/src/features/transactions/": [
+    "ss-*"
+  ],
+  "apps/api/src/modules/transactions/": [
+    "ss-*"
+  ]
 }

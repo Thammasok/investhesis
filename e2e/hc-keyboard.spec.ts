@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { focusRingContrast } from './lib/contrast.ts'
 import { applyScheme, SCHEMES, seedHoldingsDataset } from './lib/hc.ts'
-import { arrow, openSignedIn, saveStock, settled, toast } from './lib/sl.ts'
+import { openSignedIn, settled } from './lib/sl.ts'
 
 const focused = (page: Page) => page.locator(':focus')
 /** The accessible label of the focused element (aria-label, then text). */
