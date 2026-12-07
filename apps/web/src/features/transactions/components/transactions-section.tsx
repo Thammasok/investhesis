@@ -32,8 +32,8 @@ function TypeBadge({ type }: { type: Transaction['type'] }) {
   const { t } = useTranslation('shares')
   const Icon = type === 'sell' ? ArrowUpIcon : ArrowDownIcon
   return (
-    // Solid fills with white text: the tinted green and red measure under 4.5:1 in light mode.
-    <Badge className={type === 'buy' ? 'bg-green-700 text-white' : 'bg-red-700 text-white'}>
+    // Buy is a pale emerald chip with dark text; sell a solid red with white text (tinted red text fails 4.5:1 in light mode).
+    <Badge className={type === 'buy' ? 'bg-emerald-100 text-emerald-900' : 'bg-red-700 text-white'}>
       <Icon className="size-3" aria-hidden="true" />
       {t(`types.${type}`)}
     </Badge>
