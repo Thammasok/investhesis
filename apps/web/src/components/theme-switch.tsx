@@ -1,4 +1,4 @@
-import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react'
+import { MonitorIcon, MoonIcon, PaletteIcon, SunIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,8 +19,9 @@ export function ThemeMenuItems() {
   const { theme, setTheme } = useTheme()
   return (
     <div className="flex items-center justify-between gap-3 px-1.5 py-1">
-      <span id="theme-menu-label" className="text-sm">
-        {t('theme.label')}
+      <span className="flex items-center gap-2 text-sm">
+        <PaletteIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+        <span id="theme-menu-label">{t('theme.label')}</span>
       </span>
       <DropdownMenuRadioGroup
         aria-labelledby="theme-menu-label"

@@ -1,3 +1,4 @@
+import { LanguagesIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -43,8 +44,9 @@ export function LanguageMenuItems() {
   const { language, setLanguage } = useLanguage()
   return (
     <div className="flex items-center justify-between gap-3 px-1.5 py-1">
-      <span id="language-menu-label" className="text-sm">
-        {t('language.label')}
+      <span className="flex items-center gap-2 text-sm">
+        <LanguagesIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+        <span id="language-menu-label">{t('language.label')}</span>
       </span>
       <DropdownMenuRadioGroup
         aria-labelledby="language-menu-label"
