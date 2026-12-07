@@ -27,6 +27,14 @@ export default {
     "th": "ไทย",
     "saveFailed": "Couldn't save your language. It applies on this device until you try again."
   },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "button": "Theme: {{name}}",
+    "saveFailed": "Couldn't save your theme. It applies on this device until you try again."
+  },
   "sidebar": {
     "tagline": "Stock watchlist",
     "portfolio": "Portfolio"

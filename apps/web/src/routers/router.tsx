@@ -12,8 +12,8 @@ import { concentrationRoute } from '@/features/concentration/concentration-route
 import { importExportRoute } from '@/features/imports/imports-routes'
 import { listsRoutes } from '@/features/lists/lists-routes'
 import { stocksRoutes } from '@/features/stocks/stocks-routes'
-import { LanguageSaverProvider } from '@/i18n/language-saver'
-import { createAccountLanguageSync } from '@/i18n/sync-account-language'
+import { AccountSaverProvider } from '@/lib/account-saver'
+import { createAccountPreferencesSync } from '@/lib/sync-account-preferences'
 import { createApiClient, type ApiClient } from '@/lib/api-client'
 import { ConfirmFailed, ConfirmingScreen } from '@/features/auth/components/confirming'
 import { RouteError } from '@/views/route-error'
@@ -30,11 +30,11 @@ export function createRoutes(
 ): RouteObject[] {
   const { requireSession, redirectIfSignedIn } = createGuards(authClient)
   const authLoaders = createAuthLoaders(authClient)
-  const accountLanguage = createAccountLanguageSync()
+  const accountPreferences = createAccountPreferencesSync()
   // A guest page that finds no session means signed out: the next sign-in reads the saved language again.
   const guestLoader: LoaderFunction = async (args) => {
     const result = await redirectIfSignedIn(args)
-    accountLanguage.reset()
+    accountPreferences.reset()
     return result
   }
   // The pages under /auth read the client from context; the layout route supplies it.
@@ -49,9 +49,9 @@ export function createRoutes(
     const saver = data?.userId ? { api: apiClient, userId: data.userId } : null
     return (
       <AuthClientProvider client={authClient}>
-        <LanguageSaverProvider value={saver}>
+        <AccountSaverProvider value={saver}>
           <AppLayout />
-        </LanguageSaverProvider>
+        </AccountSaverProvider>
       </AuthClientProvider>
     )
   }
@@ -91,7 +91,7 @@ export function createRoutes(
         const userId = session?.user.id ?? null
         const [current] = await Promise.all([
           loadCurrentUser(apiClient, authClient),
-          userId ? accountLanguage.sync(apiClient, userId) : undefined,
+          userId ? accountPreferences.sync(apiClient, userId) : undefined,
         ])
         return { ...current, userId }
       },

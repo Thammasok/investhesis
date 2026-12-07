@@ -92,3 +92,35 @@ export function initTheme(): void {
   }
   commit(isTheme(stored) ? stored : 'system', { animate: false })
 }
+
+const UNSAVED_KEY = 'investhesis.theme.unsaved'
+
+/** A theme the browser shows but the account does not hold yet, because its save failed. */
+export type UnsavedTheme = { userId: string; theme: Theme }
+
+export function readUnsavedTheme(): UnsavedTheme | null {
+  try {
+    const raw = localStorage.getItem(UNSAVED_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<UnsavedTheme> | null
+    return parsed && typeof parsed.userId === 'string' && isTheme(parsed.theme) ? { userId: parsed.userId, theme: parsed.theme } : null
+  } catch {
+    return null
+  }
+}
+
+export function markThemeUnsaved(value: UnsavedTheme): void {
+  try {
+    localStorage.setItem(UNSAVED_KEY, JSON.stringify(value))
+  } catch {
+    // Without storage there is nothing to remember across a reload.
+  }
+}
+
+export function clearThemeUnsaved(): void {
+  try {
+    localStorage.removeItem(UNSAVED_KEY)
+  } catch {
+    // ignore
+  }
+}

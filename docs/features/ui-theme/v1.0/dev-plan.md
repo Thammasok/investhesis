@@ -305,7 +305,7 @@ together. Do not touch any colour token.
   common.theme.* entries in en and th. Covers FR-001, FR-005, FR-006, FR-008, NFR-003.
 - agent: react-vite-developer
 - depends_on: [T-001, T-002]
-- status: backlog
+- status: review
 - size: M
 ```
 

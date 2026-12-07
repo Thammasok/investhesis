@@ -77,7 +77,8 @@ test.describe('privacy and isolation in the browser', () => {
     // Assert: nothing of U's anywhere in V's world, and U's data is untouched
     expect(direct).toBe(404)
     expect(settingsV).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null, theme: null })
-    const everything = [...seen, ...bodies].join('\n')
+    // Session timestamps hold nanosecond digits that can spell a short sentinel by chance (seen once: 9182), so they are removed first.
+    const everything = [...seen, ...bodies].join('\n').replace(/\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})/g, '<time>')
     for (const secret of ['NVDA', 'NVIDIA', 'U core', '7351', '7,351', '9182', '9,182', '36.4829', '36.48']) expect(everything, secret).not.toContain(secret)
     expect((await apiU.getStock(nvda.id)).holding).toEqual({ shares: '7351.2468', averageCost: '9182.7364', costCurrency: 'USD' })
     expect(await apiU.settings()).toMatchObject({ concentrationThreshold: 25, usdThbRate: '36.482917' })

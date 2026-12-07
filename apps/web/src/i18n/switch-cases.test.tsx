@@ -340,7 +340,8 @@ describe('the auth pages', () => {
     expect(screen.getAllByRole('radiogroup')).toHaveLength(1)
     const main = document.querySelector('main') as HTMLElement
     expect(group.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(group.parentElement).toContainElement(screen.getByRole('link', { name: /Investhesis/ }))
+    // The toggle sits in a wrapper beside the theme button (ui-theme), inside the brand's row.
+    expect(group.parentElement?.parentElement).toContainElement(screen.getByRole('link', { name: /Investhesis/ }))
   })
 
   it('TC-C-1014 pressing ไทย rewords the sign-in page, keeps the typed email and masked password, calls nothing and stores the choice', async () => {

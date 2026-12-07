@@ -2,6 +2,7 @@ import { ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
 import { LanguageMenuItems } from "@/components/language-switch"
+import { ThemeMenuItems } from "@/components/theme-switch"
 import { useAuthClient } from "@/features/auth/auth-client-context"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -84,6 +85,7 @@ export function NavUser({ user }: { user: SidebarUser }) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <LanguageMenuItems />
+            <ThemeMenuItems />
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>

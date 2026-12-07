@@ -4,10 +4,10 @@ import { toast } from 'sonner'
 import { ApiError } from '@/lib/api-client'
 import { i18n, isLanguage, type Language } from './i18n'
 import { applyLanguage, clearLanguageUnsaved, markLanguageUnsaved } from './language'
-import { useLanguageSaver, type LanguageSaver } from './language-saver-context'
+import { useAccountSaver, type AccountSaver } from '@/lib/account-saver-context'
 
 /** Sends the choice to the account. A failure keeps the language and offers Retry (a 401 is the session-ended path). */
-async function saveLanguage(saver: LanguageSaver, language: Language): Promise<void> {
+async function saveLanguage(saver: AccountSaver, language: Language): Promise<void> {
   try {
     await saver.api.patch('/settings', { body: { language } })
     clearLanguageUnsaved()
@@ -23,7 +23,7 @@ async function saveLanguage(saver: LanguageSaver, language: Language): Promise<v
 /** The language on screen and the one way to change it (FR-001, FR-002). */
 export function useLanguage(): { language: Language; setLanguage: (language: Language) => void } {
   const { i18n: instance } = useTranslation()
-  const saver = useLanguageSaver()
+  const saver = useAccountSaver()
   const language: Language = isLanguage(instance.language) ? instance.language : 'en'
 
   const setLanguage = useCallback(
