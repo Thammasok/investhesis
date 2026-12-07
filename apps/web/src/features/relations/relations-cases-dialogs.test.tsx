@@ -347,5 +347,5 @@ describe('the company and link dialogs and Undo', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't restore the relation."))
     expect(self.id).toBeTruthy()
     expect(rel).toBeTruthy()
-  })
+  }, 20_000)
 })

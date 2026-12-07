@@ -71,10 +71,15 @@ export async function fillEntry(page: Page, spec: EntrySpec) {
 
 /** Opens the add dialog from whichever Add button the section shows. */
 export async function openAdd(page: Page) {
-  const first = addFirstEntry(page)
-  if (await first.isVisible()) await first.click()
-  else await addEntry(page).click()
-  await expect(entryDialog(page)).toBeVisible()
+  // Every action re-reads the list and remounts these buttons, so a click can land on a detached one. dispatchEvent
+  // resolves the button afresh and does not wait for it to be stable, and the whole step is retried until the dialog shows.
+  await expect(async () => {
+    if (await entryDialog(page).isVisible()) return
+    const first = addFirstEntry(page)
+    if (await first.isVisible()) await first.dispatchEvent('click')
+    else await addEntry(page).dispatchEvent('click')
+    await expect(entryDialog(page)).toBeVisible()
+  }).toPass()
 }
 
 /** Adds an entry through the UI and waits until the dialog has closed. */

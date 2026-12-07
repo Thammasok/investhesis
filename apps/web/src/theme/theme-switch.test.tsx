@@ -201,3 +201,34 @@ describe('auth page theme button', () => {
     expect(await screen.findByRole('group', { name: 'ธีม' })).toBeInTheDocument()
   })
 })
+
+describe('language sync after the rename', () => {
+  it('TC-U-1837 createAccountPreferencesSync keeps the language rules: saved value applied once, a null or failed read changes nothing, a failed-save mark of this user wins', async () => {
+    const { createAccountPreferencesSync } = await import('@/lib/sync-account-preferences')
+    const { i18n } = await import('@/i18n/i18n')
+    const { markLanguageUnsaved, readUnsavedLanguage, readStoredLanguage } = await import('@/i18n/language')
+    const get = vi.fn(async (_: string) => ({ ...DEFAULT_SETTINGS, language: 'th' as string | null }))
+    const patch = vi.fn()
+    const api = { get, patch } as never
+
+    await createAccountPreferencesSync().sync(api, 'u1')
+    expect(i18n.language).toBe('th')
+    expect(readStoredLanguage()).toBe('th')
+    expect(get).toHaveBeenCalledTimes(1)
+
+    await i18n.changeLanguage('en')
+    get.mockResolvedValueOnce({ ...DEFAULT_SETTINGS, language: null })
+    await createAccountPreferencesSync().sync(api, 'u2')
+    expect(i18n.language).toBe('en')
+    get.mockRejectedValueOnce(new Error('down'))
+    await createAccountPreferencesSync().sync(api, 'u3')
+    expect(i18n.language).toBe('en')
+
+    localStorage.setItem('investhesis.language', 'en')
+    markLanguageUnsaved({ userId: 'u4', language: 'en' })
+    await createAccountPreferencesSync().sync(api, 'u4')
+    expect(i18n.language).toBe('en')
+    expect(readUnsavedLanguage()).not.toBeNull()
+    expect(patch).not.toHaveBeenCalled()
+  })
+})

@@ -117,7 +117,8 @@
   ],
   "apps/api/src/modules/settings/": [
     "hc-concentration*",
-    "i18n-switch*"
+    "i18n-switch*",
+    "ut-*"
   ],
   "apps/api/src/modules/stocks/": [
     "sl-stocks*",
@@ -131,5 +132,11 @@
   ],
   "apps/api/src/modules/transactions/": [
     "ss-*"
+  ],
+  "apps/web/src/theme/": [
+    "ut-*"
+  ],
+  "apps/web/src/components/theme-switch.tsx": [
+    "ut-*"
   ]
 }

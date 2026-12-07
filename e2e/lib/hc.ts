@@ -76,7 +76,7 @@ export const stockRow = (page: Page, ticker: string) => page.getByRole('row').fi
 export type Scheme = 'light' | 'dark'
 export const SCHEMES: Scheme[] = ['light', 'dark']
 
-/** The app has no theme switch yet: dark tokens apply through the `.dark` class, so set it with the media preference. */
+/** Sets both the media preference and the `.dark` class by hand (ui-theme v1.0 added a real switch; this stays for the older walkers and works with it: System follows the media, the class is the same one the store sets). */
 export async function applyScheme(page: Page, scheme: Scheme) {
   await page.emulateMedia({ colorScheme: scheme })
   await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), scheme === 'dark')

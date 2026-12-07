@@ -101,6 +101,9 @@ test.describe('keyboard only', () => {
     await page.keyboard.press('Enter')
     await page.getByRole('option', { name: 'NASDAQ', exact: true }).focus()
     await page.keyboard.press('Enter')
+    // The Select hands focus back to its trigger when its content unmounts after the close animation; wait for that, or it can take focus from the dialog opened next.
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await expect(page.locator('#stock-exchange')).toBeFocused()
     await page.getByRole('button', { name: 'Add chain' }).focus()
     await page.keyboard.press('Enter')
     const addDialog = page.getByRole('dialog', { name: 'Add chain' })
@@ -117,7 +120,10 @@ test.describe('keyboard only', () => {
     await page.keyboard.press('Enter')
     await page.getByRole('option', { name: 'Upstream', exact: true }).focus()
     await page.keyboard.press('Enter')
+    // The chosen value shows on the trigger, the list is gone and focus is back on the trigger before anything else is pressed.
+    await expect(page.getByRole('combobox', { name: /^Position in / })).toContainText('Upstream')
     await expect(page.getByRole('listbox')).toHaveCount(0)
+    await expect(page.getByRole('combobox', { name: /^Position in / })).toBeFocused()
     await page.getByRole('button', { name: 'Save stock' }).focus()
     await page.keyboard.press('Enter')
     await expect(toastOf(page, 'KBD added')).toBeVisible()
