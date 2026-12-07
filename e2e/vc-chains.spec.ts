@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page, type Request } from '@playwright/test'
-import { BackupV5 } from '../packages/domain/src/index.ts'
+import { BackupV6 } from '../packages/domain/src/index.ts'
 import { groupRow, openAs as openConcentration } from './lib/hc.ts'
 import { closeSheet, openSheet, pick, resultLine, searchBox, tableTickers } from './lib/sfe.ts'
 import { apiAs, importButton, newUser, noHorizontalScroll, openSignedIn, pickFile, settled, summaryLine, th, toast, us, chooseTarget } from './lib/sl.ts'
@@ -255,12 +255,7 @@ test.describe('data that changes elsewhere, and the states of the page', () => {
     await settled(page)
 
     // AMAT marked as held with 3 x 200.00 USD
-    await page.getByRole('button', { name: 'Mark as held' }).click()
-    const dialog = page.getByRole('dialog', { name: /Holding · AMAT/ })
-    await dialog.getByLabel('Shares (optional)').fill('3')
-    await dialog.getByLabel('Average cost per share (optional)').fill('200')
-    await dialog.getByRole('button', { name: 'Save' }).click()
-    await expect(toast(page, 'AMAT marked as held')).toBeVisible()
+    await (await apiAs(seed.user)).patchStock(id('AMAT'), { holding: { shares: '3', averageCost: '200', costCurrency: 'USD' } })
     await page.goto('/chains')
     const ai = chainCard(page, 'AI & Semis')
     await expect(laneIn(ai, 'Upstream').getByRole('link', { name: /^AMAT/ })).toContainText('฿21,900.00')
@@ -447,7 +442,7 @@ test('TC-E-927: backups and the stock CSV carry the new name and nothing else ch
     const [file] = await Promise.all([page.waitForEvent('download'), trigger()])
     return readFileSync((await file.path())!, 'utf8')
   }
-  const json = BackupV5.parse(JSON.parse(await get(() => page.getByRole('button', { name: 'Download JSON' }).click())))
+  const json = BackupV6.parse(JSON.parse(await get(() => page.getByRole('button', { name: 'Download JSON' }).click())))
   const csv = await get(() => page.getByRole('button', { name: 'Download CSV' }).click())
   const energyId = json.chains.find((c) => c.name === 'Energy')?.id
   const energy = json.stocks.filter((s) => s.chains.some((c) => c.chainId === energyId)).map((s) => s.ticker).sort()

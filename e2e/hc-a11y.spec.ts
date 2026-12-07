@@ -82,7 +82,6 @@ const PROBES: Probe[] = [
   { label: 'Set rate link button', state: 'concentration-value-flagged-left-out', min: 4.5, find: (p) => p.getByRole('button', { name: 'Set rate' }).first() },
   { label: 'settings dialog threshold hint', state: 'settings-dialog-no-rate', min: 4.5, find: (p) => p.getByText('Flag any group at this share or more (1–100).') },
   { label: 'settings dialog rate hint', state: 'settings-dialog-no-rate', min: 4.5, find: (p) => p.getByText(/^No rate saved\./) },
-  { label: 'holding form hint', state: 'stock-new-holding-ticked', min: 4.5, find: (p) => p.getByText("Leave shares or cost empty if you don't want to track the amount.") },
 ]
 
 test.describe('measured contrast of the new tinted elements', () => {

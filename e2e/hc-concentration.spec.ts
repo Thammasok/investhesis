@@ -324,12 +324,9 @@ test.describe('concentration page', () => {
     await expect(page.getByText('1 group at 40% or more of value at cost')).toBeVisible()
     await expect(page.getByText('Utilities — 60.0%')).toBeVisible()
 
-    // Act: edit both costs through the form so X is exactly 40
+    // Act: change both costs (the position now comes from trades) so X is exactly 40
     for (const [stock, cost] of [[x, '4000'], [y, '6000']] as const) {
-      await page.goto(`/stocks/${stock.id}/edit`)
-      await page.locator('#stock-holdingAverageCost').fill(cost)
-      await page.getByRole('button', { name: 'Save changes' }).click()
-      await expect(toast(page, `${stock.ticker} updated`)).toBeVisible()
+      await api.patchStock(stock.id, { holding: { shares: '1', averageCost: cost, costCurrency: 'THB' } })
     }
     await page.goto('/concentration?measure=value')
 
@@ -347,7 +344,7 @@ test.describe('concentration page', () => {
     // Act + Assert 4: the largest holding on its page
     const big = await api.stock(th('BIG', { holding: { shares: '99999999999999.9999', averageCost: '99999999999999.9999', costCurrency: 'THB' } }))
     await page.goto(`/stocks/${big.id}`)
-    await expect(page.getByText('฿9,999,999,999,999,999,980,000,000,000.00')).toBeVisible()
+    await expect(page.getByText('฿9,999,999,999,999,999,980,000,000,000.00').filter({ visible: true }).first()).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)
     expect((await api.getStock(big.id)).holding).toEqual({ shares: '99999999999999.9999', averageCost: '99999999999999.9999', costCurrency: 'THB' })
   })

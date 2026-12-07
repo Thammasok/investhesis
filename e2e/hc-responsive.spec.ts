@@ -78,28 +78,8 @@ test.describe('360 px layout rules of holdings and concentration', () => {
   })
 
   test('TC-E-417: the dialogs fit within 360 px and their buttons are reachable', async ({ page }) => {
-    // Arrange
-    await openSignedIn(page, ctx.user, `/stocks/${ctx.stocks.NVDA.id}`)
-    await settled(page)
-
-    // Act + Assert: holding dialog, with an error
-    await page.getByRole('button', { name: 'Edit' }).click()
-    const holding = page.getByRole('dialog', { name: /Holding · NVDA/ })
-    await holding.getByLabel('Shares (optional)').fill('0')
-    await holding.getByRole('button', { name: 'Save' }).click()
-    await expect(holding.locator('[aria-invalid="true"]').first()).toBeVisible()
-    for (const name of ['Stop holding', 'Cancel', 'Save']) {
-      const button = holding.getByRole('button', { name })
-      await button.scrollIntoViewIfNeeded()
-      const box = await button.boundingBox()
-      expect(box && box.x >= 0 && box.x + box.width <= PHONE.width, `${name} inside the viewport`).toBe(true)
-    }
-    const box = await holding.boundingBox()
-    expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 999) <= PHONE.width).toBe(true)
-    await page.keyboard.press('Escape')
-
     // Act + Assert: settings dialog, with errors
-    await page.goto('/concentration')
+    await openSignedIn(page, ctx.user, '/concentration')
     await settled(page)
     await page.getByRole('button', { name: 'Settings' }).click()
     const settings = page.getByRole('dialog', { name: 'Concentration settings' })
@@ -123,7 +103,7 @@ test.describe('360 px layout rules of holdings and concentration', () => {
     await settled(page)
 
     // Assert
-    const cost = page.getByText('฿9,999,999,999,999,999,980,000,000,000.00')
+    const cost = page.getByText('฿9,999,999,999,999,999,980,000,000,000.00').filter({ visible: true }).first()
     await expect(cost).toBeVisible()
     expect(await overflowing(page)).toEqual([])
     expect(await noHorizontalScroll(page)).toBe(true)

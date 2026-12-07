@@ -118,7 +118,7 @@ function Rows({ entries, ticker }: { entries: readonly Transaction[]; ticker: st
               </span>
               <RowMenu entry={e} />
             </div>
-            <p className="text-sm tabular-nums">
+            <p className="text-sm tabular-nums wrap-anywhere">
               {formatShares(e.shares)} × {formatUnitMoney(e.price, e.currency)} = {value(e)}
             </p>
             {e.fee ? <p className="text-sm text-muted-foreground tabular-nums">{t('columns.fee')} {formatUnitMoney(e.fee, e.currency)}</p> : null}

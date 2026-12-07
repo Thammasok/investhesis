@@ -69,8 +69,8 @@ export function Component() {
         }
       />
       <TransactionsPanel stock={stock} transactions={transactions}>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           <ClassificationCard stock={stock} />
           {/* Below lg Position follows Classification; from lg it sits at the top of the right column. */}
           <PositionCard className="lg:hidden" />

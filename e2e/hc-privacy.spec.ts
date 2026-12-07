@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { CONCENTRATION_LENSES } from '../packages/domain/src/index.ts'
-import { holdingCard, openAs, pickOption } from './lib/hc.ts'
+import { positionCard } from './lib/ss.ts'
+import { openAs, pickOption } from './lib/hc.ts'
 import { apiAs, fillStockForm, h1, newUser, openSignedIn, saveStock, settled, storedToken, toast, us, WEB_ORIGIN } from './lib/sl.ts'
 
 /** Dataset HC-F (isolation) and HC-G (log sentinels) of test-cases.md §5.2; no other test uses these values. */
@@ -66,7 +67,7 @@ test.describe('privacy and isolation in the browser', () => {
     const token = await storedToken(pageV)
     const direct = await pageV.evaluate(
       async ([id, bearer]) => {
-        const res = await fetch(`/api/stocks/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer}` }, body: JSON.stringify({ holding: { shares: '1' } }) })
+        const res = await fetch(`/api/stocks/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer}` }, body: JSON.stringify({ name: 'x' }) })
         return res.status
       },
       [nvda.id, token] as const,
@@ -113,12 +114,13 @@ test.describe('privacy and isolation in the browser', () => {
 
     // Act: add a held stock, open it, edit, open the concentration page, save the rate, change every control
     await fillStockForm(page, { market: 'US', ticker: 'PRIV', exchange: 'NASDAQ', name: 'Privacy Inc', selects: { gicsSector: 'Information Technology' } })
-    await page.getByRole('checkbox', { name: 'I hold this stock' }).check()
-    await page.locator('#stock-holdingShares').fill(SHARES)
-    await page.locator('#stock-holdingAverageCost').fill(COST)
+    await page.getByRole('checkbox', { name: 'I already hold this stock' }).check()
+    await page.getByRole('radio', { name: /I know the trade/ }).check()
+    await page.getByLabel('Shares').fill(SHARES)
+    await page.getByLabel('Price per share').fill(COST)
     await saveStock(page).click()
     await expect(toast(page, 'PRIV added')).toBeVisible()
-    await expect(holdingCard(page).getByText(/7,?351\.2468/)).toBeVisible()
+    await expect(positionCard(page)).toContainText(/7,?351\.2468/)
     await snapshot()
     await page.getByRole('link', { name: 'Edit', exact: true }).click()
     await page.locator('#stock-name').fill('Privacy Incorporated')

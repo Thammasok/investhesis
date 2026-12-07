@@ -18,7 +18,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   return (
     <>
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium tabular-nums">{value}</dd>
+      <dd className="min-w-0 text-right font-medium tabular-nums wrap-anywhere">{value}</dd>
     </>
   )
 }
@@ -154,13 +154,13 @@ function Body({
           <InfoIcon aria-hidden="true" />
           <AlertDescription>{t('position.soldOut', { count: p.count, date: formatDay(p.lastDate ?? '', lng) })}</AlertDescription>
         </Alert>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">{lowHigh}</dl>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">{lowHigh}</dl>
       </div>
     )
   }
   return (
     <div className="space-y-3">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
         <Figure label={t('position.shares')} value={formatShares(p.shares) ?? '—'} />
         <Figure label={t('position.averageCost')} value={formatExactMoney(p.averageCost, cur) ?? '—'} />
         <Figure label={t('position.costBasis')} value={formatUnitMoney(p.costBasis, cur) ?? '—'} />

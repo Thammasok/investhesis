@@ -188,52 +188,12 @@ const open = (path: string) => async (page: Page) => {
   await page.goto(path)
   await settled(page)
 }
-const holdBox = (page: Page) => page.getByRole('checkbox', { name: 'I hold this stock' })
-const holdingDialog = (page: Page) => page.getByRole('dialog', { name: /Holding · / })
 const settingsDialog = (page: Page) => page.getByRole('dialog', { name: 'Concentration settings' })
 
 export const HC_STATES: HcState[] = [
-  {
-    name: 'stock-new-holding-ticked',
-    run: async (page) => {
-      await page.goto('/stocks/new')
-      await holdBox(page).check()
-      await expect(page.locator('#stock-holdingShares')).toBeVisible()
-    },
-  },
-  {
-    name: 'stock-new-holding-errors',
-    run: async (page) => {
-      await page.goto('/stocks/new')
-      await holdBox(page).check()
-      await page.locator('#stock-holdingShares').fill('0')
-      await page.locator('#stock-holdingAverageCost').fill('1.23456')
-      await saveStock(page).click()
-      await expect(page.locator('[aria-invalid="true"]').first()).toBeVisible()
-    },
-  },
-  { name: 'stock-edit-held', run: async (page, c) => open(`/stocks/${c.stocks.NVDA.id}/edit`)(page) },
   { name: 'stock-card-not-held', run: async (page, c) => open(`/stocks/${c.stocks.JNJ.id}`)(page) },
   { name: 'stock-card-held-unknown', run: async (page, c) => open(`/stocks/${c.stocks.AAPL.id}`)(page) },
   { name: 'stock-card-held-figures', run: async (page, c) => open(`/stocks/${c.stocks.NVDA.id}`)(page) },
-  {
-    name: 'holding-dialog-edit',
-    run: async (page, c) => {
-      await page.goto(`/stocks/${c.stocks.NVDA.id}`)
-      await page.getByRole('button', { name: 'Edit' }).click()
-      await expect(holdingDialog(page)).toBeVisible()
-    },
-  },
-  {
-    name: 'holding-dialog-error',
-    run: async (page, c) => {
-      await page.goto(`/stocks/${c.stocks.JNJ.id}`)
-      await page.getByRole('button', { name: 'Mark as held' }).click()
-      await holdingDialog(page).getByLabel('Shares (optional)').fill('0')
-      await holdingDialog(page).getByRole('button', { name: 'Save' }).click()
-      await expect(holdingDialog(page).locator('[aria-invalid="true"]').first()).toBeVisible()
-    },
-  },
   { name: 'stocks-held-column', run: open('/stocks') },
   { name: 'list-held-column', run: async (page, c) => open(`/lists/${c.core.id}`)(page) },
   { name: 'concentration-count-none-flagged', run: open('/concentration') },
