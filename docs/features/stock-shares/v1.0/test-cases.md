@@ -44,7 +44,7 @@ Thesis log, and anything listed under Out of Scope in `requirements.md`.
    recorded". The stock page then shows the Position card (or the held-unknown state).
 6. After the upgrade, a stock held before shows one **Opening balance** buy dated on the migration
    day; concentration figures equal their pre-upgrade values.
-7. Investor exports the JSON backup (version 5, with `transactions`) and the CSV (24 columns, the
+7. Investor exports the JSON backup (version 6, with `transactions`) and the CSV (26 columns, the
    derived `shares`, `average_cost`, `cost_currency`).
 
 ### State transition of a stock's holding
@@ -189,9 +189,9 @@ Notation: **Level**, **Pre** (preconditions), **Input**, **Expected**, **Mock** 
 | TC-A-1635 | DB | the Data API refuses the table | local stack | `GET /rest/v1/share_transactions` with the anon key and with a user token; `rpc` | no row and no column exposed, as for the other tables; RLS enabled with no policy; no role privilege for `anon` and `authenticated` | none |
 | TC-A-1636 | DB | Drizzle typing matches the database | migrated database | `schema.drift.test.ts` | name, type and nullability equal (`time` for `trade_time`) | none |
 | TC-A-1637 | DB | the ordering index serves the read | SS-D | `explain` of the log read for one stock | an index scan on `share_transactions_order`, no sort node | none |
-| TC-A-1638 | API | JSON backup is version 5 and re-parses | SS-A + a thesis, a chain, a relation | `GET /exports/backup.json` | `formatVersion` 5; `transactions` carry every field including `openingBalance`, ordered by stock id then chronologically; stocks keep `holding`; `Backup.parse` accepts it; no user id anywhere; unknown key rejected | none |
+| TC-A-1638 | API | JSON backup is version 6 and re-parses | SS-A + a thesis, a chain, a relation | `GET /exports/backup.json` | `formatVersion` 6; `transactions` carry every field including `openingBalance`, ordered by stock id then chronologically; stocks keep `holding`; `Backup.parse` accepts it; no user id anywhere; unknown key rejected | none |
 | TC-A-1639 | API | backup with no log is the previous content | an account with held-unknown and not-held stocks only | the backup | `transactions` is `[]`; everything else equals the version 4 content for the same data | none |
-| TC-A-1640 | API | CSV backup keeps 24 columns | SS-A | `GET /exports/backup.csv` | 24 columns in the old order; `shares`, `average_cost`, `cost_currency` come from the cache (`10`, `103.6667`, `USD`); BOM and CRLF as before; a sold-out stock has empty cells | none |
+| TC-A-1640 | API | CSV backup keeps 26 columns | SS-A | `GET /exports/backup.csv` | 26 columns in the old order; `shares`, `average_cost`, `cost_currency` come from the cache (`10`, `103.6667`, `USD`); BOM and CRLF as before; a sold-out stock has empty cells | none |
 | TC-A-1641 | API | the export reads one snapshot | an entry added by a hook mid-export | the backup | the entry is in neither or both of `stocks.holding` and `transactions` (repeatable read) | repository hook |
 | TC-A-1642 | API | a stock can be restored from its backup figures | the backup of SS-A | read each stock's derived position from the backup log with the domain, compare with its `holding` | equal for every stock | none |
 | TC-A-1643 | API | OpenAPI describes the contract | app built | `GET /openapi.json` | the five transaction routes with `bearerAuth`, 400/401/404/409; `firstBuy` on `POST /stocks`; `holding` limited to `{}` or `null`; `position` and `transaction` schemas | none |
@@ -296,7 +296,7 @@ dialog leaving), never just the click.
 | TC-E-1630 | E2E | the Held column, sort and reload | SS-A + SS-B | open `/stocks` and `/lists/:id`; sort Held both ways; reload | held first, then shares descending, then ticker; sold-out and not-held at the end; the address keeps `sort` and `dir` | none |
 | TC-E-1631 | E2E | held marker and filter agree with the log | SS-A + SS-B | `/stocks?held=yes`, then sell out `AAPL` in the page and go back | the stock leaves the held view after the sale; counts in the Filters sheet follow | none |
 | TC-E-1632 | E2E | concentration reacts to a trade | HC-A-like data | add a buy on the stock page; open `/concentration` | value and count groups include the new shares x average; the Over N% flags follow; no stale figure after Back | none |
-| TC-E-1633 | E2E | JSON and CSV backups | SS-A + SS-B | download both | JSON `formatVersion` 5 with all entries and `openingBalance`; the CSV has 24 columns with the derived shares, average cost and currency; a sold-out stock has empty cells | download capture |
+| TC-E-1633 | E2E | JSON and CSV backups | SS-A + SS-B | download both | JSON `formatVersion` 6 with all entries and `openingBalance`; the CSV has 26 columns with the derived shares, average cost and currency; a sold-out stock has empty cells | download capture |
 | TC-E-1634 | E2E | import leaves the log alone | SS-A | import a CSV with the five held-related columns using `update` | the preview names them in `ignoredColumns`; entries and position unchanged | file upload |
 | TC-E-1640 | E2E | two users | users U and V (SS-F) | U adds entries; V opens `/stocks`, the stock URL of U and the Held column | V sees none of U's data; U's stock URL is the not-found page; V's direct calls to U's transaction routes are 404; `rest/v1/share_transactions` refuses both users | none |
 | TC-E-1641 | E2E | privacy of the page | SS-G sentinels | use the dialogs, the form, an export; read the address, storage, the console and every request URL | no sentinel in a URL, storage, `document.title` or the console; no request to a host other than the app and the API | none |
