@@ -16,6 +16,14 @@ export const REDACT_PATHS: readonly string[] = [
   'chains[*].name',
   '*.chains[*].name',
   '*.*.chains[*].name',
+  // Portfolio names (portfolios NFR-004): a backup and a summary carry them; descriptions are in SECRET_KEYS.
+  'portfolios[*].name',
+  '*.portfolios[*].name',
+  '*.*.portfolios[*].name',
+  'entry.name',
+  'snapshot.name',
+  'existingName',
+  '*.existingName',
   // Stock relations (NFR-305): outside company and party names.
   'companies[*].name',
   '*.companies[*].name',

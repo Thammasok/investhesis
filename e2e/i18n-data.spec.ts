@@ -134,7 +134,7 @@ function normalise(json: string): unknown {
     if (value && typeof value === 'object') {
       return Object.fromEntries(
         Object.entries(value as Record<string, unknown>)
-          .filter(([k]) => !['id', 'createdAt', 'updatedAt', 'exportedAt', 'stockId', 'listIds', 'stockIds', 'usdThbRateUpdatedAt', 'chainId', 'addedAt'].includes(k))
+          .filter(([k]) => !['id', 'createdAt', 'updatedAt', 'exportedAt', 'stockId', 'listIds', 'stockIds', 'usdThbRateUpdatedAt', 'chainId', 'addedAt', 'portfolioId'].includes(k))
           .map(([k, v]) => [k, strip(v)]),
       )
     }

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV6 } from '@investhesis/domain'
+import { BackupV7 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { csv } from '../../../test/fixtures/imports/build.ts'
 import { filePart, multipart } from '../../../test/multipart.ts'
@@ -101,7 +101,7 @@ describe('imports with many chains', () => {
     expect((await setsOf(userId)).N1).toEqual(['c1:', 'c2:', 'Only new:'])
   })
 
-  it('TC-U-1356 backup.json is BackupV6 in chain order and an export imports back to the same memberships', async () => {
+  it('TC-U-1356 backup.json is BackupV7 in chain order and an export imports back to the same memberships', async () => {
     const userId = newUserId()
     const u = await t.appFor(userId)
     const s = await seedStock(t.handle, userId, 'S1356')
@@ -110,8 +110,8 @@ describe('imports with many chains', () => {
     const a = await joinChain(t.handle, userId, s, 'a', null)
     const res = await u.inject({ method: 'GET', url: '/exports/backup.json' })
     expect(res.statusCode).toBe(200)
-    const body = BackupV6.parse(res.json())
-    expect(body.formatVersion).toBe(6)
+    const body = BackupV7.parse(res.json())
+    expect(body.formatVersion).toBe(7)
     expect(body.chains.map((c) => c.id)).toEqual([b, a])
     const stock = body.stocks.find((x) => x.id === s)
     expect(stock?.chains.map((c) => c.chainId)).toEqual([b, a])

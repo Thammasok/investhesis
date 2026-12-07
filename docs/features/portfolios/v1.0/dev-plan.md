@@ -540,7 +540,7 @@ unit:
   Covers FR-017, NFR-004.
 - agent: software-engineer-backend
 - depends_on: [T-004]
-- status: backlog
+- status: review
 - size: S
 ```
 

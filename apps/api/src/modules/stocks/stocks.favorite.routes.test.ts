@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV6 } from '@investhesis/domain'
+import { BackupV7 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { csv } from '../../../test/fixtures/imports/build.ts'
 import { filePart, multipart } from '../../../test/multipart.ts'
@@ -130,9 +130,9 @@ describe('PUT /stocks/{id}/favorite', () => {
     const json = await call(a, 'GET', '/exports/backup.json')
     expect(json.statusCode).toBe(200)
     const body = json.json()
-    expect(body.formatVersion).toBe(6)
+    expect(body.formatVersion).toBe(7)
     expect(body.stocks.map((s: { ticker: string; favorite: boolean }) => [s.ticker, s.favorite])).toEqual([['FA1719', true], ['FB1719', false]])
-    expect(BackupV6.safeParse(body).success).toBe(true)
+    expect(BackupV7.safeParse(body).success).toBe(true)
     const text = (await call(a, 'GET', '/exports/backup.csv')).payload.replace(/^﻿/, '')
     const [head, ...rows] = text.trim().split('\r\n')
     const cols = (head ?? "").split(',')
