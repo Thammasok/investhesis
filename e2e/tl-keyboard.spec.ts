@@ -37,10 +37,12 @@ test('TC-E-715: add, edit, delete and Undo with the keyboard only, and no pointe
   await expect(addEntry(page)).toBeFocused()
   expect((await seed.api.theses(seed.nvda.id)).find((e) => e.note === 'Typed by keyboard')).toMatchObject({ type: 'sell', targetPrice: '210.0000' })
 
-  // Edit: Tab from Add entry reaches the newest entry's Edit; Enter opens, Esc closes and focus comes back
+  // Edit: Tab from Add entry reaches the newest entry's menu button; Enter opens the menu, Enter on Edit opens the dialog, Esc closes and focus comes back
   await page.keyboard.press('Tab')
-  const edit = page.getByRole('button', { name: /^Edit Sell entry/ })
+  const edit = page.getByRole('button', { name: /^Actions for Sell entry/ })
   await expect(edit).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(entryDialog(page)).toBeVisible()
   await expect(entryDialog(page).getByRole('radio', { name: 'Sell' })).toBeFocused()
@@ -48,10 +50,11 @@ test('TC-E-715: add, edit, delete and Undo with the keyboard only, and no pointe
   await expect(entryDialog(page)).toHaveCount(0)
   await expect(edit).toBeFocused()
 
-  // Delete: Tab to Delete, Enter, the confirm opens on Cancel, Tab to Delete, Enter; focus lands on the heading
-  await page.keyboard.press('Tab')
-  const del = page.getByRole('button', { name: /^Delete Sell entry/ })
-  await expect(del).toBeFocused()
+  // Delete: Enter on the menu button, ArrowDown to Delete, Enter, the confirm opens on Cancel, Tab to Delete, Enter; focus lands on the heading
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(deleteConfirm(page).getByRole('button', { name: 'Cancel' })).toBeFocused()
   await page.keyboard.press('Tab')

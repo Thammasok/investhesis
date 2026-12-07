@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { BackupV6, EXPORT_COLUMNS } from '../packages/domain/src/index.ts'
 import { parseCsv } from './lib/sfe.ts'
-import { ADVICE, addEntry, addFirstEntry, addViaUi, countText, dateBox, deleteConfirm, editButton, entryCards, entryDialog, entryWith, fillEntry, localToday, noteBox, openAdd, openStock, sectionCard, seedStockOnly, seedWithEntries, shown, ZONE } from './lib/tl.ts'
+import { ADVICE, addEntry, addFirstEntry, addViaUi, countText, dateBox, deleteConfirm, entryMenu, entryAction, entryCards, entryDialog, entryWith, fillEntry, localToday, noteBox, openAdd, openStock, sectionCard, seedStockOnly, seedWithEntries, shown, ZONE } from './lib/tl.ts'
 import { apiAs, newUser, openSignedIn, settled, th, toast, us } from './lib/sl.ts'
 
 test.use({ timezoneId: ZONE })
@@ -18,7 +18,8 @@ const download = async (page: Page, trigger: () => Promise<void>) => {
   return { name: file.suggestedFilename(), bytes: readFileSync((await file.path())!) }
 }
 const deleteEntry = async (page: Page, name: RegExp | string) => {
-  await editButton(page, name).click()
+  await entryMenu(page, name).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
   await deleteConfirm(page).getByRole('button', { name: 'Delete' }).click()
   await expect(deleteConfirm(page)).toHaveCount(0)
 }
@@ -77,7 +78,7 @@ test.describe('write, edit, delete and undo', () => {
     const entry = await seed.api.addThesis(seed.nvda.id, { type: 'buy', date: '2026-11-20', note: 'First version' })
     await openStock(page, seed)
 
-    await editButton(page, /^Edit Buy entry/).click()
+    await entryAction(page, 'Edit', /^Actions for Buy entry/)
     await noteBox(page).fill('Second version')
     await entryDialog(page).getByRole('button', { name: 'Save' }).click()
 
@@ -87,8 +88,8 @@ test.describe('write, edit, delete and undo', () => {
     expect(after?.updatedAt && after.createdAt && Date.parse(after.updatedAt) > Date.parse(after.createdAt)).toBe(true)
     expect(after?.id).toBe(entry.id)
 
-    await expect(editButton(page, /^Edit Buy entry/)).toBeFocused()
-    await editButton(page, /^Edit Buy entry/).click()
+    await expect(entryMenu(page, /^Actions for Buy entry/)).toBeFocused()
+    await entryAction(page, 'Edit', /^Actions for Buy entry/)
     await entryDialog(page).getByRole('button', { name: 'Save' }).click()
     await expect(toast(page, 'No changes to save')).toBeVisible()
     await expect(entryDialog(page)).toHaveCount(0)
@@ -104,7 +105,7 @@ test.describe('write, edit, delete and undo', () => {
     await openStock(page, seed)
     await expect(entryWith(page, 'Rewritten reasoning').getByText(/^Edited /)).toBeVisible()
 
-    await deleteEntry(page, /^Delete Review entry of 1 Oct 2026/)
+    await deleteEntry(page, /^Actions for Review entry of 1 Oct 2026/)
     await expect(toast(page, 'Entry deleted')).toBeVisible()
     await expect(entryCards(page)).toHaveCount(0)
     await toast(page, 'Entry deleted').getByRole('button', { name: 'Undo' }).click()
@@ -121,7 +122,7 @@ test.describe('write, edit, delete and undo', () => {
     await seed.api.addThesis(seed.nvda.id, { type: 'sell', date: '2026-09-09', note: 'Gone for good' })
     await openStock(page, seed)
 
-    await deleteEntry(page, /^Delete Sell entry of 9 Sep 2026/)
+    await deleteEntry(page, /^Actions for Sell entry of 9 Sep 2026/)
     await expect(toast(page, 'Entry deleted')).toBeVisible()
     await page.mouse.move(0, 0)
     await page.waitForTimeout(6000)
@@ -200,7 +201,7 @@ test.describe('states and sizes', () => {
     await expect(countText(page, '1 entry')).toBeVisible()
     await expect(sectionCard(page).getByText(ADVICE)).toBeVisible()
 
-    await deleteEntry(page, /^Delete Buy entry/)
+    await deleteEntry(page, /^Actions for Buy entry/)
     await expect(sectionCard(page)).toContainText('No thesis yet')
     await expect(addFirstEntry(page)).toHaveCount(1)
     await expect(sectionCard(page).getByText(ADVICE)).toBeVisible()
@@ -267,7 +268,7 @@ test.describe('states and sizes', () => {
     await seed.api.addThesis(seed.nvda.id, { type: 'buy', date: '2026-11-20', note: 'Doomed' })
     await openStock(page, seed)
 
-    await deleteEntry(page, /^Delete Buy entry/)
+    await deleteEntry(page, /^Actions for Buy entry/)
     await expect(toast(page, 'Entry deleted')).toBeVisible()
     await seed.api.deleteStock(seed.nvda.id)
     await toast(page, 'Entry deleted').getByRole('button', { name: 'Undo' }).click()

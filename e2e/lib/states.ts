@@ -327,7 +327,8 @@ export const TL_STATES: TlState[] = [
     name: 'edit-dialog',
     run: async (page, c) => {
       await page.goto(`/stocks/${c.nvda.id}`)
-      await page.getByRole('button', { name: /^Edit Buy entry of 20 Nov 2026/ }).click()
+      await page.getByRole('button', { name: /^Actions for Buy entry of 20 Nov 2026/ }).click()
+      await page.getByRole('menuitem', { name: 'Edit' }).click()
       await expect(thesisDialog(page)).toBeVisible()
     },
   },
@@ -335,7 +336,8 @@ export const TL_STATES: TlState[] = [
     name: 'delete-confirm',
     run: async (page, c) => {
       await page.goto(`/stocks/${c.nvda.id}`)
-      await page.getByRole('button', { name: /^Delete Sell entry of 1 Sep 2026/ }).click()
+      await page.getByRole('button', { name: /^Actions for Sell entry of 1 Sep 2026/ }).click()
+      await page.getByRole('menuitem', { name: 'Delete' }).click()
       await expect(page.getByRole('alertdialog', { name: 'Delete this entry?' })).toBeVisible()
     },
   },
@@ -355,7 +357,8 @@ export const TL_STATES: TlState[] = [
     run: async (page, c) => {
       const doomed = await c.api.addThesis(c.nvda.id, { type: 'review', date: '2024-01-02', note: 'Short-lived entry' })
       await page.goto(`/stocks/${c.nvda.id}`)
-      await page.getByRole('button', { name: /^Delete Review entry of 2 Jan 2024/ }).click()
+      await page.getByRole('button', { name: /^Actions for Review entry of 2 Jan 2024/ }).click()
+      await page.getByRole('menuitem', { name: 'Delete' }).click()
       await page.getByRole('alertdialog', { name: 'Delete this entry?' }).getByRole('button', { name: 'Delete' }).click()
       await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Entry deleted' })).toBeVisible()
       void doomed

@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import AxeBuilder from './lib/axe.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { makeUser, openSignedIn } from './lib/kit.ts'
 import { SCREENS, signedInScreens, signedOutScreens, type Screen } from './lib/screens.ts'

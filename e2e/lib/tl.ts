@@ -85,7 +85,13 @@ export async function addViaUi(page: Page, spec: EntrySpec & { note: string }) {
   await expect(entryDialog(page)).toHaveCount(0)
 }
 
-export const editButton = (page: Page, name: RegExp | string) => sectionCard(page).getByRole('button', { name })
+/** The `⋯` button of an entry, named `Actions for <type> entry of <date>`. */
+export const entryMenu = (page: Page, name: RegExp | string) => sectionCard(page).getByRole('button', { name })
+/** Opens an entry's menu and picks Edit or Delete. */
+export async function entryAction(page: Page, action: 'Edit' | 'Delete', name: RegExp | string) {
+  await entryMenu(page, name).click()
+  await page.getByRole('menuitem', { name: action }).click()
+}
 export const deleteConfirm = (page: Page) => page.getByRole('alertdialog', { name: 'Delete this entry?' })
 
 /** The date the browser shows for today in a zone, as YYYY-MM-DD. */

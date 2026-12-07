@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { BackupV6 } from '../packages/domain/src/index.ts'
 import { apiAs, chooseTarget, importButton, newUser, openSignedIn, pickFile, settled, summaryLine, us } from './lib/sl.ts'
-import { chainApi, chainCard, dialogOf, openChains, seedVcmA, toastOf, VCM, ZONE } from './lib/vcm.ts'
+import { addChain, chainApi, chainCard, dialogOf, openChains, seedVcmA, toastOf, VCM, ZONE } from './lib/vcm.ts'
 
 test.use({ timezoneId: ZONE, locale: 'en-US' })
 
@@ -69,16 +69,9 @@ test.describe('the stock form and the stock page', () => {
     await page.locator('#stock-exchange').click()
     await page.getByRole('option', { name: 'NASDAQ', exact: true }).click()
     await page.locator('#stock-name').fill('New X Corp')
-    await formCard(page).getByRole('button', { name: 'Add chain' }).click()
-    await page.getByRole('option', { name: 'Gaming' }).click()
-    await formCard(page).getByRole('combobox', { name: 'Position in Gaming' }).click()
-    await page.getByRole('option', { name: 'Downstream', exact: true }).click()
-    await formCard(page).getByRole('button', { name: 'Add chain' }).click()
-    await page.getByPlaceholder('Search or type a new chain').fill('Robotics')
-    await page.getByRole('option', { name: /^Create “Robotics”/ }).click()
+    await addChain(page, formCard(page), { pick: 'Gaming', position: 'Downstream' })
+    await addChain(page, formCard(page), { create: 'Robotics', position: 'Upstream' })
     await expect(picker(page, 2)).toContainText('New')
-    await formCard(page).getByRole('combobox', { name: 'Position in Robotics' }).click()
-    await page.getByRole('option', { name: 'Upstream', exact: true }).click()
     await page.getByRole('button', { name: 'Save stock' }).click()
 
     await expect(toastOf(page, 'NEWX added')).toBeVisible()
@@ -114,9 +107,7 @@ test.describe('the stock form and the stock page', () => {
     await page.locator('#stock-exchange').click()
     await page.getByRole('option', { name: 'NYSE', exact: true }).click()
     await page.locator('#stock-name').fill('Fails')
-    await formCard(page).getByRole('button', { name: 'Add chain' }).click()
-    await page.getByPlaceholder('Search or type a new chain').fill('Never saved')
-    await page.getByRole('option', { name: /^Create “Never saved”/ }).click()
+    await addChain(page, formCard(page), { create: 'Never saved' })
     await page.getByRole('button', { name: 'Save stock' }).click()
     await expect(page.getByRole('alert').first()).toBeVisible()
     await expect(picker(page, 1)).toContainText('Never saved')
@@ -134,17 +125,16 @@ test.describe('the stock form and the stock page', () => {
     await page.locator('#stock-exchange').click()
     await page.getByRole('option', { name: 'NYSE', exact: true }).click()
     await page.locator('#stock-name').fill('Limits')
-    for (let i = 0; i < 20; i++) {
-      await formCard(page).getByRole('button', { name: 'Add chain' }).click()
-      await page.keyboard.press('Escape')
-    }
+    for (let i = 4; i < 24; i++) await addChain(page, formCard(page), { pick: `Row chain ${i}` })
     await expect(formCard(page).getByRole('button', { name: 'Add chain' })).toHaveAttribute('aria-disabled', 'true')
     await expect(formCard(page)).toContainText('A stock can be in up to 20 chains.')
-    await formCard(page).getByRole('button', { name: /^Remove row 20$/ }).click()
+    await formCard(page).getByRole('button', { name: 'Remove Row chain 23' }).click()
     await formCard(page).getByRole('button', { name: 'Add chain' }).click()
-    await page.getByPlaceholder('Search or type a new chain').fill('ai & semis')
-    await expect(page.getByRole('option', { name: /^Create/ })).toHaveCount(0)
-    await page.getByRole('option', { name: 'AI & Semis' }).click()
+    const addDialog = page.getByRole('dialog', { name: 'Add chain' })
+    await addDialog.getByPlaceholder('Search or type a new chain').fill('ai & semis')
+    await expect(addDialog.getByRole('option', { name: /^Create/ })).toHaveCount(0)
+    await addDialog.getByRole('option', { name: 'AI & Semis' }).click()
+    await addDialog.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(picker(page, 20)).toContainText('AI & Semis')
 
     const full = await seedVcmA()
@@ -155,9 +145,7 @@ test.describe('the stock form and the stock page', () => {
     await page.locator('#stock-exchange').click()
     await page.getByRole('option', { name: 'NYSE', exact: true }).click()
     await page.locator('#stock-name').fill('Limits two')
-    await formCard(page).getByRole('button', { name: 'Add chain' }).click()
-    await page.getByPlaceholder('Search or type a new chain').fill('Brand new')
-    await page.getByRole('option', { name: /^Create “Brand new”/ }).click()
+    await addChain(page, formCard(page), { create: 'Brand new' })
     await page.getByRole('button', { name: 'Save stock' }).click()
     await expect(page.getByRole('alert').first()).toBeVisible()
     await expect(page.locator('#stock-name')).toHaveValue('Limits two')

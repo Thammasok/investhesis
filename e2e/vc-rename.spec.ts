@@ -59,14 +59,14 @@ test.describe('rename and merge', () => {
     const others = (await seed.api.stocks()).filter((s) => s.valueChain !== 'AI & Semis' && s.valueChain !== 'ai & semis').map((s) => [s.id, s.updatedAt])
 
     await renameTo(page, 'AI & Semis', 'ai & semis')
-    await expect(toast(page, 'Saved ai & semis')).toBeVisible()
+    await expect(toast(page, /Saved ai & semis/)).toBeVisible()
     await expect(page.getByRole('heading', { name: /^Merge into/ })).toHaveCount(0)
     await expect(chainCard(page, 'ai & semis')).toBeVisible()
     await expect(chainCard(page, 'ai & semis').getByText(/Also spelled/)).toHaveCount(0)
     expect((await seed.api.stocks()).filter((s) => ['ASML', 'AMAT', 'TSM', 'NVDA', 'MSFT', 'INTC'].includes(s.ticker)).map((s) => s.valueChain)).toEqual(Array(6).fill('ai & semis'))
 
     await renameTo(page, 'ai & semis', 'AI & Semis')
-    await expect(toast(page, 'Saved AI & Semis')).toBeVisible()
+    await expect(toast(page, /Saved AI & Semis/)).toBeVisible()
     await expect(chainCard(page, 'AI & Semis')).toBeVisible()
     expect(bodies).toEqual([{ name: 'ai & semis' }, { name: 'AI & Semis' }])
     const now = (await seed.api.stocks()).filter((s) => s.valueChain !== 'AI & Semis' && s.valueChain !== 'ai & semis').map((s) => [s.id, s.updatedAt])

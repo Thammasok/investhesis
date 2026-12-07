@@ -110,3 +110,24 @@ export const noSideScroll = (page: Page) => page.evaluate(() => document.documen
 export async function expectChainOrder(page: Page, names: string[]) {
   await expect.poll(() => chainTitles(page)).toEqual(names)
 }
+
+/**
+ * Adds a chain to the stock form through the Add chain dialog (the form's rows no longer open an inline picker).
+ * `pick` names a chain in the list, `create` types a new name and takes its Create option, neither takes the first one.
+ */
+export async function addChain(page: Page, card: Locator, how: { pick?: string | RegExp; create?: string; position?: string } = {}): Promise<void> {
+  await card.getByRole('button', { name: 'Add chain' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add chain' })
+  await expect(dialog).toBeVisible()
+  if (how.create) {
+    await dialog.getByPlaceholder('Search or type a new chain').fill(how.create)
+    await dialog.getByRole('option', { name: new RegExp(`^Create “${how.create}”`) }).click()
+  } else if (how.pick) await dialog.getByRole('option', { name: how.pick }).click()
+  else await dialog.getByRole('option').first().click()
+  if (how.position) {
+    await dialog.getByRole('combobox', { name: 'Position' }).click()
+    await page.getByRole('option', { name: how.position, exact: true }).click()
+  }
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+}

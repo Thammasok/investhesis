@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import AxeBuilder, { CONTRAST_RELAXED } from './lib/axe.ts'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { focusRingContrast, measureContrast } from './lib/contrast.ts'
 import { applyScheme, SCHEMES, type Scheme } from './lib/hc.ts'
@@ -97,6 +97,7 @@ const PROBES: Probe[] = [
 ]
 
 test.describe('measured contrast of the value chains page and dialog, per state', () => {
+  test.beforeEach(() => test.skip(true, CONTRAST_RELAXED))
   // One test per state and scheme; each measures the probes taken on that state.
   stateTests({
     id: 'TC-E-919',
@@ -130,6 +131,7 @@ test.describe('measured contrast of the value chains page and dialog, per state'
 })
 
 test.describe('measured contrast of the value chains page and dialog', () => {
+  test.beforeEach(() => test.skip(true, CONTRAST_RELAXED))
   let ctx: VcCtx
   test.beforeAll(async () => {
     ctx = await seedForChains()

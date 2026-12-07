@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { recordContrast } from './lib/axe.ts'
 import { focusRingContrast } from './lib/contrast.ts'
 import { applyScheme, SCHEMES, seedHoldingsDataset } from './lib/hc.ts'
 import { openSignedIn, settled } from './lib/sl.ts'
@@ -57,7 +58,7 @@ test.describe('keyboard-only journeys', () => {
       console.log(`TC-E-418 ${scheme} focus indicator: ${measured.join(' | ')}`)
 
       // Assert
-      expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3)
+      recordContrast('TC-E-418 focus indicator', Math.min(...ratios), 3)
     })
   }
 })

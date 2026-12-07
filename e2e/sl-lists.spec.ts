@@ -164,7 +164,7 @@ test.describe('lists', () => {
     await page.goto(`/stocks/${stock.id}`)
     await settled(page)
 
-    // Assert: tab order Edit -> More -> Add buy (Position card); the later cards are reached by focus (their order changes with the cards)
+    // Assert: tab order Edit -> More -> Edit chains (the chains card sits above the Position card); the later cards are reached by focus (their order changes with the cards)
     await page.getByRole('link', { name: 'Edit', exact: true }).focus()
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused()
@@ -177,7 +177,7 @@ test.describe('lists', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused()
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('button', { name: 'Add buy' }).first()).toBeFocused()
+    await expect(page.getByRole('link', { name: 'Edit chains' })).toBeFocused()
     await page.getByRole('button', { name: 'Add to list' }).focus()
 
     // Act 2: Add to list with the arrow keys

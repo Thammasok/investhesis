@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import AxeBuilder from './lib/axe.ts'
 import { expect, test } from '@playwright/test'
 import { SCHEMES, type Scheme } from './lib/hc.ts'
 import { switchInPlace } from './lib/i18n.ts'

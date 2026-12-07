@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { switchInPlace } from './lib/i18n.ts'
 import { apiAs, newUser, openSignedIn, settled } from './lib/sl.ts'
-import { chainApi, chainCard, chainMenu, chooseFromMenu, dialogOf, newChainButton, noSideScroll, openChains, seedVcmA, toastOf, VCM, ZONE } from './lib/vcm.ts'
+import { addChain, chainApi, chainCard, chainMenu, chooseFromMenu, dialogOf, newChainButton, noSideScroll, openChains, seedVcmA, toastOf, VCM, ZONE } from './lib/vcm.ts'
 
 test.use({ timezoneId: ZONE, locale: 'en-US' })
 
@@ -60,8 +60,7 @@ test.describe('phones, Thai and reduced motion', () => {
       await openSignedIn(page, seed.user, '/stocks/new')
       await expect(page.getByRole('dialog').first()).toBeVisible()
       const card = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { level: 2, name: 'Value chains' }) })
-      await card.getByRole('button', { name: 'Add chain' }).click()
-      await page.getByRole('option').first().click()
+      await addChain(page, card)
       const picker = await card.getByRole('combobox', { name: 'Chain, row 1' }).boundingBox()
       const position = await card.getByRole('combobox', { name: /^Position in/ }).boundingBox()
       if (width < 768) expect(picker && position && position.y > picker.y + picker.height - 2).toBe(true)

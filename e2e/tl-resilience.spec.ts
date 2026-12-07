@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Request } from '@playwright/test'
-import { addEntry, addViaUi, deleteConfirm, editButton, entryCards, entryDialog, entryWith, fillEntry, noteBox, openAdd, openStock, sectionCard, seedStockOnly, seedWithEntries, ZONE } from './lib/tl.ts'
+import { addEntry, addViaUi, deleteConfirm, entryMenu, entryAction, entryCards, entryDialog, entryWith, fillEntry, noteBox, openAdd, openStock, sectionCard, seedStockOnly, seedWithEntries, ZONE } from './lib/tl.ts'
 import { API_ORIGIN, apiAs, h1, newUser, openSignedIn, settled, toast, WEB_ORIGIN } from './lib/sl.ts'
 
 test.use({ timezoneId: ZONE })
@@ -125,13 +125,13 @@ test.describe('failures', () => {
     await expect(entryCards(tabA)).toHaveCount(2)
 
     // Tab A deletes the first entry; tab B still shows it
-    await editButton(tabA, /^Delete Buy entry/).click()
+    await entryAction(tabA, 'Delete', /^Actions for Buy entry/)
     await deleteConfirm(tabA).getByRole('button', { name: 'Delete' }).click()
     await expect(entryCards(tabA)).toHaveCount(1)
     await expect(entryWith(page, 'First entry')).toBeVisible()
 
     // Tab B edits it: the answer is 404 and the typed text stays
-    await editButton(page, /^Edit Buy entry/).click()
+    await entryAction(page, 'Edit', /^Actions for Buy entry/)
     await noteBox(page).fill('Edited in the other tab')
     await entryDialog(page).getByRole('button', { name: 'Save' }).click()
     await expect(entryDialog(page).getByText('This entry or stock no longer exists.')).toBeVisible()
@@ -142,10 +142,10 @@ test.describe('failures', () => {
     await expect(entryCards(page)).toHaveCount(1) // the failed save re-read the list
 
     // Tab A deletes the second one too; tab B (listing it) deletes it: the failure shows, nothing crashes
-    await editButton(tabA, /^Delete Update entry/).click()
+    await entryAction(tabA, 'Delete', /^Actions for Update entry/)
     await deleteConfirm(tabA).getByRole('button', { name: 'Delete' }).click()
     await expect(entryCards(tabA)).toHaveCount(0)
-    await editButton(page, /^Delete Update entry/).click()
+    await entryAction(page, 'Delete', /^Actions for Update entry/)
     await deleteConfirm(page).getByRole('button', { name: 'Delete' }).click()
     await expect(deleteConfirm(page).getByText('This entry or stock no longer exists.')).toBeVisible()
     await expect(toast(page, 'Entry deleted')).toHaveCount(0)
@@ -196,11 +196,11 @@ test.describe('text, not markup, and no leaks', () => {
     requests.length = 0
 
     await addViaUi(page, { note: SENT[0]!, invalidation: SENT[1]!, target: SENT[3]! })
-    await editButton(page, /^Edit Buy entry/).click()
+    await entryAction(page, 'Edit', /^Actions for Buy entry/)
     await noteBox(page).fill(SENT[2]!)
     await entryDialog(page).getByRole('button', { name: 'Save' }).click()
     await expect(toast(page, 'Entry updated')).toBeVisible()
-    await editButton(page, /^Delete Buy entry/).click()
+    await entryAction(page, 'Delete', /^Actions for Buy entry/)
     await deleteConfirm(page).getByRole('button', { name: 'Delete' }).click()
     await toast(page, 'Entry deleted').getByRole('button', { name: 'Undo' }).click()
     await expect(toast(page, 'Entry restored')).toBeVisible()

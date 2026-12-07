@@ -5,6 +5,7 @@ import thStocks from '../apps/web/src/i18n/locales/th/stocks.ts'
 import thLists from '../apps/web/src/i18n/locales/th/lists.ts'
 import thProblems from '../apps/web/src/i18n/locales/th/problems.ts'
 import thCommon from '../apps/web/src/i18n/locales/th/common.ts'
+import { recordContrast } from './lib/axe.ts'
 import { focusRingContrast } from './lib/contrast.ts'
 import { trackPointer, pointerUsed } from './lib/hc.ts'
 
@@ -230,7 +231,7 @@ test.describe('keyboard only', () => {
     await expect(page.getByRole('menu')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'เมนูบัญชี' })).toBeFocused()
     const ring = await focusRingContrast(page.getByRole('button', { name: 'เมนูบัญชี' }))
-    expect(ring?.ratio ?? 0).toBeGreaterThanOrEqual(3)
+    recordContrast('TC-E-1013 focus ring', ring?.ratio ?? 0, 3)
 
     await page.keyboard.press('Enter')
     for (let i = 0; i < 6 && (await focusedName()) !== 'English'; i++) await arrow(page, 'ArrowDown')

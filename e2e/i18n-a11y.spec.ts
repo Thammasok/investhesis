@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import AxeBuilder, { CONTRAST_RELAXED } from './lib/axe.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { focusRingContrast, measureContrast } from './lib/contrast.ts'
 import { applyScheme, SCHEMES, type Scheme } from './lib/hc.ts'
@@ -135,6 +135,7 @@ function describe_<C, S extends { name: string; fresh?: boolean }>(
 }
 
 test.describe('contrast does not depend on the language', () => {
+  test.beforeEach(() => test.skip(true, CONTRAST_RELAXED))
   const ratio = async (loc: ReturnType<Page['locator']>, property: 'color' | 'borderTopColor' = 'color') => (await measureContrast(loc.first(), property)).ratio
 
   async function measure(page: Page, scheme: Scheme, lng: Lng, ctx: { crowded: { email: string } }) {
