@@ -13,17 +13,14 @@ import { useTheme } from '@/theme/use-theme'
 
 const ICONS = { light: SunIcon, dark: MoonIcon, system: MonitorIcon } as const
 
-/** The account menu's Theme row: label, the current name (muted) and three radio items with icons. The menu stays open on a pick, so the schemes can be compared. */
+/** The account menu's Theme row: label and three radio items with icons. The menu stays open on a pick, so the schemes can be compared. */
 export function ThemeMenuItems() {
   const { t } = useTranslation('common')
   const { theme, setTheme } = useTheme()
   return (
     <div className="flex items-center justify-between gap-3 px-1.5 py-1">
-      <span className="text-sm">
-        <span id="theme-menu-label">{t('theme.label')}</span>
-        <span aria-hidden className="ml-1.5 text-xs text-muted-foreground">
-          {t(`theme.${theme}`)}
-        </span>
+      <span id="theme-menu-label" className="text-sm">
+        {t('theme.label')}
       </span>
       <DropdownMenuRadioGroup
         aria-labelledby="theme-menu-label"

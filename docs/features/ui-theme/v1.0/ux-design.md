@@ -44,7 +44,7 @@ The [Shared patterns](../../stock-lists/v1.0/ux-design.md#shared-patterns) of St
 │ (IN) investor@example.com            │  ← DropdownMenuLabel (unchanged)
 ├──────────────────────────────────────┤
 │ Language              [ EN | TH ]    │  ← existing row (unchanged)
-│ Theme  System         [ ☀ | ☾ | ▭ ]  │  ← NEW: label, current name (muted), 3 radio items
+│ Theme                 [ ☀ | ☾ | ▭ ]  │  ← NEW: label, 3 radio items (no current name: owner decision 2026-12-07)
 ├──────────────────────────────────────┤
 │ 👤 Account                           │  (unchanged)
 ├──────────────────────────────────────┤

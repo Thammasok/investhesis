@@ -67,7 +67,7 @@ const stocks = () => screen.findByRole('heading', { level: 1, name: 'Stocks' })
 const scheme = () => [html.classList.contains('dark'), html.style.colorScheme]
 
 describe('the account menu row', () => {
-  it('TC-C-1850 shows the label, the muted current name and three radios in order, with System checked', async () => {
+  it('TC-C-1850 shows the label and three radios in order, with System checked', async () => {
     act(() => setTheme('system'))
     renderApp('/stocks', apiWith())
     await stocks()
@@ -77,8 +77,8 @@ describe('the account menu row', () => {
     const items = within(group).getAllByRole('menuitemradio')
     expect(items.map((i) => i.getAttribute('aria-label'))).toEqual(['Light', 'Dark', 'System'])
     expect(items.map((i) => i.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true'])
-    const name = screen.getByText('System', { selector: 'span[aria-hidden="true"]' })
-    expect(name).toHaveClass('text-muted-foreground')
+    // Owner decision 2026-12-07: the row says only "Theme"; the checked icon shows the current choice.
+    expect(screen.queryByText('System', { selector: 'span[aria-hidden="true"]' })).not.toBeInTheDocument()
     const menu = screen.getByRole('menu')
     expect(within(menu).getByRole('menuitem', { name: 'Account' })).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument()
