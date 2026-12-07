@@ -192,7 +192,7 @@ function RelationForm({ target, stock, reads, onSaved, onEditExisting, onCancel 
                   <FieldContent>
                     <FieldTitle>{t(`dialog.${k}`, { ticker: stock.ticker })}</FieldTitle>
                   </FieldContent>
-                  <RadioGroupItem value={k} id={`relation-kind-${k}`} autoFocus={i === 0} />
+                  <RadioGroupItem value={k} id={`relation-kind-${k}`} autoFocus={i === 0} aria-label={t(`dialog.${k}`, { ticker: stock.ticker })} />
                 </Field>
               </FieldLabel>
             ))}

@@ -161,7 +161,7 @@ function ActiveBadge({ text, removeLabel, onRemove }: { text: string; removeLabe
         data-remove=""
         aria-label={removeLabel}
         onClick={onRemove}
-        className="rounded-sm p-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        className="rounded-sm p-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
         <XIcon className="size-3" aria-hidden="true" />
       </button>
