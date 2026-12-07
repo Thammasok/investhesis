@@ -476,7 +476,7 @@ from `i18n.t` at the time of the failure.
       the applyScheme note in e2e/lib/hc.ts, commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004]
-- status: backlog
+- status: review
 - size: M
 ```
 
