@@ -438,7 +438,7 @@ from `i18n.t` at the time of the failure.
   docs/features/ui-theme/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: doing
+- status: review
 - size: S
 ```
 
