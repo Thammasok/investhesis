@@ -64,7 +64,7 @@ task that changes the behaviour updates them, never deletes them.
   Covers FR-001, FR-002, FR-008, FR-009, FR-010, FR-015, FR-017, NFR-005.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -214,7 +214,7 @@ strings. Portfolio order in `byPortfolio` is not the domain's concern; callers s
   data. Covers FR-018, NFR-003.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -311,7 +311,7 @@ unit:
   NFR-009.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -428,7 +428,7 @@ unit:
   NFR-003, NFR-006.
 - agent: software-engineer-backend
 - depends_on: [T-003]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -540,7 +540,7 @@ unit:
   Covers FR-017, NFR-004.
 - agent: software-engineer-backend
 - depends_on: [T-004]
-- status: review
+- status: done
 - size: S
 ```
 
@@ -598,7 +598,7 @@ unit:
   change sends no request. Covers FR-014, FR-015, FR-020, NFR-002.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -682,7 +682,7 @@ unit:
   NFR-008.
 - agent: react-vite-developer
 - depends_on: [T-001, T-006]
-- status: backlog
+- status: doing
 - size: L
 ```
 
