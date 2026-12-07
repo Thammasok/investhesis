@@ -74,9 +74,9 @@ export function Component() {
           <ClassificationCard stock={stock} />
           {/* Below lg Position follows Classification; from lg it sits at the top of the right column. */}
           <PositionCard className="lg:hidden" />
-          <TransactionsSection />
           <StockChainsCard stock={stock} />
           <RelationsPanel stock={stock} relations={relations} reads={relationReads} onCount={setRelationCount} />
+          <TransactionsSection />
         </div>
         <div className="flex flex-col gap-6">
           <PositionCard className="hidden lg:flex" />
