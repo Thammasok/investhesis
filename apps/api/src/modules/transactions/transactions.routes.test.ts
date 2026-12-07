@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { holdingOfPosition, positionOf, type Transaction } from '@investhesis/domain'
-import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, mainPortfolio, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 import { uuidv7 } from '../../lib/ids.ts'
 
@@ -164,9 +164,9 @@ describe('transactions routes', () => {
   it('TC-U-1640 the limit', async () => {
     const s = await stock('SS1640')
     await t.handle.pool.query(
-      `insert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency)
-       select $1, $2, 'buy', '2026-01-01', 1, 1, 'USD' from generate_series(1, 1000)`,
-      [U, s],
+      `insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency)
+       select $1, $2, $3, 'buy', '2026-01-01', 1, 1, 'USD' from generate_series(1, 1000)`,
+      [U, s, await mainPortfolio(t.handle.pool, U)],
     )
     const res = await post(s, buy())
     expect(res.statusCode).toBe(409)

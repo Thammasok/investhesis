@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildTestApp, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, mainPortfolio, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 
 let t: TestApp
@@ -14,9 +14,9 @@ describe('transactions timing', () => {
   it('p95 of POST, PATCH and DELETE on a stock with 1,000 entries is under 500 ms', async () => {
     const s = await seedStock(t.handle, t.userId, 'SS1699')
     await t.handle.pool.query(
-      `insert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency)
-       select $1, $2, 'buy', date '2025-01-01' + (g % 300), 1, 10 + (g % 7), 'USD' from generate_series(1, 980) g`,
-      [t.userId, s],
+      `insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency)
+       select $1, $2, $3, 'buy', date '2025-01-01' + (g % 300), 1, 10 + (g % 7), 'USD' from generate_series(1, 980) g`,
+      [t.userId, s, await mainPortfolio(t.handle.pool, t.userId)],
     )
     const timed = async (fn: () => Promise<{ statusCode: number }>) => {
       const t0 = performance.now()

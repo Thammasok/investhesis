@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { holdingOfPosition, positionOf, type Transaction } from '@investhesis/domain'
-import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, mainPortfolio, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 
 // T-009: the TC-A-16xx cases of docs/features/stock-shares/v1.0/test-cases.md that need the real database.
@@ -265,9 +265,9 @@ describe('transactions: currency, patch, restore, limit', () => {
   it('TC-A-1616 the 1,000th entry via restore, and the 1,001st', async () => {
     const s = await stock('LIM1')
     await t.handle.pool.query(
-      `insert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency)
-       select $1, $2, 'buy', '2026-01-01', 1, 1, 'USD' from generate_series(1, 999)`,
-      [U, s],
+      `insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency)
+       select $1, $2, $3, 'buy', '2026-01-01', 1, 1, 'USD' from generate_series(1, 999)`,
+      [U, s, await mainPortfolio(t.handle.pool, U)],
     )
     const last = await post(s, buy())
     expect(last.statusCode).toBe(201)
@@ -364,8 +364,8 @@ describe('transactions: stocks routes and holdings', () => {
   it('TC-A-1654 an opening balance behaves like any entry', async () => {
     const s = await stock('OPN1')
     await t.handle.pool.query(
-      "insert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency, opening_balance, created_at, updated_at) values ($1,$2,'buy','2026-12-01',5,20,'USD',true,'2026-12-01T00:00:00Z','2026-12-01T00:00:00Z')",
-      [U, s],
+      "insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency, opening_balance, created_at, updated_at) values ($1,$2,$3,'buy','2026-12-01',5,20,'USD',true,'2026-12-01T00:00:00Z','2026-12-01T00:00:00Z')",
+      [U, s, await mainPortfolio(t.handle.pool, U)],
     )
     const e = (await read(s)).transactions[0]
     expect(e.openingBalance).toBe(true)

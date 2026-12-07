@@ -121,7 +121,7 @@ test.describe('trades on the stock page', () => {
     const filler = await api.stock({ ticker: 'BIG', market: 'US', exchange: 'NASDAQ', name: 'Big log' })
     // 999 more through the API would be slow; the table accepts the same rows the service would
     const { psql } = await import('../scripts/lib/stack.ts')
-    psql(`insert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency) select '${user.id}', '${filler.id}', 'buy', '2026-01-01', 1, 1, 'USD' from generate_series(1, 1000);`)
+    psql(`insert into app.portfolios (user_id, name, name_key) values ('${user.id}', 'Main', 'main') on conflict (user_id, name_key) do nothing; insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency) select '${user.id}', '${filler.id}', (select id from app.portfolios where user_id = '${user.id}' and name_key = 'main'), 'buy', '2026-01-01', 1, 1, 'USD' from generate_series(1, 1000);`)
     await openStock(page, user, filler.id)
     await expect(transactionsCard(page)).toContainText('A stock can hold up to 1,000 trades.')
     await expect(addTradeButton(page)).toHaveAttribute('aria-disabled', 'true')

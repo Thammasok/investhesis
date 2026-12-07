@@ -214,7 +214,7 @@ strings. Portfolio order in `byPortfolio` is not the domain's concern; callers s
   data. Covers FR-018, NFR-003.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: review
 - size: M
 ```
 

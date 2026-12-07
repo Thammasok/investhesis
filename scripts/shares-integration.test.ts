@@ -5,20 +5,26 @@ import { adminCreateUser, API, psql, publishableKey, signedIn } from './lib/stac
 
 /** Stock shares T-002: app.share_transactions is private to the API role and the holdings migration is idempotent (needs `pnpm db:start`). */
 const userId = randomUUID()
+const pf = randomUUID()
 const [s1, s2, s3, s4, s5, s6, s7] = [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()]
 const migration = readFileSync(new URL('../supabase/migrations/20261207000000_share_transactions.sql', import.meta.url), 'utf8')
-const convert = migration.slice(migration.indexOf('insert into app.share_transactions')).replace('where h.shares', `where h.user_id = '${userId}' and h.shares`)
+const convert = migration
+  .slice(migration.indexOf('insert into app.share_transactions'))
+  .replace('where h.shares', `where h.user_id = '${userId}' and h.shares`)
+  .replace('(user_id, stock_id, type,', '(user_id, stock_id, portfolio_id, type,')
+  .replace("select h.user_id, h.stock_id, 'buy'", `select h.user_id, h.stock_id, '${pf}', 'buy'`)
 
 const stock = (id: string, ticker: string) =>
   `insert into app.stocks (id, user_id, market, exchange, currency, ticker, name) values ('${id}', '${userId}', 'US', 'NASDAQ', 'USD', '${ticker}', 'SS stock');`
 
 beforeAll(() => {
-  psql(`${stock(s1, 'SS001')}${stock(s2, 'SS002')}${stock(s3, 'SS003')}${stock(s4, 'SS004')}${stock(s5, 'SS005')}${stock(s6, 'SS006')}${stock(s7, 'SS007')}
+  psql(`insert into app.portfolios (id, user_id, name, name_key) values ('${pf}', '${userId}', 'Main', 'main');
+    ${stock(s1, 'SS001')}${stock(s2, 'SS002')}${stock(s3, 'SS003')}${stock(s4, 'SS004')}${stock(s5, 'SS005')}${stock(s6, 'SS006')}${stock(s7, 'SS007')}
     insert into app.holdings (stock_id, user_id, shares, average_cost, cost_currency) values ('${s1}', '${userId}', 10, 100, 'USD'), ('${s2}', '${userId}', null, null, 'THB'), ('${s4}', '${userId}', 5, null, 'USD'), ('${s5}', '${userId}', null, 7, 'USD'), ('${s6}', '${userId}', 3, 30, 'THB'), ('${s7}', '${userId}', 4, 40, 'USD');
-    insert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency) values ('${userId}', '${s7}', 'buy', '2026-01-01', 4, 40, 'USD');`)
+    insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency) values ('${userId}', '${s7}', '${pf}', 'buy', '2026-01-01', 4, 40, 'USD');`)
 })
 afterAll(() => {
-  psql(`delete from app.stocks where user_id = '${userId}';`)
+  psql(`delete from app.stocks where user_id = '${userId}'; delete from app.portfolios where user_id = '${userId}';`)
 })
 
 describe('stock shares T-002: the table', () => {
@@ -30,7 +36,7 @@ describe('stock shares T-002: the table', () => {
   })
 
   it('TC-A-1635: the Data API never returns an entry, and the anon and authenticated roles cannot read the table', async () => {
-    psql(`insert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency, note) values ('${userId}', '${s3}', 'buy', '2026-11-20', 1, 1, 'USD', 'private trade note');`)
+    psql(`insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency, note) values ('${userId}', '${s3}', '${pf}', 'buy', '2026-11-20', 1, 1, 'USD', 'private trade note');`)
     const user = await adminCreateUser()
     const { session } = await signedIn(user.email)
     const rest = (token?: string) =>
@@ -86,16 +92,16 @@ describe('stock shares T-002: the holdings migration', () => {
   })
 
   it('TC-A-1634: the table refuses bad rows and its entries go with the stock', () => {
-    const bad = (cols: string, vals: string) => psql(`\\set ON_ERROR_STOP on\ninsert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency${cols}) values ('${userId}', '${s3}', 'buy', '2026-01-01', 1, 1, 'USD'${vals});`)
+    const bad = (cols: string, vals: string) => psql(`\\set ON_ERROR_STOP on\ninsert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency${cols}) values ('${userId}', '${s3}', '${pf}', 'buy', '2026-01-01', 1, 1, 'USD'${vals});`)
     const cases: [string, string][] = [
       [", fee", ", -1"],
       [", note", ", ''"],
       [", note", `, '${'x'.repeat(501)}'`],
     ]
     for (const [c, v] of cases) expect(bad(c, v).status).not.toBe(0)
-    const wrongType = psql(`\\set ON_ERROR_STOP on\ninsert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency) values ('${userId}', '${s3}', 'hold', '2026-01-01', 1, 1, 'USD');`)
-    const zero = psql(`\\set ON_ERROR_STOP on\ninsert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency) values ('${userId}', '${s3}', 'buy', '2026-01-01', 0, 1, 'USD');`)
-    const other = psql(`\\set ON_ERROR_STOP on\ninsert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency) values ('${randomUUID()}', '${s3}', 'buy', '2026-01-01', 1, 1, 'USD');`)
+    const wrongType = psql(`\\set ON_ERROR_STOP on\ninsert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency) values ('${userId}', '${s3}', '${pf}', 'hold', '2026-01-01', 1, 1, 'USD');`)
+    const zero = psql(`\\set ON_ERROR_STOP on\ninsert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency) values ('${userId}', '${s3}', '${pf}', 'buy', '2026-01-01', 0, 1, 'USD');`)
+    const other = psql(`\\set ON_ERROR_STOP on\ninsert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency) values ('${randomUUID()}', '${s3}', '${pf}', 'buy', '2026-01-01', 1, 1, 'USD');`)
     expect([wrongType.status, zero.status, other.status].every((x) => x !== 0)).toBe(true)
     expect(other.err).toContain('foreign key')
     psql(`delete from app.stocks where id = '${s7}';`)

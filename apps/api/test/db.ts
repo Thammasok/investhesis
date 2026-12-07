@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
+import type { Pool } from 'pg'
 import { buildApp, type AppDeps } from '../src/app.ts'
 import { loadConfig } from '../src/config/env.ts'
 import { createDb, type DbHandle } from '../src/db/client.ts'
@@ -17,7 +18,18 @@ export async function deleteUserRows(handle: DbHandle, ...userIds: string[]): Pr
   await handle.pool.query('delete from app.lists where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.outside_companies where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.stocks where user_id = any($1)', [userIds])
+  await handle.pool.query('delete from app.portfolios where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.user_settings where user_id = any($1)', [userIds])
+}
+
+/** The investor's "Main" portfolio, created when missing (for rows written with raw SQL). */
+export async function mainPortfolio(pool: Pool, userId: string): Promise<string> {
+  await pool.query(
+    "insert into app.portfolios (user_id, name, name_key) values ($1, 'Main', 'main') on conflict (user_id, name_key) do nothing",
+    [userId],
+  )
+  const { rows } = await pool.query("select id from app.portfolios where user_id = $1 and name_key = 'main'", [userId])
+  return rows[0].id as string
 }
 
 export type TestApp = {

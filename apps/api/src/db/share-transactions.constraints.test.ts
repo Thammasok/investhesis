@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { uuidv7 } from '../lib/ids.ts'
 import { createDb, type DbHandle } from './client.ts'
 import { shareTransactions } from './schema/index.ts'
-import { deleteUserRows, newUserId, testDatabaseUrl } from '../../test/db.ts'
+import { deleteUserRows, mainPortfolio, newUserId, testDatabaseUrl } from '../../test/db.ts'
 
 let handle: DbHandle
 let pool: Pool
@@ -39,10 +39,10 @@ type Entry = {
   currency?: string
   note?: string | null
 }
-const insertEntry = (stock: string, user: string, e: Entry = {}) =>
+const insertEntry = async (stock: string, user: string, e: Entry = {}) =>
   pool.query(
-    'insert into app.share_transactions (user_id, stock_id, type, trade_date, trade_time, shares, price, fee, currency, note) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
-    [user, stock, e.type ?? 'buy', e.date ?? '2026-11-20', e.time ?? null, e.shares ?? '10', e.price ?? '100', e.fee ?? null, e.currency ?? 'USD', e.note ?? null],
+    'insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, trade_time, shares, price, fee, currency, note) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
+    [user, stock, await mainPortfolio(pool, user), e.type ?? 'buy', e.date ?? '2026-11-20', e.time ?? null, e.shares ?? '10', e.price ?? '100', e.fee ?? null, e.currency ?? 'USD', e.note ?? null],
   )
 
 const failure = async (p: Promise<unknown>) => {
@@ -104,7 +104,7 @@ describe('share_transactions schema constraints', () => {
     const [a, b] = rows.map((r) => r.seq)
     expect(b).toBeGreaterThan(a as number)
     const first = rows[0]
-    const dup = pool.query('insert into app.share_transactions (id, user_id, stock_id, type, trade_date, shares, price, currency) values ($1,$2,$3,$4,$5,$6,$7,$8)', [first?.id, U, s, 'buy', '2026-11-20', '1', '1', 'USD'])
+    const dup = pool.query('insert into app.share_transactions (id, user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency) values ($1,$2,$3,$9,$4,$5,$6,$7,$8)', [first?.id, U, s, 'buy', '2026-11-20', '1', '1', 'USD', first?.portfolioId])
     expect((await failure(dup)).code).toBe('23505')
   })
 })

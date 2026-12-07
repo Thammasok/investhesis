@@ -7,6 +7,7 @@ export const shareTransactions = app.table('share_transactions', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull(),
   stockId: uuid('stock_id').notNull(),
+  portfolioId: uuid('portfolio_id').notNull(),
   seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity().notNull(),
   type: text('type').$type<'buy' | 'sell'>().notNull(),
   tradeDate: date('trade_date', { mode: 'string' }).notNull(),

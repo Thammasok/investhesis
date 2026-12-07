@@ -99,8 +99,9 @@ export function seedLegacyHolding(userId: string, stockId: string, shares: strin
 }
 export function runMigrationInsert(userId: string) {
   const r = psql(
-    `insert into app.share_transactions (user_id, stock_id, type, trade_date, shares, price, currency, opening_balance)
-     select h.user_id, h.stock_id, 'buy', current_date, h.shares, h.average_cost, h.cost_currency, true from app.holdings h
+    `insert into app.portfolios (user_id, name, name_key) values ('${userId}', 'Main', 'main') on conflict (user_id, name_key) do nothing;
+     insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency, opening_balance)
+     select h.user_id, h.stock_id, (select p.id from app.portfolios p where p.user_id = h.user_id and p.name_key = 'main'), 'buy', current_date, h.shares, h.average_cost, h.cost_currency, true from app.holdings h
      where h.user_id = '${userId}' and h.shares is not null and h.average_cost is not null
        and not exists (select 1 from app.share_transactions t where t.stock_id = h.stock_id);`,
   )
