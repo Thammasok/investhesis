@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import { i18n, initI18n } from '@/i18n/i18n'
+import { setTheme, THEME_STORAGE_KEY } from '@/theme/theme'
 
 // A page test waits on real renders; under the parallel load of `pnpm test` the default 1 s was sometimes not enough (TC-C-720).
 // This only lengthens how long a wait that is going to fail keeps polling: a passing wait ends as soon as it is true.
@@ -11,8 +12,20 @@ configure({ asyncUtilTimeout: 4000 })
 await initI18n('en')
 document.documentElement.lang = 'en'
 
+// Every test starts in the light scheme with nothing stored (the device default, System, resolves to light in jsdom too).
+const resetTheme = () => {
+  setTheme('light')
+  try {
+    localStorage.removeItem(THEME_STORAGE_KEY)
+  } catch {
+    // Storage may be blocked.
+  }
+}
+resetTheme()
+
 afterEach(async () => {
   cleanup()
+  resetTheme()
   await i18n.changeLanguage('en')
   document.documentElement.lang = 'en'
 })

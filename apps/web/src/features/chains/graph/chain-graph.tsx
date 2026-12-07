@@ -14,6 +14,7 @@ import { MaximizeIcon, MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, type FocusEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Stock } from '@/features/stocks/types'
+import { useTheme } from '@/theme/use-theme'
 import { buildChainGraph } from './chain-graph-model'
 import { StageGroupNode } from './stage-group-node'
 import { StockNode } from './stock-node'
@@ -66,6 +67,7 @@ function GraphControls() {
 function Canvas({ chain, stocksById, title, relations }: Props) {
   const { t } = useTranslation('chains')
   const { t: tr } = useTranslation('relations')
+  const { resolved } = useTheme()
   const descriptionId = useId()
   const flow = useReactFlow()
   const store = useStoreApi()
@@ -105,6 +107,7 @@ function Canvas({ chain, stocksById, title, relations }: Props) {
       </p>
       <ReactFlow
         className="chain-graph"
+        colorMode={resolved}
         nodes={graph.nodes}
         edges={edges}
         nodeTypes={NODE_TYPES}

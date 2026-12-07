@@ -188,3 +188,19 @@
     @apply font-sans;
   }
 }
+
+/* The browser draws scrollbars and form controls in the scheme in use. */
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+
+/* A theme switch changes every colour at once: no component animates between schemes (set by src/theme/theme.ts for one frame). */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
