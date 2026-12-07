@@ -245,6 +245,30 @@ export const BackupV6 = z.strictObject({
 })
 export type BackupV6 = z.output<typeof BackupV6>
 
+// Portfolios v1.0 (FR-017): format version 7 is version 6 plus the portfolios and a portfolioId on
+// every transaction. Portfolios carry no user id.
+const backupPortfolioShape = {
+  id: z.uuid(),
+  name: z.string(),
+  description: z.string().nullable(),
+  createdAt: iso,
+  updatedAt: iso,
+}
+const BackupPortfolio = z.looseObject(backupPortfolioShape).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(backupPortfolioShape), ctx)
+})
+const backupTransactionShapeV7 = { ...backupTransactionShape, portfolioId: z.uuid() }
+const BackupTransactionV7 = z.looseObject(backupTransactionShapeV7).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(backupTransactionShapeV7), ctx)
+})
+export const BackupV7 = z.strictObject({
+  ...BackupV6.shape,
+  formatVersion: z.literal(7),
+  portfolios: z.array(BackupPortfolio),
+  transactions: z.array(BackupTransactionV7),
+})
+export type BackupV7 = z.output<typeof BackupV7>
+
 /** The current backup version. */
-export const Backup = BackupV6
-export type Backup = BackupV6
+export const Backup = BackupV7
+export type Backup = BackupV7

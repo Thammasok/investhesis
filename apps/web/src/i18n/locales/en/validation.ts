@@ -47,6 +47,8 @@ export default {
   "relationCompetesField": "does not apply to a competes relation",
   "relationPatchEmpty": "send at least one field to change",
   "relationNeedsStock": "at least one end must be a saved stock",
+  "portfolioNameLength": "must be 1-60 characters",
+  "portfolioDescriptionLength": "must be at most 500 characters",
   "usdThbRateFormat": "must be greater than 0, with at most 12 digits before and 6 after the decimal point",
   "invalid": "is not valid"
 } as const

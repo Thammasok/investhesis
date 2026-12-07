@@ -8,10 +8,12 @@ export interface FilterableStock extends GroupableStock {
   name: string
   exchange: string
   favorite: boolean
+  /** Held portfolio rows (v1.0 portfolios); absent counts as none. */
+  portfolios?: readonly { portfolioId: string }[]
 }
 
 export type LensFilterKey = Exclude<(typeof CONCENTRATION_LENSES)[number]['key'], 'market'>
-export type FilterKey = 'market' | 'exchange' | 'held' | 'favorite' | LensFilterKey
+export type FilterKey = 'market' | 'exchange' | 'held' | 'favorite' | 'portfolio' | LensFilterKey
 
 export interface StockFilter {
   key: FilterKey
@@ -86,6 +88,16 @@ export const STOCK_FILTERS: readonly StockFilter[] = [
     get: (s) => (s.favorite ? 'yes' : 'no'),
   },
   {
+    key: 'portfolio',
+    label: 'Portfolio',
+    kind: 'multi',
+    // Values are portfolio ids matched exactly; the labels come from the caller's portfolios.
+    vocabulary: 'fromData',
+    allowNotSet: true,
+    get: (s) => (s.portfolios ?? []).map((p) => p.portfolioId),
+    order: (values) => [...values],
+  },
+  {
     key: 'exchange',
     label: 'Exchange',
     kind: 'single',
@@ -118,7 +130,10 @@ export function applyStockFilters<T extends FilterableStock>(stocks: readonly T[
     const picked = state.picks.get(filter.key)
     if (!picked || picked.size === 0) continue
     const fold = filter.vocabulary === 'fromData' && !filter.order
-    const wanted = new Set<string | null>([...picked].map((v) => (fold && v !== null ? lower(v) : v)))
+    // '' is the portfolio filter's "not held in any portfolio", the same as Not set.
+    const wanted = new Set<string | null>(
+      [...picked].map((v) => (filter.key === 'portfolio' && v === '' ? null : fold && v !== null ? lower(v) : v)),
+    )
     active.push({ filter, wanted, fold })
   }
 
@@ -149,7 +164,10 @@ const collator = new Intl.Collator('en')
  * order (free text: distinct values, case-insensitive, first spelling kept, sorted), then "Not
  * set". Counts are over the stocks passed in, not over a filtered result.
  */
-export function filterOptions(stocks: readonly FilterableStock[]): Record<FilterKey, FilterOption[]> {
+export function filterOptions(
+  stocks: readonly FilterableStock[],
+  extra: { portfolios?: readonly { id: string }[] } = {},
+): Record<FilterKey, FilterOption[]> {
   const result = {} as Record<FilterKey, FilterOption[]>
   for (const filter of STOCK_FILTERS) {
     const fromData = filter.vocabulary === 'fromData' && !filter.order
@@ -174,6 +192,13 @@ export function filterOptions(stocks: readonly FilterableStock[]): Record<Filter
           .map(([key, count]) => ({ value: spelling.get(key) ?? key, count }))
           .sort((a, b) => collator.compare(a.value as string, b.value as string))
       : (filter.vocabulary as readonly string[]).map((value) => ({ value, count: counts.get(value) ?? 0 }))
+    if (filter.key === 'portfolio') {
+      // The caller's portfolios in the caller's order (name order), then "" = not held in any.
+      const given = extra.portfolios
+      const list = given ? given.map((p) => ({ value: p.id as string | null, count: counts.get(p.id) ?? 0 })) : options
+      result[filter.key] = [...list, { value: '', count: notSet }]
+      continue
+    }
     if (filter.allowNotSet) options.push({ value: null, count: notSet })
     result[filter.key] = options
   }

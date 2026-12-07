@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV6, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
+import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV7, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
 import { canonicaliseRow, TEMPLATE_COLUMNS } from './template.ts'
 import { StockInput } from './stock-schema.ts'
 
@@ -225,7 +225,7 @@ describe('BackupV2', () => {
 
   it('TC-U-709: accepts theses and keeps the strict rule', () => {
     expect(BackupV2.safeParse(v2).success).toBe(true)
-    expect(Backup).toBe(BackupV6)
+    expect(Backup).toBe(BackupV7)
     const extra = BackupV2.safeParse({ ...v2, theses: [{ ...thesis, userId: 'x' }] })
     expect(extra.error?.issues[0]?.path).toEqual(['theses', 0, 'userId'])
     const { theses: _theses, ...v1Shape } = { ...v2, formatVersion: 1 }
@@ -292,5 +292,26 @@ describe('favorite column and BackupV5 (v1.0)', () => {
     expect(BackupV4.safeParse({ ...v4, stocks: [{ ...stock, favorite: true }] }).error?.issues[0]?.path).toEqual([
       'stocks', 0, 'favorite',
     ])
+  })
+})
+
+describe('BackupV7', () => {
+  const stamp = '2026-12-07T00:00:00.000Z'
+  const id = '00000000-0000-4000-8000-000000000001'
+  const pid = '00000000-0000-4000-8000-0000000000aa'
+  const tx = { id, stockId: id, portfolioId: pid, type: 'buy', date: '2026-12-01', time: null, shares: '1', price: '1', fee: null, currency: 'USD', note: null, openingBalance: false, createdAt: stamp, updatedAt: stamp }
+  const sample = (over: Record<string, unknown> = {}) => ({
+    format: 'investhesis-backup', formatVersion: 7, exportedAt: stamp, chains: [], stocks: [], lists: [],
+    settings: { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null },
+    theses: [], outsideCompanies: [], relations: [], watchPoints: [],
+    portfolios: [{ id: pid, name: 'Dime', description: null, createdAt: stamp, updatedAt: stamp }],
+    transactions: [tx], ...over,
+  })
+
+  it('TC-U-1913: accepts portfolios and portfolioId, refuses a missing portfolioId or version 6', () => {
+    expect(BackupV7.safeParse(sample()).success).toBe(true)
+    const { portfolioId: _p, ...noPf } = tx
+    expect(BackupV7.safeParse(sample({ transactions: [noPf] })).error?.issues[0]?.path.join('.')).toBe('transactions.0.portfolioId')
+    expect(BackupV7.safeParse(sample({ formatVersion: 6 })).error?.issues[0]?.path.join('.')).toBe('formatVersion')
   })
 })

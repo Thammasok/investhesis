@@ -64,7 +64,7 @@ task that changes the behaviour updates them, never deletes them.
   Covers FR-001, FR-002, FR-008, FR-009, FR-010, FR-015, FR-017, NFR-005.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: review
 - size: M
 ```
 

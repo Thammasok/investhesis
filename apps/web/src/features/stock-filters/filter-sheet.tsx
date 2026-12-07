@@ -183,7 +183,7 @@ function SheetBody({ filters }: { filters: StockFilters }) {
 
   return (
     <div className="flex-1 overflow-y-auto px-4">
-      {STOCK_FILTERS.map((filter) => {
+      {STOCK_FILTERS.filter((f) => f.key !== 'portfolio' /* portfolios T-006 adds its section */).map((filter) => {
         const picked = filters.state.picks.get(filter.key) ?? new Set<string | null>()
         return (
           <FilterSection

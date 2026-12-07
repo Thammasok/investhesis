@@ -46,6 +46,8 @@ export default {
   "relationCompetesField": "ใช้กับความสัมพันธ์แบบคู่แข่งไม่ได้",
   "relationPatchEmpty": "ระบุอย่างน้อยหนึ่งช่องที่จะเปลี่ยน",
   "relationNeedsStock": "ต้องมีอย่างน้อยหนึ่งด้านที่เป็นหุ้นที่บันทึกไว้",
+  "portfolioNameLength": "ต้องยาว 1-60 ตัวอักษร",
+  "portfolioDescriptionLength": "ต้องยาวไม่เกิน 500 ตัวอักษร",
   "usdThbRateFormat": "ต้องมากกว่า 0 โดยมีหลักก่อนจุดทศนิยมไม่เกิน 12 หลักและหลังจุดทศนิยมไม่เกิน 6 หลัก",
   "invalid": "ไม่ถูกต้อง"
 } as const

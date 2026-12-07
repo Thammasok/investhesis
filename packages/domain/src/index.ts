@@ -27,7 +27,7 @@ export type {
   LensFilterKey,
   StockFilter,
 } from './filters.ts'
-export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, BackupV6, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
+export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, BackupV6, BackupV7, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
 export type { ExportableStock } from './export.ts'
 export {
   THESIS_INVALIDATION_MAX,
@@ -118,15 +118,18 @@ export {
   TRANSACTION_NOTE_MAX,
   TRANSACTION_TYPES,
   firstNegative,
+  firstNegativeByPortfolio,
   holdingOfPosition,
   logCurrency,
   orderTransactions,
   positionOf,
+  positionsOf,
   transactionInput,
   transactionPatch,
 } from './share-transactions.ts'
 export type {
   Position as SharePosition,
+  Positions as SharePositions,
   PositionHolding,
   Transaction,
   TransactionCurrency,
@@ -135,3 +138,12 @@ export type {
   TransactionSchemaArgs,
   TransactionType,
 } from './share-transactions.ts'
+export {
+  DEFAULT_PORTFOLIO_NAME,
+  MAX_PORTFOLIOS,
+  PortfolioInput,
+  PortfolioMove,
+  PortfolioPatch,
+  portfolioKey,
+} from './portfolios.ts'
+export type { Portfolio, PortfolioSummary, StockPortfolioPosition } from './portfolios.ts'

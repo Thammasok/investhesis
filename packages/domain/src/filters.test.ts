@@ -212,6 +212,7 @@ describe('STOCK_FILTERS', () => {
       'market',
       'held',
       'favorite',
+      'portfolio',
       'exchange',
       'gicsSector',
       'setIndustryGroup',
@@ -270,7 +271,32 @@ describe('favorite filter (v1.0)', () => {
   })
 
   it('TC-U-1709: favorite is the third filter, right after held', () => {
-    expect(STOCK_FILTERS).toHaveLength(19)
+    expect(STOCK_FILTERS).toHaveLength(20)
     expect(STOCK_FILTERS.findIndex((f) => f.key === 'favorite')).toBe(2)
+  })
+})
+
+describe('portfolio filter', () => {
+  const held = (...ids: string[]) => ids.map((portfolioId) => ({ portfolioId }))
+  const s1 = stock({ ticker: 'S1', portfolios: held('A') })
+  const s2 = stock({ ticker: 'S2', portfolios: held('A', 'B') })
+  const s3 = stock({ ticker: 'S3', portfolios: [] })
+  const all = [s1, s2, s3]
+  const tick = (xs: FilterableStock[]) => xs.map((x) => x.ticker)
+
+  it('TC-U-1911: matches held portfolios, OR within, empty = not held anywhere', () => {
+    expect(tick(applyStockFilters(all, state('', { portfolio: ['B'] })))).toEqual(['S2'])
+    expect(tick(applyStockFilters(all, state('', { portfolio: ['A', 'B'] })))).toEqual(['S1', 'S2'])
+    expect(tick(applyStockFilters(all, state('', { portfolio: [''] })))).toEqual(['S3'])
+    expect(tick(applyStockFilters(all, state('', { portfolio: [null] })))).toEqual(['S3'])
+  })
+
+  it('TC-U-1912: options carry counts in the caller order, "not held" last', () => {
+    const o = filterOptions(all, { portfolios: [{ id: 'A' }, { id: 'B' }] }).portfolio
+    expect(o).toEqual([
+      { value: 'A', count: 2 },
+      { value: 'B', count: 1 },
+      { value: '', count: 1 },
+    ])
   })
 })
