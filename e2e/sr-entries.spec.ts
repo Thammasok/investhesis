@@ -167,7 +167,7 @@ test.describe('relations on the stock page', () => {
     const seed = await seedSrA()
     await page.goto('/')
     const backup = (await seed.api.backupJson()) as unknown as { formatVersion: number; outsideCompanies: { id: string }[]; relations: { fromId: string; toId: string }[]; watchPoints: unknown[]; stocks: { id: string }[] }
-    expect(backup.formatVersion).toBe(7)
+    expect(backup.formatVersion).toBe(8)
     expect([backup.outsideCompanies.length, backup.relations.length, backup.watchPoints.length]).toEqual([4, 7, 4])
     const ends = new Set([...backup.stocks.map((s) => s.id), ...backup.outsideCompanies.map((c) => c.id)])
     for (const r of backup.relations) expect([ends.has(r.fromId), ends.has(r.toId)]).toEqual([true, true])

@@ -99,18 +99,20 @@ test.describe('trades on the stock page', () => {
     await addTradeButton(page).click()
     const dialog = tradeDialog(page)
     await expect(dialog.getByRole('radio', { name: 'THB' })).toHaveCount(0)
-    await expect(dialog).toContainText("Set by this stock's first trade.")
+    // The currency is no longer typed: it is the portfolio's, shown beside its name.
+    await expect(dialog.getByRole('combobox', { name: 'Portfolio' })).toContainText('USD')
   })
 
   test('TC-E-1607: the held mark is replaced by the first trade', async ({ page }) => {
     const { user, api, stocks } = await seedSsA()
+    await api.addPortfolio({ name: 'Baht', currency: 'THB' })
     await openStock(page, user, stocks.PTTEP.id)
     await expect(positionCard(page)).toContainText('Held · amount not recorded')
     await positionCard(page).getByRole('button', { name: 'Clear held mark' }).click()
     await expect(positionCard(page)).toContainText('Not held.')
     await positionCard(page).getByRole('button', { name: 'Mark as held, no amount' }).click()
     await expect(positionCard(page)).toContainText('Held · amount not recorded')
-    await addTrade(page, { date: '2026-06-01', shares: '100', price: '30' })
+    await addTrade(page, { date: '2026-06-01', portfolio: 'Baht', shares: '100', price: '30' })
     await expect(positionCard(page)).toContainText('฿3,000.00')
     await expect(positionCard(page).getByRole('button', { name: 'Clear held mark' })).toHaveCount(0)
     expect((await api.getStock(stocks.PTTEP.id)).holding?.shares).toBe('100.0000')

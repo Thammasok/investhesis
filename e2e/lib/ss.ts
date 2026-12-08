@@ -71,8 +71,12 @@ export async function pickDate(dialog: Locator, date: string) {
 }
 
 /** Types a trade into the open dialog. */
-export async function fillTrade(dialog: Locator, t: { type?: 'Buy' | 'Sell'; date?: string; time?: string; shares: string; price: string; fee?: string; note?: string }) {
+export async function fillTrade(dialog: Locator, t: { type?: 'Buy' | 'Sell'; date?: string; time?: string; portfolio?: string; shares: string; price: string; fee?: string; note?: string }) {
   if (t.type) await dialog.getByRole('radio', { name: t.type }).click()
+  if (t.portfolio) {
+    await dialog.getByRole('combobox', { name: 'Portfolio' }).click()
+    await dialog.page().getByRole('option', { name: t.portfolio }).click()
+  }
   if (t.date) await pickDate(dialog, t.date)
   if (t.time) await dialog.getByLabel('Time').fill(t.time)
   await dialog.getByLabel('Shares').fill(t.shares)

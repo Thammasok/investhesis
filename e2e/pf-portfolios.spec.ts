@@ -18,6 +18,7 @@ test.describe('portfolio cards', () => {
     await page.getByRole('button', { name: 'New portfolio' }).first().click()
     const dialog = page.getByRole('dialog', { name: 'New portfolio' })
     await dialog.getByLabel('Name').fill('dime')
+    await dialog.getByRole('radio', { name: 'USD' }).click()
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(dialog.getByText(/already exists/)).toBeVisible()
     await dialog.getByLabel('Name').fill('Nova')

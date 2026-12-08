@@ -48,7 +48,7 @@ test('TC-E-1642: another investor sees neither the trades nor the stock, and can
   const apiB = await apiAs(other)
   const stock = await apiA.stock(us('OWN', { name: 'Owned' }))
   await apiA.addTransaction(stock.id, { type: 'buy', date: '2026-01-10', shares: SHARES, price: PRICE })
-  expect((await apiB.addTransaction(stock.id, { type: 'buy', date: '2026-01-10', shares: '1', price: '1' })).status).toBe(404)
+  expect((await apiB.addTransaction(stock.id, { type: 'buy', date: '2026-01-10', shares: '1', price: '1', currency: 'USD' })).status).toBe(404)
   expect((await apiB.call('GET', `/stocks/${stock.id}/transactions`)).status).toBe(404)
   await storeSession(page, other)
   await page.goto('/stocks')
