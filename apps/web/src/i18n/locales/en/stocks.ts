@@ -121,6 +121,7 @@ export default {
     "holdTrade": "I know the trade",
     "holdUnknown": "Amount not recorded",
     "holdMode": "How much do you hold?",
+    "buyPortfolio": "Portfolio",
     "buyDate": "Date",
     "buyTime": "Time (optional)",
     "buyShares": "Shares",

@@ -120,6 +120,7 @@ export default {
     "holdTrade": "ฉันรู้รายการซื้อ",
     "holdUnknown": "ไม่ได้บันทึกจำนวน",
     "holdMode": "ถือเท่าไร",
+    "buyPortfolio": "พอร์ต",
     "buyDate": "วันที่",
     "buyTime": "เวลา (ไม่บังคับ)",
     "buyShares": "จำนวนหุ้น",

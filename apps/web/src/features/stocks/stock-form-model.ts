@@ -46,11 +46,13 @@ export type FormValues = {
   buyPrice: string
   buyFee: string
   buyNote: string
+  /** The portfolio of the first buy; `''` when the investor has none yet (the API creates Main). */
+  buyPortfolioId: string
   /** `''` until the investor picks one; then the buy currency follows the market (`costCurrencyOf`). */
   costCurrency: '' | 'USD' | 'THB'
 }
 
-export type FieldName = Exclude<keyof FormValues, 'listIds' | 'held' | 'heldMode' | 'costCurrency'>
+export type FieldName = Exclude<keyof FormValues, 'listIds' | 'held' | 'heldMode' | 'costCurrency' | 'buyPortfolioId'>
 
 /** The first-buy fields and the trade field each stands for. */
 export const BUY_FIELDS = { buyDate: 'date', buyTime: 'time', buyShares: 'shares', buyPrice: 'price', buyFee: 'fee', buyNote: 'note' } as const
@@ -114,6 +116,7 @@ export const emptyValues = (): FormValues => ({
   buyPrice: '',
   buyFee: '',
   buyNote: '',
+  buyPortfolioId: '',
   costCurrency: '',
 })
 
@@ -151,8 +154,8 @@ export function costCurrencyOf(values: Pick<FormValues, 'costCurrency' | 'market
 }
 
 function emptyValuesBuy() {
-  const { held, heldMode, buyDate, buyTime, buyShares, buyPrice, buyFee, buyNote, costCurrency } = emptyValues()
-  return { held, heldMode, buyDate, buyTime, buyShares, buyPrice, buyFee, buyNote, costCurrency }
+  const { held, heldMode, buyDate, buyTime, buyShares, buyPrice, buyFee, buyNote, buyPortfolioId, costCurrency } = emptyValues()
+  return { held, heldMode, buyDate, buyTime, buyShares, buyPrice, buyFee, buyNote, buyPortfolioId, costCurrency }
 }
 
 /** The first buy as the transaction form's values: the date defaults to today, the currency to the market's. */
@@ -229,7 +232,7 @@ export function checkValues(values: FormValues, today: string = localToday()): C
   const trade = values.held && values.heldMode === 'trade' ? checkTrade(tradeValues(values, today), today) : null
   const allChosen = values.chains.every(rowChosen)
   if (result.success && allChosen && (!trade || trade.ok)) {
-    const held: HeldChoice = !values.held ? null : trade?.ok ? { kind: 'trade', body: tradeBody(trade.input, costCurrencyOf(values)) } : { kind: 'unknown' }
+    const held: HeldChoice = !values.held ? null : trade?.ok ? { kind: 'trade', body: tradeBody(trade.input, costCurrencyOf(values), values.buyPortfolioId) } : { kind: 'unknown' }
     return { ok: true, input: result.data, held }
   }
   const errors: FieldErrors = {}

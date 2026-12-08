@@ -7,12 +7,14 @@ import type { TransactionActionResult } from '../transaction-actions'
 import { TransactionsContext, type TransactionsState } from '../transactions-context'
 import { TransactionDeleteDialog } from './transaction-delete-dialog'
 import { TransactionDialog, type TransactionSaved } from './transaction-dialog'
-import type { TransactionLog } from '../types'
+import type { PortfolioChoice, TransactionLog } from '../types'
 
 type Props = {
   stock: { id: string; ticker: string; currency: 'USD' | 'THB' }
   /** The loader's unawaited read of the log. */
   transactions: Promise<TransactionLog>
+  /** The loader's unawaited read of `GET /portfolios`; a failure leaves the list empty (the dialog then offers Main (new)). */
+  portfolios: Promise<PortfolioChoice[]>
   /** The page puts the Position cards and the section where its layout wants them. */
   children: React.ReactNode
   /** The number of trades once loaded, `null` while loading or after a failure (for the stock delete wording). */
@@ -36,7 +38,18 @@ function menuButton(selector: string): HTMLElement | null {
 /** Where focus goes once the re-read list shows the outcome of a save or a delete. */
 type FocusRequest = { kind: 'menu'; id: string; staleUpdatedAt?: string } | { kind: 'removed'; id: string; neighbour: string | null }
 
-export function TransactionsPanel({ stock, transactions, children, onCount }: Props) {
+export function TransactionsPanel({ stock, transactions, portfolios: portfolioRead, children, onCount }: Props) {
+  const [portfolios, setPortfolios] = useState<PortfolioChoice[]>([])
+  useEffect(() => {
+    let current = true
+    portfolioRead.then(
+      (list) => current && setPortfolios(list),
+      () => undefined,
+    )
+    return () => {
+      current = false
+    }
+  }, [portfolioRead])
   const { t } = useTranslation(['shares', 'common', 'stocks'])
   const restoreFetcher = useFetcher<TransactionActionResult>()
   const handledRestore = useRef<unknown>(null)
@@ -148,11 +161,12 @@ export function TransactionsPanel({ stock, transactions, children, onCount }: Pr
   }
 
   return (
-    <TransactionsContext.Provider value={{ state, stock, onAdd, onEdit, onDelete }}>
+    <TransactionsContext.Provider value={{ state, portfolios, stock, onAdd, onEdit, onDelete }}>
       {children}
       <TransactionDialog
         mode={entryDialog.mode}
         stock={stock}
+        portfolios={portfolios}
         entries={entries}
         entry={entryDialog.entry}
         open={entryDialog.open}

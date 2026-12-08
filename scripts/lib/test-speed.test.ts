@@ -257,7 +257,7 @@ describe('the checks are unchanged since the baseline', () => {
   const REVIEWED: Record<string, { removed: string[]; added: string[]; why: string }> = {
     'e2e/sl-a11y.spec.ts': { removed: ['toHaveCount(x)', 'toBeLessThan(x)', 'cmp < 200', 'cmp >= 200', 'cmp > 200'], added: [], why: 'TC-E-126 moved to sl-perf.spec.ts (final project, T-007); checked there below' },
     'e2e/vc-responsive.spec.ts': { removed: [], added: ['width 1024'], why: 'the 1024 px collapsed-sidebar step became its own state object ({ width: 1024, collapsed: true }); the widths are the same' },
-    'e2e/i18n-responsive.spec.ts': { removed: ["toEqual(['หุ้น', 'การกระจุกตัว', 'ห่วงโซ่คุณค่า', 'รายการ', 'นำเข้า/ส่งออก'])"], added: ["toEqual(['หุ้น', 'รายการโปรด', 'การกระจุกตัว', 'ห่วงโซ่คุณค่า', 'รายการ', 'นำเข้า/ส่งออก'])"], why: 'favorite-stocks T-004: the sidebar has a Favorites entry after Stocks, so the expected Thai nav labels list one more' },
+    'e2e/i18n-responsive.spec.ts': { removed: ["toEqual(['หุ้น', 'การกระจุกตัว', 'ห่วงโซ่คุณค่า', 'รายการ', 'นำเข้า/ส่งออก'])"], added: ["toEqual(['หุ้น', 'รายการโปรด', 'พอร์ต', 'การกระจุกตัว', 'ห่วงโซ่คุณค่า', 'รายการ', 'นำเข้า/ส่งออก'])"], why: 'favorite-stocks T-004 and portfolios T-007: the sidebar has a Favorites entry and a Portfolios entry after Stocks, so the expected Thai nav labels list two more' },
     'e2e/i18n-a11y.spec.ts': { removed: [], added: ["toHaveAttribute('data-state', 'open')"], why: 'TC-E-1009 now waits for the account menu to finish opening before axe (F-I18N-5 retired, owner 2026-12-03): an added wait, no check removed' },
   }
 

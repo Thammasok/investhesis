@@ -19,7 +19,10 @@ export type TransactionActionResult =
       /** The stock or the trade is gone: nothing more can be saved here. */
       gone?: boolean
       /** The server's refusal, so the dialog can tell a delete that a later sell blocks. */
-      code?: 'negative_position' | 'currency_mismatch' | 'transaction_limit'
+      code?: 'negative_position' | 'currency_mismatch' | 'transaction_limit' | 'portfolio_gone'
+      /** For `negative_position`: the portfolio that would go below 0 and the day, so the dialog can name it. */
+      portfolioId?: string
+      date?: string
     }
 
 export const isTransactionIntent = (value: string): value is TransactionIntent =>
@@ -32,17 +35,6 @@ const extension = (body: unknown, key: string): string => {
 }
 
 /** POST, PATCH, DELETE or restore one trade. The dialog sends its JSON body as `payload`; the server validates again. */
-/**
- * Interim until the portfolio picker (portfolios T-008): a new trade goes to the investor's first portfolio
- * by name once they have one; with none the API creates Main itself.
- */
-async function withPortfolio(api: ApiClient, body: unknown): Promise<unknown> {
-  if (typeof body !== 'object' || body === null || 'portfolioId' in body) return body
-  const { items } = await api.get<{ items: { id: string }[] }>('/portfolios')
-  const first = items[0]
-  return first ? { ...body, portfolioId: first.id } : body
-}
-
 export async function changeTransaction(api: ApiClient, stockId: string, intent: TransactionIntent, form: FormData): Promise<TransactionActionResult> {
   const base = `/stocks/${encodeURIComponent(stockId)}/transactions`
   const failed = i18n.t(
@@ -64,13 +56,17 @@ export async function changeTransaction(api: ApiClient, stockId: string, intent:
     }
     const out =
       intent === 'add-transaction'
-        ? await api.post<{ transaction: Transaction }>(base, { body: await withPortfolio(api, body) })
+        ? await api.post<{ transaction: Transaction }>(base, { body: body })
         : intent === 'edit-transaction'
           ? await api.patch<{ transaction: Transaction }>(entryPath, { body })
           : await api.post<{ transaction: Transaction }>(`${base}/restore`, { body })
     return { intent, ok: true, transaction: out.transaction }
   } catch (error) {
     if (!(error instanceof ApiError) || error.status === 401) throw error
+    if (error.status === 404 && extension(error.body, 'field') === 'portfolioId') {
+      const message = i18n.t('shares:errors.portfolioGone')
+      return { intent, ok: false, code: 'portfolio_gone', message, errors: [{ field: 'portfolio', message }] }
+    }
     if (error.status === 404) {
       return { intent, ok: false, gone: true, message: i18n.t(intent === 'add-transaction' ? 'shares:errors.stockGone' : 'shares:errors.gone') }
     }
@@ -86,7 +82,8 @@ export async function changeTransaction(api: ApiClient, stockId: string, intent:
       if (error.code === 'negative_position') {
         const date = formatDay(extension(error.body, 'date'), lng)
         if (intent === 'delete-transaction') return { intent, ok: false, code: 'negative_position', message: i18n.t('shares:delete.blocked', { date }) }
-        return { intent, ok: false, code: 'negative_position', message: i18n.t('shares:errors.negativeServer', { date }), errors: [{ field: 'shares', message: i18n.t('shares:errors.negativeServer', { date }) }] }
+        const portfolioId = extension(error.body, 'portfolioId')
+        return { intent, ok: false, code: 'negative_position', ...(portfolioId ? { portfolioId } : {}), date: extension(error.body, 'date'), message: i18n.t('shares:errors.negativeServer', { date }), errors: [{ field: 'shares', message: i18n.t('shares:errors.negativeServer', { date }) }] }
       }
       if (error.code === 'currency_mismatch') {
         const message = i18n.t('shares:errors.currencyMismatch', { currency: extension(error.body, 'currency') })

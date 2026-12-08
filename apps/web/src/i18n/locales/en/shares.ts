@@ -22,6 +22,9 @@ export default {
     "marked": "{{ticker}} marked as held",
     "cleared": "Held mark cleared for {{ticker}}",
     "markFailed": "Couldn't change the held mark.",
+    "byPortfolio": "By portfolio",
+    "soldOutRow": "Sold out",
+    "notHeldAnywhere": "Not held in any portfolio",
     "hasTrades": "This stock has trades, so its position comes from them."
   },
   "section": {
@@ -33,6 +36,10 @@ export default {
     "loadFailed": "Couldn't load your trades.",
     "emptyBody": "No trades yet. Add your first buy to track shares and average cost.",
     "limit": "A stock can hold up to {{limit, number}} trades.",
+    "showFrom": "Show trades from",
+    "allPortfolios": "All portfolios",
+    "countOf": "{{shown}} of {{total}}",
+    "noneIn": "No trades in {{portfolio}}.",
     "openingBalance": "Opening balance",
     "menuLabel": "Actions for {{type}} on {{date}}",
     "edit": "Edit",
@@ -42,6 +49,7 @@ export default {
   "columns": {
     "date": "Date",
     "type": "Type",
+    "portfolio": "Portfolio",
     "shares": "Shares",
     "price": "Price",
     "fee": "Fee",
@@ -55,6 +63,7 @@ export default {
   },
   "fields": {
     "type": "Type",
+    "portfolio": "Portfolio",
     "date": "Date",
     "time": "Time",
     "shares": "Shares",
@@ -69,6 +78,9 @@ export default {
     "heading": "{{label}} · {{ticker}}",
     "description": "Date, shares and price are required.",
     "type": "Type",
+    "portfolio": "Portfolio",
+    "portfolioNew": "Main (new)",
+    "portfolioNewHint": "Your first portfolio is created with this trade. You can rename it later.",
     "date": "Date",
     "time": "Time (optional)",
     "shares": "Shares",
@@ -84,11 +96,17 @@ export default {
   },
   "preview": {
     "after": "After this trade: {{shares}} shares · average {{average}}",
-    "soldOut": "After this trade: sold out"
+    "soldOut": "After this trade: sold out",
+    "kind_buy": "buy",
+    "kind_sell": "sell",
+    "afterIn": "After this {{kind}} in {{portfolio}}: {{shares}} shares · avg {{average}}",
+    "soldOutIn": "After this {{kind}} in {{portfolio}}: sold out"
   },
   "errors": {
     "dateFuture": "Date can't be in the future.",
     "negative": "Only {{held}} shares are held on {{date}}. A sell can't take the total below 0.",
+    "negativeIn": "Not enough shares in {{portfolio}} on {{date}}.",
+    "portfolioGone": "This portfolio no longer exists.",
     "negativeServer": "A sell can't take the total below 0 on {{date}}.",
     "currencyMismatch": "This stock's trades are in {{currency}}.",
     "saveFailed": "Couldn't save the trade. Try again.",

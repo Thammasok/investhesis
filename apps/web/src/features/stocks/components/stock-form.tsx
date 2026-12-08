@@ -17,6 +17,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import type { PortfolioChoice } from '@/features/transactions/types'
 import { serverMessageText } from '@/i18n/messages'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import type { StockFormResult } from '../stocks-data'
@@ -44,7 +46,7 @@ import { errorProps } from './form-field-props'
 import { TagInput } from './tag-input'
 
 type StockFormProps =
-  | { mode: 'create'; lists: ListSummary[]; chains: readonly ChainChoice[]; inDialog?: boolean; onCancel?: () => void }
+  | { mode: 'create'; lists: ListSummary[]; chains: readonly ChainChoice[]; portfolios: readonly PortfolioChoice[]; inDialog?: boolean; onCancel?: () => void }
   | { mode: 'edit'; stock: Stock; chains: readonly ChainChoice[]; inDialog?: boolean; onCancel?: () => void }
 
 type FormAlert =
@@ -82,14 +84,17 @@ function interpret(result: StockFormResult, mode: StockFormProps['mode']): { ale
 }
 
 /** Add stock and Edit stock (ux-design.md): one form, the market and ticker locked in edit mode. */
+const NEW_PORTFOLIO = '__new__'
+
 export function StockForm(props: StockFormProps) {
-  const { t } = useTranslation(['stocks', 'common'])
+  const { t } = useTranslation(['stocks', 'common', 'shares'])
+  const ts = (key: 'dialog.portfolioNew' | 'dialog.portfolioNewHint') => t(key, { ns: 'shares' })
   const stock = props.mode === 'edit' ? props.stock : undefined
   const fetcher = useFetcher<StockFormResult>()
   const formRef = useRef<HTMLFormElement>(null)
   const alertRef = useRef<HTMLDivElement>(null)
   const sending = useRef(false)
-  const [values, setValues] = useState<FormValues>(() => (stock ? valuesFromStock(stock) : emptyValues()))
+  const [values, setValues] = useState<FormValues>(() => (stock ? valuesFromStock(stock) : { ...emptyValues(), buyPortfolioId: props.mode === 'create' ? (props.portfolios[0]?.id ?? '') : '' }))
   const [errors, setErrors] = useState<FieldErrors>({})
   const [chainErrors, setChainErrors] = useState<ChainErrors>({ rows: {} })
   const [alert, setAlert] = useState<FormAlert | null>(null)
@@ -163,6 +168,7 @@ export function StockForm(props: StockFormProps) {
   const indexes = market ? INDEXES_BY_MARKET[market] : []
   const cycleDefault = values.economicCycle === '' ? defaultCycle(values.gicsSector) : ''
   const lists = props.mode === 'create' ? props.lists : []
+  const portfolios = props.mode === 'create' ? props.portfolios : []
   const costCurrency = costCurrencyOf(values)
 
   return (
@@ -484,6 +490,30 @@ export function StockForm(props: StockFormProps) {
                   </FieldSet>
                   {values.heldMode === 'trade' ? (
                     <>
+                      <Field>
+                        <FieldLabel htmlFor="stock-buyPortfolioId">{t('form.buyPortfolio')}</FieldLabel>
+                        <Select
+                          value={values.buyPortfolioId || NEW_PORTFOLIO}
+                          onValueChange={(v) => set('buyPortfolioId', v === NEW_PORTFOLIO ? '' : v)}
+                          disabled={pending || portfolios.length === 0}
+                        >
+                          <SelectTrigger id="stock-buyPortfolioId" className="w-full" aria-describedby={portfolios.length === 0 ? 'stock-buyPortfolio-hint' : undefined}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {portfolios.length === 0 ? (
+                              <SelectItem value={NEW_PORTFOLIO}>{ts('dialog.portfolioNew')}</SelectItem>
+                            ) : (
+                              portfolios.map((p) => (
+                                <SelectItem key={p.id} value={p.id}>
+                                  {p.name}
+                                </SelectItem>
+                              ))
+                            )}
+                          </SelectContent>
+                        </Select>
+                        {portfolios.length === 0 ? <FieldDescription id="stock-buyPortfolio-hint">{ts('dialog.portfolioNewHint')}</FieldDescription> : null}
+                      </Field>
                       <BuyInput name="buyDate" label={t('form.buyDate')} type="date" required values={values} errors={errors} pending={pending} set={set} max={localToday()} />
                       <BuyInput name="buyTime" label={t('form.buyTime')} type="time" values={values} errors={errors} pending={pending} set={set} />
                       <BuyInput name="buyShares" label={t('form.buyShares')} required decimal values={values} errors={errors} pending={pending} set={set} />

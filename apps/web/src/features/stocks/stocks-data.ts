@@ -6,7 +6,7 @@ import { ApiError, type ApiClient } from '@/lib/api-client'
 import { changeThesis, isThesisIntent, type ThesisActionResult } from '@/features/theses/thesis-actions'
 import type { Thesis } from '@/features/theses/types'
 import { changeTransaction, isTransactionIntent, type TransactionActionResult } from '@/features/transactions/transaction-actions'
-import type { TransactionLog } from '@/features/transactions/types'
+import type { PortfolioChoice, TransactionLog } from '@/features/transactions/types'
 import { changeRelation, isRelationIntent, type RelationActionResult } from '@/features/relations/relations-actions'
 import type { PastePreview, RelationReads, SavedStock, StockRelations } from '@/features/relations/types'
 import type { ListSummary, Stock } from './types'
@@ -35,6 +35,8 @@ export type StockDetailData = {
   theses: Promise<Thesis[]>
   /** Not awaited: the Position card and Transactions section stream in together (stock-shares T-005). */
   transactions: Promise<TransactionLog>
+  /** Not awaited: the trade dialog, the breakdown and the picker read it with the log (portfolios T-008). */
+  portfolios: Promise<PortfolioChoice[]>
   /** Not awaited either: the Relations section streams in beside it (stock-relations ADR-307). */
   relations: Promise<StockRelations>
   /** What the relation dialogs read on their own, bound to the API client. */
@@ -56,10 +58,12 @@ export const createStockDetailLoader =
     theses.catch(() => undefined)
     const transactions = api.get<TransactionLog>(`/stocks/${encodeURIComponent(params.id ?? '')}/transactions`)
     transactions.catch(() => undefined)
+    const portfolios = api.get<{ items: PortfolioChoice[] }>('/portfolios').then((r) => r.items)
+    portfolios.catch(() => undefined)
     const relations = api.get<StockRelations>(`/stocks/${encodeURIComponent(params.id ?? '')}/relations`)
     relations.catch(() => undefined)
     const lists = await api.get<{ items: ListSummary[] }>('/lists')
-    return { lists: lists.items, theses, transactions, relations, relationReads: relationReads(api) }
+    return { lists: lists.items, theses, transactions, portfolios, relations, relationReads: relationReads(api) }
   }
 
 /** The reads of the relation dialogs: the saved stocks and outside companies, and the figures of a link. */
@@ -170,15 +174,19 @@ function failureMessage(intent: Intent, error: ApiError, listName: string, ticke
 
 export type ChainChoice = { id: string; name: string }
 
-export type StockNewData = { lists: ListSummary[]; chains: ChainChoice[] }
+export type StockNewData = { lists: ListSummary[]; chains: ChainChoice[]; portfolios: PortfolioChoice[] }
 
 const readChains = async (api: ApiClient): Promise<ChainChoice[]> =>
   (await api.get<{ chains: ChainChoice[] }>('/chains')).chains.map(({ id, name }) => ({ id, name }))
 
 /** Loader of `/stocks/new`: the lists the new stock can be put in and the chains it can join. */
 export const createStockNewLoader = (api: ApiClient) => async (): Promise<StockNewData> => {
-  const [lists, chains] = await Promise.all([api.get<{ items: ListSummary[] }>('/lists'), readChains(api)])
-  return { lists: lists.items, chains }
+  const [lists, chains, portfolios] = await Promise.all([
+    api.get<{ items: ListSummary[] }>('/lists'),
+    readChains(api),
+    api.get<{ items: PortfolioChoice[] }>('/portfolios'),
+  ])
+  return { lists: lists.items, chains, portfolios: portfolios.items.map(({ id, name }) => ({ id, name })) }
 }
 
 export type StockEditData = { chains: ChainChoice[] }
@@ -204,19 +212,11 @@ function failure(error: ApiError): StockFormResult {
  * stock. Problems the user can act on (400, 404, 409, 5xx, no network) come back as data for the form;
  * a 401 means the session ended, which the API client has already handled.
  */
-/** Interim until the portfolio picker (portfolios T-008): a first buy goes to the first portfolio once the investor has one. */
-async function withFirstBuyPortfolio(api: ApiClient, body: unknown): Promise<unknown> {
-  const buy = (body as { firstBuy?: Record<string, unknown> } | null)?.firstBuy
-  if (!buy || 'portfolioId' in buy) return body
-  const first = (await api.get<{ items: { id: string }[] }>('/portfolios')).items[0]
-  return first ? { ...(body as object), firstBuy: { ...buy, portfolioId: first.id } } : body
-}
-
 export const createStockCreateAction =
   (api: ApiClient) =>
   async ({ request }: ActionFunctionArgs): Promise<StockFormResult | Response> => {
     try {
-      const stock = await api.post<Stock>('/stocks', { body: await withFirstBuyPortfolio(api, await request.json()) })
+      const stock = await api.post<Stock>('/stocks', { body: await request.json() })
       toast.success(i18n.t('stocks:results.added', { ticker: stock.ticker }))
       return redirect(`/stocks/${encodeURIComponent(stock.id)}`)
     } catch (error) {

@@ -17,9 +17,9 @@ type User = ReturnType<typeof userEvent.setup>
 const created = makeStock({ ticker: 'NVDA', name: 'NVIDIA Corporation' })
 const body = (api: StubApi) => api.callsTo('POST /stocks').at(-1)?.body as Record<string, unknown>
 
-async function openNew(post: unknown = created) {
+async function openNew(post: unknown = created, portfolios: { id: string; name: string }[] = []) {
   const user = userEvent.setup()
-  const api = new StubApi({ 'GET /lists': { items: [] }, 'GET /stocks': { items: [] }, 'POST /stocks': post, [`GET /stocks/${created.id}`]: created })
+  const api = new StubApi({ 'GET /portfolios': { items: portfolios }, 'GET /lists': { items: [] }, 'GET /stocks': { items: [] }, 'POST /stocks': post, [`GET /stocks/${created.id}`]: created })
   renderApp('/stocks/new', api)
   await screen.findByRole('dialog', { name: 'Add stock' })
   return { user, api }
@@ -48,6 +48,21 @@ describe('stock form: first buy (create)', () => {
     await waitFor(() => expect(api.callsTo('POST /stocks')).toHaveLength(1))
     expect(body(api).firstBuy).toEqual({ type: 'buy', date: '2026-11-01', shares: '5', price: '200', currency: 'USD' })
     expect(body(api)).not.toHaveProperty('holding')
+  })
+
+  it('TC-U-1986 the first buy is sent to the chosen portfolio, the first one by default', async () => {
+    const { user, api } = await openNew(created, [{ id: 'p-dime', name: 'Dime' }, { id: 'p-sbito', name: 'SBITO' }])
+    await fillIdentity(user)
+    await tick(user)
+    expect(screen.getByRole('combobox', { name: 'Portfolio' })).toHaveTextContent('Dime')
+    await user.click(screen.getByRole('combobox', { name: 'Portfolio' }))
+    await user.click(await screen.findByRole('option', { name: 'SBITO' }))
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-01' } })
+    await user.type(field(/^Shares/), '5')
+    await user.type(field(/^Price per share/), '200')
+    await save(user)
+    await waitFor(() => expect(api.callsTo('POST /stocks')).toHaveLength(1))
+    expect(body(api).firstBuy).toMatchObject({ portfolioId: 'p-sbito' })
   })
 
   it('TC-U-1681 Amount not recorded sends holding {} and no firstBuy', async () => {

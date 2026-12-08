@@ -791,7 +791,7 @@ unit:
   without changing their ids. Covers FR-005, FR-006, FR-007, FR-008, FR-016, FR-020, NFR-007.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: doing
+- status: review
 - size: M
 ```
 
@@ -885,7 +885,7 @@ unit:
   Thai paths; contrast points left to E2E. Save as docs/features/portfolios/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 

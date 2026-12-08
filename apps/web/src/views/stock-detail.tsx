@@ -25,7 +25,7 @@ export function Component() {
   const { t } = useTranslation('stocks')
   // The `:id` route loads the stock (it also gives the breadcrumb its ticker); this page loads the lists.
   const stock = useRouteLoaderData(STOCK_ROUTE_ID) as Stock
-  const { lists, theses, transactions, relations, relationReads } = useLoaderData() as StockDetailData
+  const { lists, theses, transactions, portfolios, relations, relationReads } = useLoaderData() as StockDetailData
   useBindOverlay(stock)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
@@ -68,7 +68,7 @@ export function Component() {
           </>
         }
       />
-      <TransactionsPanel stock={stock} transactions={transactions}>
+      <TransactionsPanel stock={stock} transactions={transactions} portfolios={portfolios}>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           <ClassificationCard stock={stock} />

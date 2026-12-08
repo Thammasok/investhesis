@@ -11,6 +11,7 @@ export default {
   "list_name_taken": "มีรายการชื่อนี้อยู่แล้ว",
   "portfolio_exists": "มีพอร์ตชื่อนี้อยู่แล้ว",
   "portfolio_limit": "ถึงจำนวนพอร์ตสูงสุดแล้ว",
+  "portfolio_gone": "ไม่มีพอร์ตนี้แล้ว",
   "portfolio_not_empty": "พอร์ตนี้ยังมีรายการซื้อขาย",
   "last_portfolio": "ต้องมีอย่างน้อยหนึ่งพอร์ต",
   "portfolio_restore_exists": "มีพอร์ตชื่อนี้อยู่แล้ว จึงไม่ได้กู้คืน",

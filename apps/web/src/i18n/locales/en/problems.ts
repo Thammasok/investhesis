@@ -11,6 +11,7 @@ export default {
   "list_name_taken": "A list with this name already exists.",
   "portfolio_exists": "A portfolio with this name already exists.",
   "portfolio_limit": "You have reached the portfolio limit.",
+  "portfolio_gone": "This portfolio no longer exists.",
   "portfolio_not_empty": "This portfolio still has trades.",
   "last_portfolio": "You need at least one portfolio.",
   "portfolio_restore_exists": "A portfolio with this name exists, so it was not restored.",

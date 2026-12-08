@@ -1,5 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, EllipsisIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react'
-import { useId, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRevalidator } from 'react-router'
 import { MAX_TRANSACTIONS_PER_STOCK, parseDecimal, type Transaction } from '@investhesis/domain'
@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { isLanguage } from '@/i18n/i18n'
@@ -99,7 +100,7 @@ function RowMenu({ entry }: { entry: Transaction }) {
   )
 }
 
-function Rows({ entries, ticker }: { entries: readonly Transaction[]; ticker: string }) {
+function Rows({ entries, ticker, names, showPortfolio }: { entries: readonly Transaction[]; ticker: string; names: ReadonlyMap<string, string>; showPortfolio: boolean }) {
   const { t, when, value, day } = useRowText()
   return (
     <>
@@ -119,6 +120,7 @@ function Rows({ entries, ticker }: { entries: readonly Transaction[]; ticker: st
               </span>
               <RowMenu entry={e} />
             </div>
+            {showPortfolio && names.get(e.portfolioId) ? <p className="text-sm text-muted-foreground wrap-anywhere">{names.get(e.portfolioId)}</p> : null}
             <p className="text-sm tabular-nums wrap-anywhere">
               {formatShares(e.shares)} × {formatUnitMoney(e.price, e.currency)} = {value(e)}
             </p>
@@ -135,6 +137,7 @@ function Rows({ entries, ticker }: { entries: readonly Transaction[]; ticker: st
             <TableRow>
               <TableHead scope="col">{t('columns.date')}</TableHead>
               <TableHead scope="col">{t('columns.type')}</TableHead>
+              {showPortfolio ? <TableHead scope="col">{t('columns.portfolio')}</TableHead> : null}
               <TableHead scope="col" className="text-right">{t('columns.shares')}</TableHead>
               <TableHead scope="col" className="text-right">{t('columns.price')}</TableHead>
               <TableHead scope="col" className="text-right">{t('columns.fee')}</TableHead>
@@ -153,6 +156,7 @@ function Rows({ entries, ticker }: { entries: readonly Transaction[]; ticker: st
                     {e.openingBalance ? <Opening /> : null}
                   </span>
                 </TableCell>
+                {showPortfolio ? <TableCell className="max-w-40 whitespace-nowrap wrap-anywhere">{names.get(e.portfolioId) ?? '—'}</TableCell> : null}
                 <TableCell className="text-right tabular-nums">{formatShares(e.shares)}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatUnitMoney(e.price, e.currency)}</TableCell>
                 <TableCell className="text-right tabular-nums">{e.fee ? formatUnitMoney(e.fee, e.currency) : '—'}</TableCell>
@@ -170,14 +174,22 @@ function Rows({ entries, ticker }: { entries: readonly Transaction[]; ticker: st
   )
 }
 
+const ALL = '__all__'
+
 /** The Transactions card: the log newest first, an empty state, and a note at the limit. */
 export function TransactionsSection() {
   const { t } = useTranslation(['shares', 'common'])
-  const { state, stock, onAdd } = useTransactions()
+  const { state, stock, portfolios, onAdd } = useTransactions()
   const revalidator = useRevalidator()
   const titleId = useId()
-  const entries = state.log?.transactions ?? []
-  const full = entries.length >= MAX_TRANSACTIONS_PER_STOCK
+  const all = state.log?.transactions ?? []
+  const names = new Map(portfolios.map((p) => [p.id, p.name]))
+  // The picker and the column exist only for a stock traded in 2+ portfolios. The choice is state of this stock's page.
+  const spans = new Set(all.map((e) => e.portfolioId)).size >= 2
+  const [pick, setPick] = useState<{ stockId: string; id: string }>({ stockId: stock.id, id: ALL })
+  const picked = pick.stockId === stock.id && spans && all.some((e) => e.portfolioId === pick.id) ? pick.id : ALL
+  const entries = picked === ALL ? all : all.filter((e) => e.portfolioId === picked)
+  const full = all.length >= MAX_TRANSACTIONS_PER_STOCK
   const addDisabled = state.status !== 'ready' || full
   return (
     <Card aria-labelledby={titleId}>
@@ -186,12 +198,31 @@ export function TransactionsSection() {
           <h2 id={titleId} tabIndex={-1} data-transactions-heading="">
             {t('shares:section.title')}
           </h2>
-          {state.status === 'ready' && entries.length > 0 ? (
-            <span className="text-sm font-normal text-muted-foreground">{t('shares:section.count', { count: entries.length })}</span>
+          {state.status === 'ready' && all.length > 0 ? (
+            <span className="text-sm font-normal text-muted-foreground">
+              {picked === ALL ? t('shares:section.count', { count: all.length }) : t('shares:section.countOf', { shown: entries.length, total: all.length })}
+            </span>
           ) : null}
         </CardTitle>
-        {state.status === 'ready' && entries.length > 0 ? (
-          <CardAction>
+        {state.status === 'ready' && all.length > 0 ? (
+          <CardAction className="flex items-center gap-2">
+            {spans ? (
+              <Select value={picked} onValueChange={(id) => setPick({ stockId: stock.id, id })}>
+                <SelectTrigger size="sm" className="w-44" aria-label={t('shares:section.showFrom')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>{t('shares:section.allPortfolios')}</SelectItem>
+                  {portfolios
+                    .filter((p) => all.some((e) => e.portfolioId === p.id))
+                    .map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            ) : null}
             <Button type="button" variant="outline" size="sm" aria-disabled={addDisabled} onClick={(e) => !addDisabled && onAdd(e.currentTarget)}>
               <PlusIcon aria-hidden="true" />
               {t('shares:position.addTrade')}
@@ -224,7 +255,7 @@ export function TransactionsSection() {
               </Button>
             </AlertDescription>
           </Alert>
-        ) : entries.length === 0 ? (
+        ) : all.length === 0 ? (
           <div className="space-y-3 py-4">
             <p className="text-sm text-muted-foreground">{t('shares:section.emptyBody')}</p>
             <Button type="button" size="sm" aria-disabled={addDisabled} onClick={(e) => !addDisabled && onAdd(e.currentTarget)}>
@@ -234,7 +265,11 @@ export function TransactionsSection() {
           </div>
         ) : (
           <>
-            <Rows entries={entries} ticker={stock.ticker} />
+            {entries.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('shares:section.noneIn', { portfolio: names.get(picked) ?? '' })}</p>
+            ) : (
+              <Rows entries={entries} ticker={stock.ticker} names={names} showPortfolio={spans} />
+            )}
             {full ? <p className="text-sm text-muted-foreground">{t('shares:section.limit', { limit: MAX_TRANSACTIONS_PER_STOCK })}</p> : null}
           </>
         )}

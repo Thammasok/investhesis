@@ -15,11 +15,13 @@ import { i18n } from '@/i18n/i18n'
 import { validationText } from '@/i18n/messages'
 import { decimalForInput } from '@/lib/number-format'
 
-export type TransactionField = 'type' | 'date' | 'time' | 'shares' | 'price' | 'fee' | 'currency' | 'note'
-export const FIELD_ORDER: readonly TransactionField[] = ['type', 'date', 'time', 'shares', 'price', 'fee', 'currency', 'note']
+export type TransactionField = 'type' | 'portfolio' | 'date' | 'time' | 'shares' | 'price' | 'fee' | 'currency' | 'note'
+export const FIELD_ORDER: readonly TransactionField[] = ['type', 'portfolio', 'date', 'time', 'shares', 'price', 'fee', 'currency', 'note']
 
 export type FormValues = {
   type: string
+  /** A portfolio id; `''` is "Main (new)" (none exists yet). */
+  portfolioId: string
   date: string
   time: string
   shares: string
@@ -36,8 +38,9 @@ export function localToday(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
-export const emptyValues = (today: string, currency: TransactionCurrency): FormValues => ({
+export const emptyValues = (today: string, currency: TransactionCurrency, portfolioId = ''): FormValues => ({
   type: 'buy',
+  portfolioId,
   date: today,
   time: '',
   shares: '',
@@ -49,6 +52,7 @@ export const emptyValues = (today: string, currency: TransactionCurrency): FormV
 
 export const valuesOf = (entry: Transaction): FormValues => ({
   type: entry.type,
+  portfolioId: entry.portfolioId,
   date: entry.date,
   time: entry.time ?? '',
   shares: decimalForInput(entry.shares),
@@ -147,9 +151,10 @@ export function previewOf(others: readonly Entry[], input: TransactionInput, cur
 }
 
 /** POST body: decimal strings only; optional values that are not set are left out. */
-export function createBody(input: TransactionInput, currency: TransactionCurrency): Record<string, string> {
+export function createBody(input: TransactionInput, currency: TransactionCurrency, portfolioId = ''): Record<string, string> {
   return {
     type: input.type,
+    ...(portfolioId ? { portfolioId } : {}),
     date: input.date,
     shares: input.shares,
     price: input.price,
@@ -163,12 +168,13 @@ export function createBody(input: TransactionInput, currency: TransactionCurrenc
 const sameDecimal = (a: string | null, b: string | null) => (a === null || b === null ? a === b : parseDecimal(a, 4) === parseDecimal(b, 4))
 
 /** PATCH body: only the changed fields; `null` clears time, fee or note. Empty = nothing to save. */
-export function patchBody(input: TransactionInput, entry: Transaction, currency: TransactionCurrency): Record<string, string | null> {
+export function patchBody(input: TransactionInput, entry: Transaction, currency: TransactionCurrency, portfolioId = entry.portfolioId): Record<string, string | null> {
   const time = input.time ?? null
   const fee = input.fee ?? null
   const note = input.note ?? null
   return {
     ...(input.type !== entry.type ? { type: input.type } : {}),
+    ...(portfolioId !== entry.portfolioId ? { portfolioId } : {}),
     ...(input.date !== entry.date ? { date: input.date } : {}),
     ...(time !== entry.time ? { time } : {}),
     ...(!sameDecimal(input.shares, entry.shares) ? { shares: input.shares } : {}),

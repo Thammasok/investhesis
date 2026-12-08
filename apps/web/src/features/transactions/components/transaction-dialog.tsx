@@ -11,12 +11,14 @@ import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet 
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { isLanguage } from '@/i18n/i18n'
 import { formatDay } from '@/lib/format-date'
 import { formatExactMoney, formatShares } from '@/lib/number-format'
 import { cn } from '@/lib/utils'
 import type { TransactionActionResult } from '../transaction-actions'
+import { defaultPortfolioId, type PortfolioChoice } from '../types'
 import {
   checkValues,
   createBody,
@@ -36,6 +38,8 @@ export type TransactionSaved = { kind: 'added' | 'updated'; transaction: Transac
 type Props = {
   mode: 'add' | 'edit'
   stock: { ticker: string; currency: TransactionCurrency }
+  /** The investor's portfolios; none yet means the first trade creates Main. */
+  portfolios: readonly PortfolioChoice[]
   /** The saved log, newest first. */
   entries: readonly Transaction[]
   /** The trade being edited. */
@@ -47,19 +51,20 @@ type Props = {
 }
 
 /** Add or edit one trade. The form mounts with the dialog, so every opening starts from the stored values. */
-export function TransactionDialog({ mode, stock, entries, entry, open, onOpenChange, onSaved, onCloseAutoFocus }: Props) {
+export function TransactionDialog({ mode, stock, portfolios, entries, entry, open, onOpenChange, onSaved, onCloseAutoFocus }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" onCloseAutoFocus={onCloseAutoFocus}>
-        <TransactionForm mode={mode} stock={stock} entries={entries} entry={entry} onSaved={onSaved} onCancel={() => onOpenChange(false)} />
+        <TransactionForm mode={mode} stock={stock} portfolios={portfolios} entries={entries} entry={entry} onSaved={onSaved} onCancel={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   )
 }
 
 const count = (s: string) => [...s].length
+const NEW_PORTFOLIO = '__new__'
 
-function TransactionForm({ mode, stock, entries, entry, onSaved, onCancel }: Omit<Props, 'open' | 'onOpenChange' | 'onCloseAutoFocus'> & { onCancel: () => void }) {
+function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onCancel }: Omit<Props, 'open' | 'onOpenChange' | 'onCloseAutoFocus'> & { onCancel: () => void }) {
   const { t, i18n } = useTranslation('shares')
   const lng = isLanguage(i18n.language) ? i18n.language : 'en'
   const fetcher = useFetcher<TransactionActionResult>()
@@ -72,19 +77,25 @@ function TransactionForm({ mode, stock, entries, entry, onSaved, onCancel }: Omi
   const others = entries.filter((e) => e.id !== original?.id)
   // The currency is fixed by the other trades; radios only while there are none.
   const locked = others[0]?.currency ?? null
-  const [values, setValues] = useState<FormValues>(() => (original ? valuesOf(original) : emptyValues(today, locked ?? stock.currency)))
+  const [values, setValues] = useState<FormValues>(() => (original ? valuesOf(original) : emptyValues(today, locked ?? stock.currency, defaultPortfolioId(entries, portfolios))))
   const [clientErrors, setClientErrors] = useState<FieldErrors>({})
   const currency = locked ?? values.currency
   const pending = fetcher.state !== 'idle'
   const result = fetcher.data
   const serverErrors: FieldErrors = {}
-  if (result && !result.ok) for (const e of result.errors ?? []) serverErrors[e.field] ??= e.message
+  const portfolioName = (id: string) => portfolios.find((p) => p.id === id)?.name
+  if (result && !result.ok) {
+    for (const e of result.errors ?? []) serverErrors[e.field] ??= e.message
+    const named = result.code === 'negative_position' && result.portfolioId ? portfolioName(result.portfolioId) : undefined
+    if (named) serverErrors.shares = t('errors.negativeIn', { portfolio: named, date: formatDay(result.date ?? '', lng) })
+  }
   const errors: FieldErrors = { ...serverErrors, ...clientErrors }
   const alert = result && !result.ok && !result.errors ? result.message : null
   const gone = result && !result.ok && result.gone === true
 
   const focusField = (field: TransactionField) => {
-    if (field === 'type' || field === 'currency') formRef.current?.querySelector<HTMLElement>(`[data-field="${field}"] [role="radio"][aria-checked="true"], [data-field="${field}"] [role="radio"]`)?.focus()
+    if (field === 'portfolio') refs.current.portfolio?.focus()
+    else if (field === 'type' || field === 'currency') formRef.current?.querySelector<HTMLElement>(`[data-field="${field}"] [role="radio"][aria-checked="true"], [data-field="${field}"] [role="radio"]`)?.focus()
     else refs.current[field]?.focus()
   }
 
@@ -105,8 +116,16 @@ function TransactionForm({ mode, stock, entries, entry, onSaved, onCancel }: Omi
   }
 
   const checked = checkValues({ ...values, currency }, today)
-  const preview = checked.ok ? previewOf(others, checked.input, currency) : null
-  const negativeText = preview?.kind === 'negative' ? t('errors.negative', { held: formatShares(preview.negative.held) ?? preview.negative.held, date: formatDay(preview.negative.date, lng) }) : null
+  // The position and the "can't go below 0" rule are per portfolio: only the chosen one's trades count.
+  const chosen = portfolioName(values.portfolioId)
+  const scoped = values.portfolioId ? others.filter((e) => e.portfolioId === values.portfolioId) : others
+  const preview = checked.ok ? previewOf(scoped, checked.input, currency) : null
+  const negativeText =
+    preview?.kind === 'negative'
+      ? chosen
+        ? t('errors.negativeIn', { portfolio: chosen, date: formatDay(preview.negative.date, lng) })
+        : t('errors.negative', { held: formatShares(preview.negative.held) ?? preview.negative.held, date: formatDay(preview.negative.date, lng) })
+      : null
 
   const submit = () => {
     if (pending || sending.current) return
@@ -123,10 +142,10 @@ function TransactionForm({ mode, stock, entries, entry, onSaved, onCancel }: Omi
     }
     setClientErrors({})
     if (mode === 'edit' && original) {
-      const body = patchBody(checked.input, original, currency)
+      const body = patchBody(checked.input, original, currency, values.portfolioId || original.portfolioId)
       if (Object.keys(body).length === 0) return onSaved({ kind: 'unchanged' })
       send('edit-transaction', body, original.id)
-    } else send('add-transaction', createBody(checked.input, currency))
+    } else send('add-transaction', createBody(checked.input, currency, values.portfolioId))
   }
 
   const send = (intent: string, body: unknown, transactionId = '') => {
@@ -187,6 +206,38 @@ function TransactionForm({ mode, stock, entries, entry, onSaved, onCancel }: Omi
         </RadioGroup>
         {errors.type ? <FieldError id="tx-type-error">{errors.type}</FieldError> : null}
       </FieldSet>
+
+      <Field data-invalid={errors.portfolio ? true : undefined}>
+        <FieldLabel htmlFor="tx-portfolio">{t('dialog.portfolio')}</FieldLabel>
+        <Select
+          value={values.portfolioId || NEW_PORTFOLIO}
+          onValueChange={(v) => set('portfolioId', v === NEW_PORTFOLIO ? '' : v)}
+          disabled={pending || portfolios.length === 0}
+        >
+          <SelectTrigger
+            id="tx-portfolio"
+            ref={(el) => void (refs.current.portfolio = el)}
+            className="w-full"
+            aria-invalid={errors.portfolio ? true : undefined}
+            aria-describedby={describe('portfolio', portfolios.length === 0 ? 'tx-portfolio-hint' : '')}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {portfolios.length === 0 ? (
+              <SelectItem value={NEW_PORTFOLIO}>{t('dialog.portfolioNew')}</SelectItem>
+            ) : (
+              portfolios.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))
+            )}
+          </SelectContent>
+        </Select>
+        {portfolios.length === 0 ? <FieldDescription id="tx-portfolio-hint">{t('dialog.portfolioNewHint')}</FieldDescription> : null}
+        {errors.portfolio ? <FieldError id="tx-portfolio-error">{errors.portfolio}</FieldError> : null}
+      </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field data-invalid={errors.date ? true : undefined}>
@@ -312,8 +363,17 @@ function TransactionForm({ mode, stock, entries, entry, onSaved, onCancel }: Omi
       <div role="status" className={cn('rounded-md bg-muted p-3 text-sm', preview?.kind !== 'after' && 'sr-only')}>
         {preview?.kind === 'after'
           ? preview.position.soldOut || preview.position.shares === '0.0000'
-            ? t('preview.soldOut')
-            : t('preview.after', { shares: formatShares(preview.position.shares) ?? '', average: formatExactMoney(preview.position.averageCost, currency) ?? '' })
+            ? chosen
+              ? t('preview.soldOutIn', { kind: t(`preview.kind_${checked.ok ? checked.input.type : 'buy'}`), portfolio: chosen })
+              : t('preview.soldOut')
+            : chosen
+              ? t('preview.afterIn', {
+                  kind: t(`preview.kind_${checked.ok ? checked.input.type : 'buy'}`),
+                  portfolio: chosen,
+                  shares: formatShares(preview.position.shares) ?? '',
+                  average: formatExactMoney(preview.position.averageCost, currency) ?? '',
+                })
+              : t('preview.after', { shares: formatShares(preview.position.shares) ?? '', average: formatExactMoney(preview.position.averageCost, currency) ?? '' })
           : ''}
       </div>
 

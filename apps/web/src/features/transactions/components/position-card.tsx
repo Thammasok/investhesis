@@ -1,7 +1,7 @@
 import { InfoIcon, Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useFetcher, useLocation, useRevalidator } from 'react-router'
+import { Link, useFetcher, useLocation, useRevalidator } from 'react-router'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,7 @@ import { formatDay } from '@/lib/format-date'
 import { formatExactMoney, formatPlainMoney, formatShares, formatUnitMoney } from '@/lib/number-format'
 import type { HeldMarkResult } from '@/features/stocks/stocks-data'
 import { useTransactions } from '../transactions-context'
-import type { TransactionLog } from '../types'
+import type { PortfolioChoice, TransactionLog } from '../types'
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
@@ -27,7 +27,7 @@ function Figure({ label, value }: { label: string; value: string }) {
 export function PositionCard({ className }: { className?: string }) {
   const { t, i18n } = useTranslation(['shares', 'common'])
   const lng = isLanguage(i18n.language) ? i18n.language : 'en'
-  const { state, stock, onAdd } = useTransactions()
+  const { state, stock, portfolios, onAdd } = useTransactions()
   const titleId = useId()
   const heldFetcher = useFetcher<HeldMarkResult>()
   const revalidator = useRevalidator()
@@ -99,15 +99,47 @@ export function PositionCard({ className }: { className?: string }) {
             </AlertDescription>
           </Alert>
         ) : (
-          <Body log={state.log} currency={stock.currency} lng={lng} busy={busy} onAddBuy={addDisabled ? undefined : onAdd} onSubmit={submit} />
+          <Body log={state.log} portfolios={portfolios} currency={stock.currency} lng={lng} busy={busy} onAddBuy={addDisabled ? undefined : onAdd} onSubmit={submit} />
         )}
       </CardContent>
     </Card>
   )
 }
 
+/** Per-portfolio positions, only for a stock traded in 2+ portfolios; sold-out portfolios stay, marked. */
+function Breakdown({ log, portfolios, currency }: { log: TransactionLog; portfolios: readonly PortfolioChoice[]; currency: 'USD' | 'THB' }) {
+  const { t } = useTranslation('shares')
+  const rows = log.positions ?? []
+  if (rows.length < 2) return null
+  return (
+    <div className="mt-3 space-y-2 border-t pt-3 text-sm">
+      <h3 className="font-medium">{t('position.byPortfolio')}</h3>
+      <ul className="space-y-1">
+        {rows.map(({ portfolioId, position: q }) => {
+          const name = portfolios.find((p) => p.id === portfolioId)?.name ?? '—'
+          return (
+            <li key={portfolioId} className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <Link to={`/portfolios/${encodeURIComponent(portfolioId)}`} className="underline-offset-4 hover:underline wrap-anywhere">
+                {name}
+              </Link>
+              {q.soldOut || q.shares === '0.0000' ? (
+                <span className="text-muted-foreground">{t('position.soldOutRow')}</span>
+              ) : (
+                <span className="text-right tabular-nums wrap-anywhere">
+                  {formatShares(q.shares)} · {formatExactMoney(q.averageCost, q.currency ?? currency)} · {formatUnitMoney(q.costBasis, q.currency ?? currency)}
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 function Body({
   log,
+  portfolios,
   currency,
   lng,
   busy,
@@ -115,6 +147,7 @@ function Body({
   onSubmit,
 }: {
   log: TransactionLog
+  portfolios: readonly PortfolioChoice[]
   currency: 'USD' | 'THB'
   lng: 'en' | 'th'
   busy: boolean
@@ -155,6 +188,7 @@ function Body({
           <AlertDescription>{t('position.soldOut', { count: p.count, date: formatDay(p.lastDate ?? '', lng) })}</AlertDescription>
         </Alert>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">{lowHigh}</dl>
+        <Breakdown log={log} portfolios={portfolios} currency={cur} />
       </div>
     )
   }
@@ -168,6 +202,7 @@ function Body({
       </dl>
       <p className="text-muted-foreground">{t('position.summary', { count: p.count, date: formatDay(p.firstDate ?? '', lng) })}</p>
       <p className="text-xs text-muted-foreground">{t('position.feesIncluded')}</p>
+      <Breakdown log={log} portfolios={portfolios} currency={cur} />
     </div>
   )
 }

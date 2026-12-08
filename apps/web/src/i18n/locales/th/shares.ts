@@ -20,6 +20,9 @@ export default {
     "marked": "ทำเครื่องหมาย {{ticker}} ว่าถืออยู่แล้ว",
     "cleared": "ล้างเครื่องหมายว่าถือของ {{ticker}} แล้ว",
     "markFailed": "เปลี่ยนเครื่องหมายว่าถือไม่สำเร็จ",
+    "byPortfolio": "ตามพอร์ต",
+    "soldOutRow": "ขายหมดแล้ว",
+    "notHeldAnywhere": "ไม่ได้ถืออยู่ในพอร์ตใด",
     "hasTrades": "หุ้นนี้มีรายการซื้อขาย สถานะการถือจึงคำนวณจากรายการเหล่านั้น"
   },
   "section": {
@@ -30,6 +33,10 @@ export default {
     "loadFailed": "โหลดรายการซื้อขายของคุณไม่สำเร็จ",
     "emptyBody": "ยังไม่มีรายการซื้อขาย เพิ่มรายการซื้อแรกเพื่อติดตามจำนวนหุ้นและต้นทุนเฉลี่ย",
     "limit": "หุ้นหนึ่งตัวเก็บรายการซื้อขายได้สูงสุด {{limit, number}} รายการ",
+    "showFrom": "แสดงรายการของ",
+    "allPortfolios": "ทุกพอร์ต",
+    "countOf": "{{shown}} จาก {{total}}",
+    "noneIn": "ไม่มีรายการซื้อขายใน{{portfolio}}",
     "openingBalance": "ยอดยกมา",
     "menuLabel": "การดำเนินการสำหรับรายการ{{type}}วันที่ {{date}}",
     "edit": "แก้ไข",
@@ -39,6 +46,7 @@ export default {
   "columns": {
     "date": "วันที่",
     "type": "ประเภท",
+    "portfolio": "พอร์ต",
     "shares": "จำนวนหุ้น",
     "price": "ราคา",
     "fee": "ค่าธรรมเนียม",
@@ -52,6 +60,7 @@ export default {
   },
   "fields": {
     "type": "ประเภท",
+    "portfolio": "พอร์ต",
     "date": "วันที่",
     "time": "เวลา",
     "shares": "จำนวนหุ้น",
@@ -66,6 +75,9 @@ export default {
     "heading": "{{label}} · {{ticker}}",
     "description": "ต้องระบุวันที่ จำนวนหุ้น และราคา",
     "type": "ประเภท",
+    "portfolio": "พอร์ต",
+    "portfolioNew": "Main (ใหม่)",
+    "portfolioNewHint": "ระบบจะสร้างพอร์ตแรกของคุณพร้อมรายการนี้ และคุณเปลี่ยนชื่อได้ภายหลัง",
     "date": "วันที่",
     "time": "เวลา (ไม่บังคับ)",
     "shares": "จำนวนหุ้น",
@@ -81,11 +93,17 @@ export default {
   },
   "preview": {
     "after": "หลังรายการนี้: {{shares}} หุ้น · ต้นทุนเฉลี่ย {{average}}",
-    "soldOut": "หลังรายการนี้: ขายหมด"
+    "soldOut": "หลังรายการนี้: ขายหมด",
+    "kind_buy": "ซื้อ",
+    "kind_sell": "ขาย",
+    "afterIn": "หลังรายการ{{kind}}นี้ใน{{portfolio}}: {{shares}} หุ้น · เฉลี่ย {{average}}",
+    "soldOutIn": "หลังรายการ{{kind}}นี้ใน{{portfolio}}: ขายหมด"
   },
   "errors": {
     "dateFuture": "วันที่ต้องไม่เป็นอนาคต",
     "negative": "วันที่ {{date}} ถือหุ้นอยู่เพียง {{held}} หุ้น การขายต้องไม่ทำให้จำนวนรวมต่ำกว่า 0",
+    "negativeIn": "หุ้นใน{{portfolio}}ไม่พอในวันที่ {{date}}",
+    "portfolioGone": "ไม่มีพอร์ตนี้แล้ว",
     "negativeServer": "การขายต้องไม่ทำให้จำนวนรวมต่ำกว่า 0 ในวันที่ {{date}}",
     "currencyMismatch": "รายการของหุ้นนี้เป็นสกุลเงิน {{currency}}",
     "saveFailed": "บันทึกรายการไม่สำเร็จ ลองอีกครั้ง",
