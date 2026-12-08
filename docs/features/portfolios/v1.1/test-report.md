@@ -143,24 +143,31 @@ TC-E-2019 skips under the owner decision of 2026-12-07 (measured contrast relaxe
 (the ss, pf, hc, sfe and tl specs ran unchanged and green). TC-E-2026 is `pf-perf.spec.ts` (in `FINAL_SPECS`), which
 the full run skipped because other specs failed under load (below); it passed in the previous green gate (8349e6e).
 
-## Gate numbers (this tree)
+## Gate numbers
 
-- db:start + reset ok; `pnpm test:supabase` 12 files, 132 tests passed; lint 0 errors; typecheck ok; build ok.
-- Vitest: domain 322, api 968 (+ timing 9), web 1605 passed + 2 expected fail, e2e-lib 185. All passed.
-- Coverage: domain 96.21 % lines (min 95), api all 98.63 % (portfolios 96.87, transactions 99.49, exports 100; min 85),
-  web all 96.1 % (portfolios 95.38, transactions 92.12; min 70).
-- E2E full run: 1168 passed, 11 failed, 135 skipped, 10 did not run, 33.8 min. All 11 failures are in
-  `sl-a11y`, `sl-responsive` and `sr-a11y` (60 s timeouts and a seed fixture timeout) while the machine load average
-  was 14-16 from other applications (browsers, a VM). Re-run alone, those three specs passed (123 passed, 34 skipped).
-  No `pc-*` test failed.
+The report is committed before the final gate, so it cannot quote that run. The numbers of the full gate on the
+final HEAD (db:start + reset, test:supabase, lint, typecheck, test, build, test:e2e, coverage, expected failures) are
+in the T-008 completion report given to the owner. An earlier run of this tree, taken with the machine load at 14-16,
+had 11 E2E failures that all passed when re-run alone; it is superseded by the final run.
 
-## Findings (not pinned; owner decision needed)
+## Findings (owner decided 2026-12-08: fix 1, 2, 3, 4, 5, 8)
 
-1. `POST /portfolios/restore` with another investor's live portfolio id answers 500, not 409 (TC-A-2004 asserts only "not 201").
-2. TC-C-2003: creating with an empty name and no currency shows only the Name error.
-3. The currency field error renders with `role="alert"` (the spec said it would not).
-4. The server's mismatch text (`currency_mismatch` problem) is the short "This stock's trades are in a different currency."
-5. TC-C-2006: focus after Save in the Edit dialog differs from the test case wording.
-6. TC-A-2028 uses the 50-portfolio cap, not the 100 in dataset PC-G.
+1. Fixed: `POST /portfolios/restore` with another investor's live portfolio id answered 500 (primary key clash). It is
+   now the documented 409 `portfolio_restore_exists`, the same answer as for the investor's own live id and with no
+   word about whose it is. TC-A-2004 asserts status 409 and the code.
+2. Fixed: with an empty name and no currency, Create now shows both field errors at once and focuses Name (TC-C-2003).
+3. Fixed (doc and product agreed once the doc was read closely: ux-design says the error has no `role="alert"`; the
+   shared `FieldError` adds one). The currency error in the portfolio dialog and the Portfolio problem in the trade and
+   first-buy forms now render without a role; they stay linked by `aria-describedby`. Other forms keep the shared
+   `FieldError` pattern. TC-C-2001 and TC-C-2030 assert it.
+4. Fixed: a server 409 `currency_mismatch` shows the pick-time sentence on the Portfolio field (ux-design: "the same
+   text on the same field"), worded from the picked portfolio and the log currency the answer carries; the generic
+   problems catalogue text (en, th) also names the portfolio. TC-C-2021 asserts it.
+5. Fixed, doc-vs-product ambiguity resolved toward the doc: the race case (TC-C-2006) says focus goes "on the group's
+   error or the checked radio". The radios are disabled after the race, so nothing there could take focus; the error
+   text (`tabIndex -1`) now takes it. The case wording is unchanged and the test asserts it.
+6. TC-A-2028 uses the 50-portfolio cap, not the 100 in dataset PC-G (unchanged, a dataset wording difference).
 7. TC-A-2018 confirmed: a stock's currency follows its remaining log; a sold-out log still fixes it; deleting every trade frees it.
-8. In Thai, the hidden native `<option>` Radix builds for the trade dialog's Portfolio select keeps the English "Currency not set" (pc-thai allowlists it).
+8. Fixed: in Thai the hidden native `<option>` Radix builds for the Portfolio select kept the English "Currency not
+   set". The select (trade dialog and Add stock first-buy card) is keyed by language, with focus handed back to the new
+   trigger (`use-language-key.ts`). The pc-thai allowlist entry is gone; TC-C-2027 asserts no English native option.

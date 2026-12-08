@@ -23,6 +23,8 @@ export type TransactionActionResult =
       /** For `negative_position`: the portfolio that would go below 0 and the day, so the dialog can name it. */
       portfolioId?: string
       date?: string
+      /** For `currency_mismatch`: the currency of the stock's other trades, so the dialog can word the pick-time sentence. */
+      logCurrency?: string
     }
 
 export const isTransactionIntent = (value: string): value is TransactionIntent =>
@@ -87,7 +89,7 @@ export async function changeTransaction(api: ApiClient, stockId: string, intent:
       }
       if (error.code === 'currency_mismatch') {
         const message = i18n.t('shares:errors.currencyMismatch', { currency: extension(error.body, 'currency') })
-        return { intent, ok: false, code: 'currency_mismatch', message, errors: [{ field: 'portfolio', message }] }
+        return { intent, ok: false, code: 'currency_mismatch', logCurrency: extension(error.body, 'currency'), message, errors: [{ field: 'portfolio', message }] }
       }
       if (error.code === 'portfolio_currency_unset') {
         // The dialog words it with the portfolio's name, which it knows and the answer does not carry.

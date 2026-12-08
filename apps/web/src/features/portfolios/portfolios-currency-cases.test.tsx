@@ -67,7 +67,7 @@ describe('New portfolio: the Currency group', () => {
     expect(g).toHaveAttribute('aria-invalid', 'true')
     expect(g.closest('[data-invalid]')).not.toBeNull()
     expect(g.getAttribute('aria-describedby')).toBe('portfolio-currency-hint portfolio-currency-error')
-    // Observed: the shared FieldError renders role="alert" (the test-cases text says none). Reported to the owner, not asserted.
+    expect(error).not.toHaveAttribute('role')
     expect(error.id).toBe('portfolio-currency-error')
     expect(d.getByRole('radio', { name: 'USD' })).toHaveFocus()
     expect(stub.callsTo('POST /portfolios')).toHaveLength(0)
@@ -92,17 +92,15 @@ describe('New portfolio: the Currency group', () => {
   })
 
   it('TC-C-2003 an empty name and no currency: no request and focus on Name', async () => {
-    // Observed: only the Name error shows at once; the currency error appears after Name is fixed (the test-cases text says both). Reported to the owner.
     const stub = api([])
     renderApp('/portfolios', stub)
     const d = await openNew()
     await userEvent.click(d.getByRole('button', { name: 'Create' }))
     expect(await d.findByLabelText('Name')).toHaveFocus()
     expect(d.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
+    expect(d.getByText('Choose a currency.')).toBeInTheDocument()
+    expect(group(d)).toHaveAttribute('aria-invalid', 'true')
     expect(stub.callsTo('POST /portfolios')).toHaveLength(0)
-    await userEvent.type(d.getByLabelText('Name'), 'Dime')
-    await userEvent.click(d.getByRole('button', { name: 'Create' }))
-    expect(await d.findByText('Choose a currency.')).toBeInTheDocument()
   })
 
   it('TC-C-2009 the dialog mounts clean: name and currency start empty after a close and reopen, with no request', async () => {
@@ -195,6 +193,8 @@ describe('Edit portfolio: the Currency group', () => {
     expect(group(d)).toHaveAttribute('aria-invalid', 'true')
     expect(d.getByLabelText('Name')).toHaveValue('Alpha two')
     expect(screen.getByRole('dialog', { name: 'Edit portfolio' })).toBeInTheDocument()
+    // The radios are disabled, so the group's error text takes focus.
+    await waitFor(() => expect(document.getElementById('portfolio-currency-error')).toHaveFocus())
   })
 
   it.each([

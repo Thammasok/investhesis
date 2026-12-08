@@ -173,8 +173,7 @@ describe('isolation', () => {
     expect([trade.statusCode, trade.json().field]).toEqual([404, 'portfolioId'])
     const snap = (await call(b.app, 'GET', '/portfolios')).json().items[0]
     const restore = await call(a.app, 'POST', '/portfolios/restore', { entry: { id: snap.id, name: snap.name, description: null, currency: 'USD', createdAt: snap.createdAt, updatedAt: snap.updatedAt } })
-    // Observed: a restore of another investor's live id answers 500 (primary key clash), not 409. Reported to the owner; the safe invariant is asserted here.
-    expect(restore.statusCode).not.toBe(201)
+    expect([restore.statusCode, restore.json().code]).toEqual([409, 'portfolio_restore_exists'])
     expect(await currencyOf(bp.id)).toBe('THB')
     const list = (await call(a.app, 'GET', '/portfolios')).json().items.map((p: { name: string }) => p.name)
     expect(list).toEqual(['A own'])

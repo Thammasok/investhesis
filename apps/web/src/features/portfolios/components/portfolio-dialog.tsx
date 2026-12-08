@@ -59,11 +59,12 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
   const [description, setDescription] = useState(portfolio?.description ?? '')
   const stored = portfolio?.currency ?? null
   const [currency, setCurrency] = useState<PortfolioCurrency | ''>(stored ?? '')
-  const [clientError, setClientError] = useState<{ field: 'name' | 'description' | 'currency'; message: string } | null>(null)
+  type Field = 'name' | 'description' | 'currency'
+  const [clientErrors, setClientErrors] = useState<Partial<Record<Field, string>>>({})
   const pending = fetcher.state !== 'idle'
   const result = fetcher.data && fetcher.data.intent === mode ? fetcher.data : undefined
   const serverError = result && !result.ok ? result : undefined
-  const problem = clientError ?? (serverError?.field ? { field: serverError.field, message: serverError.message } : null)
+  const problems: Partial<Record<Field, string>> = { ...(serverError?.field ? { [serverError.field]: serverError.message } : {}), ...clientErrors }
   const formError = serverError && !serverError.field ? serverError.message : null
   // Locked: the portfolio has trades and a currency, or the server just said so (a trade landed while the dialog was open).
   const raceLocked = serverError?.locked === true
@@ -79,6 +80,8 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
       onDone()
       onSaved(result)
     } else if (result.field === 'name') nameRef.current?.focus()
+    // The radios are disabled after a lock race, so the group's error text takes focus (tabIndex -1).
+    else if (result.locked) document.getElementById('portfolio-currency-error')?.focus()
   })
 
   useEffect(() => {
@@ -89,17 +92,19 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
     event.preventDefault()
     if (sending.current) return
     const checked = checkPortfolio({ name, description })
-    if (!checked.ok) {
-      setClientError({ field: checked.field, message: checked.message })
-      if (checked.field === 'name') nameRef.current?.focus()
+    const missingCurrency = mode === 'create' && currency === ''
+    if (!checked.ok || missingCurrency) {
+      // Every problem shows at once; focus goes to the first invalid field in order (Name, Description, Currency).
+      setClientErrors({
+        ...(checked.ok ? {} : { [checked.field]: checked.message }),
+        ...(missingCurrency ? { currency: t('portfolios:currency.required') } : {}),
+      })
+      if (!checked.ok) {
+        if (checked.field === 'name') nameRef.current?.focus()
+      } else firstRadio.current?.focus()
       return
     }
-    if (mode === 'create' && currency === '') {
-      setClientError({ field: 'currency', message: t('portfolios:currency.required') })
-      firstRadio.current?.focus()
-      return
-    }
-    setClientError(null)
+    setClientErrors({})
     const body: Record<string, unknown> = { intent: mode, portfolioId: portfolio?.id ?? '' }
     if (mode === 'create') {
       body.name = checked.name
@@ -118,9 +123,9 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
     void fetcher.submit(asJson(body), { method: 'post', encType: 'application/json', ...(action ? { action } : {}) })
   }
 
-  const nameError = problem?.field === 'name' ? problem.message : null
-  const descriptionError = problem?.field === 'description' ? problem.message : null
-  const currencyError = problem?.field === 'currency' ? problem.message : null
+  const nameError = problems.name ?? null
+  const descriptionError = problems.description ?? null
+  const currencyError = problems.currency ?? null
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       <DialogHeader>
@@ -143,7 +148,7 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
           aria-describedby={nameError ? 'portfolio-name-error' : undefined}
           onChange={(event) => {
             setName(cut(event.target.value, PORTFOLIO_NAME_MAX))
-            setClientError(null)
+            setClientErrors({})
           }}
         />
         {nameError ? (
@@ -167,7 +172,7 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
           aria-describedby="portfolio-description-counter"
           onChange={(event) => {
             setDescription(event.target.value)
-            setClientError(null)
+            setClientErrors({})
           }}
         />
         <FieldDescription id="portfolio-description-counter" className="text-right tabular-nums">
@@ -183,7 +188,7 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
           value={shownCurrency}
           onValueChange={(v) => {
             setCurrency(v as PortfolioCurrency)
-            setClientError(null)
+            setClientErrors({})
           }}
           aria-labelledby="portfolio-currency-legend"
           aria-describedby={currencyError ? 'portfolio-currency-hint portfolio-currency-error' : 'portfolio-currency-hint'}
@@ -201,7 +206,9 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
           ))}
         </RadioGroup>
         <FieldDescription id="portfolio-currency-hint">{hint}</FieldDescription>
-        {currencyError ? <FieldError id="portfolio-currency-error">{currencyError}</FieldError> : null}
+        {currencyError ? <FieldError id="portfolio-currency-error" role={undefined} tabIndex={-1} className="outline-none">
+            {currencyError}
+          </FieldError> : null}
       </FieldSet>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>

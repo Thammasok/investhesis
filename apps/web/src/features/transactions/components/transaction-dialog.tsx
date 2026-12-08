@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import type { TransactionActionResult } from '../transaction-actions'
 import { defaultPortfolioId, type PortfolioChoice } from '../types'
 import { PortfolioOption } from './portfolio-option'
+import { useLanguageKey } from './use-language-key'
 import { issueText, PortfolioProblem } from './portfolio-problem'
 import { SetCurrencyDialog } from './set-currency-dialog'
 import {
@@ -86,6 +87,7 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
   const [clientErrors, setClientErrors] = useState<FieldErrors>({})
   const [settingCurrency, setSettingCurrency] = useState<PortfolioChoice | null>(null)
   const selectRef = useRef<HTMLElement | null>(null)
+  const languageKey = useLanguageKey(selectRef)
   // Edit keeps the stored currency; a new trade takes the portfolio's, or the stock's while Main is yet to be made. null = unknown.
   const currency: TransactionCurrency | null = original ? original.currency : pickedCurrency(portfolios, values.portfolioId, stock.currency)
   const issue = original ? null : portfolioIssue(portfolios, values.portfolioId, logCurrency)
@@ -98,6 +100,12 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
     if (result.code === 'portfolio_currency_unset') {
       const name = portfolioName(result.portfolioId ?? values.portfolioId)
       if (name) serverErrors.portfolio = t('dialog.portfolioUnset', { name })
+    }
+    if (result.code === 'currency_mismatch') {
+      // The same sentence as at pick time, on the same field (ux-design.md), when the picked portfolio is known.
+      const picked = portfolios.find((p) => p.id === values.portfolioId)
+      const log = result.logCurrency
+      if (picked?.currency && (log === 'USD' || log === 'THB')) serverErrors.portfolio = issueText({ kind: 'mismatch', name: picked.name, log, currency: picked.currency })
     }
     const named = result.code === 'negative_position' && result.portfolioId ? portfolioName(result.portfolioId) : undefined
     if (named) serverErrors.shares = t('errors.negativeIn', { portfolio: named, date: formatDay(result.date ?? '', lng) })
@@ -230,7 +238,9 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
 
       <Field data-invalid={portfolioMessage ? true : undefined}>
         <FieldLabel htmlFor="tx-portfolio">{t('dialog.portfolio')}</FieldLabel>
+        {/* keyed by language: Radix builds its hidden native <option> texts once, so a switch must rebuild them */}
         <Select
+          key={languageKey}
           value={values.portfolioId || NEW_PORTFOLIO}
           onValueChange={(v) => set('portfolioId', v === NEW_PORTFOLIO ? '' : v)}
           disabled={pending || portfolios.length === 0}

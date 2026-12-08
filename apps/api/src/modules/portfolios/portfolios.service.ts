@@ -135,6 +135,20 @@ export async function deletePortfolio(db: Db, userId: string, id: string, r: Por
 
 export async function restorePortfolio(db: Db, userId: string, body: PortfolioRestore, r: PortfoliosRepo = portfoliosRepo): Promise<PortfolioSummary> {
   const { entry } = body
+  try {
+    return await restoreInTx(db, userId, entry, r)
+  } catch (error) {
+    // The id is the primary key for every investor: another investor's live id clashes in the insert.
+    // It answers the same 409 as the investor's own live id, and says nothing about whose it is.
+    const pg = error as { code?: string; constraint?: string; cause?: { code?: string; constraint?: string } }
+    const code = pg.code ?? pg.cause?.code
+    const constraint = pg.constraint ?? pg.cause?.constraint
+    if (code === '23505' && constraint?.endsWith('_pkey')) throw new AppError({ status: 409, code: 'portfolio_restore_exists' })
+    throw error
+  }
+}
+
+async function restoreInTx(db: Db, userId: string, entry: PortfolioRestore['entry'], r: PortfoliosRepo): Promise<PortfolioSummary> {
   return db.transaction(async (tx) => {
     await lockPortfolios(tx, userId)
     const all = await r.listPortfolioRows(tx, userId)

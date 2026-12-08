@@ -16,7 +16,7 @@ type Props = {
 export function PortfolioProblem({ id, message, onSetCurrency }: Props) {
   const { t } = useTranslation('portfolios')
   return (
-    <FieldError id={id}>
+    <FieldError id={id} role={undefined}>
       {message}
       {onSetCurrency ? (
         <Button type="button" variant="link" size="sm" className="ml-2 h-auto p-0" onClick={onSetCurrency}>

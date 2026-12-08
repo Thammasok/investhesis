@@ -19,6 +19,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet 
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PortfolioOption } from '@/features/transactions/components/portfolio-option'
+import { useLanguageKey } from '@/features/transactions/components/use-language-key'
 import { issueText, PortfolioProblem } from '@/features/transactions/components/portfolio-problem'
 import { SetCurrencyDialog } from '@/features/transactions/components/set-currency-dialog'
 import type { PortfolioChoice } from '@/features/transactions/types'
@@ -107,6 +108,7 @@ export function StockForm(props: StockFormProps) {
   const [answered, setAnswered] = useState<unknown>(null)
   const [settingCurrency, setSettingCurrency] = useState<PortfolioChoice | null>(null)
   const buyPortfolioRef = useRef<HTMLButtonElement | null>(null)
+  const buyLanguageKey = useLanguageKey(buyPortfolioRef)
   const pending = fetcher.state !== 'idle'
   const { market } = values
   const choices = props.mode === 'create' ? props.portfolios : []
@@ -510,6 +512,7 @@ export function StockForm(props: StockFormProps) {
                       <Field>
                         <FieldLabel htmlFor="stock-buyPortfolioId">{t('form.buyPortfolio')}</FieldLabel>
                         <Select
+                          key={buyLanguageKey}
                           value={values.buyPortfolioId || NEW_PORTFOLIO}
                           onValueChange={(v) => set('buyPortfolioId', v === NEW_PORTFOLIO ? '' : v)}
                           disabled={pending || portfolios.length === 0}

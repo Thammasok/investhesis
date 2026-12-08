@@ -16,8 +16,7 @@ test.describe('Thai and language switch', () => {
     await page.getByRole('button', { name: /^Add (trade|buy)$/ }).first().click()
     await page.getByRole('dialog').waitFor()
     await switchInPlace(page, 'th')
-    // Radix's hidden native <option> keeps the English "Currency not set" it was built with (reported to the owner as a finding); the visible list is checked in web TC-C-2027.
-    await expectNoEnglish(page, 'trade dialog', [...ALLOWED, /Currency not set/])
+    await expectNoEnglish(page, 'trade dialog', ALLOWED)
   })
 
   test('TC-E-2023: switching language with the mismatch problem open re-words it in place', async ({ page }) => {

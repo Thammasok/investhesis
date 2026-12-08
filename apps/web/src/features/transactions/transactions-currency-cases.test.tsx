@@ -249,8 +249,7 @@ describe('server refusals, edit and the no-portfolio case', () => {
     await fill(d)
     await pick(d, /^Dime THB/)
     await userEvent.click(d.getByRole('button', { name: 'Add trade' }))
-    // Observed: the server wording is the short "This stock's trades are in USD." (not the pick-time sentence). Reported to the owner.
-    expect(await d.findByText("This stock's trades are in USD.")).toBeInTheDocument()
+    expect(await d.findByText(USD_TEXT)).toBeInTheDocument()
     expect(trigger(d)).toHaveFocus()
     expect(d.getByLabelText('Shares')).toHaveValue('5')
     code = 'portfolio_currency_unset'
@@ -319,6 +318,10 @@ describe('language, structure and privacy', () => {
     await userEvent.click(await screen.findByRole('option', { name: /^Dime THB/ }))
     expect(await screen.findByText('รายการของหุ้นนี้เป็น USD แต่ Dime THB ใช้ THB เลือกพอร์ต USD')).toBeInTheDocument()
     expect(englishLeaks(screen.getByRole('dialog'), ['Dime', 'Main', 'NVDA', 'NVIDIA']).map((l) => l.text)).toEqual([])
+    // Radix's hidden native <option>s are rebuilt on a switch, so none keeps the English "Currency not set".
+    const natives = [...document.querySelectorAll('select option')].map((o) => o.textContent ?? '')
+    expect(natives.some((text) => text.includes('Main'))).toBe(true)
+    expect(natives.filter((text) => text.includes('Currency not set'))).toEqual([])
   })
 
   it('TC-C-2028 problems re-word in place on a language switch and back; values, focus and the dialog stay, no request', async () => {
@@ -351,7 +354,7 @@ describe('language, structure and privacy', () => {
     expect(error).not.toBeNull()
     expect(trigger(d).getAttribute('aria-describedby')?.split(' ')).toContain(error.id)
     expect(document.getElementById(error.id)).toBe(error)
-    // Observed: the shared FieldError renders role="alert" (the test-cases text says none). Reported to the owner, not asserted.
+    expect(error).not.toHaveAttribute('role')
   })
 
   it('TC-C-2031 opening the dialog, picking portfolios and setting a currency leave the address and storage alone', async () => {
