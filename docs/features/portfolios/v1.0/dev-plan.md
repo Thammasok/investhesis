@@ -885,16 +885,16 @@ unit:
   Thai paths; contrast points left to E2E. Save as docs/features/portfolios/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: doing
+- status: review
 - size: M
 ```
 
 #### Acceptance criteria
 
-- [ ] SUT definition documented
-- [ ] TC-xxx cases cover happy path, boundaries, error paths, and business rules
-- [ ] Each TC includes Level, Input, Expected Output, Preconditions, and Mock needed
-- [ ] A traceability table maps every FR-001 to FR-020 and NFR-001 to NFR-009 to at least one TC
+- [x] SUT definition documented
+- [x] TC-xxx cases cover happy path, boundaries, error paths, and business rules
+- [x] Each TC includes Level, Input, Expected Output, Preconditions, and Mock needed
+- [x] A traceability table maps every FR-001 to FR-020 and NFR-001 to NFR-009 to at least one TC
 
 **Notes** — Runs in parallel with engineering tasks; depends only on requirements/design, not on code.
 
@@ -917,7 +917,7 @@ unit:
   routes, backup version, web folder, commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009]
-- status: backlog
+- status: doing
 - size: L
 ```
 
