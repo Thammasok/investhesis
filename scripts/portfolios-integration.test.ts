@@ -116,3 +116,44 @@ describe('portfolios T-010: the migration cases of the test design', () => {
     }
   })
 })
+
+describe('portfolios v1.1 T-002: the currency migration', () => {
+  const v11 = readFileSync(new URL('../supabase/migrations/20261210000000_portfolio_currency.sql', import.meta.url), 'utf8')
+  const w1 = randomUUID()
+  const w2 = randomUUID()
+  const [s1, s2] = [randomUUID(), randomUUID()]
+  const snapshot = () => psql(`select md5(
+    coalesce((select string_agg(t::text, ',' order by t.id) from app.share_transactions t where user_id in ('${w1}','${w2}')), '') ||
+    coalesce((select string_agg(h::text, ',' order by h.stock_id) from app.holdings h where user_id in ('${w1}','${w2}')), '') ||
+    coalesce((select string_agg(h::text, ',' order by h.portfolio_id, h.stock_id) from app.portfolio_holdings h where user_id in ('${w1}','${w2}')), ''));`).out
+
+  beforeAll(() => {
+    const r = psql(`\\set ON_ERROR_STOP on
+      ${stock(s1, w1, 'PC001')}${stock(s2, w2, 'PC002')}
+      insert into app.portfolios (user_id, name, name_key) values ('${w1}','A','a'), ('${w1}','B','b'), ('${w2}','C','c');
+      insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency)
+        select '${w1}'::uuid, '${s1}'::uuid, id, 'buy', ('2026-01-0' || (row_number() over ())::text)::date, 2, 10, 'USD' from app.portfolios where user_id = '${w1}'
+        union all select '${w2}'::uuid, '${s2}'::uuid, id, 'buy', '2026-02-01'::date, 3, 5, 'THB' from app.portfolios where user_id = '${w2}';
+      insert into app.holdings (stock_id, user_id, shares, average_cost, cost_currency) values ('${s1}', '${w1}', 4, 10, 'USD'), ('${s2}', '${w2}', 3, 5, 'THB');
+      insert into app.portfolio_holdings (portfolio_id, stock_id, user_id, shares, average_cost, cost_currency)
+        select id, '${s1}'::uuid, '${w1}'::uuid, 2, 10, 'USD' from app.portfolios where user_id = '${w1}'
+        union all select id, '${s2}'::uuid, '${w2}'::uuid, 3, 5, 'THB' from app.portfolios where user_id = '${w2}';`)
+    if (r.status !== 0) throw new Error(r.err)
+  })
+  afterAll(() => {
+    psql(`delete from app.stocks where user_id in ('${w1}', '${w2}'); delete from app.portfolios where user_id in ('${w1}', '${w2}');`)
+  })
+
+  it('TC-U-2011 applying it twice rewrites no row and leaves every currency NULL', () => {
+    const before = snapshot()
+    expect(psql(`\\set ON_ERROR_STOP on\n${v11}`).status).toBe(0)
+    expect(psql(`\\set ON_ERROR_STOP on\n${v11}`).status).toBe(0)
+    expect(snapshot()).toBe(before)
+    expect(psql(`select count(*) from app.portfolios where user_id in ('${w1}','${w2}') and currency is null;`).out).toBe('3')
+  })
+
+  it('TC-U-2012 RLS stays on with no policy', () => {
+    expect(psql(`select relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'app' and relname = 'portfolios';`).out).toBe('t')
+    expect(psql(`select count(*) from pg_policies where schemaname = 'app' and tablename = 'portfolios';`).out).toBe('0')
+  })
+})

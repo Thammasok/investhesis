@@ -91,3 +91,15 @@ describe('portfolios schema constraints', () => {
     expect((await failure(bad('1', pv))).code).toBe('23503')
   })
 })
+
+describe('portfolios v1.1 currency column', () => {
+  it('TC-U-2010 the CHECK accepts USD, THB and NULL and refuses anything else', async () => {
+    const p = await portfolio(U, 'Cur')
+    const set = (v: string | null) => pool.query('update app.portfolios set currency = $1 where id = $2', [v, p])
+    await set('USD')
+    await set('THB')
+    await set(null)
+    expect((await failure(set('EUR'))).code).toBe('23514')
+    expect((await failure(set('usd'))).code).toBe('23514')
+  })
+})

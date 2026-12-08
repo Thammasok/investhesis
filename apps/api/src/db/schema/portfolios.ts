@@ -8,6 +8,7 @@ export const portfolios = app.table('portfolios', {
   name: text('name').notNull(),
   nameKey: text('name_key').notNull(),
   description: text('description'),
+  currency: text('currency').$type<'USD' | 'THB'>(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
