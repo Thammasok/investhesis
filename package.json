@@ -28,6 +28,7 @@
     "test:report:vcg": "node scripts/value-chains-graph-report.mjs",
     "test:report:sr": "node scripts/stock-relations-report.mjs",
     "test:report:pf": "node scripts/portfolios-report.mjs",
+    "test:report:pc": "node scripts/portfolio-currency-report.mjs",
     "test:report:ss": "node scripts/stock-shares-report.mjs",
     "test:report:i18n": "node scripts/i18n-report.mjs",
     "test:report:ut": "node scripts/ui-theme-report.mjs",

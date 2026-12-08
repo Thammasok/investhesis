@@ -128,10 +128,12 @@
     "tl-*"
   ],
   "apps/web/src/features/transactions/": [
-    "ss-*"
+    "ss-*",
+    "pc-*"
   ],
   "apps/api/src/modules/transactions/": [
-    "ss-*"
+    "ss-*",
+    "pc-*"
   ],
   "apps/web/src/theme/": [
     "ut-*"
@@ -140,10 +142,12 @@
     "ut-*"
   ],
   "apps/web/src/features/portfolios/": [
-    "pf-*"
+    "pf-*",
+    "pc-*"
   ],
   "apps/api/src/modules/portfolios/": [
     "pf-portfolios*",
-    "pf-privacy*"
+    "pf-privacy*",
+    "pc-*"
   ]
 }

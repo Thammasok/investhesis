@@ -152,6 +152,43 @@ describe('portfolios v1.1 T-002: the currency migration', () => {
     expect(psql(`select count(*) from app.portfolios where user_id in ('${w1}','${w2}') and currency is null;`).out).toBe('3')
   })
 
+  it('TC-A-2021 the migration on populated data: row hashes equal, every currency NULL, a second run changes nothing', () => {
+    const rowVersions = () => psql(`select md5(string_agg(xmin::text || id::text, ',' order by id)) from app.share_transactions where user_id in ('${w1}','${w2}');`).out
+    const before = [snapshot(), rowVersions()]
+    expect(psql(`\\set ON_ERROR_STOP on\n${v11}`).status).toBe(0)
+    expect([snapshot(), rowVersions()]).toEqual(before)
+    expect(psql(`select count(*) from app.portfolios where user_id in ('${w1}','${w2}') and currency is not null;`).out).toBe('0')
+    // the held figures read the same: cache sums equal the total cache
+    expect(psql(`select count(*) from app.holdings h join (select stock_id, sum(shares) s from app.portfolio_holdings where user_id in ('${w1}','${w2}') group by 1) c on c.stock_id = h.stock_id and c.s = h.shares where h.user_id in ('${w1}','${w2}');`).out).toBe('2')
+  })
+
+  it('TC-A-2022 the column is nullable text with no default and a CHECK of USD, THB or NULL', () => {
+    expect(psql(`select data_type || ':' || is_nullable || ':' || coalesce(column_default, 'none') from information_schema.columns where table_schema = 'app' and table_name = 'portfolios' and column_name = 'currency';`).out).toBe('text:YES:none')
+    const def = psql(`select string_agg(pg_get_constraintdef(c.oid), ' | ') from pg_constraint c join pg_class r on r.oid = c.conrelid join pg_namespace n on n.oid = r.relnamespace where n.nspname = 'app' and r.relname = 'portfolios' and c.contype = 'c' and pg_get_constraintdef(c.oid) ilike '%currency%';`).out
+    expect(def).toContain('USD')
+    expect(def).toContain('THB')
+    expect(psql(`select relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'app' and relname = 'portfolios';`).out).toBe('t')
+    expect(psql(`select count(*) from pg_policies where schemaname = 'app' and tablename = 'portfolios';`).out).toBe('0')
+    for (const bad of ["'EUR'", "'usd'", "''"]) {
+      const r = psql(`\\set ON_ERROR_STOP on\ninsert into app.portfolios (user_id, name, name_key, currency) values ('${w1}', 'Bad', 'bad', ${bad});`)
+      expect(r.status, `currency ${bad} must be refused`).not.toBe(0)
+    }
+  })
+
+  it('TC-A-2023 the Data API roles hold no privilege on app.portfolios and the table owner still reads currency', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      for (const priv of ['select', 'insert', 'update']) expect(psql(`select has_table_privilege('${role}', 'app.portfolios', '${priv}');`).out).toBe('f')
+      const r = psql(`\\set ON_ERROR_STOP on\nset role ${role}; select currency from app.portfolios;`)
+      expect(r.status).not.toBe(0)
+      expect(r.err).toContain('permission denied')
+    }
+    const user = await adminCreateUser()
+    const { session } = await signedIn(user.email)
+    const res = await fetch(`${API}/rest/v1/portfolios?select=currency`, { headers: { apikey: publishableKey(), authorization: `Bearer ${session.access_token}`, 'accept-profile': 'app' } })
+    expect(res.ok).toBe(false)
+    expect(psql(`select count(*) from (select currency from app.portfolios where user_id = '${w1}') x;`).out).toBe('2')
+  })
+
   it('TC-U-2012 RLS stays on with no policy', () => {
     expect(psql(`select relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'app' and relname = 'portfolios';`).out).toBe('t')
     expect(psql(`select count(*) from pg_policies where schemaname = 'app' and tablename = 'portfolios';`).out).toBe('0')
