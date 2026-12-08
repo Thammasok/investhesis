@@ -135,7 +135,7 @@ nothing changes there.
   Drizzle typing in src/db/schema so schema.drift.test.ts passes. Covers FR-001, NFR-001.
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: review
 - size: S
 ```
 
