@@ -1,6 +1,6 @@
 ---
 version: 1.0
-status: active
+status: done
 date: 2026-12-07
 requires: design.md
 ux-design: ux-design.md
@@ -917,7 +917,7 @@ unit:
   routes, backup version, web folder, commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009]
-- status: review
+- status: done
 - size: L
 ```
 
