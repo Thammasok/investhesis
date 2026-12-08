@@ -11,7 +11,7 @@ export type TransactionLog = {
 }
 
 /** What the pickers need of a portfolio. */
-export type PortfolioChoice = Pick<PortfolioSummary, 'id' | 'name'>
+export type PortfolioChoice = Pick<PortfolioSummary, 'id' | 'name' | 'currency' | 'transactions'> & { description?: string | null }
 
 /**
  * The portfolio a new trade starts in: the newest trade's, else the first one. `''` is "Main (new)", the portfolio the API

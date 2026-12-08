@@ -17,7 +17,7 @@ type User = ReturnType<typeof userEvent.setup>
 const created = makeStock({ ticker: 'NVDA', name: 'NVIDIA Corporation' })
 const body = (api: StubApi) => api.callsTo('POST /stocks').at(-1)?.body as Record<string, unknown>
 
-async function openNew(post: unknown = created, portfolios: { id: string; name: string }[] = []) {
+async function openNew(post: unknown = created, portfolios: { id: string; name: string; description?: null; currency?: 'USD' | 'THB' | null; transactions?: number }[] = []) {
   const user = userEvent.setup()
   const api = new StubApi({ 'GET /portfolios': { items: portfolios }, 'GET /lists': { items: [] }, 'GET /stocks': { items: [] }, 'POST /stocks': post, [`GET /stocks/${created.id}`]: created })
   renderApp('/stocks/new', api)
@@ -46,17 +46,17 @@ describe('stock form: first buy (create)', () => {
     await user.type(field(/^Price per share/), '200')
     await save(user)
     await waitFor(() => expect(api.callsTo('POST /stocks')).toHaveLength(1))
-    expect(body(api).firstBuy).toEqual({ type: 'buy', date: '2026-11-01', shares: '5', price: '200', currency: 'USD' })
+    expect(body(api).firstBuy).toEqual({ type: 'buy', date: '2026-11-01', shares: '5', price: '200' })
     expect(body(api)).not.toHaveProperty('holding')
   })
 
   it('TC-U-1986 the first buy is sent to the chosen portfolio, the first one by default', async () => {
-    const { user, api } = await openNew(created, [{ id: 'p-dime', name: 'Dime' }, { id: 'p-sbito', name: 'SBITO' }])
+    const { user, api } = await openNew(created, [{ id: 'p-dime', name: 'Dime', description: null, currency: 'USD', transactions: 0 }, { id: 'p-sbito', name: 'SBITO', description: null, currency: 'USD', transactions: 0 }])
     await fillIdentity(user)
     await tick(user)
     expect(screen.getByRole('combobox', { name: 'Portfolio' })).toHaveTextContent('Dime')
     await user.click(screen.getByRole('combobox', { name: 'Portfolio' }))
-    await user.click(await screen.findByRole('option', { name: 'SBITO' }))
+    await user.click(await screen.findByRole('option', { name: /^SBITO/ }))
     fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-01' } })
     await user.type(field(/^Shares/), '5')
     await user.type(field(/^Price per share/), '200')
@@ -145,5 +145,26 @@ describe('stock form: edit stock points to the stock page', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(api.callsTo(`PATCH /stocks/${stock.id}`)).toHaveLength(1))
     expect(api.callsTo(`PATCH /stocks/${stock.id}`)[0]!.body).toEqual({ name: 'The Coca-Cola Company' })
+  })
+
+  it('TC-U-2057 the first-buy card follows the portfolio, has no Cost currency and blocks an unset one', async () => {
+    const { user, api } = await openNew(created, [
+      { id: 'p-thb', name: 'Dime THB', description: null, currency: 'THB', transactions: 0 },
+      { id: 'p-main', name: 'Main', description: null, currency: null, transactions: 0 },
+    ])
+    await fillIdentity(user)
+    await tick(user)
+    expect(screen.queryByRole('radiogroup', { name: 'Currency' })).not.toBeInTheDocument()
+    expect(screen.getAllByText('฿').length).toBeGreaterThan(0)
+    await user.click(screen.getByRole('combobox', { name: 'Portfolio' }))
+    await user.click(await screen.findByRole('option', { name: /^Main/ }))
+    expect(await screen.findByText('Set a currency for Main first.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Set currency' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-01' } })
+    await user.type(field(/^Shares/), '5')
+    await user.type(field(/^Price per share/), '200')
+    await save(user)
+    expect(api.callsTo('POST /stocks')).toHaveLength(0)
+    expect(screen.getByRole('combobox', { name: 'Portfolio' })).toHaveFocus()
   })
 })

@@ -47,7 +47,7 @@ describe('Transaction dialog', () => {
     expect(await d.findByText('After this trade: 20 shares · average $110.0000')).toBeInTheDocument()
     await userEvent.click(d.getByRole('button', { name: 'Add trade' }))
     await waitFor(() => expect(stubs.callsTo(`POST ${base}`)).toHaveLength(1))
-    expect(stubs.callsTo(`POST ${base}`)[0]!.body).toEqual({ type: 'buy', date: localToday(), shares: '10', price: '120', currency: 'USD' })
+    expect(stubs.callsTo(`POST ${base}`)[0]!.body).toEqual({ type: 'buy', date: localToday(), shares: '10', price: '120' })
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Buy added'))
     await waitFor(() => expect(document.activeElement?.getAttribute('data-transaction-menu')).toBe(created.id))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -83,14 +83,16 @@ describe('Transaction dialog', () => {
     await waitFor(() => expect(d.getByLabelText('Shares')).toHaveAttribute('aria-invalid', 'true'))
   })
 
-  it('TC-U-1673 currency locks after the first trade', async () => {
-    const { stubs } = live([entry({ currency: 'THB' })])
+  it('TC-U-1673 currency is fixed by the first trade: no radios, a portfolio in another currency is flagged', async () => {
+    const aa = '00000000-0000-7000-8000-0000000000aa'
+    const { stubs } = live([entry({ currency: 'THB', portfolioId: aa })], {
+      'GET /portfolios': { items: [{ id: aa, name: 'Dime', description: null, currency: 'USD', transactions: 1 }] },
+    })
     open(stubs)
     const d = await openAdd()
     expect(d.queryByRole('radio', { name: 'USD' })).not.toBeInTheDocument()
     expect(d.queryByRole('radio', { name: 'THB' })).not.toBeInTheDocument()
-    expect(d.getByText('THB')).toBeInTheDocument()
-    expect(d.getByText("Set by this stock's first trade.")).toBeInTheDocument()
+    expect(await d.findByText(/This stock's trades are in THB; Dime uses USD\./)).toBeInTheDocument()
   })
 
   it('TC-U-1674 edit sends only changed fields, and nothing when nothing changed', async () => {

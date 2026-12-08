@@ -128,7 +128,6 @@ export default {
     "buyPrice": "Price per share",
     "buyFee": "Fee (optional)",
     "buyNote": "Note (optional)",
-    "costCurrency": "Currency",
     "amountHint": "You can add more trades later on the stock page.",
     "heldNowTrades": "Shares are now tracked as trades.",
     "goToPosition": "Go to Position on the stock page",

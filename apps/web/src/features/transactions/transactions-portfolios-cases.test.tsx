@@ -15,7 +15,7 @@ const D = '00000000-0000-7000-8000-0000000000d1'
 const S = '00000000-0000-7000-8000-0000000000d2'
 const M = '00000000-0000-7000-8000-0000000000d3'
 const NAMES = new Map([[D, 'Dime'], [S, 'SBITO'], [M, 'Main']])
-const portfolios = (...ids: string[]) => ({ items: ids.map((id) => ({ id, name: NAMES.get(id) })) })
+const portfolios = (...ids: string[]) => ({ items: ids.map((id) => ({ id, name: NAMES.get(id), description: null, currency: 'USD', transactions: 1 })) })
 const read = (log: Transaction[]) => ({
   position: positionOf(log),
   positions: [...positionsOf(log).byPortfolio].map(([portfolioId, p]) => ({ portfolioId, position: p })).sort((a, b) => (NAMES.get(a.portfolioId) as string).localeCompare(NAMES.get(b.portfolioId) as string)),
@@ -37,7 +37,7 @@ async function openAdd() {
 const fillSell = async (d: ReturnType<typeof within>, portfolio: string, shares: string) => {
   await userEvent.click(d.getByRole('radio', { name: 'Sell' }))
   await userEvent.click(d.getByRole('combobox', { name: 'Portfolio' }))
-  await userEvent.click(await screen.findByRole('option', { name: portfolio }))
+  await userEvent.click(await screen.findByRole('option', { name: new RegExp(`^${portfolio}`) }))
   await userEvent.type(d.getByLabelText('Shares'), shares)
   await userEvent.type(d.getByLabelText('Price per share'), '10')
   await userEvent.click(d.getByRole('button', { name: 'Add trade' }))
@@ -101,7 +101,7 @@ describe('TC-C-1922..1925 breakdown, column, picker, default', () => {
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent)
     expect(options[0]).toBe('All portfolios')
     if (options.includes('Main')) {
-      await userEvent.click(screen.getByRole('option', { name: 'Main' }))
+      await userEvent.click(screen.getByRole('option', { name: /^Main/ }))
       expect(await within(section()).findByText('No trades in Main.')).toBeInTheDocument()
     }
   })
@@ -111,7 +111,7 @@ describe('TC-C-1922..1925 breakdown, column, picker, default', () => {
     const stubs = api(read(s2), { 'GET /portfolios': portfolios(D, S), [`GET /stocks/${other.id}`]: other, [`GET /stocks/${other.id}/transactions`]: read([t(D, { date: '2026-01-05' })]) })
     const { router } = open(stubs)
     await userEvent.click(await screen.findByRole('combobox', { name: 'Show trades from' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'SBITO' }))
+    await userEvent.click(await screen.findByRole('option', { name: /^SBITO/ }))
     await waitFor(() => expect(within(section()).getByText('1 of 3')).toBeInTheDocument())
     await router.navigate(`/stocks/${other.id}`)
     await waitFor(() => expect(within(section()).getByText('1 trade')).toBeInTheDocument())
@@ -152,7 +152,7 @@ describe('TC-C-1926 and TC-C-1927 editing', () => {
     const d = await openEdit(e)
     expect(d.getByRole('combobox', { name: 'Portfolio' })).toHaveTextContent('Dime')
     await userEvent.click(d.getByRole('combobox', { name: 'Portfolio' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'SBITO' }))
+    await userEvent.click(await screen.findByRole('option', { name: /^SBITO/ }))
     await userEvent.click(d.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(stubs.callsTo(`PATCH ${base}/${e.id}`)).toHaveLength(1))
     expect(stubs.callsTo(`PATCH ${base}/${e.id}`)[0]?.body).toEqual({ portfolioId: S })
@@ -167,7 +167,7 @@ describe('TC-C-1926 and TC-C-1927 editing', () => {
     open(stubs)
     const d = await openEdit(e)
     await userEvent.click(d.getByRole('combobox', { name: 'Portfolio' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'SBITO' }))
+    await userEvent.click(await screen.findByRole('option', { name: /^SBITO/ }))
     await userEvent.click(d.getByRole('button', { name: 'Save changes' }))
     expect(await d.findByText(/Not enough shares in Dime on /)).toBeInTheDocument()
   })

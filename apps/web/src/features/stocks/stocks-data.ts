@@ -186,7 +186,7 @@ export const createStockNewLoader = (api: ApiClient) => async (): Promise<StockN
     readChains(api),
     api.get<{ items: PortfolioChoice[] }>('/portfolios'),
   ])
-  return { lists: lists.items, chains, portfolios: portfolios.items.map(({ id, name }) => ({ id, name })) }
+  return { lists: lists.items, chains, portfolios: portfolios.items.map(({ id, name, description, currency, transactions }) => ({ id, name, description, currency, transactions })) }
 }
 
 export type StockEditData = { chains: ChainChoice[] }

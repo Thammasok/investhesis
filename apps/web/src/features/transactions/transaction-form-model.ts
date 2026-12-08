@@ -15,8 +15,8 @@ import { i18n } from '@/i18n/i18n'
 import { validationText } from '@/i18n/messages'
 import { decimalForInput } from '@/lib/number-format'
 
-export type TransactionField = 'type' | 'portfolio' | 'date' | 'time' | 'shares' | 'price' | 'fee' | 'currency' | 'note'
-export const FIELD_ORDER: readonly TransactionField[] = ['type', 'portfolio', 'date', 'time', 'shares', 'price', 'fee', 'currency', 'note']
+export type TransactionField = 'type' | 'portfolio' | 'date' | 'time' | 'shares' | 'price' | 'fee' | 'note'
+export const FIELD_ORDER: readonly TransactionField[] = ['type', 'portfolio', 'date', 'time', 'shares', 'price', 'fee', 'note']
 
 export type FormValues = {
   type: string
@@ -27,7 +27,6 @@ export type FormValues = {
   shares: string
   price: string
   fee: string
-  currency: TransactionCurrency
   note: string
 }
 export type FieldErrors = Partial<Record<TransactionField, string>>
@@ -38,7 +37,7 @@ export function localToday(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
-export const emptyValues = (today: string, currency: TransactionCurrency, portfolioId = ''): FormValues => ({
+export const emptyValues = (today: string, portfolioId = ''): FormValues => ({
   type: 'buy',
   portfolioId,
   date: today,
@@ -46,7 +45,6 @@ export const emptyValues = (today: string, currency: TransactionCurrency, portfo
   shares: '',
   price: '',
   fee: '',
-  currency,
   note: '',
 })
 
@@ -58,7 +56,6 @@ export const valuesOf = (entry: Transaction): FormValues => ({
   shares: decimalForInput(entry.shares),
   price: decimalForInput(entry.price),
   fee: decimalForInput(entry.fee),
-  currency: entry.currency,
   note: entry.note ?? '',
 })
 
@@ -78,7 +75,6 @@ function candidate(values: FormValues) {
     shares: values.shares.trim(),
     price: values.price.trim(),
     fee: values.fee.trim() || null,
-    currency: values.currency,
     note: values.note,
   }
 }
@@ -150,15 +146,14 @@ export function previewOf(others: readonly Entry[], input: TransactionInput, cur
   return negative ? { kind: 'negative', negative } : { kind: 'after', position: positionOf(full) }
 }
 
-/** POST body: decimal strings only; optional values that are not set are left out. */
-export function createBody(input: TransactionInput, currency: TransactionCurrency, portfolioId = ''): Record<string, string> {
+/** POST body: decimal strings only, never a currency (the API takes it from the portfolio); optional values that are not set are left out. */
+export function createBody(input: TransactionInput, portfolioId = ''): Record<string, string> {
   return {
     type: input.type,
     ...(portfolioId ? { portfolioId } : {}),
     date: input.date,
     shares: input.shares,
     price: input.price,
-    currency,
     ...(input.time ? { time: input.time } : {}),
     ...(input.fee ? { fee: input.fee } : {}),
     ...(input.note ? { note: input.note } : {}),
@@ -168,7 +163,7 @@ export function createBody(input: TransactionInput, currency: TransactionCurrenc
 const sameDecimal = (a: string | null, b: string | null) => (a === null || b === null ? a === b : parseDecimal(a, 4) === parseDecimal(b, 4))
 
 /** PATCH body: only the changed fields; `null` clears time, fee or note. Empty = nothing to save. */
-export function patchBody(input: TransactionInput, entry: Transaction, currency: TransactionCurrency, portfolioId = entry.portfolioId): Record<string, string | null> {
+export function patchBody(input: TransactionInput, entry: Transaction, portfolioId = entry.portfolioId): Record<string, string | null> {
   const time = input.time ?? null
   const fee = input.fee ?? null
   const note = input.note ?? null
@@ -180,9 +175,31 @@ export function patchBody(input: TransactionInput, entry: Transaction, currency:
     ...(!sameDecimal(input.shares, entry.shares) ? { shares: input.shares } : {}),
     ...(!sameDecimal(input.price, entry.price) ? { price: input.price } : {}),
     ...(!sameDecimal(fee, entry.fee) ? { fee } : {}),
-    ...(currency !== entry.currency ? { currency } : {}),
     ...(note !== entry.note ? { note } : {}),
   }
 }
 
 export { TRANSACTION_TYPES }
+
+type Choice = { id: string; name: string; currency?: TransactionCurrency | null }
+
+/**
+ * The currency a new trade will be in: the portfolio's, or the stock's own while there are no portfolios (Main is then
+ * created with it). `null` = the picked portfolio has no currency yet.
+ */
+export function pickedCurrency(portfolios: readonly Choice[], portfolioId: string, stockCurrency: TransactionCurrency): TransactionCurrency | null {
+  if (portfolios.length === 0) return stockCurrency
+  return portfolios.find((p) => p.id === portfolioId)?.currency ?? null
+}
+
+/** The portfolio problem of an add: the picked portfolio has no currency, or its currency is not the one the log already has. */
+export type PortfolioIssue = { kind: 'unset'; portfolioId: string; name: string } | { kind: 'mismatch'; name: string; log: TransactionCurrency; currency: TransactionCurrency }
+
+export function portfolioIssue(portfolios: readonly Choice[], portfolioId: string, logCurrency: TransactionCurrency | null): PortfolioIssue | null {
+  const picked = portfolios.find((p) => p.id === portfolioId)
+  if (!picked) return null
+  const currency = picked.currency ?? null
+  if (currency === null) return { kind: 'unset', portfolioId: picked.id, name: picked.name }
+  if (logCurrency && logCurrency !== currency) return { kind: 'mismatch', name: picked.name, log: logCurrency, currency }
+  return null
+}

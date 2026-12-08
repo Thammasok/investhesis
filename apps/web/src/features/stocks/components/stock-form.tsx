@@ -18,6 +18,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { PortfolioOption } from '@/features/transactions/components/portfolio-option'
+import { issueText, PortfolioProblem } from '@/features/transactions/components/portfolio-problem'
+import { SetCurrencyDialog } from '@/features/transactions/components/set-currency-dialog'
 import type { PortfolioChoice } from '@/features/transactions/types'
 import { serverMessageText } from '@/i18n/messages'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -86,9 +89,11 @@ function interpret(result: StockFormResult, mode: StockFormProps['mode']): { ale
 /** Add stock and Edit stock (ux-design.md): one form, the market and ticker locked in edit mode. */
 const NEW_PORTFOLIO = '__new__'
 
+const symbolOf = (currency: 'USD' | 'THB' | null) => (currency === 'THB' ? '฿' : currency === 'USD' ? '$' : undefined)
+
 export function StockForm(props: StockFormProps) {
   const { t } = useTranslation(['stocks', 'common', 'shares'])
-  const ts = (key: 'dialog.portfolioNew' | 'dialog.portfolioNewHint') => t(key, { ns: 'shares' })
+  const ts = (key: 'dialog.portfolioNew') => t(key, { ns: 'shares' })
   const stock = props.mode === 'edit' ? props.stock : undefined
   const fetcher = useFetcher<StockFormResult>()
   const formRef = useRef<HTMLFormElement>(null)
@@ -100,8 +105,15 @@ export function StockForm(props: StockFormProps) {
   const [alert, setAlert] = useState<FormAlert | null>(null)
   const [focus, setFocus] = useState<Focus | null>(null)
   const [answered, setAnswered] = useState<unknown>(null)
+  const [settingCurrency, setSettingCurrency] = useState<PortfolioChoice | null>(null)
+  const buyPortfolioRef = useRef<HTMLButtonElement | null>(null)
   const pending = fetcher.state !== 'idle'
   const { market } = values
+  const choices = props.mode === 'create' ? props.portfolios : []
+  const costCurrency = costCurrencyOf(values, choices)
+  // A held stock bought into a portfolio with no currency cannot be saved until the currency is set (FR-008).
+  const buyPicked = values.held && values.heldMode === 'trade' ? choices.find((p) => p.id === values.buyPortfolioId) : undefined
+  const buyProblem = buyPicked && buyPicked.currency === null ? buyPicked : null
   const ticker = stock?.ticker ?? values.ticker
 
   const requestFocus = (target: FieldName | 'alert') => setFocus((f) => ({ target, n: (f?.n ?? 0) + 1 }))
@@ -149,6 +161,11 @@ export function StockForm(props: StockFormProps) {
       setChainErrors(checked.chains)
       const first = firstInvalid(checked.errors)
       if (first) requestFocus(first)
+      else if (buyProblem) buyPortfolioRef.current?.focus()
+      return
+    }
+    if (buyProblem) {
+      buyPortfolioRef.current?.focus()
       return
     }
     setErrors({})
@@ -169,9 +186,9 @@ export function StockForm(props: StockFormProps) {
   const cycleDefault = values.economicCycle === '' ? defaultCycle(values.gicsSector) : ''
   const lists = props.mode === 'create' ? props.lists : []
   const portfolios = props.mode === 'create' ? props.portfolios : []
-  const costCurrency = costCurrencyOf(values)
 
   return (
+    <>
     <form ref={formRef} onSubmit={onSubmit} noValidate className={props.inDialog ? 'space-y-6' : 'max-w-4xl space-y-6'}>
       {alert ? (
         <Alert ref={alertRef} variant="destructive" tabIndex={-1} className="outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -497,49 +514,37 @@ export function StockForm(props: StockFormProps) {
                           onValueChange={(v) => set('buyPortfolioId', v === NEW_PORTFOLIO ? '' : v)}
                           disabled={pending || portfolios.length === 0}
                         >
-                          <SelectTrigger id="stock-buyPortfolioId" className="w-full" aria-describedby={portfolios.length === 0 ? 'stock-buyPortfolio-hint' : undefined}>
+                          <SelectTrigger
+                            id="stock-buyPortfolioId"
+                            ref={buyPortfolioRef}
+                            className="w-full"
+                            aria-invalid={buyProblem ? true : undefined}
+                            aria-describedby={[portfolios.length === 0 ? 'stock-buyPortfolio-hint' : '', buyProblem ? 'stock-buyPortfolio-error' : ''].filter(Boolean).join(' ') || undefined}
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {portfolios.length === 0 ? (
                               <SelectItem value={NEW_PORTFOLIO}>{ts('dialog.portfolioNew')}</SelectItem>
                             ) : (
-                              portfolios.map((p) => (
-                                <SelectItem key={p.id} value={p.id}>
-                                  {p.name}
-                                </SelectItem>
-                              ))
+                              portfolios.map((p) => <PortfolioOption key={p.id} portfolio={p} />)
                             )}
                           </SelectContent>
                         </Select>
-                        {portfolios.length === 0 ? <FieldDescription id="stock-buyPortfolio-hint">{ts('dialog.portfolioNewHint')}</FieldDescription> : null}
+                        {portfolios.length === 0 ? <FieldDescription id="stock-buyPortfolio-hint">{t('dialog.portfolioNewHint', { ns: 'shares', currency: costCurrency ?? 'USD' })}</FieldDescription> : null}
+                        {buyProblem ? (
+                          <PortfolioProblem
+                            id="stock-buyPortfolio-error"
+                            message={issueText({ kind: 'unset', portfolioId: buyProblem.id, name: buyProblem.name })}
+                            onSetCurrency={() => setSettingCurrency(buyProblem)}
+                          />
+                        ) : null}
                       </Field>
                       <BuyInput name="buyDate" label={t('form.buyDate')} type="date" required values={values} errors={errors} pending={pending} set={set} max={localToday()} />
                       <BuyInput name="buyTime" label={t('form.buyTime')} type="time" values={values} errors={errors} pending={pending} set={set} />
                       <BuyInput name="buyShares" label={t('form.buyShares')} required decimal values={values} errors={errors} pending={pending} set={set} />
-                      <BuyInput name="buyPrice" label={t('form.buyPrice')} required decimal addon={costCurrency === 'THB' ? '฿' : '$'} values={values} errors={errors} pending={pending} set={set} />
-                      <BuyInput name="buyFee" label={t('form.buyFee')} decimal addon={costCurrency === 'THB' ? '฿' : '$'} values={values} errors={errors} pending={pending} set={set} />
-                      <FieldSet>
-                        <FieldLegend variant="label" id="stock-costCurrency-legend">
-                          {t('form.costCurrency')}
-                        </FieldLegend>
-                        <RadioGroup
-                          value={costCurrency}
-                          onValueChange={(next) => set('costCurrency', next as 'USD' | 'THB')}
-                          aria-labelledby="stock-costCurrency-legend"
-                          disabled={pending}
-                          className="flex gap-4"
-                        >
-                          {(['USD', 'THB'] as const).map((c) => (
-                            <Field key={c} orientation="horizontal" className="w-auto">
-                              <RadioGroupItem value={c} id={`stock-costCurrency-${c}`} />
-                              <FieldLabel htmlFor={`stock-costCurrency-${c}`} className="font-normal">
-                                {c}
-                              </FieldLabel>
-                            </Field>
-                          ))}
-                        </RadioGroup>
-                      </FieldSet>
+                      <BuyInput name="buyPrice" label={t('form.buyPrice')} required decimal addon={symbolOf(costCurrency)} values={values} errors={errors} pending={pending} set={set} />
+                      <BuyInput name="buyFee" label={t('form.buyFee')} decimal addon={symbolOf(costCurrency)} values={values} errors={errors} pending={pending} set={set} />
                       <div className={half}>
                         <BuyInput name="buyNote" label={t('form.buyNote')} values={values} errors={errors} pending={pending} set={set} />
                       </div>
@@ -618,5 +623,7 @@ export function StockForm(props: StockFormProps) {
         </Button>
       </div>
     </form>
+    <SetCurrencyDialog portfolio={settingCurrency} onOpenChange={(open) => !open && setSettingCurrency(null)} returnFocusTo={buyPortfolioRef} />
+    </>
   )
 }

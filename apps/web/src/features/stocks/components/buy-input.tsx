@@ -17,7 +17,7 @@ type Props = {
   type?: 'date' | 'time'
   required?: boolean
   decimal?: boolean
-  addon?: string
+  addon?: string | undefined
   max?: string
 }
 

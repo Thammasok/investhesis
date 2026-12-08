@@ -48,11 +48,9 @@ export type FormValues = {
   buyNote: string
   /** The portfolio of the first buy; `''` when the investor has none yet (the API creates Main). */
   buyPortfolioId: string
-  /** `''` until the investor picks one; then the buy currency follows the market (`costCurrencyOf`). */
-  costCurrency: '' | 'USD' | 'THB'
 }
 
-export type FieldName = Exclude<keyof FormValues, 'listIds' | 'held' | 'heldMode' | 'costCurrency' | 'buyPortfolioId'>
+export type FieldName = Exclude<keyof FormValues, 'listIds' | 'held' | 'heldMode' | 'buyPortfolioId'>
 
 /** The first-buy fields and the trade field each stands for. */
 export const BUY_FIELDS = { buyDate: 'date', buyTime: 'time', buyShares: 'shares', buyPrice: 'price', buyFee: 'fee', buyNote: 'note' } as const
@@ -117,7 +115,6 @@ export const emptyValues = (): FormValues => ({
   buyFee: '',
   buyNote: '',
   buyPortfolioId: '',
-  costCurrency: '',
 })
 
 /** True while the stored cycle is the sector's default rather than the user's choice. */
@@ -148,19 +145,23 @@ export function valuesFromStock(stock: Stock): FormValues {
   }
 }
 
-/** The cost currency in effect: the investor's pick, else the trading currency of the market (USD before a market is chosen). */
-export function costCurrencyOf(values: Pick<FormValues, 'costCurrency' | 'market'>): 'USD' | 'THB' {
-  return values.costCurrency || (values.market ? CURRENCY_BY_MARKET[values.market] : 'USD')
+/**
+ * The currency of the first buy: the picked portfolio's (`null` while it has none), or the market's trading currency while
+ * the investor has no portfolio yet (Main is created with it; USD before a market is chosen).
+ */
+export function costCurrencyOf(values: Pick<FormValues, 'buyPortfolioId' | 'market'>, portfolios: readonly { id: string; currency?: 'USD' | 'THB' | null }[]): 'USD' | 'THB' | null {
+  if (portfolios.length === 0) return values.market ? CURRENCY_BY_MARKET[values.market] : 'USD'
+  return portfolios.find((p) => p.id === values.buyPortfolioId)?.currency ?? null
 }
 
 function emptyValuesBuy() {
-  const { held, heldMode, buyDate, buyTime, buyShares, buyPrice, buyFee, buyNote, buyPortfolioId, costCurrency } = emptyValues()
-  return { held, heldMode, buyDate, buyTime, buyShares, buyPrice, buyFee, buyNote, buyPortfolioId, costCurrency }
+  const { held, heldMode, buyDate, buyTime, buyShares, buyPrice, buyFee, buyNote, buyPortfolioId } = emptyValues()
+  return { held, heldMode, buyDate, buyTime, buyShares, buyPrice, buyFee, buyNote, buyPortfolioId }
 }
 
 /** The first buy as the transaction form's values: the date defaults to today, the currency to the market's. */
 function tradeValues(v: FormValues, today: string): TradeValues {
-  return { ...emptyTrade(today, costCurrencyOf(v)), date: v.buyDate || today, time: v.buyTime, shares: v.buyShares, price: v.buyPrice, fee: v.buyFee, note: v.buyNote }
+  return { ...emptyTrade(today), date: v.buyDate || today, time: v.buyTime, shares: v.buyShares, price: v.buyPrice, fee: v.buyFee, note: v.buyNote }
 }
 
 /** What a ticked box sends: a first buy, or a held mark with no amount. */
@@ -232,7 +233,7 @@ export function checkValues(values: FormValues, today: string = localToday()): C
   const trade = values.held && values.heldMode === 'trade' ? checkTrade(tradeValues(values, today), today) : null
   const allChosen = values.chains.every(rowChosen)
   if (result.success && allChosen && (!trade || trade.ok)) {
-    const held: HeldChoice = !values.held ? null : trade?.ok ? { kind: 'trade', body: tradeBody(trade.input, costCurrencyOf(values), values.buyPortfolioId) } : { kind: 'unknown' }
+    const held: HeldChoice = !values.held ? null : trade?.ok ? { kind: 'trade', body: tradeBody(trade.input, values.buyPortfolioId) } : { kind: 'unknown' }
     return { ok: true, input: result.data, held }
   }
   const errors: FieldErrors = {}

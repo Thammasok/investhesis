@@ -19,7 +19,7 @@ export type TransactionActionResult =
       /** The stock or the trade is gone: nothing more can be saved here. */
       gone?: boolean
       /** The server's refusal, so the dialog can tell a delete that a later sell blocks. */
-      code?: 'negative_position' | 'currency_mismatch' | 'transaction_limit' | 'portfolio_gone'
+      code?: 'negative_position' | 'currency_mismatch' | 'portfolio_currency_unset' | 'transaction_limit' | 'portfolio_gone'
       /** For `negative_position`: the portfolio that would go below 0 and the day, so the dialog can name it. */
       portfolioId?: string
       date?: string
@@ -87,7 +87,13 @@ export async function changeTransaction(api: ApiClient, stockId: string, intent:
       }
       if (error.code === 'currency_mismatch') {
         const message = i18n.t('shares:errors.currencyMismatch', { currency: extension(error.body, 'currency') })
-        return { intent, ok: false, code: 'currency_mismatch', message, errors: [{ field: 'currency', message }] }
+        return { intent, ok: false, code: 'currency_mismatch', message, errors: [{ field: 'portfolio', message }] }
+      }
+      if (error.code === 'portfolio_currency_unset') {
+        // The dialog words it with the portfolio's name, which it knows and the answer does not carry.
+        const portfolioId = extension(error.body, 'portfolioId')
+        const message = i18n.t('shares:dialog.portfolioUnset', { name: '' })
+        return { intent, ok: false, code: 'portfolio_currency_unset', ...(portfolioId ? { portfolioId } : {}), message, errors: [{ field: 'portfolio', message }] }
       }
       if (error.code === 'transaction_limit') {
         return { intent, ok: false, code: 'transaction_limit', message: i18n.t('shares:section.limit', { limit: Number(extension(error.body, 'limit')) || 1000 }) }

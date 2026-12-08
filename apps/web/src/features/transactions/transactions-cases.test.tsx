@@ -63,7 +63,7 @@ describe('the form model agrees with the domain', () => {
     const over = transactionInput({ today }).parse({ type: 'sell', date: '2026-06-02', shares: '25', price: '1' })
     const neg = previewOf(log, over, 'USD')
     expect(neg).toEqual({ kind: 'negative', negative: { date: '2026-06-02', held: '20' } })
-    const bad = checkValues({ ...emptyValues(today, 'USD'), shares: '0', price: '1' }, today)
+    const bad = checkValues({ ...emptyValues(today), shares: '0', price: '1' }, today)
     expect(bad.ok).toBe(false)
   })
 
@@ -92,9 +92,9 @@ describe('the form model agrees with the domain', () => {
 
   it('TC-C-1615 bodies carry only what was typed', () => {
     const input = transactionInput({ today }).parse({ type: 'buy', date: '2026-06-01', shares: '3', price: '4' })
-    expect(createBody(input, 'USD')).toEqual({ type: 'buy', date: '2026-06-01', shares: '3', price: '4', currency: 'USD' })
+    expect(createBody(input)).toEqual({ type: 'buy', date: '2026-06-01', shares: '3', price: '4' })
     const stored = buy({ shares: '3.0000', price: '4.0000' })
-    expect(patchBody(input, stored, 'USD')).toEqual({ date: '2026-06-01' })
+    expect(patchBody(input, stored)).toEqual({ date: '2026-06-01' })
   })
 })
 

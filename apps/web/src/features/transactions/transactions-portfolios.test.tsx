@@ -13,7 +13,7 @@ const D = '00000000-0000-7000-8000-0000000000d1'
 const S = '00000000-0000-7000-8000-0000000000d2'
 const M = '00000000-0000-7000-8000-0000000000d3'
 const NAMES = new Map([[D, 'Dime'], [S, 'SBITO'], [M, 'Main']])
-const portfolios = (...ids: string[]) => ({ items: ids.map((id) => ({ id, name: NAMES.get(id) })) })
+const portfolios = (...ids: string[]) => ({ items: ids.map((id) => ({ id, name: NAMES.get(id), description: null, currency: 'USD', transactions: 1 })) })
 /** The API's answer: positions per portfolio in name order, newest trade first. */
 const read = (log: Transaction[]) => ({
   position: positionOf(log),
@@ -65,7 +65,7 @@ describe('stock page with portfolios', () => {
     expect(within(section()).getByText('6 trades')).toBeInTheDocument()
     const before = stubs.calls.length
     await userEvent.click(picker)
-    await userEvent.click(await screen.findByRole('option', { name: 'SBITO' }))
+    await userEvent.click(await screen.findByRole('option', { name: /^SBITO/ }))
     await waitFor(() => expect(within(section()).getByText('2 of 6')).toBeInTheDocument())
     expect(within(section()).getAllByRole('row')).toHaveLength(3)
     expect(stubs.calls.length).toBe(before)
@@ -108,7 +108,7 @@ describe('trade dialog with portfolios', () => {
     const d = await openAdd()
     await userEvent.click(d.getByRole('radio', { name: 'Sell' }))
     await userEvent.click(d.getByRole('combobox', { name: 'Portfolio' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'SBITO' }))
+    await userEvent.click(await screen.findByRole('option', { name: /^SBITO/ }))
     await userEvent.type(d.getByLabelText('Shares'), '5')
     await userEvent.type(d.getByLabelText('Price per share'), '10')
     await userEvent.click(d.getByRole('button', { name: 'Add trade' }))
