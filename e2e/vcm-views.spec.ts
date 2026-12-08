@@ -145,7 +145,13 @@ test.describe('Graph actions, description clamp, empty states and history', () =
     await expect(gview(page).getByRole('link', { name: /^AAPL/ })).toBeVisible()
     await chooseFromMenu(page, VCM.oil, 'Move up')
     await expect(page.getByRole('region', { name: 'Graph of Oil & Gas' })).toBeVisible()
-    await gview(page).getByRole('link', { name: /^AAPL/ }).focus()
+    // The move re-reads the chains and redraws the canvas; focus the node again until it keeps focus.
+    await settled(page)
+    const aapl = gview(page).getByRole('link', { name: /^AAPL/ })
+    await expect(async () => {
+      await aapl.focus()
+      await expect(aapl).toBeFocused({ timeout: 1000 })
+    }).toPass()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(new RegExp(`/stocks/${seed.stocks['AAPL']?.id}`))
     await page.getByRole('link', { name: /Oil & Gas/ }).click()
