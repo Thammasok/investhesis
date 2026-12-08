@@ -104,7 +104,7 @@ function FilterSection({ filter, options, picked, open, onOpenChange, onToggle, 
                   onCheckedChange={() => onToggle(option.value)}
                 />
                 <Label htmlFor={id} className="flex flex-1 cursor-pointer items-center gap-2 font-normal">
-                  <span className={cn(option.value === null && 'italic')}>{text}</span>
+                  <span className={cn((option.value === null || (filter.key === 'portfolio' && option.value === '')) && 'italic')}>{text}</span>
                   <span
                     aria-hidden="true"
                     className={cn('ml-auto tabular-nums', option.count === 0 && 'text-muted-foreground')}

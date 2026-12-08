@@ -19,7 +19,7 @@ export function valueLabel(
   portfolioNames: ReadonlyMap<string, string> = NO_NAMES,
 ): string {
   const labels = lensLabels(t)
-  if (key === 'portfolio') return value === null ? loose(t)('filters:notHeldAnywhere') : (portfolioNames.get(value) ?? value)
+  if (key === 'portfolio') return value === null || value === '' ? loose(t)('filters:notHeldAnywhere') : (portfolioNames.get(value) ?? value)
   if (value === null) return labels.notSet
   if (key === 'valueChain' || key === 'valueChainPosition') return labels.chainValue(key, value, chainNames)
   if (key === 'held') return labels.holdingState(value === 'yes' ? 'held' : 'notHeld')
