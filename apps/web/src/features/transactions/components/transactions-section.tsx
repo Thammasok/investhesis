@@ -187,6 +187,8 @@ export function TransactionsSection() {
   // The picker and the column exist only for a stock traded in 2+ portfolios. The choice is state of this stock's page.
   const spans = new Set(all.map((e) => e.portfolioId)).size >= 2
   const [pick, setPick] = useState<{ stockId: string; id: string }>({ stockId: stock.id, id: ALL })
+  // Another stock starts at All portfolios again: a choice made for stock A is gone when A is opened later.
+  if (pick.stockId !== stock.id) setPick({ stockId: stock.id, id: ALL })
   const picked = pick.stockId === stock.id && spans && all.some((e) => e.portfolioId === pick.id) ? pick.id : ALL
   const entries = picked === ALL ? all : all.filter((e) => e.portfolioId === picked)
   const full = all.length >= MAX_TRANSACTIONS_PER_STOCK

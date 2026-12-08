@@ -47,7 +47,7 @@ async function seed() {
 }
 
 describe('portfolio move and delete', () => {
-  it.each(['lockStockRows', 'moveEntries', 'stockIdsIn'])('TC-A-1960 a fault %s mid-move leaves both portfolios and both caches unchanged', async (fn) => {
+  it.each(['lockStockRows', 'moveEntries', 'stockIdsIn'])('TC-A-1960 and TC-A-1935 a fault %s mid-move leaves both portfolios and both caches unchanged', async (fn) => {
     const { id, app, a, b } = await seed()
     const before = await state(id)
     for (const after of [false, true]) {
@@ -69,7 +69,7 @@ describe('portfolio move and delete', () => {
     expect(s.holdings.map((h) => h.shares)).toEqual(['11.0000', '12.0000'])
   })
 
-  it('TC-A-1962 a delete racing an add of a trade into the same portfolio: exactly one wins (20 runs)', async () => {
+  it('TC-A-1962 and TC-A-1933 a delete racing an add of a trade into the same portfolio: exactly one wins (20 runs)', async () => {
     for (let i = 0; i < 20; i++) {
       const id = newUserId()
       const app = await t.appFor(id)

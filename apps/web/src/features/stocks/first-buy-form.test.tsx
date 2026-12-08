@@ -65,6 +65,20 @@ describe('stock form: first buy (create)', () => {
     expect(body(api).firstBuy).toMatchObject({ portfolioId: 'p-sbito' })
   })
 
+  it('TC-C-1928 with no portfolio the card offers Main (new) with its hint and sends no portfolioId', async () => {
+    const { user, api } = await openNew()
+    await fillIdentity(user)
+    await tick(user)
+    expect(screen.getByRole('combobox', { name: 'Portfolio' })).toHaveTextContent('Main (new)')
+    expect(screen.getByText(/first portfolio is created with this trade/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: '2026-11-01' } })
+    await user.type(field(/^Shares/), '5')
+    await user.type(field(/^Price per share/), '200')
+    await save(user)
+    await waitFor(() => expect(api.callsTo('POST /stocks')).toHaveLength(1))
+    expect(body(api).firstBuy).not.toHaveProperty('portfolioId')
+  })
+
   it('TC-U-1681 Amount not recorded sends holding {} and no firstBuy', async () => {
     const { user, api } = await openNew()
     await fillIdentity(user)

@@ -11,7 +11,7 @@ const STAMP = '2026-01-01T00:00:00.000Z'
 const dime: PortfolioSummary = { id: 'd', name: 'Dime', description: null, createdAt: STAMP, updatedAt: STAMP, heldStocks: 200, transactions: 400, costBasis: { USD: '1000000.00', THB: null } }
 
 describe('portfolio detail timing', () => {
-  it('TC-C-1983: /portfolios/:id draws 200 held stocks within 300 ms of its data', async () => {
+  it('TC-C-1983 and TC-C-1939: /portfolios/:id draws 200 held stocks within 300 ms of its data', async () => {
     const stocks = Array.from({ length: 200 }, (_, i) =>
       makeStock({ id: `s${i}`, ticker: `T${String(i).padStart(3, '0')}`, name: `Company ${i}`, portfolios: [{ portfolioId: 'd', shares: String(i + 1), averageCost: '12.5000', costCurrency: 'USD' }] }),
     )

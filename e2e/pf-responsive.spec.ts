@@ -16,4 +16,17 @@ test.describe('TC-E-1921 portfolio screens at 360 px', () => {
     const box = await page.getByRole('dialog').boundingBox()
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360)
   })
+
+  test('TC-E-1922: every screen at 360 px has no sideways scroll, the detail is stacked rows and dialogs fit', async ({ page }) => {
+    const { user, portfolios } = await seedPfA()
+    await openPf(page, user, `/portfolios/${portfolios.Dime.id}`)
+    await expect(page.locator('ul.sm\\:hidden').first()).toBeVisible()
+    await expect(page.locator('table').first()).toBeHidden()
+    await openPf(page, user)
+    await page.getByRole('button', { name: 'New portfolio' }).first().click()
+    const box = await page.getByRole('dialog').boundingBox()
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
 })

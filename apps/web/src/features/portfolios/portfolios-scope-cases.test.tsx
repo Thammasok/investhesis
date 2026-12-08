@@ -121,6 +121,15 @@ describe('TC-C-1912..1914 the portfolio filter', () => {
     expect(router.state.location.search).toBe('?portfolio=sbito&portfolio=&portfolio=gone')
   })
 
+  it('TC-U-1965 an unknown portfolio id is dropped with one note, the address is not rewritten and every stock shows', async () => {
+    const { router } = renderApp('/stocks?portfolio=zzz', api())
+    await screen.findByRole('heading', { level: 1, name: 'Stocks' })
+    const table = await screen.findByRole('table')
+    await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(4))
+    expect(screen.getAllByText(/"zzz" isn't one of your portfolios/)).toHaveLength(1)
+    expect(router.state.location.search).toBe('?portfolio=zzz')
+  })
+
   it.each(['/lists/l1', '/concentration', '/chains', '/portfolios/dime'])('TC-C-1914 %s has the Portfolio section', async (path) => {
     const stub = api()
     stub.on('GET /stocks', { items: stocks().map((x) => ({ ...x, listIds: ['l1'] })) })
