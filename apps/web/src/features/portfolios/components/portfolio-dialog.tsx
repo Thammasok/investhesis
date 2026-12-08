@@ -1,5 +1,6 @@
 import { PORTFOLIO_CURRENCIES, PORTFOLIO_DESCRIPTION_MAX, PORTFOLIO_NAME_MAX, type PortfolioCurrency } from '@investhesis/domain'
-import { Loader2Icon } from 'lucide-react'
+import { Command as CommandPrimitive } from 'cmdk'
+import { ChevronDownIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useFetcher } from 'react-router'
@@ -7,9 +8,10 @@ import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Command, CommandItem, CommandList } from '@/components/ui/command'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
 import { asJson, checkPortfolio, type PortfolioActionResult } from '../portfolios-data'
 
@@ -25,7 +27,7 @@ type Props = {
   onSaved: (result: Extract<PortfolioActionResult, { ok: true }>) => void
   /** Where the form submits: omit on the Portfolios pages; another route (the trade dialog) passes `/portfolios`. */
   action?: string | undefined
-  /** `currency` opens with the Currency group focused instead of Name (Set currency). */
+  /** `currency` opens with the Currency control focused instead of Name (Set currency). */
   focus?: 'currency' | undefined
 }
 
@@ -52,7 +54,8 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
   const { t } = useTranslation(['portfolios', 'common'])
   const fetcher = useFetcher<PortfolioActionResult>()
   const nameRef = useRef<HTMLInputElement>(null)
-  const firstRadio = useRef<HTMLButtonElement>(null)
+  const currencyRef = useRef<HTMLButtonElement>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const sending = useRef(false)
   const handled = useRef<unknown>(null)
   const [name, setName] = useState(portfolio?.name ?? '')
@@ -70,6 +73,7 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
   const raceLocked = serverError?.locked === true
   const locked = mode === 'edit' && ((stored !== null && (portfolio?.transactions ?? 0) > 0) || raceLocked)
   const shownCurrency = raceLocked ? (stored ?? '') : currency
+  const label = t('portfolios:currency.label')
   const hint = locked ? t('portfolios:currency.locked') : mode === 'edit' && stored === null ? t('portfolios:currency.notSetHint') : t('portfolios:currency.hint')
 
   useEffect(() => {
@@ -80,12 +84,12 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
       onDone()
       onSaved(result)
     } else if (result.field === 'name') nameRef.current?.focus()
-    // The radios are disabled after a lock race, so the group's error text takes focus (tabIndex -1).
+    // The control is disabled after a lock race, so its error text takes focus (tabIndex -1).
     else if (result.locked) document.getElementById('portfolio-currency-error')?.focus()
   })
 
   useEffect(() => {
-    if (focus === 'currency') firstRadio.current?.focus()
+    if (focus === 'currency') currencyRef.current?.focus()
   }, [focus])
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -101,7 +105,7 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
       })
       if (!checked.ok) {
         if (checked.field === 'name') nameRef.current?.focus()
-      } else firstRadio.current?.focus()
+      } else currencyRef.current?.focus()
       return
     }
     setClientErrors({})
@@ -162,36 +166,54 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
           </FieldError>
         ) : null}
       </Field>
-      <FieldSet data-field="currency" data-invalid={currencyError ? true : undefined}>
-        <FieldLegend variant="label" id="portfolio-currency-legend">
-          {t('portfolios:currency.label')}
-        </FieldLegend>
-        <RadioGroup
-          value={shownCurrency}
-          onValueChange={(v) => {
-            setCurrency(v as PortfolioCurrency)
-            setClientErrors({})
-          }}
-          aria-labelledby="portfolio-currency-legend"
-          aria-describedby={currencyError ? 'portfolio-currency-hint portfolio-currency-error' : 'portfolio-currency-hint'}
-          aria-invalid={currencyError ? true : undefined}
-          disabled={locked || pending}
-          className="flex gap-4"
-        >
-          {PORTFOLIO_CURRENCIES.map((c, index) => (
-            <Field key={c} orientation="horizontal" className="w-auto">
-              <RadioGroupItem ref={index === 0 ? firstRadio : undefined} value={c} id={`portfolio-currency-${c}`} />
-              <FieldLabel htmlFor={`portfolio-currency-${c}`} className="font-normal">
-                {c}
-              </FieldLabel>
-            </Field>
-          ))}
-        </RadioGroup>
+      <Field data-invalid={currencyError ? true : undefined}>
+        <FieldLabel htmlFor="portfolio-currency">{label}</FieldLabel>
+        <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              id="portfolio-currency"
+              ref={currencyRef}
+              type="button"
+              role="combobox"
+              variant="outline"
+              aria-expanded={pickerOpen}
+              aria-invalid={currencyError ? true : undefined}
+              aria-describedby={currencyError ? 'portfolio-currency-hint portfolio-currency-error' : 'portfolio-currency-hint'}
+              disabled={locked || pending}
+              className="w-full justify-between font-normal"
+            >
+              <span className={shownCurrency ? '' : 'text-muted-foreground'}>{shownCurrency || t('portfolios:currency.notSet')}</span>
+              <ChevronDownIcon aria-hidden="true" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start" aria-label={label}>
+            <Command>
+              {/* No visible search for two options; the hidden input keeps arrow keys and typeahead (U, T) working. */}
+              <CommandPrimitive.Input className="sr-only" aria-label={label} />
+              <CommandList label={label}>
+                  {PORTFOLIO_CURRENCIES.map((c) => (
+                    <CommandItem
+                      key={c}
+                      value={c}
+                      data-checked={shownCurrency === c}
+                      onSelect={() => {
+                        setCurrency(c)
+                        setClientErrors({})
+                        setPickerOpen(false)
+                      }}
+                    >
+                      {c}
+                    </CommandItem>
+                  ))}
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
         <FieldDescription id="portfolio-currency-hint">{hint}</FieldDescription>
         {currencyError ? <FieldError id="portfolio-currency-error" role={undefined} tabIndex={-1} className="outline-none">
             {currencyError}
           </FieldError> : null}
-      </FieldSet>
+      </Field>
       <Field data-invalid={descriptionError ? true : undefined}>
         <FieldLabel htmlFor="portfolio-description">{t('portfolios:dialog.description')}</FieldLabel>
         <Textarea

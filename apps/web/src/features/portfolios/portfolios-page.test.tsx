@@ -7,6 +7,7 @@ import { ApiError } from '@/lib/api-client'
 import { renderApp } from '@/test/render-app'
 import { makeStock } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
+import { pickCurrency } from '@/test/currency'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -66,7 +67,7 @@ describe('portfolios page', () => {
     await userEvent.click((await screen.findAllByRole('button', { name: 'New portfolio' }))[0] as HTMLElement)
     const dialog = await screen.findByRole('dialog', { name: 'New portfolio' })
     await userEvent.type(within(dialog).getByLabelText('Name'), 'dime')
-    await userEvent.click(within(dialog).getByRole('radio', { name: 'USD' }))
+    await pickCurrency(within(dialog), 'USD')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
     expect(await within(dialog).findByText(/"Dime" already exists\./)).toBeInTheDocument()
     expect(within(dialog).getByRole('link', { name: 'Open Dime' })).toHaveAttribute('href', '/portfolios/A')
@@ -86,7 +87,7 @@ describe('portfolios page', () => {
     await userEvent.click((await screen.findAllByRole('button', { name: 'New portfolio' }))[0] as HTMLElement)
     const dialog = await screen.findByRole('dialog', { name: 'New portfolio' })
     await userEvent.type(within(dialog).getByLabelText('Name'), '  Nova ')
-    await userEvent.click(within(dialog).getByRole('radio', { name: 'USD' }))
+    await pickCurrency(within(dialog), 'USD')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
     expect(stub.callsTo('POST /portfolios')[0]?.body).toEqual({ name: 'Nova', currency: 'USD' })
     await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Nova' })).toHaveFocus())

@@ -4,6 +4,7 @@ import { transactionInput, type PortfolioCurrency } from '@investhesis/domain'
 import { describe, expect, it, vi } from 'vitest'
 import { answer, api, entry, open, section, stock } from './test-helpers'
 import { createBody, patchBody } from './transaction-form-model'
+import { pickCurrency } from '@/test/currency'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -40,7 +41,7 @@ describe('trade dialog: the portfolio decides the currency', () => {
   it('TC-U-2050 the dialog has no Currency field; options read name · currency', async () => {
     open(api(log(), { 'GET /portfolios': { items: [DIME, DIME_THB] } }))
     const d = await openAdd()
-    expect(d.queryByRole('radiogroup', { name: 'Currency' })).not.toBeInTheDocument()
+    expect(d.queryByRole('combobox', { name: 'Currency' })).not.toBeInTheDocument()
     expect(d.queryByText('Currency')).not.toBeInTheDocument()
     await userEvent.click(d.getByRole('combobox', { name: 'Portfolio' }))
     expect(await screen.findByRole('option', { name: 'Dime · USD' })).toBeInTheDocument()
@@ -97,7 +98,7 @@ describe('trade dialog: the portfolio decides the currency', () => {
     await fill(d)
     await userEvent.click(d.getByRole('button', { name: 'Set currency' }))
     const nested = within(await screen.findByRole('dialog', { name: 'Edit portfolio' }))
-    await userEvent.click(nested.getByRole('radio', { name: 'THB' }))
+    await pickCurrency(nested, 'THB')
     await userEvent.click(nested.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit portfolio' })).not.toBeInTheDocument())
     await waitFor(() => expect(d.queryByText('Set a currency for Main first.')).not.toBeInTheDocument())

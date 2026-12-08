@@ -6,6 +6,7 @@ import { ApiError } from '@/lib/api-client'
 import { toEnglish, toThai, englishLeaks } from '@/i18n/cases-helpers'
 import { makeStock } from '@/test/stock-fixtures'
 import { answer, api, entry, open, section, stock } from './test-helpers'
+import { pickCurrency } from '@/test/currency'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
@@ -60,7 +61,7 @@ describe('the Portfolio field', () => {
     stubs.on(`PATCH ${base}/${e.id}`, () => ({ transaction: e, position: answer([e]).position }))
     open(stubs)
     const d = await openAdd()
-    expect(d.queryByRole('radiogroup', { name: /currency/i })).not.toBeInTheDocument()
+    expect(d.queryByRole('combobox', { name: /currency/i })).not.toBeInTheDocument()
     await fill(d)
     await userEvent.click(d.getByRole('button', { name: 'Add trade' }))
     await waitFor(() => expect(stubs.callsTo(`POST ${base}`)).toHaveLength(1))
@@ -74,7 +75,7 @@ describe('the Portfolio field', () => {
     await userEvent.click(menu)
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
     const edit = within(await screen.findByRole('dialog'))
-    expect(edit.queryByRole('radiogroup', { name: /currency/i })).not.toBeInTheDocument()
+    expect(edit.queryByRole('combobox', { name: /currency/i })).not.toBeInTheDocument()
     await userEvent.clear(edit.getByLabelText('Price per share'))
     await userEvent.type(edit.getByLabelText('Price per share'), '99')
     await userEvent.click(edit.getByRole('button', { name: 'Save changes' }))
@@ -183,7 +184,7 @@ describe('Set currency nested in the trade dialog', () => {
     const field = d.getByLabelText('Shares')
     await userEvent.click(d.getByRole('button', { name: 'Set currency' }))
     const nested = within(await screen.findByRole('dialog', { name: 'Edit portfolio' }))
-    await userEvent.click(nested.getByRole('radio', { name: 'THB' }))
+    await pickCurrency(nested, 'THB')
     await userEvent.click(nested.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit portfolio' })).not.toBeInTheDocument())
     await waitFor(() => expect(d.queryByText(/Set a currency for Main first/)).not.toBeInTheDocument())
@@ -210,7 +211,7 @@ describe('Set currency nested in the trade dialog', () => {
     nested.getByLabelText('Name').focus()
     for (let i = 0; i < 5; i++) {
       const el = document.activeElement as HTMLElement
-      order.push(el.getAttribute('role') === 'radio' ? 'Currency' : (el.id === 'portfolio-name' ? 'Name' : el.id === 'portfolio-description' ? 'Description' : (el.textContent ?? '').trim()))
+      order.push(el.getAttribute('role') === 'combobox' ? 'Currency' : (el.id === 'portfolio-name' ? 'Name' : el.id === 'portfolio-description' ? 'Description' : (el.textContent ?? '').trim()))
       await userEvent.tab()
     }
     expect(order).toEqual(['Name', 'Currency', 'Description', 'Cancel', 'Save'])
@@ -229,7 +230,7 @@ describe('Set currency nested in the trade dialog', () => {
     expect(await d.findByText(/Set a currency for Main first/)).toBeInTheDocument()
     await userEvent.click(d.getByRole('button', { name: 'Set currency' }))
     const nested = within(await screen.findByRole('dialog', { name: 'Edit portfolio' }))
-    await userEvent.click(nested.getByRole('radio', { name: 'USD' }))
+    await pickCurrency(nested, 'USD')
     await userEvent.click(nested.getByRole('button', { name: 'Save' }))
     expect(await d.findByText(/After this buy in Main: 5 shares · avg \$4,100/)).toBeInTheDocument()
     expect(d.getByLabelText('Shares')).toBe(shares)

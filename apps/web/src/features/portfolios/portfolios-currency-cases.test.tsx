@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { ApiError } from '@/lib/api-client'
 import { renderApp } from '@/test/render-app'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
+import { currencyBox, pickCurrency } from '@/test/currency'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 beforeEach(() => {
@@ -38,25 +39,32 @@ const openEdit = async (name: string) => {
   await userEvent.click(await screen.findByRole('menuitem', { name: /(Edit…|แก้ไข…)/ }))
   return within(await screen.findByRole('dialog'))
 }
-const group = (d: ReturnType<typeof within>) => d.getByRole('radiogroup')
+const group = (d: ReturnType<typeof within>) => currencyBox(d)
 
-describe('New portfolio: the Currency group', () => {
-  it('TC-C-2000 shows a labelled group with USD and THB, none checked, the hint, and sends no request on open', async () => {
+describe('New portfolio: the Currency combobox', () => {
+  it('TC-C-2000 shows a labelled combobox with USD and THB, none chosen, the hint, and sends no request on open', async () => {
     const stub = api([])
     renderApp('/portfolios', stub)
     await screen.findAllByRole('button', { name: 'New portfolio' })
     const before = stub.calls.length
     const d = await openNew()
     expect(stub.calls.length).toBe(before)
-    const g = d.getByRole('radiogroup', { name: 'Currency' })
-    expect(g.getAttribute('aria-labelledby')).toBe('portfolio-currency-legend')
-    expect(within(g).getAllByRole('radio').map((r) => [r.textContent, r.getAttribute('aria-checked')])).toEqual([['', 'false'], ['', 'false']])
-    expect(within(g).getByRole('radio', { name: 'USD' })).toBeInTheDocument()
-    expect(within(g).getByRole('radio', { name: 'THB' })).toBeInTheDocument()
+    const g = d.getByRole('combobox', { name: 'Currency' })
+    expect(g).toHaveAttribute('aria-expanded', 'false')
+    expect(g).toHaveTextContent('Currency not set')
     expect(g).toHaveAccessibleDescription('Trades in this portfolio use this currency.')
+    await userEvent.click(g)
+    const options = await screen.findAllByRole('option')
+    expect(options.map((o) => [o.textContent, o.getAttribute('data-checked')])).toEqual([['USD', 'false'], ['THB', 'false']])
+    expect(screen.getByRole('listbox', { name: 'Currency' })).toBeInTheDocument()
+    // Esc closes only the list; the dialog stays and the trigger has focus again.
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('option')).not.toBeInTheDocument())
+    expect(screen.getByRole('dialog', { name: 'New portfolio' })).toBeInTheDocument()
+    await waitFor(() => expect(g).toHaveFocus())
   })
 
-  it('TC-C-2001 a missing currency is a field error on the group with focus on the first radio and no request', async () => {
+  it('TC-C-2001 a missing currency is a field error on the group with focus on the combobox and no request', async () => {
     const stub = api([])
     renderApp('/portfolios', stub)
     const d = await openNew()
@@ -69,11 +77,11 @@ describe('New portfolio: the Currency group', () => {
     expect(g.getAttribute('aria-describedby')).toBe('portfolio-currency-hint portfolio-currency-error')
     expect(error).not.toHaveAttribute('role')
     expect(error.id).toBe('portfolio-currency-error')
-    expect(d.getByRole('radio', { name: 'USD' })).toHaveFocus()
+    expect(g).toHaveFocus()
     expect(stub.callsTo('POST /portfolios')).toHaveLength(0)
   })
 
-  it('TC-C-2002 picking with the arrow keys and Space clears the error and sends one body without an empty description', async () => {
+  it('TC-C-2002 picking with Enter, the arrow keys and Enter clears the error and sends one body without an empty description', async () => {
     const stub = api([])
     stub.on('POST /portfolios', () => pf('n', 'Dime', { currency: 'THB' }))
     renderApp('/portfolios', stub)
@@ -81,10 +89,14 @@ describe('New portfolio: the Currency group', () => {
     await userEvent.type(d.getByLabelText('Name'), 'Dime')
     await userEvent.click(d.getByRole('button', { name: 'Create' }))
     await d.findByText('Choose a currency.')
-    await userEvent.keyboard('{ArrowRight}')
-    await waitFor(() => expect(d.getByRole('radio', { name: 'THB' })).toHaveFocus())
-    await userEvent.keyboard(' ')
-    await waitFor(() => expect(d.getByRole('radio', { name: 'THB' })).toBeChecked())
+    expect(currencyBox(d)).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await screen.findByRole('option', { name: 'THB' })
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(screen.getByRole('option', { name: 'THB' })).toHaveAttribute('aria-selected', 'true'))
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(currencyBox(d)).toHaveTextContent('THB'))
+    await waitFor(() => expect(currencyBox(d)).toHaveFocus())
     expect(d.queryByText('Choose a currency.')).not.toBeInTheDocument()
     await userEvent.click(d.getByRole('button', { name: 'Create' }))
     await waitFor(() => expect(stub.callsTo('POST /portfolios')).toHaveLength(1))
@@ -108,17 +120,17 @@ describe('New portfolio: the Currency group', () => {
     renderApp('/portfolios', stub)
     let d = await openNew()
     await userEvent.type(d.getByLabelText('Name'), 'Typed')
-    await userEvent.click(d.getByRole('radio', { name: 'THB' }))
+    await pickCurrency(d, 'THB')
     await userEvent.click(d.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     d = await openNew()
     expect(d.getByLabelText('Name')).toHaveValue('')
-    expect(within(group(d)).getAllByRole('radio').every((r) => r.getAttribute('aria-checked') === 'false')).toBe(true)
+    expect(group(d)).toHaveTextContent('Currency not set')
     expect(stub.calls.filter((c) => c.method !== 'GET')).toHaveLength(0)
   })
 })
 
-describe('Edit portfolio: the Currency group', () => {
+describe('Edit portfolio: the Currency combobox', () => {
   it.each<[string, PortfolioSummary, { checked: string | null; disabled: boolean; hint: RegExp }]>([
     ['(NULL, 0)', pf('a', 'Alpha'), { checked: null, disabled: false, hint: /^Set the currency new trades/ }],
     ['(NULL, 5)', pf('a', 'Alpha', { transactions: 5 }), { checked: null, disabled: false, hint: /^Set the currency new trades/ }],
@@ -127,15 +139,15 @@ describe('Edit portfolio: the Currency group', () => {
   ])('TC-C-2004 %s', async (_, portfolio, want) => {
     renderApp('/portfolios', api([portfolio, pf('s', 'Spare')]))
     const d = await openEdit('Alpha')
-    const radios = d.getAllByRole('radio')
-    expect(radios.filter((r) => r.getAttribute('aria-checked') === 'true').map((r) => r.id)).toEqual(want.checked ? [`portfolio-currency-${want.checked}`] : [])
-    for (const r of radios) want.disabled ? expect(r).toBeDisabled() : expect(r).toBeEnabled()
+    const box = currencyBox(d)
+    expect(box).toHaveTextContent(want.checked ?? 'Currency not set')
+    want.disabled ? expect(box).toBeDisabled() : expect(box).toBeEnabled()
     expect(group(d)).toHaveAccessibleDescription(want.hint)
     if (want.disabled) {
-      // out of the tab order: the radios take no focus however far we tab inside the dialog
+      // out of the tab order: the combobox takes no focus however far we tab inside the dialog
       for (let i = 0; i < 4; i++) {
         await userEvent.tab()
-        expect(document.activeElement?.getAttribute('role')).not.toBe('radio')
+        expect(document.activeElement?.getAttribute('role')).not.toBe('combobox')
       }
     }
   })
@@ -150,7 +162,7 @@ describe('Edit portfolio: the Currency group', () => {
     return stub
   }
   it('TC-C-2005 only the currency changed sends { currency }', async () => {
-    const stub = await edit((d) => userEvent.click(d.getByRole('radio', { name: 'THB' })))
+    const stub = await edit((d) => pickCurrency(d, 'THB'))
     await waitFor(() => expect(stub.callsTo('PATCH /portfolios/a')).toHaveLength(1))
     expect(stub.callsTo('PATCH /portfolios/a')[0]?.body).toEqual({ currency: 'THB' })
   })
@@ -165,7 +177,7 @@ describe('Edit portfolio: the Currency group', () => {
   it('TC-C-2005 both changed sends both keys', async () => {
     const stub = await edit(async (d) => {
       await userEvent.type(d.getByLabelText('Name'), '2')
-      await userEvent.click(d.getByRole('radio', { name: 'THB' }))
+      await pickCurrency(d, 'THB')
     })
     await waitFor(() => expect(stub.callsTo('PATCH /portfolios/a')).toHaveLength(1))
     expect(stub.callsTo('PATCH /portfolios/a')[0]?.body).toEqual({ name: 'Alpha2', currency: 'THB' })
@@ -176,7 +188,7 @@ describe('Edit portfolio: the Currency group', () => {
     expect(stub.callsTo('PATCH /portfolios/a')).toHaveLength(0)
   })
 
-  it('TC-C-2006 the lock race shows on the field, locks the radios, keeps the dialog and the typed name', async () => {
+  it('TC-C-2006 the lock race shows on the field, locks the combobox, keeps the dialog and the typed name', async () => {
     const stub = api([pf('a', 'Alpha', { currency: 'USD' }), pf('s', 'Spare')])
     stub.on('PATCH /portfolios/:id', () => {
       throw new ApiError(409, { code: 'portfolio_currency_locked' })
@@ -184,16 +196,16 @@ describe('Edit portfolio: the Currency group', () => {
     renderApp('/portfolios', stub)
     const d = await openEdit('Alpha')
     await userEvent.type(d.getByLabelText('Name'), ' two')
-    await userEvent.click(d.getByRole('radio', { name: 'THB' }))
+    await pickCurrency(d, 'THB')
     await userEvent.click(d.getByRole('button', { name: 'Save' }))
     const text = "This portfolio now has trades, so its currency can't change."
     expect(await d.findByText(text)).toBeInTheDocument()
-    for (const r of d.getAllByRole('radio')) expect(r).toBeDisabled()
-    expect(d.getByRole('radio', { name: 'USD' })).toBeChecked()
+    expect(currencyBox(d)).toBeDisabled()
+    expect(currencyBox(d)).toHaveTextContent('USD')
     expect(group(d)).toHaveAttribute('aria-invalid', 'true')
     expect(d.getByLabelText('Name')).toHaveValue('Alpha two')
     expect(screen.getByRole('dialog', { name: 'Edit portfolio' })).toBeInTheDocument()
-    // The radios are disabled, so the group's error text takes focus.
+    // The combobox is disabled, so the field's error text takes focus.
     await waitFor(() => expect(document.getElementById('portfolio-currency-error')).toHaveFocus())
   })
 
@@ -209,12 +221,12 @@ describe('Edit portfolio: the Currency group', () => {
     })
     renderApp('/portfolios', stub)
     const d = await openEdit('Alpha')
-    await userEvent.click(d.getByRole('radio', { name: 'THB' }))
+    await pickCurrency(d, 'THB')
     await userEvent.click(d.getByRole('button', { name: 'Save' }))
     expect(await d.findByText(text)).toBeInTheDocument()
     expect(document.body.textContent).not.toContain('LEAK')
     expect(screen.getByRole('dialog', { name: 'Edit portfolio' })).toBeInTheDocument()
-    expect(d.getByRole('radio', { name: 'THB' })).toBeChecked()
+    expect(currencyBox(d)).toHaveTextContent('THB')
     expect(d.getByRole('button', { name: 'Save' })).not.toHaveAttribute('aria-disabled', 'true')
   })
 })
@@ -233,13 +245,13 @@ describe('Set currency, cards and header', () => {
     const set = () => screen.getByRole('button', { name: /^Set currency/ })
     await userEvent.click(set())
     let d = within(await screen.findByRole('dialog', { name: 'Edit portfolio' }))
-    await waitFor(() => expect(d.getByRole('radio', { name: 'USD' })).toHaveFocus())
+    await waitFor(() => expect(currencyBox(d)).toHaveFocus())
     expect(d.getByLabelText('Name')).not.toHaveFocus()
     await userEvent.click(d.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(set()).toHaveFocus())
     await userEvent.click(set())
     d = within(await screen.findByRole('dialog', { name: 'Edit portfolio' }))
-    await userEvent.click(d.getByRole('radio', { name: 'THB' }))
+    await pickCurrency(d, 'THB')
     await userEvent.click(d.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(document.querySelector('[data-portfolio-currency="m"]')).toHaveTextContent('THB'))
     await waitFor(() => expect(document.activeElement).not.toBe(document.body))
@@ -274,7 +286,7 @@ describe('Set currency, cards and header', () => {
     expect(screen.getByText('Currency not set')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^Set currency/ }))
     const d = within(await screen.findByRole('dialog', { name: 'Edit portfolio' }))
-    await userEvent.click(d.getByRole('radio', { name: 'USD' }))
+    await pickCurrency(d, 'USD')
     await userEvent.click(d.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(document.querySelector('[data-portfolio-currency="m"]')).toHaveTextContent('USD'))
   })
@@ -315,11 +327,16 @@ describe('Thai and the catalogues', () => {
     expect(screen.getByText('ยังไม่ได้ตั้งสกุลเงิน')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^ตั้งสกุลเงิน/ })).toBeInTheDocument()
     const d = await openEdit('Locked')
-    expect(d.getByRole('radiogroup', { name: 'สกุลเงิน' })).toHaveAccessibleDescription('ล็อกไว้เพราะพอร์ตนี้มีรายการซื้อขายแล้ว')
+    expect(d.getByRole('combobox', { name: 'สกุลเงิน' })).toHaveAccessibleDescription('ล็อกไว้เพราะพอร์ตนี้มีรายการซื้อขายแล้ว')
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const n = await openNew()
     await userEvent.type(n.getByLabelText('ชื่อ'), 'Dime')
+    await userEvent.click(n.getByRole('combobox', { name: 'สกุลเงิน' }))
+    expect(await screen.findByRole('listbox', { name: 'สกุลเงิน' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'สกุลเงิน' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
     await userEvent.click(n.getByRole('button', { name: /^สร้าง/ }))
     expect(await n.findByText('เลือกสกุลเงิน')).toBeInTheDocument()
   })

@@ -11,6 +11,7 @@ import { withLanguage } from '@/test/i18n'
 import { renderApp } from '@/test/render-app'
 import { makeStock } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
+import { pickCurrency } from '@/test/currency'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 beforeEach(() => {
@@ -97,7 +98,7 @@ describe('TC-C-1915..1921 the dialogs and focus', () => {
     expect(await within(dialog).findByRole('alert')).toBeInTheDocument()
     expect(stub.callsTo('POST /portfolios')).toHaveLength(0)
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Nova')
-    await userEvent.click(within(dialog).getByRole('radio', { name: 'USD' }))
+    await pickCurrency(within(dialog), 'USD')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Nova' })).toHaveFocus())
@@ -112,7 +113,7 @@ describe('TC-C-1915..1921 the dialogs and focus', () => {
     renderApp('/portfolios', stub)
     const dialog = await openNew()
     await userEvent.type(within(dialog).getByLabelText('Name'), 'dime')
-    await userEvent.click(within(dialog).getByRole('radio', { name: 'USD' }))
+    await pickCurrency(within(dialog), 'USD')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
     expect(await within(dialog).findByText(/"Dime" already exists\./)).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Name')).toHaveValue('dime')
