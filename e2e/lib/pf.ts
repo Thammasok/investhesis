@@ -21,9 +21,9 @@ export async function seedPfA(user?: TestUser): Promise<PfSeed> {
   const owner = user ?? (await newUser('e2e-pf'))
   const api = await apiAs(owner)
   const portfolios = {
-    Dime: await created(api.addPortfolio({ name: 'Dime', description: 'US broker' })),
-    SBITO: await created(api.addPortfolio({ name: 'SBITO' })),
-    Main: await created(api.addPortfolio({ name: 'Main' })),
+    Dime: await created(api.addPortfolio({ name: 'Dime', description: 'US broker', currency: 'USD' })),
+    SBITO: await created(api.addPortfolio({ name: 'SBITO', currency: 'USD' })),
+    Main: await created(api.addPortfolio({ name: 'Main', currency: 'USD' })),
   }
   const stocks = {
     AAPL: await api.stock(us('AAPL', { name: 'Apple Inc' })),
@@ -36,7 +36,12 @@ export async function seedPfA(user?: TestUser): Promise<PfSeed> {
   await trade(stocks.AAPL, portfolios.SBITO, { shares: '10', price: '111', date: '2026-01-11' })
   await trade(stocks.NVDA, portfolios.Dime, { shares: '5', price: '50' })
   await trade(stocks.NVDA, portfolios.Dime, { type: 'sell', shares: '5', price: '60', date: '2026-02-01' })
-  await trade(stocks.PTT, portfolios.SBITO, { shares: '100', price: '35' })
+  // A trade takes its currency from its portfolio, so PTT (THB) is bought in a THB portfolio and then moved into SBITO
+  // (a move keeps the trade's currency): SBITO holds USD and THB trades, as in dataset PF-A.
+  const baht = await created(api.addPortfolio({ name: 'SBITO THB', currency: 'THB' }))
+  await trade(stocks.PTT, baht, { shares: '100', price: '35' })
+  await created(api.movePortfolio(baht.id, portfolios.SBITO.id))
+  await created(api.deletePortfolio(baht.id))
   await api.saveSettings({ usdThbRate: '35' })
   return { user: owner, api, portfolios, stocks }
 }

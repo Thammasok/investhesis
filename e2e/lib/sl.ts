@@ -15,7 +15,7 @@ export type SavedStock = { id: string; ticker: string; name: string; market: 'US
 export type SavedSettings = { concentrationThreshold: number; usdThbRate: string | null; usdThbRateUpdatedAt: string | null }
 export type Trade = { id: string; type: 'buy' | 'sell'; date: string; time: string | null; shares: string; price: string; fee: string | null; currency: 'USD' | 'THB'; note: string | null; openingBalance: boolean; seq: number } & Seed
 export type TransactionLog = { position: Seed; heldUnknown: boolean; transactions: Trade[] }
-export type SavedPortfolio = { id: string; name: string; description: string | null; heldStocks: number; transactions: number; costBasis: { USD: string | null; THB: string | null } }
+export type SavedPortfolio = { id: string; name: string; description: string | null; currency: 'USD' | 'THB' | null; heldStocks: number; transactions: number; costBasis: { USD: string | null; THB: string | null } }
 export type SavedList = { id: string; name: string; stockCount: number }
 
 export type TestUser = { id: string; email: string; password: string }
@@ -44,6 +44,7 @@ function chainsOf(body: Seed, current?: { chains?: { chainId: string; position: 
 
 type LegacyHolding = { shares?: string | null; averageCost?: string | null; costCurrency?: 'USD' | 'THB' } | null | undefined
 const utcToday = () => new Date().toISOString().slice(0, 10)
+const marketCurrency = (market: unknown): 'USD' | 'THB' => (market === 'TH' ? 'THB' : 'USD')
 const hasAmounts = (h: LegacyHolding): h is { shares: string; averageCost: string; costCurrency?: 'USD' | 'THB' } => !!h && h.shares != null && h.averageCost != null
 
 /**
@@ -56,6 +57,7 @@ function holdingOf(body: Seed): Seed {
   const { holding, ...rest } = body as { holding?: LegacyHolding } & Seed
   if (holding === undefined || holding === null) return rest
   if (hasAmounts(holding)) {
+    // `currency` is not a trade field any more: `stock()` uses it to pick a portfolio of that currency, then drops it.
     return { ...rest, firstBuy: { type: 'buy', date: utcToday(), shares: holding.shares, price: holding.averageCost, ...(holding.costCurrency && { currency: holding.costCurrency }) } }
   }
   return { ...rest, holding: {} }
@@ -84,23 +86,35 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     if (res.status >= 300) throw new Error(`${method} ${path} -> ${res.status} ${JSON.stringify(res.body)}`)
     return res.body
   }
+  type Created = { id: string }
+  const portfolioFor = async (currency: 'USD' | 'THB'): Promise<SavedPortfolio> => {
+    // Seeds run in parallel: a sibling may create the same name between the read and the write, so read again and retry.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const items = (await must<{ items: SavedPortfolio[] }>('GET', '/portfolios')).items
+      const hit = items.find((p) => p.currency === currency)
+      if (hit) return hit
+      const name = items.some((p) => p.name === 'Main') ? `Main ${currency}` : 'Main'
+      const res = await call<SavedPortfolio & Created>('POST', '/portfolios', { name, currency })
+      if (res.status < 300) return res.body
+      if (res.status !== 409) throw new Error(`POST /portfolios -> ${res.status} ${JSON.stringify(res.body)}`)
+    }
+    throw new Error(`no ${currency} portfolio after 5 tries`)
+  }
+  /** A trade body with the portfolio of its currency named and the `currency` key (not a trade field any more) dropped. */
+  const inPortfolio = async (trade: Seed, stockCurrency: 'USD' | 'THB'): Promise<Seed> => {
+    const { currency, ...rest } = trade
+    if (rest['portfolioId'] !== undefined) return rest
+    return { ...rest, portfolioId: (await portfolioFor((currency as 'USD' | 'THB' | undefined) ?? stockCurrency)).id }
+  }
   return {
     token: session.access_token,
     call,
     stock: async (body: Seed) => {
       const seed = holdingOf(chainsOf(body)) as Seed & { firstBuy?: Seed }
-      // Interim until the portfolios helpers (T-010): a first buy names the first portfolio once one exists.
-      const first = seed.firstBuy && seed.firstBuy['portfolioId'] === undefined ? (await must<{ items: { id: string }[] }>('GET', '/portfolios')).items[0] : undefined
-      const payload = first && seed.firstBuy ? { ...seed, firstBuy: { ...seed.firstBuy, portfolioId: first.id } } : seed
-      if (!seed.firstBuy || first) return withFirstChain(await must<SavedStock>('POST', '/stocks', payload))
-      // Seeds run in parallel: a sibling may create Main between the read and the write, so retry once naming it.
-      const res = await call<SavedStock>('POST', '/stocks', payload)
-      if (res.status !== 400) {
-        if (res.status >= 300) throw new Error(`POST /stocks -> ${res.status} ${JSON.stringify(res.body)}`)
-        return withFirstChain(res.body)
-      }
-      const main = (await must<{ items: { id: string }[] }>('GET', '/portfolios')).items[0]
-      return withFirstChain(await must<SavedStock>('POST', '/stocks', { ...seed, firstBuy: { ...seed.firstBuy, portfolioId: main?.id } }))
+      if (!seed.firstBuy) return withFirstChain(await must<SavedStock>('POST', '/stocks', seed))
+      const { firstBuy } = seed
+      const payload = { ...seed, firstBuy: await inPortfolio(firstBuy, marketCurrency(seed['market'])) }
+      return withFirstChain(await must<SavedStock>('POST', '/stocks', payload))
     },
     stocks: async () => (await must<{ items: SavedStock[] }>('GET', '/stocks')).items.map(withFirstChain),
     getStock: async (id: string) => withFirstChain(await must<SavedStock>('GET', `/stocks/${id}`)),
@@ -117,9 +131,8 @@ export async function apiAs(user: { email: string; password?: string }, origin =
         const current = await must<SavedStock>('GET', `/stocks/${id}`)
         if (current.holding) await must('PATCH', `/stocks/${id}`, { holding: null })
         if (hasAmounts(holding)) {
-          // Interim until the portfolios helpers (T-010): name the first portfolio once the investor has one.
-          const first = (await must<{ items: { id: string }[] }>('GET', '/portfolios')).items[0]
-          await must('POST', `/stocks/${id}/transactions`, { ...(first && { portfolioId: first.id }), type: 'buy', date: utcToday(), shares: holding.shares, price: holding.averageCost, ...(holding.costCurrency && { currency: holding.costCurrency }) })
+          const buy = { type: 'buy', date: utcToday(), shares: holding.shares, price: holding.averageCost, ...(holding.costCurrency && { currency: holding.costCurrency }) }
+          await must('POST', `/stocks/${id}/transactions`, await inPortfolio(buy, current.market === 'TH' ? 'THB' : 'USD'))
         } else if (holding !== null && holding !== undefined) await must('PATCH', `/stocks/${id}`, { holding: {} })
       }
       if (legacy && Object.keys(plain).length === 0) return withFirstChain(await must<SavedStock>('GET', `/stocks/${id}`))
@@ -129,17 +142,27 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     },
     /** Stock shares: the log of a stock (newest first) with its position, and the four writes. */
     transactions: (stockId: string) => must<TransactionLog>('GET', `/stocks/${stockId}/transactions`),
+    /**
+     * Add a trade. The API takes the trade's currency from the portfolio (portfolio-currency v1.1), so a body without a
+     * `portfolioId` goes to `portfolioFor(currency)`: the legacy `currency` key if the body has one, else the stock's own.
+     * A body that names a portfolio is sent as is, minus `currency`.
+     */
     addTransaction: async (stockId: string, body: Seed) => {
-      // Interim until the portfolios helpers (T-010): name the first portfolio once the investor has one.
-      const first = body['portfolioId'] === undefined ? (await must<{ items: { id: string }[] }>('GET', '/portfolios')).items[0] : undefined
-      return call<{ transaction: Trade; position: Seed; code?: string }>('POST', `/stocks/${stockId}/transactions`, first ? { ...body, portfolioId: first.id } : body)
+      const named = body['portfolioId'] !== undefined
+      const want = typeof body['currency'] === 'string' ? (body['currency'] as 'USD' | 'THB') : named ? undefined : (await must<SavedStock>('GET', `/stocks/${stockId}`))['currency'] as 'USD' | 'THB'
+      const { currency: _currency, ...rest } = body
+      const payload = named ? rest : { ...rest, portfolioId: (await portfolioFor(want as 'USD' | 'THB')).id }
+      return call<{ transaction: Trade; position: Seed; code?: string }>('POST', `/stocks/${stockId}/transactions`, payload)
     },
     patchTransaction: (stockId: string, id: string, body: Seed) => call<{ transaction: Trade; position: Seed; code?: string }>('PATCH', `/stocks/${stockId}/transactions/${id}`, body),
     deleteTransaction: (stockId: string, id: string) => call<{ snapshot: Trade; position: Seed; code?: string }>('DELETE', `/stocks/${stockId}/transactions/${id}`),
     restoreTransaction: (stockId: string, entry: Trade) => call<{ transaction: Trade; position: Seed; code?: string }>('POST', `/stocks/${stockId}/transactions/restore`, { entry }),
     /** Portfolios: the investor's portfolios in name order, and the writes (raw status and body, so a test can assert 404 and 409). */
     portfolios: async () => (await must<{ items: SavedPortfolio[] }>('GET', '/portfolios')).items,
-    addPortfolio: (body: Seed) => call<SavedPortfolio & { code?: string }>('POST', '/portfolios', body),
+    /** Create a portfolio; the currency is required by the API and defaults to THB here. */
+    addPortfolio: (body: Seed) => call<SavedPortfolio & { code?: string }>('POST', '/portfolios', { currency: 'THB', ...body }),
+    /** A portfolio of this currency: the first one the investor has, else a new one ("Main", then "Main USD" / "Main THB"). */
+    portfolioFor,
     patchPortfolio: (id: string, body: Seed) => call<SavedPortfolio & { code?: string }>('PATCH', `/portfolios/${id}`, body),
     deletePortfolio: (id: string) => call<{ snapshot: Seed; code?: string }>('DELETE', `/portfolios/${id}`),
     restorePortfolio: (entry: Seed) => call<SavedPortfolio & { code?: string }>('POST', '/portfolios/restore', { entry }),
