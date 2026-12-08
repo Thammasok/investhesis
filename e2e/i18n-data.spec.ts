@@ -260,7 +260,7 @@ test.describe('addresses and order', () => {
       const en = (enLenses.values as Record<string, Record<string, string>>)[lens] ?? {}
       return Object.fromEntries(Object.keys(th).map((k) => [th[k]!, en[k] ?? k]))
     }
-    const ui: Record<string, string> = { [thLenses.notSet]: enLenses.notSet, [thLenses.noPosition]: enLenses.noPosition, [thLenses.holding.held]: enLenses.holding.held, [thLenses.holding.notHeld]: enLenses.holding.notHeld, [thLenses.holding.heldUnknown]: enLenses.holding.heldUnknown, [thFilters.yesNo.yes]: enFilters.yesNo.yes, [thFilters.yesNo.no]: enFilters.yesNo.no }
+    const ui: Record<string, string> = { [thLenses.notSet]: enLenses.notSet, [thLenses.noPosition]: enLenses.noPosition, [thLenses.holding.held]: enLenses.holding.held, [thLenses.holding.notHeld]: enLenses.holding.notHeld, [thLenses.holding.heldUnknown]: enLenses.holding.heldUnknown, [thFilters.yesNo.yes]: enFilters.yesNo.yes, [thFilters.yesNo.no]: enFilters.yesNo.no, [thFilters.notHeldAnywhere]: enFilters.notHeldAnywhere }
     const lensBack = Object.assign({}, ui, ...Object.keys(thLenses.values).map(back)) as Record<string, string>
     // A chain position is `Chain › Position`: the chain name stays as typed, the position is worded in the language.
     const same = (name: string) => {
