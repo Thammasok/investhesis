@@ -479,7 +479,7 @@ unit:
   FR-009, FR-010 (web side), FR-014, NFR-003.
 - agent: react-vite-developer
 - depends_on: [T-004, T-005]
-- status: doing
+- status: review
 - size: M
 ```
 
