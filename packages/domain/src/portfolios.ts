@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { oneOf } from './fields.ts'
 import { foldText } from './fold-text.ts'
 import { MESSAGES } from './messages.ts'
 import { rejectUnknownKeys } from './reject-unknown.ts'
@@ -35,20 +36,25 @@ const PortfolioDescription = z
   })
   .transform((s) => (s === '' ? null : s))
 
+export const PORTFOLIO_CURRENCIES = ['USD', 'THB'] as const
+export type PortfolioCurrency = (typeof PORTFOLIO_CURRENCIES)[number]
+const PortfolioCurrencyField = oneOf(PORTFOLIO_CURRENCIES)
+
 /** A strict object: unknown keys fail with the key as the issue path. */
 const strict = <T extends z.ZodRawShape>(shape: T) =>
   z.looseObject(shape).superRefine((v, ctx) => {
     rejectUnknownKeys(v, Object.keys(shape), ctx)
   })
 
-export const PortfolioInput = strict({ name: PortfolioName, description: PortfolioDescription.nullish() })
+export const PortfolioInput = strict({ name: PortfolioName, currency: PortfolioCurrencyField, description: PortfolioDescription.nullish() })
 export type PortfolioInput = z.output<typeof PortfolioInput>
 
 export const PortfolioPatch = strict({
   name: PortfolioName.optional(),
   description: PortfolioDescription.nullable().optional(),
+  currency: PortfolioCurrencyField.optional(),
 }).superRefine((v, ctx) => {
-  if (v.name === undefined && v.description === undefined) {
+  if (v.name === undefined && v.description === undefined && v.currency === undefined) {
     ctx.addIssue({ code: 'custom', path: ['name'], message: MESSAGES.required })
   }
 })
@@ -65,6 +71,7 @@ export const PortfolioRestore = strict({
     id: z.uuid({ error: () => MESSAGES.required }),
     name: PortfolioName,
     description: PortfolioDescription.nullable(),
+    currency: PortfolioCurrencyField.nullable(),
     createdAt: Instant,
     updatedAt: Instant,
   }),
@@ -75,6 +82,8 @@ export interface Portfolio {
   id: string
   name: string
   description: string | null
+  /** Fixed by the first trade or chosen at creation; null while unset. */
+  currency: PortfolioCurrency | null
   createdAt: string
   updatedAt: string
 }

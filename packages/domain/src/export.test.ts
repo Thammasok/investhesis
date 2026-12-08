@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV7, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
+import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV7, BackupV8, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
 import { canonicaliseRow, TEMPLATE_COLUMNS } from './template.ts'
 import { StockInput } from './stock-schema.ts'
 
@@ -225,7 +225,7 @@ describe('BackupV2', () => {
 
   it('TC-U-709: accepts theses and keeps the strict rule', () => {
     expect(BackupV2.safeParse(v2).success).toBe(true)
-    expect(Backup).toBe(BackupV7)
+    expect(Backup).toBe(BackupV8)
     const extra = BackupV2.safeParse({ ...v2, theses: [{ ...thesis, userId: 'x' }] })
     expect(extra.error?.issues[0]?.path).toEqual(['theses', 0, 'userId'])
     const { theses: _theses, ...v1Shape } = { ...v2, formatVersion: 1 }
@@ -313,5 +313,24 @@ describe('BackupV7', () => {
     const { portfolioId: _p, ...noPf } = tx
     expect(BackupV7.safeParse(sample({ transactions: [noPf] })).error?.issues[0]?.path.join('.')).toBe('transactions.0.portfolioId')
     expect(BackupV7.safeParse(sample({ formatVersion: 6 })).error?.issues[0]?.path.join('.')).toBe('formatVersion')
+  })
+})
+
+describe('BackupV8', () => {
+  const stamp = '2026-12-08T00:00:00.000Z'
+  const pid = '00000000-0000-4000-8000-0000000000aa'
+  const sample = (formatVersion: number, currency?: 'USD' | null) => ({
+    format: 'investhesis-backup', formatVersion, exportedAt: stamp, chains: [], stocks: [], lists: [],
+    settings: { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null },
+    theses: [], outsideCompanies: [], relations: [], watchPoints: [], transactions: [],
+    portfolios: [{ id: pid, name: 'Dime', description: null, createdAt: stamp, updatedAt: stamp, ...(currency === undefined ? {} : { currency }) }],
+  })
+
+  it('TC-U-2005: backup v8 needs the portfolio currency key', () => {
+    const path = (v: unknown) => BackupV8.safeParse(v).error?.issues[0]?.path.join('.')
+    expect(path(sample(8))).toBe('portfolios.0.currency')
+    expect(BackupV8.safeParse(sample(8, 'USD')).success).toBe(true)
+    expect(BackupV8.safeParse(sample(8, null)).success).toBe(true)
+    expect(path(sample(7, 'USD'))).toBe('formatVersion')
   })
 })

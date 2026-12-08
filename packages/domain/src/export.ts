@@ -269,6 +269,19 @@ export const BackupV7 = z.strictObject({
 })
 export type BackupV7 = z.output<typeof BackupV7>
 
+// Portfolio currency v1.1: format version 8 is version 7 plus the currency of each portfolio
+// (`null` while unset).
+const backupPortfolioShapeV8 = { ...backupPortfolioShape, currency: z.enum(['USD', 'THB']).nullable() }
+const BackupPortfolioV8 = z.looseObject(backupPortfolioShapeV8).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(backupPortfolioShapeV8), ctx)
+})
+export const BackupV8 = z.strictObject({
+  ...BackupV7.shape,
+  formatVersion: z.literal(8),
+  portfolios: z.array(BackupPortfolioV8),
+})
+export type BackupV8 = z.output<typeof BackupV8>
+
 /** The current backup version. */
-export const Backup = BackupV7
-export type Backup = BackupV7
+export const Backup = BackupV8
+export type Backup = BackupV8

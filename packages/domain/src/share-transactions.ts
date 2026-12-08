@@ -9,7 +9,6 @@ import { charLength } from './vocabulary.ts'
 
 export const TRANSACTION_TYPES = ['buy', 'sell'] as const
 export type TransactionType = (typeof TRANSACTION_TYPES)[number]
-const CURRENCIES = ['USD', 'THB'] as const
 export const MAX_TRANSACTIONS_PER_STOCK = 1000
 export const TRANSACTION_NOTE_MAX = 500
 
@@ -246,14 +245,14 @@ const dateField = (today: string) =>
     .refine(isRealDate, { error: MESSAGES.thesisDateFormat })
     .refine((s) => !isRealDate(s) || s <= today, { error: MESSAGES.thesisDateFuture })
 
-const KNOWN = ['type', 'date', 'time', 'shares', 'price', 'fee', 'currency', 'note', 'portfolioId']
+const KNOWN = ['type', 'date', 'time', 'shares', 'price', 'fee', 'note', 'portfolioId']
 
 export interface TransactionSchemaArgs {
   /** The latest date an entry may carry, YYYY-MM-DD. The domain never reads the clock. */
   today: string
 }
 
-/** One new entry. `currency` is optional (the API defaults it); unknown keys fail with the key as path. */
+/** One new entry. the currency comes from the portfolio, so `currency` is an unknown key; unknown keys fail with the key as path. */
 export function transactionInput({ today }: TransactionSchemaArgs) {
   return z
     .looseObject({
@@ -263,7 +262,6 @@ export function transactionInput({ today }: TransactionSchemaArgs) {
       shares: sharesField,
       price: priceField,
       fee: feeField,
-      currency: oneOf(CURRENCIES).optional(),
       note: noteField,
       portfolioId: z.uuid({ error: () => MESSAGES.required }).optional(),
     })
@@ -282,7 +280,6 @@ export function transactionPatch({ today }: TransactionSchemaArgs) {
       shares: sharesField.optional(),
       price: priceField.optional(),
       fee: clearable(priceField),
-      currency: oneOf(CURRENCIES).optional(),
       note: z
         .string({ error: () => MESSAGES.required })
         .transform((s) => s.replaceAll('\r\n', '\n').trim())

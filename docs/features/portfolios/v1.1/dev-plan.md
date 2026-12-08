@@ -56,7 +56,7 @@ same. The task that changes the behaviour updates them, never deletes them.
   stays erasable TypeScript. Covers FR-001, FR-002, FR-006, FR-012, FR-013.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
 ```
 

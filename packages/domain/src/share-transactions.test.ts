@@ -28,9 +28,9 @@ const base = { type: 'buy', date: '2026-12-05', shares: '10', price: '110.5' }
 
 describe('transactionInput', () => {
   it('TC-U-1600: a valid buy parses', () => {
-    const r = input.safeParse({ ...base, time: '09:30', fee: '1.25', currency: 'USD', note: '  dip  ' })
+    const r = input.safeParse({ ...base, time: '09:30', fee: '1.25', note: '  dip  ' })
     expect(r.success && r.data).toEqual({
-      type: 'buy', date: '2026-12-05', time: '09:30', shares: '10', price: '110.5', fee: '1.25', currency: 'USD', note: 'dip',
+      type: 'buy', date: '2026-12-05', time: '09:30', shares: '10', price: '110.5', fee: '1.25', note: 'dip',
     })
   })
 
@@ -170,6 +170,23 @@ describe('positionOf', () => {
     const ms = performance.now() - t0
     console.log(`positionOf(1000 entries): ${ms.toFixed(1)} ms`)
     expect(ms).toBeLessThan(50)
+  })
+})
+
+describe('trade bodies without currency', () => {
+  const portfolioId = '00000000-0000-4000-8000-000000000001'
+
+  it('TC-U-2003: a trade body with currency is refused as an unknown key', () => {
+    const buy = input.safeParse({ type: 'buy', date: '2026-12-01', shares: '1', price: '10', currency: 'USD' })
+    expect(buy.error?.issues.map((i) => i.path.join('.'))).toEqual(['currency'])
+    const patch = transactionPatch({ today }).safeParse({ currency: 'THB' })
+    expect(patch.error?.issues.map((i) => i.path.join('.'))).toEqual(['currency'])
+  })
+
+  it('TC-U-2004: a trade body without currency parses and the output has no currency', () => {
+    const r = input.safeParse({ type: 'buy', date: '2026-12-01', shares: '1', price: '10', portfolioId })
+    expect(r.success).toBe(true)
+    expect(r.success && 'currency' in r.data).toBe(false)
   })
 })
 
