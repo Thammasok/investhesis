@@ -619,7 +619,8 @@ unit:
   commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007]
-- status: review
+- status: blocked
+- blocked_reason: full gate on 3ee4288 failed once - vcm-perf TC-E-1333 move p95 2500.15 ms vs 2500 ms budget (passed alone 3 of 3 at 2147-2240 ms); needs an owner decision on a quiet-machine re-run or a wider budget
 - size: M
 ```
 
