@@ -58,6 +58,7 @@ export default {
     "required": "Choose a currency.",
     "lockedRace": "This portfolio now has trades, so its currency can't change.",
     "notSet": "Currency not set",
+    "select": "Select a Currency",
     "set": "Set currency"
   },
   "move": {

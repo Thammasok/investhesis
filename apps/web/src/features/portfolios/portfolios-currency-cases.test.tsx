@@ -51,7 +51,7 @@ describe('New portfolio: the Currency combobox', () => {
     expect(stub.calls.length).toBe(before)
     const g = d.getByRole('combobox', { name: 'Currency' })
     expect(g).toHaveAttribute('aria-expanded', 'false')
-    expect(g).toHaveTextContent('Currency not set')
+    expect(g).toHaveTextContent('Select a Currency')
     expect(g).toHaveAccessibleDescription('Trades in this portfolio use this currency.')
     await userEvent.click(g)
     const options = await screen.findAllByRole('option')
@@ -125,7 +125,7 @@ describe('New portfolio: the Currency combobox', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     d = await openNew()
     expect(d.getByLabelText('Name')).toHaveValue('')
-    expect(group(d)).toHaveTextContent('Currency not set')
+    expect(group(d)).toHaveTextContent('Select a Currency')
     expect(stub.calls.filter((c) => c.method !== 'GET')).toHaveLength(0)
   })
 })
@@ -140,7 +140,7 @@ describe('Edit portfolio: the Currency combobox', () => {
     renderApp('/portfolios', api([portfolio, pf('s', 'Spare')]))
     const d = await openEdit('Alpha')
     const box = currencyBox(d)
-    expect(box).toHaveTextContent(want.checked ?? 'Currency not set')
+    expect(box).toHaveTextContent(want.checked ?? 'Select a Currency')
     want.disabled ? expect(box).toBeDisabled() : expect(box).toBeEnabled()
     expect(group(d)).toHaveAccessibleDescription(want.hint)
     if (want.disabled) {
@@ -338,7 +338,7 @@ describe('Thai and the catalogues', () => {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
     await userEvent.click(n.getByRole('button', { name: /^สร้าง/ }))
-    expect(await n.findByText('เลือกสกุลเงิน')).toBeInTheDocument()
+    await waitFor(() => expect(document.getElementById('portfolio-currency-error')).toHaveTextContent('เลือกสกุลเงิน'))
   })
 
   it('TC-C-2029 en and th catalogues carry the same keys and placeholders; the removed keys are gone and unreferenced', async () => {

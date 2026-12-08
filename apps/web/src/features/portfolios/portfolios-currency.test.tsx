@@ -43,7 +43,7 @@ describe('portfolio currency (TC-U-2040..2045)', () => {
     renderApp('/portfolios', stub)
     await userEvent.click((await screen.findAllByRole('button', { name: 'New portfolio' }))[0] as HTMLElement)
     const dialog = await screen.findByRole('dialog', { name: 'New portfolio' })
-    expect(currencyBox(within(dialog))).toHaveTextContent('Currency not set')
+    expect(currencyBox(within(dialog))).toHaveTextContent('Select a Currency')
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Dime')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
     expect(await within(dialog).findByText('Choose a currency.')).toBeInTheDocument()

@@ -182,7 +182,7 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
               disabled={locked || pending}
               className="w-full justify-between font-normal"
             >
-              <span className={shownCurrency ? '' : 'text-muted-foreground'}>{shownCurrency || t('portfolios:currency.notSet')}</span>
+              <span className={shownCurrency ? '' : 'text-muted-foreground'}>{shownCurrency || t('portfolios:currency.select')}</span>
               <ChevronDownIcon aria-hidden="true" />
             </Button>
           </PopoverTrigger>
