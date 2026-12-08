@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { apiAs, newUser, toast, us } from './lib/sl.ts'
-import { badgeOf, cardOf, editDialog, menuOf, newDialog, openEdit, openPc, radio, seedPcA, writes } from './lib/pc.ts'
+import { badgeOf, cardOf, currencyBox, editDialog, menuOf, newDialog, openEdit, openPc, pickCurrency, seedPcA, writes } from './lib/pc.ts'
 
 test.use({ locale: 'en-US' })
 
@@ -11,7 +11,7 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
     await page.getByRole('button', { name: 'New portfolio' }).first().click()
     const dialog = newDialog(page)
     await dialog.getByLabel('Name').fill('Baht Two')
-    await radio(dialog, 'THB').click()
+    await pickCurrency(dialog, 'THB')
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(cardOf(page, 'Baht Two')).toBeVisible()
     const made = (await api.portfolios()).find((p) => p.name === 'Baht Two')
@@ -21,7 +21,7 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
     await expect(menuOf(page, 'Baht Two')).toBeFocused()
   })
 
-  test('TC-E-2001: a name with no currency is a field error, focus on the first radio, zero requests; picking one then works', async ({ page }) => {
+  test('TC-E-2001: a name with no currency is a field error, focus on the Currency combobox, zero requests; picking one then works', async ({ page }) => {
     const { user, api } = await seedPcA()
     await openPc(page, user)
     const seen = writes(page)
@@ -30,9 +30,9 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
     await dialog.getByLabel('Name').fill('No Currency')
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(dialog.getByText('Choose a currency.')).toBeVisible()
-    await expect(radio(dialog, 'USD')).toBeFocused()
+    await expect(currencyBox(dialog)).toBeFocused()
     expect(seen()).toEqual([])
-    await radio(dialog, 'USD').click()
+    await pickCurrency(dialog, 'USD')
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(cardOf(page, 'No Currency')).toBeVisible()
     expect((await api.portfolios()).find((p) => p.name === 'No Currency')?.currency).toBe('USD')
@@ -42,9 +42,8 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
     const { user, api, portfolios } = await seedPcA()
     await openPc(page, user)
     const dialog = await openEdit(page, 'Dime USD')
-    await expect(radio(dialog, 'USD')).toBeChecked()
-    await expect(radio(dialog, 'USD')).toBeDisabled()
-    await expect(radio(dialog, 'THB')).toBeDisabled()
+    await expect(currencyBox(dialog)).toHaveText('USD')
+    await expect(currencyBox(dialog)).toBeDisabled()
     await expect(dialog.getByText('Locked because this portfolio has trades.')).toBeVisible()
     const res = await api.patchPortfolio(portfolios.DimeUsd.id, { currency: 'THB' })
     expect(res.status).toBe(409)
@@ -56,14 +55,14 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
     const empty = (await api.addPortfolio({ name: 'Empty', currency: 'USD' })).body
     await openPc(page, user)
     let dialog = await openEdit(page, 'Empty')
-    await radio(dialog, 'THB').click()
+    await pickCurrency(dialog, 'THB')
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(editDialog(page)).toHaveCount(0)
     await expect(badgeOf(page, empty.id)).toHaveText('THB')
     expect((await api.addTransaction(stocks.NVDA.id, { type: 'buy', date: '2026-03-01', shares: '1', price: '10', portfolioId: empty.id })).status).toBe(201)
     await page.reload()
     dialog = await openEdit(page, 'Empty')
-    await expect(radio(dialog, 'THB')).toBeDisabled()
+    await expect(currencyBox(dialog)).toBeDisabled()
     await expect(dialog.getByText('Locked because this portfolio has trades.')).toBeVisible()
   })
 
@@ -74,8 +73,8 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
     await expect(card.getByText('Currency not set')).toBeVisible()
     await card.getByRole('button', { name: /^Set currency/ }).click()
     const dialog = editDialog(page)
-    await expect(radio(dialog, 'USD')).toBeFocused()
-    await radio(dialog, 'THB').click()
+    await expect(currencyBox(dialog)).toBeFocused()
+    await pickCurrency(dialog, 'THB')
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(editDialog(page)).toHaveCount(0)
     await expect(badgeOf(page, portfolios.Main.id)).toHaveText('THB')
@@ -83,7 +82,7 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
     expect((await api.transactions(stocks.MU.id)).transactions.map((t) => t.currency)).toEqual(['USD', 'USD'])
     expect((await api.transactions(stocks.CPALL.id)).transactions.map((t) => t.currency)).toEqual(['THB'])
     const again = await openEdit(page, 'Main')
-    await expect(radio(again, 'THB')).toBeDisabled()
+    await expect(currencyBox(again)).toBeDisabled()
   })
 
   test('TC-E-2011: Move all from the migrated portfolio is never refused; delete it and Undo brings it back not set', async ({ page }) => {
@@ -130,12 +129,12 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
     const empty = (await api.addPortfolio({ name: 'Race', currency: 'USD' })).body
     await openPc(page, user)
     const dialog = await openEdit(page, 'Race')
-    await radio(dialog, 'THB').click()
+    await pickCurrency(dialog, 'THB')
     // tab B: a trade is added through the API while tab A has the dialog open
     expect((await api.addTransaction(stocks.NVDA.id, { type: 'buy', date: '2026-03-01', shares: '1', price: '10', portfolioId: empty.id })).status).toBe(201)
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog.getByText(/This portfolio now has trades/)).toBeVisible()
-    await expect(radio(dialog, 'THB')).toBeDisabled()
+    await expect(currencyBox(dialog)).toBeDisabled()
     await expect(editDialog(page)).toBeVisible()
     expect((await api.portfolios()).find((p) => p.id === empty.id)?.currency).toBe('USD')
   })

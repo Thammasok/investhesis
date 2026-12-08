@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { psql } from '../../scripts/lib/stack.ts'
 import { apiAs, newUser, openSignedIn, settled, th, us, type Api, type SavedPortfolio, type SavedStock, type TestUser } from './sl.ts'
 import { must } from './ss.ts'
@@ -61,7 +61,15 @@ export const menuOf = (page: Page, name: string) => page.getByRole('button', { n
 export const badgeOf = (page: Page, id: string) => page.locator(`[data-portfolio-currency="${id}"]:visible`).first()
 export const newDialog = (page: Page) => page.getByRole('dialog', { name: 'New portfolio' })
 export const editDialog = (page: Page) => page.getByRole('dialog', { name: 'Edit portfolio' })
-export const radio = (dialog: Locator, currency: 'USD' | 'THB') => dialog.getByRole('radio', { name: currency, exact: true })
+/** The portfolio dialog's Currency combobox (a Popover + Command picker, one tab stop). */
+export const currencyBox = (dialog: Locator) => dialog.getByRole('combobox', { name: 'Currency', exact: true })
+/** Opens the Currency list, picks one option and waits for the list to close (focus returns to the combobox). */
+export async function pickCurrency(dialog: Locator, currency: 'USD' | 'THB') {
+  await currencyBox(dialog).click()
+  const page = dialog.page()
+  await page.getByRole('option', { name: currency, exact: true }).click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+}
 
 /** Opens Edit portfolio from a card's menu. */
 export async function openEdit(page: Page, name: string) {

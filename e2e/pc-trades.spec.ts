@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { apiAs, fillStockForm, newUser, saveStock, toast, us } from './lib/sl.ts'
-import { editDialog, openPc, radio, seedPcA, writes } from './lib/pc.ts'
+import { editDialog, openPc, pickCurrency, seedPcA, writes } from './lib/pc.ts'
 import { addTradeButton, fillTrade, openStock, positionCard, tradeDialog } from './lib/ss.ts'
 
 test.use({ locale: 'en-US' })
@@ -21,7 +21,7 @@ test.describe('trades take the currency of their portfolio', () => {
     await openStock(page, user, stocks.NVDA.id)
     await openAdd(page)
     const dialog = tradeDialog(page)
-    await expect(dialog.getByRole('radiogroup', { name: /currency/i })).toHaveCount(0)
+    await expect(dialog.getByRole('combobox', { name: /currency/i })).toHaveCount(0)
     await portfolioSelect(page).click()
     await expect(page.getByRole('option', { name: 'Dime THB · THB' })).toBeVisible()
     await expect(page.getByRole('option', { name: 'Dime USD · USD' })).toBeVisible()
@@ -89,7 +89,7 @@ test.describe('trades take the currency of their portfolio', () => {
     await expect(dialog.getByText(/Set a currency for Main first/)).toBeVisible()
     await dialog.getByRole('button', { name: 'Set currency' }).click()
     const nested = editDialog(page)
-    await radio(nested, 'USD').click()
+    await pickCurrency(nested, 'USD')
     await nested.getByRole('button', { name: 'Save' }).click()
     await expect(nested).toHaveCount(0)
     await expect(dialog.getByText(/Set a currency for Main first/)).toHaveCount(0)

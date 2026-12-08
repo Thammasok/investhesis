@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { editDialog, menuOf, newDialog, openPc, seedPcA } from './lib/pc.ts'
+import { currencyBox, editDialog, menuOf, newDialog, openPc, seedPcA } from './lib/pc.ts'
 
 test.use({ locale: 'en-US' })
 
@@ -16,16 +16,21 @@ test.describe('TC-E-2021 keyboard only', () => {
     await create.focus()
     await page.keyboard.press('Enter')
     await expect(dialog.getByText('Choose a currency.')).toBeVisible()
-    await expect(dialog.getByRole('radio', { name: 'USD', exact: true })).toBeFocused()
-    await page.keyboard.press('Space')
-    await expect(dialog.getByRole('radio', { name: 'USD', exact: true })).toBeChecked()
+    await expect(currencyBox(dialog)).toBeFocused()
+    // Enter opens the list (first option, USD, is active); Enter picks it and focus returns to the combobox.
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('option', { name: 'USD', exact: true })).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await expect(currencyBox(dialog)).toHaveText('USD')
+    await expect(currencyBox(dialog)).toBeFocused()
     await create.focus()
     await page.keyboard.press('Enter')
     await expect(menuOf(page, 'Keys Two')).toBeFocused()
     expect((await api.portfolios()).find((p) => p.name === 'Keys Two')?.currency).toBe('USD')
   })
 
-  test('TC-E-2021: Edit on a locked portfolio has no radio tab stop', async ({ page }) => {
+  test('TC-E-2021: Edit on a locked portfolio has no Currency combobox tab stop', async ({ page }) => {
     const { user } = await seedPcA()
     await openPc(page, user)
     await menuOf(page, 'Dime USD').focus()
@@ -36,7 +41,7 @@ test.describe('TC-E-2021 keyboard only', () => {
     await expect(dialog.getByLabel('Name')).toBeFocused()
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Tab')
-      expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).not.toBe('radio')
+      expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).not.toBe('combobox')
     }
   })
 
