@@ -588,7 +588,7 @@ unit:
   Save as docs/features/portfolios/v1.1/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
 ```
 
