@@ -286,7 +286,7 @@ unit:
   portfolioFor(currency); the holding shorthand). Covers FR-006..FR-010, FR-013, NFR-002, NFR-004.
 - agent: software-engineer-backend
 - depends_on: [T-003]
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -393,7 +393,7 @@ unit:
   side), FR-011, FR-014, NFR-003.
 - agent: react-vite-developer
 - depends_on: [T-003]
-- status: backlog
+- status: doing
 - size: M
 ```
 
