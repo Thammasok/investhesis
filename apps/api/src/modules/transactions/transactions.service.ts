@@ -57,7 +57,7 @@ const portfolioNotFound = () => new AppError({ status: 404, code: 'not_found', e
 export async function resolvePortfolio(tx: DbOrTx, userId: string, requested: string | undefined): Promise<string> {
   if ((await countPortfolios(tx, userId)) === 0) {
     if (requested !== undefined) throw portfolioNotFound()
-    return ensureDefaultPortfolio(tx, userId)
+    return ensureDefaultPortfolio(tx, userId, null)
   }
   if (requested === undefined) throw invalid([{ path: 'portfolioId', message: MESSAGES.required }])
   if (!(await findOwnedPortfolio(tx, userId, requested))) throw portfolioNotFound()

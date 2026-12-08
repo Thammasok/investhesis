@@ -19,7 +19,7 @@ const fresh = async () => {
   const id = newUserId()
   return { id, app: await t.appFor(id) }
 }
-const make = async (app: FastifyInstance, name: string) => (await call(app, 'POST', '/portfolios', { name })).json() as { id: string; name: string }
+const make = async (app: FastifyInstance, name: string) => (await call(app, 'POST', '/portfolios', { currency: 'THB', name })).json() as { id: string; name: string }
 const tx = (app: FastifyInstance, stock: string, body: Record<string, unknown>) =>
   call(app, 'POST', `/stocks/${stock}/transactions`, { type: 'buy', date: '2026-01-10', shares: '10', price: '100', ...body })
 const log = async (app: FastifyInstance, stock: string) => (await call(app, 'GET', `/stocks/${stock}/transactions`)).json()
@@ -29,7 +29,7 @@ const rowOf = (positions: Pos[], id: string) => positions.find((p) => p.portfoli
 describe('portfolio lifecycle', () => {
   it('TC-A-1900 create, read and rename', async () => {
     const { app } = await fresh()
-    const made = await call(app, 'POST', '/portfolios', { name: '  Dime ', description: 'Broker A' })
+    const made = await call(app, 'POST', '/portfolios', { currency: 'THB', name: '  Dime ', description: 'Broker A' })
     expect(made.statusCode).toBe(201)
     expect(made.json()).toMatchObject({ name: 'Dime', description: 'Broker A', heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null } })
     expect((await call(app, 'GET', '/portfolios')).json().items.map((p: { name: string }) => p.name)).toEqual(['Dime'])
@@ -39,13 +39,13 @@ describe('portfolio lifecycle', () => {
   })
 
   it.each([
-    ['empty', { name: '' }],
-    ['blank', { name: '   ' }],
-    ['61 code points', { name: 'x'.repeat(61) }],
-    ['61 emoji', { name: '😀'.repeat(61) }],
-    ['description 501', { name: 'D', description: 'y'.repeat(501) }],
-    ['unknown key', { name: 'D', userId: 'x' }],
-    ['number name', { name: 5 }],
+    ['empty', { currency: 'THB', name: '' }],
+    ['blank', { currency: 'THB', name: '   ' }],
+    ['61 code points', { currency: 'THB', name: 'x'.repeat(61) }],
+    ['61 emoji', { currency: 'THB', name: '😀'.repeat(61) }],
+    ['description 501', { currency: 'THB', name: 'D', description: 'y'.repeat(501) }],
+    ['unknown key', { currency: 'THB', name: 'D', userId: 'x' }],
+    ['number name', { currency: 'THB', name: 5 }],
   ])('TC-A-1901 refuses %s with a 400 on its path', async (_, body) => {
     const { app } = await fresh()
     const res = await call(app, 'POST', '/portfolios', body)
@@ -56,8 +56,8 @@ describe('portfolio lifecycle', () => {
 
   it('TC-A-1901 accepts 60 code points, 60 emoji and Thai; a taken name names the owner of it', async () => {
     const { app } = await fresh()
-    for (const name of ['x'.repeat(60), '😀'.repeat(60), 'ก']) expect((await call(app, 'POST', '/portfolios', { name })).statusCode).toBe(201)
-    const dup = await call(app, 'POST', '/portfolios', { name: ' X'.repeat(0) + 'X'.repeat(60) })
+    for (const name of ['x'.repeat(60), '😀'.repeat(60), 'ก']) expect((await call(app, 'POST', '/portfolios', { currency: 'THB', name })).statusCode).toBe(201)
+    const dup = await call(app, 'POST', '/portfolios', { currency: 'THB', name: ' X'.repeat(0) + 'X'.repeat(60) })
     expect([dup.statusCode, dup.json().code, dup.json().existingName]).toEqual([409, 'portfolio_exists', 'x'.repeat(60)])
   })
 
@@ -91,8 +91,8 @@ describe('portfolio lifecycle', () => {
   it('TC-A-1916 the limit is 50: the 50th is created, the 51st is refused', async () => {
     const { app, id } = await fresh()
     await pool().query("insert into app.portfolios (user_id, name, name_key) select $1, 'P' || g, 'p' || g from generate_series(1, 49) g", [id])
-    expect((await call(app, 'POST', '/portfolios', { name: 'Fiftieth' })).statusCode).toBe(201)
-    const res = await call(app, 'POST', '/portfolios', { name: 'Fifty-first' })
+    expect((await call(app, 'POST', '/portfolios', { currency: 'THB', name: 'Fiftieth' })).statusCode).toBe(201)
+    const res = await call(app, 'POST', '/portfolios', { currency: 'THB', name: 'Fifty-first' })
     expect([res.statusCode, res.json().code, res.json().limit]).toEqual([409, 'portfolio_limit', 50])
   })
 
@@ -324,7 +324,7 @@ describe('moves', () => {
   it('TC-A-1932 two creates of one name race: one 201, one 409 (20 runs)', async () => {
     for (let run = 0; run < 20; run++) {
       const { app } = await fresh()
-      const [x, y] = await Promise.all([call(app, 'POST', '/portfolios', { name: 'Dime' }), call(app, 'POST', '/portfolios', { name: 'dime' })])
+      const [x, y] = await Promise.all([call(app, 'POST', '/portfolios', { currency: 'THB', name: 'Dime' }), call(app, 'POST', '/portfolios', { currency: 'THB', name: 'dime' })])
       expect([x.statusCode, y.statusCode].sort()).toEqual([201, 409])
     }
   })

@@ -1,5 +1,5 @@
 import { and, asc, count, eq, sql } from 'drizzle-orm'
-import { DEFAULT_PORTFOLIO_NAME, portfolioKey } from '@investhesis/domain'
+import { DEFAULT_PORTFOLIO_NAME, portfolioKey, type PortfolioCurrency } from '@investhesis/domain'
 import type { DbOrTx } from '../../db/client.ts'
 import { portfolios, shareTransactions } from '../../db/schema/index.ts'
 
@@ -25,10 +25,10 @@ export function listPortfolioRows(db: DbOrTx, userId: string): Promise<Portfolio
  * First trade without portfolios creates "Main" in the caller's transaction (FR-005, ADR-006).
  * Call under `lockPortfolios` so two first trades make one portfolio.
  */
-export async function ensureDefaultPortfolio(db: DbOrTx, userId: string): Promise<string> {
+export async function ensureDefaultPortfolio(db: DbOrTx, userId: string, currency: PortfolioCurrency | null): Promise<string> {
   const [made] = await db
     .insert(portfolios)
-    .values({ userId, name: DEFAULT_PORTFOLIO_NAME, nameKey: portfolioKey(DEFAULT_PORTFOLIO_NAME) })
+    .values({ userId, name: DEFAULT_PORTFOLIO_NAME, nameKey: portfolioKey(DEFAULT_PORTFOLIO_NAME), currency })
     .onConflictDoNothing()
     .returning({ id: portfolios.id })
   if (made) return made.id
@@ -55,6 +55,7 @@ export async function listPortfolioSummaries(db: DbOrTx, userId: string): Promis
     name: string
     name_key: string
     description: string | null
+    currency: 'USD' | 'THB' | null
     created_at: Date
     updated_at: Date
     held_stocks: number
@@ -62,7 +63,7 @@ export async function listPortfolioSummaries(db: DbOrTx, userId: string): Promis
     cost_usd: string | null
     cost_thb: string | null
   }>(sql`
-    select p.id, p.user_id, p.name, p.name_key, p.description, p.created_at, p.updated_at,
+    select p.id, p.user_id, p.name, p.name_key, p.description, p.currency, p.created_at, p.updated_at,
       (select count(*)::int from app.portfolio_holdings h where h.portfolio_id = p.id and h.user_id = p.user_id) as held_stocks,
       (select count(*)::int from app.share_transactions t where t.portfolio_id = p.id and t.user_id = p.user_id) as transactions,
       (select round(sum(h.shares * h.average_cost), 2)::text from app.portfolio_holdings h where h.portfolio_id = p.id and h.user_id = p.user_id and h.cost_currency = 'USD') as cost_usd,
@@ -76,6 +77,7 @@ export async function listPortfolioSummaries(db: DbOrTx, userId: string): Promis
     name: r.name,
     nameKey: r.name_key,
     description: r.description,
+    currency: r.currency,
     createdAt: new Date(r.created_at),
     updatedAt: new Date(r.updated_at),
     heldStocks: r.held_stocks,
@@ -87,7 +89,7 @@ export async function listPortfolioSummaries(db: DbOrTx, userId: string): Promis
 
 export async function insertPortfolio(
   db: DbOrTx,
-  row: { id?: string; userId: string; name: string; nameKey: string; description: string | null; createdAt?: Date; updatedAt?: Date },
+  row: { id?: string; userId: string; name: string; nameKey: string; description: string | null; currency: PortfolioCurrency | null; createdAt?: Date; updatedAt?: Date },
 ): Promise<void> {
   await db.insert(portfolios).values(row)
 }
@@ -96,7 +98,7 @@ export async function updatePortfolio(
   db: DbOrTx,
   userId: string,
   id: string,
-  changes: { name?: string; nameKey?: string; description?: string | null },
+  changes: { name?: string; nameKey?: string; description?: string | null; currency?: PortfolioCurrency },
 ): Promise<void> {
   await db
     .update(portfolios)

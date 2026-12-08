@@ -17,7 +17,7 @@ const fresh = async () => {
   const id = newUserId()
   return { id, app: await t.appFor(id) }
 }
-const make = async (app: FastifyInstance, name: string) => (await call(app, 'POST', '/portfolios', { name })).json()
+const make = async (app: FastifyInstance, name: string) => (await call(app, 'POST', '/portfolios', { currency: 'THB', name })).json()
 const trade = (app: FastifyInstance, stock: string, portfolioId: string, extra: object = {}) =>
   call(app, 'POST', `/stocks/${stock}/transactions`, { type: 'buy', date: '2026-01-10', shares: '10', price: '100', portfolioId, ...extra })
 const pool = () => t.handle.pool
@@ -25,8 +25,8 @@ const pool = () => t.handle.pool
 describe('portfolio routes', () => {
   it('TC-U-1940 create and list', async () => {
     const { app } = await fresh()
-    const a = await call(app, 'POST', '/portfolios', { name: 'Dime' })
-    const b = await call(app, 'POST', '/portfolios', { name: 'Aom', description: ' first ' })
+    const a = await call(app, 'POST', '/portfolios', { currency: 'THB', name: 'Dime' })
+    const b = await call(app, 'POST', '/portfolios', { currency: 'THB', name: 'Aom', description: ' first ' })
     expect([a.statusCode, b.statusCode]).toEqual([201, 201])
     expect(b.headers['location']).toBe(`/portfolios/${b.json().id}`)
     const { items } = (await call(app, 'GET', '/portfolios')).json()
@@ -37,7 +37,7 @@ describe('portfolio routes', () => {
   it('TC-U-1941 a taken name is refused case-insensitively', async () => {
     const { app } = await fresh()
     const dime = await make(app, 'Dime')
-    const res = await call(app, 'POST', '/portfolios', { name: ' dime ' })
+    const res = await call(app, 'POST', '/portfolios', { currency: 'THB', name: ' dime ' })
     expect([res.statusCode, res.json().code, res.json().existingId, res.json().existingName]).toEqual([409, 'portfolio_exists', dime.id, 'Dime'])
   })
 
@@ -152,7 +152,7 @@ describe('portfolio routes', () => {
       "insert into app.portfolios (user_id, name, name_key) select $1, 'P' || g, 'p' || g from generate_series(1, 50) g",
       [id],
     )
-    const res = await call(app, 'POST', '/portfolios', { name: 'One more' })
+    const res = await call(app, 'POST', '/portfolios', { currency: 'THB', name: 'One more' })
     expect([res.statusCode, res.json().code, res.json().limit]).toEqual([409, 'portfolio_limit', 50])
     const gone = (await call(app, 'GET', '/portfolios')).json().items[0]
     const snap = (await call(app, 'DELETE', `/portfolios/${gone.id}`)).json().snapshot

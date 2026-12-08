@@ -36,7 +36,7 @@ const state = async (user: string) => ({
 async function seed() {
   const id = newUserId()
   const app = await t.appFor(id)
-  const mk = async (name: string) => (await app.inject({ method: 'POST', url: '/portfolios', payload: { name } })).json().id as string
+  const mk = async (name: string) => (await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'THB', name } })).json().id as string
   const [a, b] = [await mk('Aaa'), await mk('Bbb')]
   const stocks = [await seedStock(t.handle, id, `AT${id.slice(0, 6).toUpperCase()}1`), await seedStock(t.handle, id, `AT${id.slice(0, 6).toUpperCase()}2`)]
   for (const [i, s] of stocks.entries()) {
@@ -73,7 +73,7 @@ describe('portfolio move and delete', () => {
     for (let i = 0; i < 20; i++) {
       const id = newUserId()
       const app = await t.appFor(id)
-      const mk = async (name: string) => (await app.inject({ method: 'POST', url: '/portfolios', payload: { name } })).json().id as string
+      const mk = async (name: string) => (await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'THB', name } })).json().id as string
       const [keep, target] = [await mk('Keep'), await mk('Target')]
       const s = await seedStock(t.handle, id, `RC${i}${id.slice(0, 5).toUpperCase()}`)
       const [del, add] = await Promise.all([
@@ -88,5 +88,33 @@ describe('portfolio move and delete', () => {
       expect(left).toBe(0)
       expect(keep).toBeTruthy()
     }
+  })
+  it('TC-U-2023 a fault while saving a currency change leaves the portfolio unchanged, and a trade written under the lock beats the change', async () => {
+    const id = newUserId()
+    const app = await t.appFor(id)
+    const p = (await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'USD', name: 'Cur' } })).json()
+    for (const after of [false, true]) {
+      fault.armed = { fn: 'updatePortfolio', after }
+      const res = await app.inject({ method: 'PATCH', url: `/portfolios/${p.id}`, payload: { currency: 'THB' } })
+      fault.armed = null
+      expect(res.statusCode).toBe(500)
+      expect((await pool().query('select currency from app.portfolios where id=$1', [p.id])).rows[0].currency).toBe('USD')
+    }
+    // A writer holding the portfolios lock with a trade in flight: the PATCH waits, then sees the trade.
+    const s = await seedStock(t.handle, id, `CL${id.slice(0, 6).toUpperCase()}`)
+    const c = await pool().connect()
+    try {
+      await c.query('begin')
+      await c.query("select pg_advisory_xact_lock(hashtextextended('portfolios:' || $1::text, 0))", [id])
+      const patch = app.inject({ method: 'PATCH', url: `/portfolios/${p.id}`, payload: { currency: 'THB' } })
+      await new Promise((r) => setTimeout(r, 150))
+      await c.query("insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency) values ($1,$2,$3,'buy','2026-01-10',1,1,'USD')", [id, s, p.id])
+      await c.query('commit')
+      const res = await patch
+      expect([res.statusCode, res.json().code]).toEqual([409, 'portfolio_currency_locked'])
+    } finally {
+      c.release()
+    }
+    expect((await pool().query('select currency from app.portfolios where id=$1', [p.id])).rows[0].currency).toBe('USD')
   })
 })

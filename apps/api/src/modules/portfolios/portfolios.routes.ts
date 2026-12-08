@@ -11,6 +11,7 @@ const PortfolioOut = z.object({
   id: z.uuid(),
   name: z.string(),
   description: z.string().nullable(),
+  currency: z.enum(['USD', 'THB']).nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   heldStocks: z.number().int(),
@@ -21,6 +22,7 @@ const SnapshotOut = z.object({
   id: z.uuid(),
   name: z.string(),
   description: z.string().nullable(),
+  currency: z.enum(['USD', 'THB']).nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -35,6 +37,8 @@ const ProblemOut = z.object({
   existingName: z.string().optional(),
   limit: z.number().int().optional(),
   transactions: z.number().int().optional(),
+  currency: z.string().optional(),
+  portfolioId: z.string().optional(),
   requestId: z.string().optional(),
 })
 const Id = z.object({ id: z.uuid() })

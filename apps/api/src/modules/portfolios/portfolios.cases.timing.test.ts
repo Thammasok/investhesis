@@ -35,7 +35,7 @@ describe('portfolio timings', () => {
     const figures: Record<string, number[]> = { create: [], rename: [], del: [], add: [], edit: [], delTrade: [] }
     for (let i = 0; i < 20; i++) {
       let made = { id: '' }
-      figures.create?.push(await timed(async () => { const r = await app.inject({ method: 'POST', url: '/portfolios', payload: { name: `T${i}` } }); made = r.json(); return r }, [201, 409]))
+      figures.create?.push(await timed(async () => { const r = await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'THB', name: `T${i}` } }); made = r.json(); return r }, [201, 409]))
       figures.rename?.push(await timed(() => app.inject({ method: 'PATCH', url: `/portfolios/${made.id}`, payload: { name: `R${i}` } }), [200]))
       figures.del?.push(await timed(() => app.inject({ method: 'DELETE', url: `/portfolios/${made.id}` }), [200]))
       let entry = { id: '' }

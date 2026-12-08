@@ -19,7 +19,7 @@ describe('portfolios in the backup and the logs', () => {
   it('TC-U-1950 backup carries portfolios and portfolioId', async () => {
     const id = newUserId()
     const app = await t.appFor(id)
-    const mk = async (name: string) => (await app.inject({ method: 'POST', url: '/portfolios', payload: { name } })).json().id as string
+    const mk = async (name: string) => (await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'THB', name } })).json().id as string
     const [dime, sbito] = [await mk('Dime'), await mk('SBITO')]
     const s = await seedStock(t.handle, id, 'BK1950')
     for (const [pf, date] of [[dime, '2026-01-10'], [sbito, '2026-01-11'], [dime, '2026-01-12']] as const) {
@@ -37,8 +37,8 @@ describe('portfolios in the backup and the logs', () => {
     const id = newUserId()
     const app = await t.appFor(id)
     logs.length = 0
-    const made = await app.inject({ method: 'POST', url: '/portfolios', payload: { name: NAME, description: DESC } })
-    const other = (await app.inject({ method: 'POST', url: '/portfolios', payload: { name: 'Other' } })).json()
+    const made = await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'THB', name: NAME, description: DESC } })
+    const other = (await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'THB', name: 'Other' } })).json()
     await app.inject({ method: 'PATCH', url: `/portfolios/${other.id}`, payload: { name: NAME.toLowerCase() } })
     await app.inject({ method: 'POST', url: `/portfolios/${made.json().id}/move`, payload: { to: other.id } })
     const snap = (await app.inject({ method: 'DELETE', url: `/portfolios/${made.json().id}` })).json().snapshot
@@ -58,7 +58,7 @@ describe('portfolios in the backup and the logs', () => {
     await t.handle.pool.query("alter table app.portfolios add constraint pf_probe check (description is distinct from 'SENTINEL-DESC-DB') not valid")
     logs.length = 0
     try {
-      const res = await app.inject({ method: 'POST', url: '/portfolios', payload: { name: 'SENTINEL-PF-DB', description: 'SENTINEL-DESC-DB' } })
+      const res = await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'THB', name: 'SENTINEL-PF-DB', description: 'SENTINEL-DESC-DB' } })
       expect(res.statusCode).toBe(500)
     } finally {
       await t.handle.pool.query('alter table app.portfolios drop constraint if exists pf_probe')
@@ -71,7 +71,7 @@ describe('portfolios in the backup and the logs', () => {
     const mk = async (split: boolean) => {
       const id = newUserId()
       const app = await t.appFor(id)
-      const make = async (name: string) => (await app.inject({ method: 'POST', url: '/portfolios', payload: { name } })).json().id as string
+      const make = async (name: string) => (await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'THB', name } })).json().id as string
       const [a, b] = [await make('A'), await make('B')]
       const created = await app.inject({ method: 'POST', url: '/stocks', payload: { ticker: 'CSV1952', market: 'US', exchange: 'NASDAQ', name: 'Csv Inc' } })
       const s = created.json().id as string

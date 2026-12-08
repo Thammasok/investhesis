@@ -188,7 +188,7 @@ unit:
   repository side), FR-012, NFR-002.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: doing
+- status: review
 - size: M
 ```
 

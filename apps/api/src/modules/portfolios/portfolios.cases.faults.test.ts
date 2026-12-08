@@ -63,8 +63,8 @@ describe('atomic writes', () => {
 
   it('TC-A-1936 a restore with a fault after the insert stores nothing', async () => {
     const { id, app } = await fresh()
-    await post(app, '/portfolios', { name: 'Keep' })
-    const gone = (await post(app, '/portfolios', { name: 'Gone' })).json()
+    await post(app, '/portfolios', { currency: 'THB', name: 'Keep' })
+    const gone = (await post(app, '/portfolios', { currency: 'THB', name: 'Gone' })).json()
     const snap = (await app.inject({ method: 'DELETE', url: `/portfolios/${gone.id}` })).json().snapshot
     armed.fn = 'insertPortfolio'
     const res = await post(app, '/portfolios/restore', { entry: snap })
@@ -78,7 +78,7 @@ describe('atomic writes', () => {
 describe('backup snapshot and privacy', () => {
   it('TC-A-1929 a portfolio committed mid-export never leaves a transaction pointing at a missing portfolio', async () => {
     const { id, app } = await fresh()
-    const dime = (await post(app, '/portfolios', { name: 'Dime' })).json()
+    const dime = (await post(app, '/portfolios', { currency: 'THB', name: 'Dime' })).json()
     const s = await seedStock(t.handle, id, 'SNAP1929')
     await post(app, `/stocks/${s}/transactions`, { type: 'buy', date: '2026-01-10', shares: '1', price: '1', portfolioId: dime.id })
     midway.run = async () => {
@@ -97,10 +97,10 @@ describe('backup snapshot and privacy', () => {
     const { app } = await fresh()
     logs.length = 0
     const NAME = 'SENTINEL-1930-NAME'
-    const made = await post(app, '/portfolios', { name: NAME, description: 'SENTINEL-1930-DESC' })
-    const other = (await post(app, '/portfolios', { name: 'Other' })).json()
+    const made = await post(app, '/portfolios', { currency: 'THB', name: NAME, description: 'SENTINEL-1930-DESC' })
+    const other = (await post(app, '/portfolios', { currency: 'THB', name: 'Other' })).json()
     await app.inject({ method: 'PATCH', url: `/portfolios/${other.id}`, payload: { name: `${NAME}-2` } })
-    await post(app, '/portfolios', { name: NAME.toLowerCase() })
+    await post(app, '/portfolios', { currency: 'THB', name: NAME.toLowerCase() })
     await post(app, `/portfolios/${made.json().id}/move`, { to: other.id })
     const snap = (await app.inject({ method: 'DELETE', url: `/portfolios/${made.json().id}` })).json().snapshot
     await post(app, '/portfolios/restore', { entry: snap })
@@ -113,7 +113,7 @@ describe('backup snapshot and privacy', () => {
     const { app } = await fresh()
     logs.length = 0
     armed.fn = 'insertPortfolio'
-    const res = await post(app, '/portfolios', { name: 'SENTINEL-1931-NAME', description: 'SENTINEL-1931-DESC' })
+    const res = await post(app, '/portfolios', { currency: 'THB', name: 'SENTINEL-1931-NAME', description: 'SENTINEL-1931-DESC' })
     armed.fn = null
     expect(res.statusCode).toBe(500)
     expect(res.json().requestId).toBeTruthy()
@@ -125,7 +125,7 @@ describe('backup snapshot and privacy', () => {
 describe('limits and the invariant', () => {
   it('TC-A-1945 the 1,000-trade cap counts per stock across portfolios', async () => {
     const { id, app } = await fresh()
-    const [a, b] = [(await post(app, '/portfolios', { name: 'A' })).json(), (await post(app, '/portfolios', { name: 'B' })).json()]
+    const [a, b] = [(await post(app, '/portfolios', { currency: 'THB', name: 'A' })).json(), (await post(app, '/portfolios', { currency: 'THB', name: 'B' })).json()]
     const s = await seedStock(t.handle, id, 'CAP1945')
     await pool().query(
       `insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency)
@@ -138,7 +138,7 @@ describe('limits and the invariant', () => {
 
   it('TC-A-1919 holdings and portfolio_holdings equal the log after 60 random adds, edits, moves and deletes', async () => {
     const { id, app } = await fresh()
-    const pfs = [(await post(app, '/portfolios', { name: 'A' })).json().id, (await post(app, '/portfolios', { name: 'B' })).json().id]
+    const pfs = [(await post(app, '/portfolios', { currency: 'THB', name: 'A' })).json().id, (await post(app, '/portfolios', { currency: 'THB', name: 'B' })).json().id]
     const s = await seedStock(t.handle, id, 'INV1919')
     let seed = 1919
     const rnd = (k: number) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed % k)

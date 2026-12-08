@@ -2,6 +2,7 @@ import {
   MAX_PORTFOLIOS,
   portfolioKey,
   type Portfolio,
+  type PortfolioCurrency,
   type PortfolioInput,
   type PortfolioMove,
   type PortfolioPatch,
@@ -24,6 +25,7 @@ export const toSummary = (r: PortfolioSummaryRow): PortfolioSummary => ({
   id: r.id,
   name: r.name,
   description: r.description,
+  currency: r.currency,
   createdAt: r.createdAt.toISOString(),
   updatedAt: r.updatedAt.toISOString(),
   heldStocks: r.heldStocks,
@@ -35,6 +37,7 @@ const toPortfolio = (r: PortfolioRow): Portfolio => ({
   id: r.id,
   name: r.name,
   description: r.description,
+  currency: r.currency,
   createdAt: r.createdAt.toISOString(),
   updatedAt: r.updatedAt.toISOString(),
 })
@@ -65,7 +68,7 @@ export async function createPortfolio(db: Db, userId: string, input: PortfolioIn
     if (same) throw exists(same)
     if (all.length >= MAX_PORTFOLIOS) throw limitError()
     const id = crypto.randomUUID()
-    await r.insertPortfolio(tx, { id, userId, name: input.name, nameKey: key, description: input.description ?? null })
+    await r.insertPortfolio(tx, { id, userId, name: input.name, nameKey: key, description: input.description ?? null, currency: input.currency })
     return summaryOf(tx, r, userId, id)
   })
 }
@@ -75,7 +78,7 @@ export async function patchPortfolio(db: Db, userId: string, id: string, patch: 
     await lockPortfolios(tx, userId)
     const current = await r.findOwnedPortfolio(tx, userId, id)
     if (!current) throw notFound()
-    const changes: { name?: string; nameKey?: string; description?: string | null } = {}
+    const changes: { name?: string; nameKey?: string; description?: string | null; currency?: PortfolioCurrency } = {}
     if (patch.name !== undefined && patch.name !== current.name) {
       const key = portfolioKey(patch.name)
       const clash = (await r.listPortfolioRows(tx, userId)).find((p) => p.nameKey === key && p.id !== id)
@@ -84,6 +87,21 @@ export async function patchPortfolio(db: Db, userId: string, id: string, patch: 
       changes.nameKey = key
     }
     if (patch.description !== undefined && patch.description !== current.description) changes.description = patch.description
+    if (patch.currency !== undefined && patch.currency !== current.currency) {
+      // Stored NULL (a migrated portfolio) may always be set once; a set currency is locked by any trade.
+      if (current.currency !== null) {
+        const used = await r.countTransactionsIn(tx, userId, id)
+        if (used > 0) {
+          throw new AppError({
+            status: 409,
+            code: 'portfolio_currency_locked',
+            detail: 'This portfolio has transactions, so its currency cannot change.',
+            extensions: { currency: current.currency, transactions: used },
+          })
+        }
+      }
+      changes.currency = patch.currency
+    }
     if (Object.keys(changes).length > 0) await r.updatePortfolio(tx, userId, id, changes)
     return summaryOf(tx, r, userId, id)
   })
@@ -131,6 +149,7 @@ export async function restorePortfolio(db: Db, userId: string, body: PortfolioRe
       name: entry.name,
       nameKey: key,
       description: entry.description,
+      currency: entry.currency,
       createdAt: new Date(entry.createdAt),
       updatedAt: new Date(entry.updatedAt),
     })

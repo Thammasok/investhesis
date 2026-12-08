@@ -32,10 +32,10 @@ afterAll(async () => {
 
 const rows: [string, string, unknown?][] = [
   ['GET', '/portfolios'],
-  ['POST', '/portfolios', { name: 'X' }],
+  ['POST', '/portfolios', { currency: 'THB', name: 'X' }],
   ['PATCH', `/portfolios/${ID}`, { name: 'Y' }],
   ['DELETE', `/portfolios/${ID}`],
-  ['POST', '/portfolios/restore', { entry: { id: ID, name: 'Z', description: null, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' } }],
+  ['POST', '/portfolios/restore', { entry: { id: ID, name: 'Z', description: null, currency: 'THB', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' } }],
   ['POST', `/portfolios/${ID}/move`, { to: SUB }],
 ]
 
@@ -69,7 +69,7 @@ describe('portfolio routes need an identity', () => {
 
   it('TC-A-1964 a valid token scopes by its subject', async () => {
     const headers = bearer(await signTestToken(keys, { sub: SUB }))
-    const made = await app.inject({ method: 'POST', url: '/portfolios', headers, payload: { name: 'Mine' } })
+    const made = await app.inject({ method: 'POST', url: '/portfolios', headers, payload: { currency: 'THB', name: 'Mine' } })
     expect(made.statusCode).toBe(201)
     const list = await app.inject({ method: 'GET', url: '/portfolios', headers })
     expect(list.json().items.map((p: { name: string }) => p.name)).toEqual(['Mine'])
