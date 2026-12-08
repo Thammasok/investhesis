@@ -1,4 +1,4 @@
-import { PORTFOLIO_DESCRIPTION_MAX, PORTFOLIO_NAME_MAX } from '@investhesis/domain'
+import { PORTFOLIO_CURRENCIES, PORTFOLIO_DESCRIPTION_MAX, PORTFOLIO_NAME_MAX, type PortfolioCurrency } from '@investhesis/domain'
 import { Loader2Icon } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,12 +7,13 @@ import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
 import { asJson, checkPortfolio, type PortfolioActionResult } from '../portfolios-data'
 
-type Target = { id: string; name: string; description: string | null }
+type Target = { id: string; name: string; description: string | null; currency?: PortfolioCurrency | null; transactions?: number }
 
 type Props = {
   mode: 'create' | 'edit'
@@ -22,12 +23,16 @@ type Props = {
   /** Focus returns here when the dialog closes without saving (New portfolio, or the menu button). */
   returnFocusTo: React.RefObject<HTMLElement | null>
   onSaved: (result: Extract<PortfolioActionResult, { ok: true }>) => void
+  /** Where the form submits: omit on the Portfolios pages; another route (the trade dialog) passes `/portfolios`. */
+  action?: string | undefined
+  /** `currency` opens with the Currency group focused instead of Name (Set currency). */
+  focus?: 'currency' | undefined
 }
 
 const cut = (text: string, max: number) => [...text].slice(0, max).join('')
 
 /** New portfolio / Edit portfolio. The form mounts with the dialog, so every opening starts clean. */
-export function PortfolioDialog({ mode, portfolio, open, onOpenChange, returnFocusTo, onSaved }: Props) {
+export function PortfolioDialog({ mode, portfolio, open, onOpenChange, returnFocusTo, onSaved, action, focus }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -37,26 +42,34 @@ export function PortfolioDialog({ mode, portfolio, open, onOpenChange, returnFoc
           returnFocusTo.current?.focus()
         }}
       >
-        <Form mode={mode} portfolio={portfolio} onDone={() => onOpenChange(false)} onSaved={onSaved} />
+        <Form mode={mode} portfolio={portfolio} onDone={() => onOpenChange(false)} onSaved={onSaved} action={action} focus={focus} />
       </DialogContent>
     </Dialog>
   )
 }
 
-function Form({ mode, portfolio, onDone, onSaved }: { mode: Props['mode']; portfolio: Target | undefined; onDone: () => void; onSaved: Props['onSaved'] }) {
+function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props['mode']; portfolio: Target | undefined; onDone: () => void; onSaved: Props['onSaved']; action: string | undefined; focus: 'currency' | undefined }) {
   const { t } = useTranslation(['portfolios', 'common'])
   const fetcher = useFetcher<PortfolioActionResult>()
   const nameRef = useRef<HTMLInputElement>(null)
+  const firstRadio = useRef<HTMLButtonElement>(null)
   const sending = useRef(false)
   const handled = useRef<unknown>(null)
   const [name, setName] = useState(portfolio?.name ?? '')
   const [description, setDescription] = useState(portfolio?.description ?? '')
-  const [clientError, setClientError] = useState<{ field: 'name' | 'description'; message: string } | null>(null)
+  const stored = portfolio?.currency ?? null
+  const [currency, setCurrency] = useState<PortfolioCurrency | ''>(stored ?? '')
+  const [clientError, setClientError] = useState<{ field: 'name' | 'description' | 'currency'; message: string } | null>(null)
   const pending = fetcher.state !== 'idle'
   const result = fetcher.data && fetcher.data.intent === mode ? fetcher.data : undefined
   const serverError = result && !result.ok ? result : undefined
   const problem = clientError ?? (serverError?.field ? { field: serverError.field, message: serverError.message } : null)
   const formError = serverError && !serverError.field ? serverError.message : null
+  // Locked: the portfolio has trades and a currency, or the server just said so (a trade landed while the dialog was open).
+  const raceLocked = serverError?.locked === true
+  const locked = mode === 'edit' && ((stored !== null && (portfolio?.transactions ?? 0) > 0) || raceLocked)
+  const shownCurrency = raceLocked ? (stored ?? '') : currency
+  const hint = locked ? t('portfolios:currency.locked') : mode === 'edit' && stored === null ? t('portfolios:currency.notSetHint') : t('portfolios:currency.hint')
 
   useEffect(() => {
     if (!result || handled.current === result) return
@@ -68,6 +81,10 @@ function Form({ mode, portfolio, onDone, onSaved }: { mode: Props['mode']; portf
     } else if (result.field === 'name') nameRef.current?.focus()
   })
 
+  useEffect(() => {
+    if (focus === 'currency') firstRadio.current?.focus()
+  }, [focus])
+
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (sending.current) return
@@ -77,25 +94,33 @@ function Form({ mode, portfolio, onDone, onSaved }: { mode: Props['mode']; portf
       if (checked.field === 'name') nameRef.current?.focus()
       return
     }
+    if (mode === 'create' && currency === '') {
+      setClientError({ field: 'currency', message: t('portfolios:currency.required') })
+      firstRadio.current?.focus()
+      return
+    }
     setClientError(null)
     const body: Record<string, unknown> = { intent: mode, portfolioId: portfolio?.id ?? '' }
     if (mode === 'create') {
       body.name = checked.name
+      body.currency = currency
       if (checked.description !== null) body.description = checked.description
     } else {
       if (checked.name !== portfolio?.name) body.name = checked.name
       if (checked.description !== (portfolio?.description ?? null)) body.description = checked.description
-      if (!('name' in body) && !('description' in body)) {
+      if (!locked && currency !== '' && currency !== stored) body.currency = currency
+      if (!('name' in body) && !('description' in body) && !('currency' in body)) {
         toast(t('portfolios:results.noChanges'))
         return onDone()
       }
     }
     sending.current = true
-    void fetcher.submit(asJson(body), { method: 'post', encType: 'application/json' })
+    void fetcher.submit(asJson(body), { method: 'post', encType: 'application/json', ...(action ? { action } : {}) })
   }
 
   const nameError = problem?.field === 'name' ? problem.message : null
   const descriptionError = problem?.field === 'description' ? problem.message : null
+  const currencyError = problem?.field === 'currency' ? problem.message : null
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       <DialogHeader>
@@ -111,7 +136,7 @@ function Form({ mode, portfolio, onDone, onSaved }: { mode: Props['mode']; portf
         <Input
           id="portfolio-name"
           ref={nameRef}
-          autoFocus
+          autoFocus={focus !== 'currency'}
           autoComplete="off"
           value={name}
           aria-invalid={nameError ? true : undefined}
@@ -150,6 +175,34 @@ function Form({ mode, portfolio, onDone, onSaved }: { mode: Props['mode']; portf
         </FieldDescription>
         {descriptionError ? <FieldError>{descriptionError}</FieldError> : null}
       </Field>
+      <FieldSet data-field="currency" data-invalid={currencyError ? true : undefined}>
+        <FieldLegend variant="label" id="portfolio-currency-legend">
+          {t('portfolios:currency.label')}
+        </FieldLegend>
+        <RadioGroup
+          value={shownCurrency}
+          onValueChange={(v) => {
+            setCurrency(v as PortfolioCurrency)
+            setClientError(null)
+          }}
+          aria-labelledby="portfolio-currency-legend"
+          aria-describedby={currencyError ? 'portfolio-currency-hint portfolio-currency-error' : 'portfolio-currency-hint'}
+          aria-invalid={currencyError ? true : undefined}
+          disabled={locked || pending}
+          className="flex gap-4"
+        >
+          {PORTFOLIO_CURRENCIES.map((c, index) => (
+            <Field key={c} orientation="horizontal" className="w-auto">
+              <RadioGroupItem ref={index === 0 ? firstRadio : undefined} value={c} id={`portfolio-currency-${c}`} />
+              <FieldLabel htmlFor={`portfolio-currency-${c}`} className="font-normal">
+                {c}
+              </FieldLabel>
+            </Field>
+          ))}
+        </RadioGroup>
+        <FieldDescription id="portfolio-currency-hint">{hint}</FieldDescription>
+        {currencyError ? <FieldError id="portfolio-currency-error">{currencyError}</FieldError> : null}
+      </FieldSet>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           {t('common:cancel')}

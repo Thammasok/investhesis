@@ -14,7 +14,7 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 
 const STAMP = '2026-01-01T00:00:00.000Z'
 const pf = (id: string, name: string, extra: Partial<PortfolioSummary> = {}): PortfolioSummary => ({
-  id, name, description: null, createdAt: STAMP, updatedAt: STAMP, heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null }, ...extra,
+  id, name, description: null, currency: null, createdAt: STAMP, updatedAt: STAMP, heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null }, ...extra,
 })
 const dime = pf('d', 'Dime', { heldStocks: 2, transactions: 5, costBasis: { USD: '1520.00', THB: '3500.00' } })
 const empty = pf('e', 'Empty')

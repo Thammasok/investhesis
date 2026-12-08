@@ -13,6 +13,7 @@ import { SEARCH_ID } from '@/features/stock-filters/filter-toolbar-model'
 import { NoMatches } from '@/features/stock-filters/no-matches'
 import { PORTFOLIO_SCOPE, stocksInScope } from '@/features/stock-filters/scope'
 import { useStockFilters } from '@/features/stock-filters/use-stock-filters'
+import { CurrencyMark } from '@/features/portfolios/components/currency-mark'
 import { PortfolioHoldingsTable } from '@/features/portfolios/components/portfolio-holdings-table'
 import { PortfolioMenu } from '@/features/portfolios/components/portfolio-menu'
 import type { PortfolioPageData } from '@/features/portfolios/portfolios-data'
@@ -63,6 +64,9 @@ export function Component() {
         title={portfolio.name}
         description={
           <>
+            <div>
+              <CurrencyMark portfolio={portfolio} onSetCurrency={actions.openEdit} />
+            </div>
             {portfolio.description ? <p className="whitespace-pre-wrap wrap-anywhere">{portfolio.description}</p> : null}
             <p className="tabular-nums">{summary}</p>
           </>

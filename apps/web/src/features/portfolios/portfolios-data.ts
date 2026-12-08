@@ -40,10 +40,12 @@ type Failure = {
   ok: false
   message: string
   /** The field the message belongs to. */
-  field?: 'name' | 'description'
+  field?: 'name' | 'description' | 'currency'
   /** `409 portfolio_exists`: the portfolio that already has the name. */
   exists?: { id: string; name: string }
   gone?: true
+  /** `409 portfolio_currency_locked`: the portfolio got trades while the dialog was open. */
+  locked?: true
 }
 
 /** What the dialogs and pages get back, by intent. Problems the user can act on are data; anything else reaches the error page. */
@@ -71,7 +73,8 @@ const bodyOf = (error: ApiError): Record<string, unknown> => (isRecord(error.bod
 export function checkPortfolio(input: { name: string; description: string }):
   | { ok: true; name: string; description: string | null }
   | { ok: false; field: 'name' | 'description'; message: string } {
-  const parsed = PortfolioInput.safeParse({ name: input.name, description: input.description })
+  // The currency is checked by the dialog (it needs its own message and focus), so a placeholder keeps it out of this check.
+  const parsed = PortfolioInput.safeParse({ name: input.name, currency: 'USD', description: input.description })
   if (parsed.success) return { ok: true, name: parsed.data.name, description: parsed.data.description ?? null }
   const issue = parsed.error.issues[0]
   const field = issue?.path[0] === 'description' ? 'description' : 'name'
@@ -88,6 +91,8 @@ function failure(intent: 'create' | 'edit' | 'delete' | 'restore' | 'move', erro
   if (error.status === 409 && error.code === 'portfolio_not_empty') return { intent, ok: false, message: i18n.t('portfolios:results.hasTrades') }
   if (error.status === 409 && error.code === 'last_portfolio') return { intent, ok: false, message: i18n.t('portfolios:results.last') }
   if (error.status === 409 && error.code === 'portfolio_restore_exists') return { intent, ok: false, message: i18n.t('portfolios:results.nameTaken') }
+  if (error.status === 409 && error.code === 'portfolio_currency_locked')
+    return { intent, ok: false, message: i18n.t('portfolios:currency.lockedRace'), field: 'currency', locked: true }
   const named = error.errors.find((e) => e.path === 'name' || e.path === 'description' || e.path === 'entry.name')
   if (error.status === 400 && named)
     return { intent, ok: false, message: serverMessageText(named.message, i18n.t), field: named.path.endsWith('description') ? 'description' : 'name' }
@@ -107,7 +112,7 @@ export const createPortfoliosAction =
     try {
       switch (body.intent) {
         case 'create': {
-          const send: Record<string, unknown> = { name: body.name }
+          const send: Record<string, unknown> = { name: body.name, currency: body.currency }
           if (typeof body.description === 'string') send.description = body.description
           const p = await api.post<{ id: string; name: string }>('/portfolios', { body: send })
           toast.success(i18n.t('portfolios:results.created', { name: p.name }))
@@ -117,6 +122,7 @@ export const createPortfoliosAction =
           const send: Record<string, unknown> = {}
           if ('name' in body) send.name = body.name
           if ('description' in body) send.description = body.description
+          if ('currency' in body) send.currency = body.currency
           const p = await api.patch<{ id: string; name: string }>(`/portfolios/${id}`, { body: send })
           toast.success(i18n.t('portfolios:results.saved', { name: p.name }))
           return { intent: 'edit', ok: true, portfolioId: p.id, name: p.name }

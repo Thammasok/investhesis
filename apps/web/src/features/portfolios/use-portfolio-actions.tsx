@@ -7,7 +7,9 @@ import { MovePortfolioDialog } from './components/move-portfolio-dialog'
 import { PortfolioDialog } from './components/portfolio-dialog'
 import { asJson, type PortfolioActionResult, type PortfolioSnapshot } from './portfolios-data'
 
-type P = { id: string; name: string; description: string | null; transactions: number; heldStocks: number }
+type P = { id: string; name: string; description: string | null; currency: 'USD' | 'THB' | null; transactions: number; heldStocks: number }
+
+export type EditOptions = { focus?: 'currency' }
 
 type FocusRequest = { menu: string } | { heading: true }
 
@@ -27,7 +29,7 @@ export function usePortfolioActions({ portfolios, stay = false }: { portfolios: 
   const navigate = useNavigate()
   const location = useLocation()
   const returnFocusTo = useRef<HTMLElement | null>(null)
-  const [dialog, setDialog] = useState<{ mode: 'create' | 'edit'; id: string | null } | null>(null)
+  const [dialog, setDialog] = useState<{ mode: 'create' | 'edit'; id: string | null; focus?: 'currency' } | null>(null)
   // The dialogs keep their own copy of the portfolio: a re-read can remove it from the list while the dialog is still answering.
   const [moving, setMoving] = useState<P | null>(null)
   const [deleting, setDeleting] = useState<P | null>(null)
@@ -46,9 +48,9 @@ export function usePortfolioActions({ portfolios, stay = false }: { portfolios: 
     open(button)
     setDialog({ mode: 'create', id: null })
   }
-  const openEdit = (id: string, button: HTMLElement | null) => {
+  const openEdit = (id: string, button: HTMLElement | null, options?: EditOptions) => {
     open(button)
-    setDialog({ mode: 'edit', id })
+    setDialog({ mode: 'edit', id, ...(options?.focus ? { focus: options.focus } : {}) })
   }
   const openMove = (id: string, button: HTMLElement | null) => {
     open(button)
@@ -124,6 +126,7 @@ export function usePortfolioActions({ portfolios, stay = false }: { portfolios: 
         key={dialog ? `${dialog.mode}:${dialog.id ?? ''}` : 'closed'}
         mode={dialog?.mode ?? 'create'}
         portfolio={edited ?? undefined}
+        focus={dialog?.focus}
         open={dialog !== null}
         onOpenChange={(next) => !next && setDialog(null)}
         returnFocusTo={returnFocusTo}

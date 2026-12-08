@@ -11,7 +11,7 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 // Portfolios v1.0 T-010: TC-C-1900..1902, 1908..1910, 1912..1914, 1934, 1938 (dataset PF-A shape).
 const STAMP = '2026-01-01T00:00:00.000Z'
 const pf = (id: string, name: string, extra: Partial<PortfolioSummary> = {}): PortfolioSummary => ({
-  id, name, description: null, createdAt: STAMP, updatedAt: STAMP, heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null }, ...extra,
+  id, name, description: null, currency: null, createdAt: STAMP, updatedAt: STAMP, heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null }, ...extra,
 })
 const dime = pf('dime', 'Dime', { heldStocks: 2, transactions: 5, costBasis: { USD: '1000.00', THB: '3500.00' } })
 const sbito = pf('sbito', 'SBITO', { heldStocks: 1, transactions: 1 })

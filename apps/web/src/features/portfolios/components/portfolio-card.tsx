@@ -6,12 +6,13 @@ import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from
 import { formatRate } from '@/features/concentration/concentration-model'
 import { formatMoney } from '@/lib/number-format'
 import { cardFigures } from '../portfolios-model'
+import { CurrencyMark } from './currency-mark'
 import { PortfolioMenu, type PortfolioMenuActions } from './portfolio-menu'
 
-type Props = PortfolioMenuActions & { portfolio: PortfolioSummary; count: number; rate: string | null }
+type Props = PortfolioMenuActions & { onSetCurrency: (id: string, button: HTMLButtonElement, options: { focus: 'currency' }) => void } & { portfolio: PortfolioSummary; count: number; rate: string | null }
 
 /** One portfolio: name, counts, cost per currency, the USD part converted when a rate is saved, View and the menu. */
-export function PortfolioCard({ portfolio, count, rate, onEdit, onMove, onDelete }: Props) {
+export function PortfolioCard({ portfolio, count, rate, onEdit, onMove, onDelete, onSetCurrency }: Props) {
   const { t } = useTranslation('portfolios')
   const figures = cardFigures(portfolio, rate)
   const held = t('card.held', { count: portfolio.heldStocks })
@@ -25,11 +26,13 @@ export function PortfolioCard({ portfolio, count, rate, onEdit, onMove, onDelete
             {portfolio.name}
           </h2>
         </CardTitle>
-        <CardAction>
+        <CardAction className="flex items-center gap-1">
+          {portfolio.currency !== null ? <CurrencyMark portfolio={portfolio} onSetCurrency={onSetCurrency} /> : null}
           <PortfolioMenu portfolio={portfolio} count={count} onEdit={onEdit} onMove={onMove} onDelete={onDelete} />
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-2">
+        {portfolio.currency === null ? <CurrencyMark portfolio={portfolio} onSetCurrency={onSetCurrency} /> : null}
         {portfolio.description ? <p className="whitespace-pre-wrap text-sm text-muted-foreground wrap-anywhere">{portfolio.description}</p> : null}
         <p className="text-sm text-muted-foreground">{t(soldOut ? 'card.countsSoldOut' : 'card.counts', { held, trades })}</p>
         {figures.usd !== null || figures.thb !== null ? (

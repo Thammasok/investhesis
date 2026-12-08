@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
 const STAMP = '2026-01-01T00:00:00.000Z'
-const dime: PortfolioSummary = { id: 'd', name: 'Dime', description: null, createdAt: STAMP, updatedAt: STAMP, heldStocks: 200, transactions: 400, costBasis: { USD: '1000000.00', THB: null } }
+const dime: PortfolioSummary = { id: 'd', name: 'Dime', description: null, currency: 'USD', createdAt: STAMP, updatedAt: STAMP, heldStocks: 200, transactions: 400, costBasis: { USD: '1000000.00', THB: null } }
 
 describe('portfolio detail timing', () => {
   it('TC-C-1983 and TC-C-1939: /portfolios/:id draws 200 held stocks within 300 ms of its data', async () => {

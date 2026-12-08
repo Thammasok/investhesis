@@ -14,6 +14,7 @@ export default {
   "portfolio_gone": "ไม่มีพอร์ตนี้แล้ว",
   "portfolio_not_empty": "พอร์ตนี้ยังมีรายการซื้อขาย",
   "last_portfolio": "ต้องมีอย่างน้อยหนึ่งพอร์ต",
+  "portfolio_currency_locked": "เปลี่ยนสกุลเงินไม่ได้ เพราะพอร์ตนี้มีรายการซื้อขายแล้ว",
   "portfolio_restore_exists": "มีพอร์ตชื่อนี้อยู่แล้ว จึงไม่ได้กู้คืน",
   "stock_exists": "บันทึกหุ้นนี้ไว้แล้ว",
   "chain_exists": "มีห่วงโซ่ชื่อนี้อยู่แล้ว",

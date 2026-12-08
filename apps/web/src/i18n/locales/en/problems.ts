@@ -14,6 +14,7 @@ export default {
   "portfolio_gone": "This portfolio no longer exists.",
   "portfolio_not_empty": "This portfolio still has trades.",
   "last_portfolio": "You need at least one portfolio.",
+  "portfolio_currency_locked": "You can't change the currency: this portfolio now has trades.",
   "portfolio_restore_exists": "A portfolio with this name exists, so it was not restored.",
   "stock_exists": "This stock is already saved.",
   "chain_exists": "A chain with this name already exists.",

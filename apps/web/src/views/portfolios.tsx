@@ -92,7 +92,7 @@ export function Component() {
       <ul aria-label={t('title')} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {portfolios.map((p) => (
           <li key={p.id}>
-            <PortfolioCard portfolio={p} count={portfolios.length} rate={rate} onEdit={actions.openEdit} onMove={actions.openMove} onDelete={actions.openDelete} />
+            <PortfolioCard portfolio={p} count={portfolios.length} rate={rate} onEdit={actions.openEdit} onSetCurrency={actions.openEdit} onMove={actions.openMove} onDelete={actions.openDelete} />
           </li>
         ))}
       </ul>

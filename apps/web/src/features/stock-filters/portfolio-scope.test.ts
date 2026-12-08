@@ -11,6 +11,7 @@ const pf = (id: string, name: string): PortfolioSummary => ({
   id,
   name,
   description: null,
+  currency: null,
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
   heldStocks: 0,

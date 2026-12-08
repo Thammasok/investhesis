@@ -21,7 +21,7 @@ beforeEach(() => {
 // Portfolios v1.0 T-010: the page-level TC-C cases 1903..1907, 1911, 1915..1921, 1930, 1931..1933, 1935..1937.
 const STAMP = '2026-01-01T00:00:00.000Z'
 const pf = (id: string, name: string, extra: Partial<PortfolioSummary> = {}): PortfolioSummary => ({
-  id, name, description: null, createdAt: STAMP, updatedAt: STAMP, heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null }, ...extra,
+  id, name, description: null, currency: null, createdAt: STAMP, updatedAt: STAMP, heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null }, ...extra,
 })
 const dime = pf('dime', 'Dime', { heldStocks: 2, transactions: 5, costBasis: { USD: '1520.00', THB: '3500.00' } })
 const sbito = pf('sbito', 'SBITO', { heldStocks: 1, transactions: 1 })
@@ -97,6 +97,7 @@ describe('TC-C-1915..1921 the dialogs and focus', () => {
     expect(await within(dialog).findByRole('alert')).toBeInTheDocument()
     expect(stub.callsTo('POST /portfolios')).toHaveLength(0)
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Nova')
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'USD' }))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Nova' })).toHaveFocus())
@@ -111,6 +112,7 @@ describe('TC-C-1915..1921 the dialogs and focus', () => {
     renderApp('/portfolios', stub)
     const dialog = await openNew()
     await userEvent.type(within(dialog).getByLabelText('Name'), 'dime')
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'USD' }))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
     expect(await within(dialog).findByText(/"Dime" already exists\./)).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Name')).toHaveValue('dime')

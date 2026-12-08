@@ -20,6 +20,7 @@ const pf = (id: string, name: string, extra: Partial<PortfolioSummary> = {}): Po
   id,
   name,
   description: null,
+  currency: null,
   createdAt: STAMP,
   updatedAt: STAMP,
   heldStocks: 0,
@@ -65,6 +66,7 @@ describe('portfolios page', () => {
     await userEvent.click((await screen.findAllByRole('button', { name: 'New portfolio' }))[0] as HTMLElement)
     const dialog = await screen.findByRole('dialog', { name: 'New portfolio' })
     await userEvent.type(within(dialog).getByLabelText('Name'), 'dime')
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'USD' }))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
     expect(await within(dialog).findByText(/"Dime" already exists\./)).toBeInTheDocument()
     expect(within(dialog).getByRole('link', { name: 'Open Dime' })).toHaveAttribute('href', '/portfolios/A')
@@ -84,8 +86,9 @@ describe('portfolios page', () => {
     await userEvent.click((await screen.findAllByRole('button', { name: 'New portfolio' }))[0] as HTMLElement)
     const dialog = await screen.findByRole('dialog', { name: 'New portfolio' })
     await userEvent.type(within(dialog).getByLabelText('Name'), '  Nova ')
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'USD' }))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
-    expect(stub.callsTo('POST /portfolios')[0]?.body).toEqual({ name: 'Nova' })
+    expect(stub.callsTo('POST /portfolios')[0]?.body).toEqual({ name: 'Nova', currency: 'USD' })
     await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Nova' })).toHaveFocus())
   })
 

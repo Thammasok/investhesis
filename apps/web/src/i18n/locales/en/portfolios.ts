@@ -50,6 +50,16 @@ export default {
     "exists": "\"{{name}}\" already exists.",
     "open": "Open {{name}}"
   },
+  "currency": {
+    "label": "Currency",
+    "hint": "Trades in this portfolio use this currency.",
+    "locked": "Locked because this portfolio has trades.",
+    "notSetHint": "Set the currency new trades in this portfolio will use. Existing trades keep theirs.",
+    "required": "Choose a currency.",
+    "lockedRace": "This portfolio now has trades, so its currency can't change.",
+    "notSet": "Currency not set",
+    "set": "Set currency"
+  },
   "move": {
     "title": "Move all transactions from {{name}}",
     "summary": "{{trades}} move to:",
