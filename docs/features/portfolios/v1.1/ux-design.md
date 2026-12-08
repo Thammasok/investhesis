@@ -169,6 +169,9 @@ Save stock sends nothing and focuses the Portfolio select.
 | Hint | `FieldDescription` (`id="portfolio-currency-hint"`) | — | — | create, locked, not-set wording |
 | Submit | `Button` | `default` | as v1.0 | busy `aria-disabled` |
 
+- **Placeholder** — an empty combobox reads "Select a Currency" (muted; its own text, `currency.select`).
+  The card badge, the detail header and the trade dialog's Portfolio option keep "Currency not set",
+  which is a status, not a prompt.
 - **Locked** — the combobox trigger is `disabled` (out of the tab order); the hint is still read
   through `aria-describedby` on it, and the label stays in the dialog's reading order.
 - **Keyboard** — Enter or Space on the trigger opens the list, ArrowUp/ArrowDown move, Enter picks,

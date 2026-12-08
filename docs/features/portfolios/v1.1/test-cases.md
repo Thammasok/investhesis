@@ -155,7 +155,7 @@ is faked; `real` means the real local Supabase stack. **Covers** lists requireme
 
 | ID | Scenario | Preconditions and input | Expected output | Covers |
 |---|---|---|---|---|
-| TC-C-2000 | New portfolio dialog shows the combobox | open New portfolio | a labelled combobox "Currency" (label `for` its id; its list is a listbox named Currency) with options USD and THB, none chosen (the trigger reads "Currency not set"), the hint "Trades in this portfolio use this currency."; no request on open | FR-002, NFR-003 |
+| TC-C-2000 | New portfolio dialog shows the combobox | open New portfolio | a labelled combobox "Currency" (label `for` its id; its list is a listbox named Currency) with options USD and THB, none chosen (the trigger reads "Select a Currency"), the hint "Trades in this portfolio use this currency."; no request on open | FR-002, NFR-003 |
 | TC-C-2001 | create without a currency | name "Dime", press Create | field error "Choose a currency." on the field (`data-invalid`, `aria-invalid`, `aria-describedby` hint and error id, no `role="alert"`); focus on the combobox; no request | FR-002, NFR-003 |
 | TC-C-2002 | picking clears the error and sends the body | after 2001, pick THB with the arrow keys and Space, press Create | the error text leaves; one POST `{ name, currency: "THB" }` with no `description` key when empty; focus returns to the menu or the new card as in v1.0 | FR-002 |
 | TC-C-2003 | name error and currency error together | empty name, no currency, press Create | both errors shown; focus goes to Name (first invalid field in order); no request | FR-002 |
