@@ -10,8 +10,7 @@ test.describe('TC-E-1923 keyboard only', () => {
     const dialog = page.getByRole('dialog', { name: 'New portfolio' })
     await expect(dialog.getByLabel('Name')).toBeFocused()
     await page.keyboard.type('Keys')
-    // Name, Description, then the Currency group (its first radio takes focus); Space picks it, Tab reaches Create (Enter on a radio does not submit).
-    await page.keyboard.press('Tab')
+    // Name, then the Currency group (its first radio takes focus); Space picks it, Tab reaches Create (Enter on a radio does not submit).
     await page.keyboard.press('Tab')
     await expect(dialog.getByRole('radio', { name: 'USD' })).toBeFocused()
     await page.keyboard.press('Space')

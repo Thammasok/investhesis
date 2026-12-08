@@ -162,24 +162,6 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
           </FieldError>
         ) : null}
       </Field>
-      <Field data-invalid={descriptionError ? true : undefined}>
-        <FieldLabel htmlFor="portfolio-description">{t('portfolios:dialog.description')}</FieldLabel>
-        <Textarea
-          id="portfolio-description"
-          rows={3}
-          value={description}
-          aria-invalid={descriptionError ? true : undefined}
-          aria-describedby="portfolio-description-counter"
-          onChange={(event) => {
-            setDescription(event.target.value)
-            setClientErrors({})
-          }}
-        />
-        <FieldDescription id="portfolio-description-counter" className="text-right tabular-nums">
-          {t('portfolios:dialog.counter', { count: [...description].length, max: PORTFOLIO_DESCRIPTION_MAX })}
-        </FieldDescription>
-        {descriptionError ? <FieldError>{descriptionError}</FieldError> : null}
-      </Field>
       <FieldSet data-field="currency" data-invalid={currencyError ? true : undefined}>
         <FieldLegend variant="label" id="portfolio-currency-legend">
           {t('portfolios:currency.label')}
@@ -210,6 +192,24 @@ function Form({ mode, portfolio, onDone, onSaved, action, focus }: { mode: Props
             {currencyError}
           </FieldError> : null}
       </FieldSet>
+      <Field data-invalid={descriptionError ? true : undefined}>
+        <FieldLabel htmlFor="portfolio-description">{t('portfolios:dialog.description')}</FieldLabel>
+        <Textarea
+          id="portfolio-description"
+          rows={3}
+          value={description}
+          aria-invalid={descriptionError ? true : undefined}
+          aria-describedby="portfolio-description-counter"
+          onChange={(event) => {
+            setDescription(event.target.value)
+            setClientErrors({})
+          }}
+        />
+        <FieldDescription id="portfolio-description-counter" className="text-right tabular-nums">
+          {t('portfolios:dialog.counter', { count: [...description].length, max: PORTFOLIO_DESCRIPTION_MAX })}
+        </FieldDescription>
+        {descriptionError ? <FieldError>{descriptionError}</FieldError> : null}
+      </Field>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           {t('common:cancel')}

@@ -235,8 +235,8 @@ No unresolved issue at score 3 or 4.
 - **WCAG AA** — only existing tokens: `foreground`, `muted-foreground` (measured 4.5:1 or more in
   both themes by the v1.0 suites), the outline badge (`border-muted-foreground`), link and ghost
   buttons. Pass.
-- **Keyboard flow** — Portfolio dialog: Name → Description → Currency (one tab stop, arrows
-  between options; skipped when locked) → Cancel → Create. Trade dialog: Type → Portfolio →
+- **Keyboard flow** — Portfolio dialog: Name → Currency (one tab stop, arrows
+  between options; skipped when locked) → Description → Cancel → Create. Trade dialog: Type → Portfolio →
   (Set currency when shown) → Date → … . Confirmed against the existing tab order.
 - **axe** — the new states join the a11y walker (light, dark, Thai): New portfolio with the
   currency error, Edit locked, Edit not set, a card with Currency not set, the trade dialog with

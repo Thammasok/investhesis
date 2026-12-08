@@ -205,7 +205,7 @@ describe('Set currency nested in the trade dialog', () => {
     await userEvent.click(d.getByRole('button', { name: 'Set currency' }))
     const nested = within(await screen.findByRole('dialog', { name: 'Edit portfolio' }))
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Edit portfolio' }).contains(document.activeElement)).toBe(true))
-    // Tab order inside: Name, Description, Currency, Cancel, Save
+    // Tab order inside: Name, Currency, Description, Cancel, Save
     const order: string[] = []
     nested.getByLabelText('Name').focus()
     for (let i = 0; i < 5; i++) {
@@ -213,7 +213,7 @@ describe('Set currency nested in the trade dialog', () => {
       order.push(el.getAttribute('role') === 'radio' ? 'Currency' : (el.id === 'portfolio-name' ? 'Name' : el.id === 'portfolio-description' ? 'Description' : (el.textContent ?? '').trim()))
       await userEvent.tab()
     }
-    expect(order).toEqual(['Name', 'Description', 'Currency', 'Cancel', 'Save'])
+    expect(order).toEqual(['Name', 'Currency', 'Description', 'Cancel', 'Save'])
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit portfolio' })).not.toBeInTheDocument())
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
