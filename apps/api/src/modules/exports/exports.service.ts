@@ -1,4 +1,4 @@
-import { BACKUP_FORMAT, EXPORT_COLUMNS, exportRow, orderTransactions, toDelimited, type BackupV7, type Thesis } from '@investhesis/domain'
+import { BACKUP_FORMAT, EXPORT_COLUMNS, exportRow, orderTransactions, toDelimited, type BackupV8, type Thesis } from '@investhesis/domain'
 import type { Db } from '../../db/client.ts'
 import { toThesis } from '../theses/theses.service.ts'
 import { listThesesForUser } from '../theses/theses.repository.ts'
@@ -20,16 +20,16 @@ const byMarketThenTicker = (a: StockView, b: StockView) =>
 
 type Snapshot = {
   stocks: StockView[]
-  lists: BackupV7['lists']
-  settings: BackupV7['settings']
-  chains: BackupV7['chains']
-  chainMembers: Map<string, BackupV7['stocks'][number]['chains']>
+  lists: BackupV8['lists']
+  settings: BackupV8['settings']
+  chains: BackupV8['chains']
+  chainMembers: Map<string, BackupV8['stocks'][number]['chains']>
   theses: Thesis[]
-  transactions: BackupV7['transactions']
-  portfolios: BackupV7['portfolios']
-  outsideCompanies: BackupV7['outsideCompanies']
-  relations: BackupV7['relations']
-  watchPoints: BackupV7['watchPoints']
+  transactions: BackupV8['transactions']
+  portfolios: BackupV8['portfolios']
+  outsideCompanies: BackupV8['outsideCompanies']
+  relations: BackupV8['relations']
+  watchPoints: BackupV8['watchPoints']
   listNames: Map<string, string>
 }
 
@@ -54,6 +54,7 @@ async function snapshot(db: Db, userId: string): Promise<Snapshot> {
         id: p.id,
         name: p.name,
         description: p.description,
+        currency: p.currency,
         createdAt: p.createdAt.toISOString(),
         updatedAt: p.updatedAt.toISOString(),
       }))
@@ -65,7 +66,7 @@ async function snapshot(db: Db, userId: string): Promise<Snapshot> {
         createdAt: c.createdAt,
         updatedAt: c.updatedAt,
       }))
-      const chainMembers = new Map<string, BackupV7['stocks'][number]['chains']>()
+      const chainMembers = new Map<string, BackupV8['stocks'][number]['chains']>()
       for (const m of await listAllMemberships(tx, userId)) {
         chainMembers.set(m.stockId, [...(chainMembers.get(m.stockId) ?? []), { chainId: m.chainId, position: m.position, addedAt: m.addedAt }])
       }
@@ -118,14 +119,14 @@ async function snapshot(db: Db, userId: string): Promise<Snapshot> {
 }
 
 /**
- * FR-016, thesis-log FR-010, value-chains FR-216: the JSON backup (format version 7: version 6 plus the portfolios and a `portfolioId` on every transaction; version 6 was version 5 plus the share transactions; version 5 was version 4 plus `favorite` on every stock; version 4 was version 3 plus outside companies, relations and watch points; version 3 was version 2 with the managed chains; a stock
+ * FR-016, thesis-log FR-010, value-chains FR-216: the JSON backup (format version 8: version 7 plus the currency of each portfolio; version 7: version 6 plus the portfolios and a `portfolioId` on every transaction; version 6 was version 5 plus the share transactions; version 5 was version 4 plus `favorite` on every stock; version 4 was version 3 plus outside companies, relations and watch points; version 3 was version 2 with the managed chains; a stock
  * carries its memberships and not the two old chain fields). A stock carries no `listIds`; membership is stated once, on the list.
  */
-export async function buildBackup(db: Db, userId: string, now: Date): Promise<BackupV7> {
+export async function buildBackup(db: Db, userId: string, now: Date): Promise<BackupV8> {
   const { stocks, lists, settings, theses, transactions, portfolios, chains, chainMembers, outsideCompanies, relations, watchPoints } = await snapshot(db, userId)
   return {
     format: BACKUP_FORMAT,
-    formatVersion: 7,
+    formatVersion: 8,
     exportedAt: now.toISOString(),
     chains,
     stocks: stocks.map(({ listIds: _listIds, chains: _chains, portfolios: _portfolios, ...stock }) => ({

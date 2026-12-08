@@ -15,7 +15,7 @@ describe('portfolio move timing', () => {
       const id = newUserId()
       const app = await t.appFor(id)
       const pool = t.handle.pool
-      const [from, to] = (await pool.query("insert into app.portfolios (user_id, name, name_key) values ($1,'From','from'),($1,'To','to') returning id", [id])).rows.map((r) => r.id as string)
+      const [from, to] = (await pool.query("insert into app.portfolios (user_id, name, name_key, currency) values ($1,'From','from','USD'),($1,'To','to','USD') returning id", [id])).rows.map((r) => r.id as string)
       await pool.query(
         "insert into app.stocks (id, user_id, market, exchange, currency, ticker, name) select gen_random_uuid(), $1,'US','NASDAQ','USD','T'||g,'n' from generate_series(1,50) g",
         [id],

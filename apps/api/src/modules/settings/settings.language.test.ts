@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV7 } from '@investhesis/domain'
+import { BackupV8 } from '@investhesis/domain'
 import { buildApp } from '../../app.ts'
 import { AppError } from '../../lib/app-error.ts'
 import { loadConfig } from '../../config/env.ts'
@@ -132,7 +132,7 @@ describe('language setting', () => {
     expect(total.rows.map((r) => r.user_id).sort()).toEqual([U, V].sort())
   })
 
-  it('TC-A-1008 the backup holds no language key, validates as BackupV7 and does not depend on the language', async () => {
+  it('TC-A-1008 the backup holds no language key, validates as BackupV8 and does not depend on the language', async () => {
     const u = newUserId()
     const w = newUserId()
     const a = await t.appFor(u)
@@ -156,8 +156,8 @@ describe('language setting', () => {
     const csvNull = (await b.inject({ method: 'GET', url: '/exports/backup.csv' })).payload
     const parsed = JSON.parse(jsonTh)
 
-    expect(BackupV7.safeParse(parsed).success).toBe(true)
-    expect(parsed.formatVersion).toBe(7)
+    expect(BackupV8.safeParse(parsed).success).toBe(true)
+    expect(parsed.formatVersion).toBe(8)
     expect(Object.keys(parsed.settings).sort()).toEqual(['concentrationThreshold', 'usdThbRate', 'usdThbRateUpdatedAt'])
     expect(jsonTh).not.toMatch(/"language"/)
     expect(jsonTh).toBe(jsonEn)

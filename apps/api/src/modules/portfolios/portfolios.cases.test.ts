@@ -1,4 +1,4 @@
-import { BackupV6, BackupV7, applyStockFilters, positionOf } from '@investhesis/domain'
+import { BackupV6, BackupV8, applyStockFilters, positionOf } from '@investhesis/domain'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
@@ -19,7 +19,8 @@ const fresh = async () => {
   const id = newUserId()
   return { id, app: await t.appFor(id) }
 }
-const make = async (app: FastifyInstance, name: string) => (await call(app, 'POST', '/portfolios', { currency: 'THB', name })).json() as { id: string; name: string }
+const make = async (app: FastifyInstance, name: string, currency: 'USD' | 'THB' = 'USD') =>
+  (await call(app, 'POST', '/portfolios', { currency, name })).json() as { id: string; name: string }
 const tx = (app: FastifyInstance, stock: string, body: Record<string, unknown>) =>
   call(app, 'POST', `/stocks/${stock}/transactions`, { type: 'buy', date: '2026-01-10', shares: '10', price: '100', ...body })
 const log = async (app: FastifyInstance, stock: string) => (await call(app, 'GET', `/stocks/${stock}/transactions`)).json()
@@ -339,9 +340,11 @@ describe('summaries and compatibility', () => {
     await tx(app, usd, { portfolioId: dime.id, shares: '3', price: '10.005' })
     await tx(app, sold, { portfolioId: dime.id })
     await tx(app, sold, { portfolioId: dime.id, type: 'sell', date: '2026-02-01' })
-    await tx(app, thb, { portfolioId: dime.id, shares: '100', price: '35.5', currency: 'THB' })
-    const p = (await call(app, 'GET', '/portfolios')).json().items[0]
-    expect(p).toMatchObject({ heldStocks: 2, transactions: 4, costBasis: { USD: '30.02', THB: '3550.00' } })
+    const baht = await make(app, 'Baht', 'THB')
+    await tx(app, thb, { portfolioId: baht.id, shares: '100', price: '35.5' })
+    const items = (await call(app, 'GET', '/portfolios')).json().items as { name: string }[]
+    expect(items.find((p) => p.name === 'Dime')).toMatchObject({ heldStocks: 1, transactions: 3, costBasis: { USD: '30.02', THB: null } })
+    expect(items.find((p) => p.name === 'Baht')).toMatchObject({ heldStocks: 1, transactions: 1, costBasis: { USD: null, THB: '3550.00' } })
   })
 
   it('TC-A-1927 backup v7 has portfolios and portfolioId; a v6 file still parses with BackupV6', async () => {
@@ -349,8 +352,8 @@ describe('summaries and compatibility', () => {
     const dime = await make(app, 'Dime')
     const s = await seedStock(t.handle, id, 'BK1927')
     await tx(app, s, { portfolioId: dime.id })
-    const body = BackupV7.parse((await call(app, 'GET', '/exports/backup.json')).json())
-    expect([body.formatVersion, body.portfolios.map((x) => x.name), body.transactions[0]?.portfolioId]).toEqual([7, ['Dime'], dime.id])
+    const body = BackupV8.parse((await call(app, 'GET', '/exports/backup.json')).json())
+    expect([body.formatVersion, body.portfolios.map((x) => x.name), body.transactions[0]?.portfolioId]).toEqual([8, ['Dime'], dime.id])
     const v6 = { ...body, formatVersion: 6, portfolios: undefined, transactions: body.transactions.map(({ portfolioId: _p, ...rest }) => rest) }
     expect(BackupV6.safeParse(JSON.parse(JSON.stringify(v6))).success).toBe(true)
   })

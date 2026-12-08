@@ -31,10 +31,10 @@ type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 async function withPf(a: FastifyInstance, method: Method, url: string, payload: unknown): Promise<unknown> {
   if (method !== 'POST' || typeof payload !== 'object' || payload === null) return payload
   const user = a === app ? t.userId : V
-  if (url.endsWith('/transactions')) return withPortfolio(t.handle.pool, user, payload)
+  if (url.endsWith('/transactions')) return withPortfolio(t.handle.pool, user, payload, url.split('/')[2])
   const firstBuy = (payload as { firstBuy?: unknown }).firstBuy
   if (url === '/stocks' && typeof firstBuy === 'object' && firstBuy !== null) {
-    return { ...payload, firstBuy: await withPortfolio(t.handle.pool, user, firstBuy) }
+    return { ...payload, firstBuy: await withPortfolio(t.handle.pool, user, firstBuy, { currency: (payload as { market?: string }).market === 'TH' ? 'THB' : 'USD' }) }
   }
   return payload
 }

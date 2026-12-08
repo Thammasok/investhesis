@@ -157,8 +157,8 @@ export async function createStock(
       if (holding) await upsertHeldUnknown(tx, userId, id, row.currency as 'USD' | 'THB')
       if (buy) {
         await lockPortfolios(tx, userId)
-        const portfolioId = await resolvePortfolio(tx, userId, buy.portfolioId)
-        const { next } = await addInTx(tx, transactionsRepo, userId, id, row.currency as 'USD' | 'THB', [], buy, now(), portfolioId)
+        const portfolio = await resolvePortfolio(tx, userId, buy.portfolioId, row.currency as 'USD' | 'THB')
+        const { next } = await addInTx(tx, transactionsRepo, userId, id, portfolio.currency, [], buy, now(), portfolio.id)
         await transactionsRepo.syncPositions(tx, userId, id, next)
       }
       const refs = input.chains ?? []

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV7 } from '@investhesis/domain'
+import { BackupV8 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 
@@ -17,7 +17,7 @@ const entry = (app: { inject: TestApp['app']['inject'] }, stockId: string, date:
 const backup = async (app: TestApp['app']) => {
   const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
   expect(res.statusCode).toBe(200)
-  return { text: res.payload, body: BackupV7.parse(res.json()) }
+  return { text: res.payload, body: BackupV8.parse(res.json()) }
 }
 
 describe('backup version 2 holds the thesis entries', () => {
@@ -27,7 +27,7 @@ describe('backup version 2 holds the thesis entries', () => {
     await entry(t.app, s1, '2026-11-01', 'new')
     await entry(t.app, s2, '2026-05-05', 'other stock')
     const { body } = await backup(t.app)
-    expect(body.formatVersion).toBe(7)
+    expect(body.formatVersion).toBe(8)
     expect(body.theses).toHaveLength(3)
     expect(body.theses.map((e) => e.stockId)).toEqual([...body.theses.map((e) => e.stockId)].sort())
     for (const stockId of [s1, s2]) {

@@ -50,7 +50,7 @@ describe('transactions timing', () => {
     const app = await t.appFor(u)
     const pf: string[] = []
     for (let i = 0; i < 10; i++) {
-      pf.push((await t.handle.pool.query('insert into app.portfolios (user_id, name, name_key) values ($1,$2,$3) returning id', [u, `P${i}`, `p${i}`])).rows[0].id)
+      pf.push((await t.handle.pool.query("insert into app.portfolios (user_id, name, name_key, currency) values ($1,$2,$3,'USD') returning id", [u, `P${i}`, `p${i}`])).rows[0].id)
     }
     for (let n = 0; n < 200; n++) {
       const s = await seedStock(t.handle, u, `GS${n}`)

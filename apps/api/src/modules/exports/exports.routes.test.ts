@@ -1,7 +1,7 @@
 import { parse } from 'csv-parse/sync'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV7, EXPORT_COLUMNS } from '@investhesis/domain'
+import { BackupV8, EXPORT_COLUMNS } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 
 const NOW = new Date('2026-11-24T09:30:00.000Z')
@@ -52,14 +52,14 @@ describe('backup export (account with data)', () => {
     await post(app, '/settings', { concentrationThreshold: 35, usdThbRate: '34.045' }, 'PATCH')
   })
 
-  it('TC-U-540 and TC-A-500 answers the full JSON backup that parses with BackupV7', async () => {
+  it('TC-U-540 and TC-A-500 answers the full JSON backup that parses with BackupV8', async () => {
     const { res, body } = await json()
     expect(res.statusCode).toBe(200)
     expect(res.headers['content-type']).toContain('application/json')
     expect(res.headers['content-disposition']).toBe('attachment; filename="investhesis-backup-2026-11-24.json"')
-    expect(BackupV7.safeParse(body).success).toBe(true)
+    expect(BackupV8.safeParse(body).success).toBe(true)
     expect(body['format']).toBe('investhesis-backup')
-    expect(body['formatVersion']).toBe(7)
+    expect(body['formatVersion']).toBe(8)
     expect(body['exportedAt']).toBe(NOW.toISOString())
     expect(body['stocks'].map((s: Json) => s['ticker'])).toEqual(['PTT', 'AAPL']) // TH before US
     expect(body['stocks'][0]['holding']).toEqual({ shares: '1000.0000', averageCost: '34.5000', costCurrency: 'THB' })
@@ -118,7 +118,7 @@ describe('backup export (other cases)', () => {
     const empty = newUserId()
     const a = await t.appFor(empty)
     const { body } = await json(a)
-    expect(BackupV7.safeParse(body).success).toBe(true)
+    expect(BackupV8.safeParse(body).success).toBe(true)
     expect(body['stocks']).toEqual([])
     expect(body['lists']).toEqual([])
     expect(body['settings']).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null })
@@ -184,7 +184,7 @@ describe('backup export (other cases)', () => {
     expect(text.split('\r\n').filter(Boolean)).toHaveLength(3)
   })
 
-  it('TC-A-513 declares both backup routes, the BackupV7 body and the ignored-columns field in the OpenAPI document', async () => {
+  it('TC-A-513 declares both backup routes, the BackupV8 body and the ignored-columns field in the OpenAPI document', async () => {
     const doc = (await app.inject({ method: 'GET', url: '/openapi.json' })).json() as Json
     for (const path of ['/exports/backup.json', '/exports/backup.csv']) {
       const op = doc['paths'][path]['get']

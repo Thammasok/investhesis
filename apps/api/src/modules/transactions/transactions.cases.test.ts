@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { holdingOfPosition, positionOf, type Transaction } from '@investhesis/domain'
-import { buildTestApp, mainPortfolio, newUserId, withPortfolio, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, mainPortfolio, newUserId, portfolioFor, withPortfolio, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 
 // T-009: the TC-A-16xx cases of docs/features/stock-shares/v1.0/test-cases.md that need the real database.
@@ -19,7 +19,7 @@ const call = (app: FastifyInstance, method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   app.inject({ method, url, ...(payload !== undefined && { payload: payload as object }) })
 const stock = (tk: string, user = U) => seedStock(t.handle, user, tk)
 const post = async (s: string, body: unknown, app = t.app) =>
-  call(app, 'POST', `/stocks/${s}/transactions`, await withPortfolio(t.handle.pool, app === t.app ? U : V, body))
+  call(app, 'POST', `/stocks/${s}/transactions`, await withPortfolio(t.handle.pool, app === t.app ? U : V, body, s))
 const read = async (s: string) => (await call(t.app, 'GET', `/stocks/${s}/transactions`)).json()
 const buy = (extra: Record<string, unknown> = {}) => ({ type: 'buy', date: '2026-01-10', shares: '10', price: '100', ...extra })
 const sell = (extra: Record<string, unknown> = {}) => ({ type: 'sell', date: '2026-02-01', shares: '5', price: '1', ...extra })
@@ -209,7 +209,7 @@ describe('transactions: currency, patch, restore, limit', () => {
     const s = await stock('CUR1')
     const id = (await post(s, buy())).json().transaction.id
     expect((await call(t.app, 'DELETE', `/stocks/${s}/transactions/${id}`)).statusCode).toBe(200)
-    const thb = await post(s, buy({ currency: 'THB' }))
+    const thb = await post(s, buy({ portfolioId: await portfolioFor(t.handle.pool, U, 'THB') }))
     expect([thb.statusCode, thb.json().transaction.currency]).toEqual([201, 'THB'])
     const stockRow = (await call(t.app, 'GET', `/stocks/${s}`)).json().holding
     expect(stockRow.costCurrency).toBe('THB')
@@ -250,7 +250,7 @@ describe('transactions: currency, patch, restore, limit', () => {
     const s = await stock('RES2')
     const b = (await post(s, buy())).json().transaction
     const del = (await call(t.app, 'DELETE', `/stocks/${s}/transactions/${b.id}`)).json().snapshot
-    await post(s, buy({ date: '2026-01-05', shares: '2', currency: 'THB' }))
+    await post(s, buy({ date: '2026-01-05', shares: '2', portfolioId: await portfolioFor(t.handle.pool, U, 'THB') }))
     const mismatch = await call(t.app, 'POST', `/stocks/${s}/transactions/restore`, { entry: del })
     expect([mismatch.statusCode, mismatch.json().code]).toEqual([409, 'currency_mismatch'])
     const s2 = await stock('RES3')
@@ -314,7 +314,7 @@ describe('transactions: currency, patch, restore, limit', () => {
 describe('transactions: stocks routes and holdings', () => {
   it('TC-A-1621 POST /stocks with firstBuy', async () => {
     const body = { market: 'TH', exchange: 'SET', ticker: 'FBY1', name: 'First' }
-    const ok = await call(t.app, 'POST', '/stocks', { ...body, firstBuy: buy({ shares: '3', price: '50', portfolioId: await mainPortfolio(t.handle.pool, U) }) })
+    const ok = await call(t.app, 'POST', '/stocks', { ...body, firstBuy: buy({ shares: '3', price: '50', portfolioId: await portfolioFor(t.handle.pool, U, 'THB') }) })
     expect([ok.statusCode, ok.statusCode === 201 ? '' : ok.body]).toEqual([201, ''])
     expect(ok.json().holding).toEqual({ shares: '3.0000', averageCost: '50.0000', costCurrency: 'THB' })
     const log = await read(ok.json().id)

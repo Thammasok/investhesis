@@ -54,14 +54,25 @@ const portfolioNotFound = () => new AppError({ status: 404, code: 'not_found', e
  * investor's own; with none it must be omitted and "Main" is created (FR-005, ADR-006).
  * Call under `lockPortfolios`.
  */
-export async function resolvePortfolio(tx: DbOrTx, userId: string, requested: string | undefined): Promise<string> {
+export async function resolvePortfolio(
+  tx: DbOrTx,
+  userId: string,
+  requested: string | undefined,
+  stockCurrency: TransactionCurrency,
+): Promise<{ id: string; currency: TransactionCurrency }> {
   if ((await countPortfolios(tx, userId)) === 0) {
     if (requested !== undefined) throw portfolioNotFound()
-    return ensureDefaultPortfolio(tx, userId, null)
+    // Portfolio currency v1.1 FR-010: the auto-created Main takes the stock's trading currency.
+    return { id: await ensureDefaultPortfolio(tx, userId, stockCurrency), currency: stockCurrency }
   }
   if (requested === undefined) throw invalid([{ path: 'portfolioId', message: MESSAGES.required }])
-  if (!(await findOwnedPortfolio(tx, userId, requested))) throw portfolioNotFound()
-  return requested
+  const portfolio = await findOwnedPortfolio(tx, userId, requested)
+  if (!portfolio) throw portfolioNotFound()
+  // FR-008: a migrated portfolio has no currency yet, so it cannot take a new trade.
+  if (portfolio.currency === null) {
+    throw new AppError({ status: 409, code: 'portfolio_currency_unset', extensions: { portfolioId: portfolio.id } })
+  }
+  return { id: portfolio.id, currency: portfolio.currency }
 }
 
 /** Postgres text cannot hold NUL; refuse it so it is a 400, not a 500. */
@@ -158,13 +169,12 @@ export async function addInTx(
   r: TransactionsRepo,
   userId: string,
   stockId: string,
-  stockCurrency: TransactionCurrency,
+  currency: TransactionCurrency,
   log: Transaction[],
   body: z.output<ReturnType<typeof transactionInput>>,
   at: Date,
   portfolioId: string,
 ): Promise<{ transaction: Transaction; next: Transaction[] }> {
-  const currency = body.currency ?? log[0]?.currency ?? stockCurrency
   const row = await r.insertEntry(tx, userId, { ...newRow(stockId, portfolioId, body, currency), createdAt: at, updatedAt: at })
   const transaction = toTransaction(row)
   const next = [...log, transaction]
@@ -185,8 +195,8 @@ export async function create(
   const nul = nulErrors(parsed.data.note)
   if (nul.length > 0) throw invalid(nul)
   return write(db, r, userId, stockId, async (tx, stock, log) => {
-    const portfolioId = await resolvePortfolio(tx, userId, parsed.data.portfolioId)
-    const { transaction, next } = await addInTx(tx, r, userId, stockId, stock.currency, log, parsed.data, now(), portfolioId)
+    const portfolio = await resolvePortfolio(tx, userId, parsed.data.portfolioId, stock.currency)
+    const { transaction, next } = await addInTx(tx, r, userId, stockId, portfolio.currency, log, parsed.data, now(), portfolio.id)
     return { result: (await answer(tx, userId, next, transaction)) as Answer, next }
   }, true)
 }
@@ -214,7 +224,6 @@ export async function update(
       shares: current.shares,
       price: current.price,
       fee: current.fee,
-      currency: current.currency,
       note: current.note,
     }
     for (const [key, value] of Object.entries(patch.data)) if (value !== undefined) merged[key] = value
@@ -223,7 +232,7 @@ export async function update(
     const nul = nulErrors(parsed.data.note)
     if (nul.length > 0) throw invalid(nul)
     const v = parsed.data
-    const currency = v.currency ?? current.currency
+    const currency = current.currency // FR-009: an edit or a move keeps the stored currency
     const portfolioId = v.portfolioId ?? current.portfolioId
     if (portfolioId !== current.portfolioId && !(await findOwnedPortfolio(tx, userId, portfolioId))) throw portfolioNotFound()
     const changes = {
@@ -314,14 +323,15 @@ export async function restore(
     if (Date.parse(stamps.data.updatedAt) > now().getTime()) errors.push({ path: 'entry.updatedAt', message: "can't be in the future" })
   }
   if (raw.currency === undefined) errors.push({ path: 'entry.currency', message: 'is required' })
-  const fields = Object.fromEntries(Object.entries(raw).filter(([k]) => ['type', 'date', 'time', 'shares', 'price', 'fee', 'currency', 'note'].includes(k)))
+  const fields = Object.fromEntries(Object.entries(raw).filter(([k]) => ['type', 'date', 'time', 'shares', 'price', 'fee', 'note'].includes(k)))
+  if (raw.currency !== undefined && raw.currency !== 'USD' && raw.currency !== 'THB') errors.push({ path: 'entry.currency', message: 'must be one of: USD, THB' })
   const parsed = transactionInput({ today: latestThesisDate(now()) }).safeParse(fields)
   if (!parsed.success) errors.push(...issues(parsed.error, 'entry.'))
   else errors.push(...nulErrors(parsed.data.note, 'entry.'))
   if (errors.length > 0 || !parsed.success || !stamps.success) throw invalid(errors)
 
   const v = parsed.data
-  const currency = v.currency ?? 'USD'
+  const currency: TransactionCurrency = raw.currency === 'THB' ? 'THB' : 'USD'
   return write(db, r, userId, stockId, async (tx, _stock, log) => {
     // A portfolio deleted since the snapshot was taken (or never the investor's) cannot take the entry back.
     if (!(await findOwnedPortfolio(tx, userId, stamps.data.portfolioId))) {

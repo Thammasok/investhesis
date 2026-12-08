@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV1, BackupV7 } from '@investhesis/domain'
+import { BackupV1, BackupV8 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 
@@ -26,7 +26,7 @@ const list = async (app: FastifyInstance, s: string): Promise<Json[]> => (await 
 const backup = async (app: FastifyInstance = t.app) => {
   const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
   expect(res.statusCode).toBe(200)
-  return { res, body: BackupV7.parse(res.json()) }
+  return { res, body: BackupV8.parse(res.json()) }
 }
 
 describe('backup version 2: thesis entries', () => {
@@ -43,7 +43,7 @@ describe('backup version 2: thesis entries', () => {
     await entry(appV, sv, { note: 'not yours' })
 
     const { body } = await backup(app)
-    expect(body.formatVersion).toBe(7)
+    expect(body.formatVersion).toBe(8)
     expect(body.theses).toHaveLength(4)
     const expected = [] as Json[]
     for (const s of [nvda, ptt].sort()) expected.push(...(await list(app, s)))

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { holdingOfPosition, positionOf, type Transaction } from '@investhesis/domain'
-import { buildTestApp, mainPortfolio, newUserId, withPortfolio, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, mainPortfolio, newUserId, portfolioFor, withPortfolio, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 import { uuidv7 } from '../../lib/ids.ts'
 
@@ -25,7 +25,7 @@ const thbStock = async (tk: string) => {
   await t.handle.pool.query("update app.stocks set market='TH', exchange='SET', currency='THB' where id=$1", [id])
   return id
 }
-const post = async (s: string, body: unknown) => call(t.app, 'POST', `/stocks/${s}/transactions`, await withPortfolio(t.handle.pool, U, body))
+const post = async (s: string, body: unknown) => call(t.app, 'POST', `/stocks/${s}/transactions`, await withPortfolio(t.handle.pool, U, body, s))
 const list = async (s: string) => (await call(t.app, 'GET', `/stocks/${s}/transactions`)).json()
 const holdingRow = async (s: string) =>
   (await t.handle.pool.query('select shares::text, average_cost::text, cost_currency from app.holdings where stock_id=$1', [s])).rows[0] as
@@ -48,7 +48,7 @@ describe('transactions routes', () => {
     const s = await thbStock('SS1631')
     const first = await post(s, buy())
     expect(first.json().transaction.currency).toBe('THB')
-    const second = await post(s, buy({ currency: 'USD' }))
+    const second = await post(s, buy({ portfolioId: await portfolioFor(t.handle.pool, U, 'USD') }))
     expect(second.statusCode).toBe(409)
     expect(second.json()).toMatchObject({ code: 'currency_mismatch', currency: 'THB' })
   })
@@ -205,14 +205,12 @@ describe('transactions routes', () => {
     expect((await holdingRow(s))?.shares).toBe('10.0000')
   })
 
-  it('PATCH changes currency only when the entry is the only one, and checks the order rule', async () => {
+  it('PATCH never changes the currency (it is an unknown key) and checks the order rule', async () => {
     const s = await stock('SS1645')
     const a = (await post(s, buy())).json().transaction.id
     const only = await call(t.app, 'PATCH', `/stocks/${s}/transactions/${a}`, { currency: 'THB' })
-    expect(only.json().transaction.currency).toBe('THB')
-    await post(s, buy({ currency: 'THB' }))
-    const two = await call(t.app, 'PATCH', `/stocks/${s}/transactions/${a}`, { currency: 'USD' })
-    expect([two.statusCode, two.json().code]).toEqual([409, 'currency_mismatch'])
+    expect([only.statusCode, only.json().errors?.[0]?.path]).toEqual([400, 'currency'])
+    await post(s, buy())
     const sellId = (await post(s, { type: 'sell', date: '2026-02-01', shares: '5', price: '1' })).json().transaction.id
     const move = await call(t.app, 'PATCH', `/stocks/${s}/transactions/${sellId}`, { date: '2026-01-01' })
     expect([move.statusCode, move.json().code]).toEqual([409, 'negative_position'])

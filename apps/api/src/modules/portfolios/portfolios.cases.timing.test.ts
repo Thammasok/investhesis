@@ -24,7 +24,7 @@ describe('portfolio timings', () => {
     const app: FastifyInstance = await t.appFor(id)
     const pool = t.handle.pool
     const ids = (
-      await pool.query("insert into app.portfolios (user_id, name, name_key) select $1, 'P'||g, 'p'||g from generate_series(1,10) g returning id", [id])
+      await pool.query("insert into app.portfolios (user_id, name, name_key, currency) select $1, 'P'||g, 'p'||g, 'USD' from generate_series(1,10) g returning id", [id])
     ).rows.map((r) => r.id as string)
     const s = await seedStock(t.handle, id, 'PERF1937')
     await pool.query(
@@ -52,7 +52,7 @@ describe('portfolio timings', () => {
     const id = newUserId()
     const app = await t.appFor(id)
     const pool = t.handle.pool
-    const ids = (await pool.query("insert into app.portfolios (user_id, name, name_key) select $1, 'P'||g, 'p'||g from generate_series(1,10) g returning id", [id])).rows.map((r) => r.id as string)
+    const ids = (await pool.query("insert into app.portfolios (user_id, name, name_key, currency) select $1, 'P'||g, 'p'||g, 'USD' from generate_series(1,10) g returning id", [id])).rows.map((r) => r.id as string)
     await pool.query("insert into app.stocks (id, user_id, market, exchange, currency, ticker, name) select gen_random_uuid(), $1,'US','NASDAQ','USD','T'||g,'n' from generate_series(1,200) g", [id])
     await pool.query(
       `insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency)

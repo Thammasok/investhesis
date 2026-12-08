@@ -18,7 +18,7 @@ const call = (app: FastifyInstance, method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   app.inject({ method, url, ...(payload !== undefined && { payload: payload as object }) })
 const pool = () => t.handle.pool
 const portfolio = async (user: string, name: string): Promise<string> =>
-  (await pool().query('insert into app.portfolios (user_id, name, name_key) values ($1,$2,$3) returning id', [user, name, name.toLowerCase()])).rows[0].id
+  (await pool().query("insert into app.portfolios (user_id, name, name_key, currency) values ($1,$2,$3,'USD') returning id", [user, name, name.toLowerCase()])).rows[0].id
 const buy = (extra: Record<string, unknown> = {}) => ({ type: 'buy', date: '2026-01-10', shares: '10', price: '100', ...extra })
 const sell = (extra: Record<string, unknown> = {}) => ({ type: 'sell', date: '2026-02-01', shares: '5', price: '1', ...extra })
 const post = (s: string, body: unknown, app = t.app) => call(app, 'POST', `/stocks/${s}/transactions`, body)

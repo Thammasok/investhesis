@@ -1,4 +1,4 @@
-import { BackupV7 } from '@investhesis/domain'
+import { BackupV8 } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
@@ -26,8 +26,8 @@ describe('portfolios in the backup and the logs', () => {
       await app.inject({ method: 'POST', url: `/stocks/${s}/transactions`, payload: { type: 'buy', date, shares: '1', price: '1', portfolioId: pf } })
     }
     const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
-    const body = BackupV7.parse(res.json())
-    expect([body.formatVersion, body.portfolios.map((p) => p.name)]).toEqual([7, ['Dime', 'SBITO']])
+    const body = BackupV8.parse(res.json())
+    expect([body.formatVersion, body.portfolios.map((p) => p.name)]).toEqual([8, ['Dime', 'SBITO']])
     expect(JSON.stringify(body)).not.toContain(id)
     expect(body.portfolios.every((p) => !('userId' in p))).toBe(true)
     expect(body.transactions.map((x) => x.portfolioId).sort()).toEqual([dime, dime, sbito].sort())

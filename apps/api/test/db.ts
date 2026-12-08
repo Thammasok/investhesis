@@ -22,19 +22,39 @@ export async function deleteUserRows(handle: DbHandle, ...userIds: string[]): Pr
   await handle.pool.query('delete from app.user_settings where user_id = any($1)', [userIds])
 }
 
-/** The investor's "Main" portfolio, created when missing (for rows written with raw SQL). */
-export async function mainPortfolio(pool: Pool, userId: string): Promise<string> {
+/** The investor's "Main" portfolio, created when missing (for rows written with raw SQL). Currency `USD` unless given (`null` = unset, as after the migration). */
+export async function mainPortfolio(pool: Pool, userId: string, currency: 'USD' | 'THB' | null = 'USD'): Promise<string> {
   await pool.query(
-    "insert into app.portfolios (user_id, name, name_key) values ($1, 'Main', 'main') on conflict (user_id, name_key) do nothing",
-    [userId],
+    "insert into app.portfolios (user_id, name, name_key, currency) values ($1, 'Main', 'main', $2) on conflict (user_id, name_key) do nothing",
+    [userId, currency],
   )
   const { rows } = await pool.query("select id from app.portfolios where user_id = $1 and name_key = 'main'", [userId])
   return rows[0].id as string
 }
 
-/** Adds the investor's first portfolio as `portfolioId` to a trade body that names none (when they have one). */
-export async function withPortfolio<T>(pool: Pool, userId: string, body: T): Promise<T> {
+/** A portfolio of the investor with this currency (named "Test USD" / "Test THB"), created when missing. */
+export async function portfolioFor(pool: Pool, userId: string, currency: 'USD' | 'THB'): Promise<string> {
+  const name = `Test ${currency}`
+  await pool.query(
+    'insert into app.portfolios (user_id, name, name_key, currency) values ($1, $2, $3, $4) on conflict (user_id, name_key) do nothing',
+    [userId, name, name.toLowerCase(), currency],
+  )
+  const { rows } = await pool.query('select id from app.portfolios where user_id = $1 and name_key = $2', [userId, name.toLowerCase()])
+  return rows[0].id as string
+}
+
+/**
+ * Adds a portfolio as `portfolioId` to a trade body that names none. With `stockId` it is the investor's
+ * "Test <currency>" portfolio for that stock's trading currency (so the trade keeps the stock's currency);
+ * without it, the investor's first portfolio when they have one.
+ */
+export async function withPortfolio<T>(pool: Pool, userId: string, body: T, stockId?: string | { currency: 'USD' | 'THB' }): Promise<T> {
   if (typeof body !== 'object' || body === null || Array.isArray(body) || 'portfolioId' in body) return body
+  if (typeof stockId === 'object') return { ...body, portfolioId: await portfolioFor(pool, userId, stockId.currency) } as T
+  if (stockId !== undefined) {
+    const { rows: stocks } = await pool.query('select currency from app.stocks where id = $1 and user_id = $2', [stockId, userId])
+    if (stocks[0]) return { ...body, portfolioId: await portfolioFor(pool, userId, stocks[0].currency as 'USD' | 'THB') } as T
+  }
   const { rows } = await pool.query('select id from app.portfolios where user_id = $1 order by name_key, id limit 1', [userId])
   return rows[0] ? ({ ...body, portfolioId: rows[0].id } as T) : body
 }

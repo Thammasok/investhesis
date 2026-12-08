@@ -17,7 +17,7 @@ const fresh = async () => {
   const id = newUserId()
   return { id, app: await t.appFor(id) }
 }
-const make = async (app: FastifyInstance, name: string) => (await call(app, 'POST', '/portfolios', { currency: 'THB', name })).json()
+const make = async (app: FastifyInstance, name: string, currency: 'USD' | 'THB' = 'USD') => (await call(app, 'POST', '/portfolios', { currency, name })).json()
 const trade = (app: FastifyInstance, stock: string, portfolioId: string, extra: object = {}) =>
   call(app, 'POST', `/stocks/${stock}/transactions`, { type: 'buy', date: '2026-01-10', shares: '10', price: '100', portfolioId, ...extra })
 const pool = () => t.handle.pool
@@ -58,7 +58,7 @@ describe('portfolio routes', () => {
 
   it('TC-U-1943 summary figures', async () => {
     const { app, id } = await fresh()
-    const [dime, sbito] = [await make(app, 'Dime'), await make(app, 'Sbito')]
+    const [dime, sbito] = [await make(app, 'Dime'), await make(app, 'Sbito', 'THB')]
     const nvda = await seedStock(t.handle, id, 'NVDA1943')
     const msft = await seedStock(t.handle, id, 'MSFT1943')
     const ptt = (await call(app, 'POST', '/stocks', { ticker: 'PTT1943', market: 'TH', exchange: 'SET', name: 'PTT' })).json().id
