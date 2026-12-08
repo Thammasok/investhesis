@@ -27,6 +27,24 @@ export default {
     "th": "ไทย",
     "saveFailed": "Couldn't save your language. It applies on this device until you try again."
   },
+  "dataTable": {
+    "columns": "Columns",
+    "showColumns": "Show columns",
+    "resetColumns": "Reset columns",
+    "rowsPerPage": "Rows per page",
+    "range": "{{from}}–{{to}} of {{total}}",
+    "page": "Page {{page}} of {{pages}}",
+    "firstPage": "First page",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "lastPage": "Last page",
+    "pages": "Pages of {{caption}}",
+    "notes": {
+      "badPage": "\"{{raw}}\" is not a page number, so the first page is shown.",
+      "pageTwice": "The page is given twice, so the first page is shown.",
+      "pagePastEnd": "Page {{page}} does not exist. Showing page {{last}}, the last."
+    }
+  },
   "theme": {
     "label": "Theme",
     "light": "Light",

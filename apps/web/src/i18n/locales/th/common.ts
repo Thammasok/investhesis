@@ -27,6 +27,24 @@ export default {
     "th": "ไทย",
     "saveFailed": "บันทึกภาษาไม่สำเร็จ ภาษานี้จะใช้บนอุปกรณ์นี้จนกว่าจะลองอีกครั้ง"
   },
+  "dataTable": {
+    "columns": "คอลัมน์",
+    "showColumns": "แสดงคอลัมน์",
+    "resetColumns": "คืนค่าคอลัมน์",
+    "rowsPerPage": "แถวต่อหน้า",
+    "range": "{{from}}–{{to}} จาก {{total}}",
+    "page": "หน้า {{page}} จาก {{pages}}",
+    "firstPage": "หน้าแรก",
+    "previousPage": "หน้าก่อน",
+    "nextPage": "หน้าถัดไป",
+    "lastPage": "หน้าสุดท้าย",
+    "pages": "หน้าของ{{caption}}",
+    "notes": {
+      "badPage": "\"{{raw}}\" ไม่ใช่เลขหน้า จึงแสดงหน้าแรก",
+      "pageTwice": "ระบุหน้ามากกว่าหนึ่งครั้ง จึงแสดงหน้าแรก",
+      "pagePastEnd": "ไม่มีหน้า {{page}} จึงแสดงหน้า {{last}} ซึ่งเป็นหน้าสุดท้าย"
+    }
+  },
   "theme": {
     "label": "ธีม",
     "light": "สว่าง",

@@ -119,21 +119,28 @@ No HTTP change. Component contract:
 type DataTableProps<T> = {
   table: Table<typeof dataTableFeatures, T>    // built by the feature with useTable
   caption: string                              // sr-only caption; also names the scroll region
-  pin: { always: string[]; fromSm?: string[] } // column ids, in order (D-4)
   rowProps?: (row: Row<T>) => { className?: string; onClick?: () => void; 'data-row-id'?: string }
   renderSubRow?: (row: Row<T>) => ReactNode | null   // full-width row after `row`
   stickyHeader?: boolean
   boxRef?: Ref<HTMLDivElement>                 // the pagination bar focuses it
 }
 
-// one feature set for every table, so DataTable is typed once
+// one feature set for every table, so DataTable is typed once. columnSizingFeature is needed
+// because column.getStart() and getSize() (the pinned offsets) belong to it in v9, not to pinning.
 export const dataTableFeatures = tableFeatures({
   columnPinningFeature,
+  columnSizingFeature,
   columnVisibilityFeature,
   rowPaginationFeature,
   paginatedRowModel: createPaginatedRowModel(),
+  columnMeta: {} as DataTableColumnMeta, // label, ariaSort, head/cell classes, stopRowClick
 })
 ```
+
+The pinning spec (`{ always, fromSm }`, D-4), the hidden columns (`tableId`) and the controlled
+page go to `useDataTable({ data, columns, getRowId, pin, tableId?, pagination?,
+onPaginationChange? })`, which builds the table that `DataTable` renders. Page notes are data
+(`PageNote`) worded by `pageNoteText` from `common:dataTable.notes.*`.
 
 Tables without extras still use the same features. They set no hideable columns, and their page
 size equals their row count, so the pagination bar is not rendered.
@@ -151,7 +158,7 @@ useTransactionsView(log)   // transactions: sort, page, setters, notes (tsort/td
 
 | Decision | Options Considered | Chosen | Rationale |
 |---|---|---|---|
-| ADR-001: What the library owns | (a) sort, filter and page; (b) columns, pinning, visibility and page only; (c) hand-rolled | **(b)** `@tanstack/react-table` **9.3.1**, exact. No `rowSortingFeature` and no filtering feature. | The feature sorts are exact (BigInt decimals, nulls last, stable tie-breaks) and live in the address. Moving them into the library would duplicate the rules and change the export order. The owner asked for the library, which rules out (c). |
+| ADR-001: What the library owns | (a) sort, filter and page; (b) columns, pinning, visibility and page only; (c) hand-rolled | **(b)** `@tanstack/react-table` **9.3.1**, exact. Features: column pinning, column sizing (for the offsets), column visibility, row pagination. No `rowSortingFeature` and no filtering feature. | The feature sorts are exact (BigInt decimals, nulls last, stable tie-breaks) and live in the address. Moving them into the library would duplicate the rules and change the export order. The owner asked for the library, which rules out (c). |
 | ADR-002: Pinned columns | (a) one table, `position: sticky` and `inset-inline-start` from `getStart('start')`, fixed pinned widths; (b) TanStack's split tables; (c) hard-coded `left-*` classes | **(a)** | One `<table>` keeps one row for screen readers, row hover, the row click and expanding sub-rows. Fixed widths make the offsets exact. (c) breaks when a column is hidden or the breakpoint changes. |
 | ADR-003: Where the page lives | (a) the address; (b) component state; (c) the device | **(a)** with `replace`; `tpage` on the stock page | [FR-012](requirements.md#fr-012) asks for it. On the stock tables every existing write rebuilds the query from `filterPairs`, so the reset to page 1 needs no extra code. The prefix stops any clash with the other sections of `/stocks/:id` (P-6). |
 | ADR-004: Hidden columns and page size | (a) one versioned `localStorage` key in an external store; (b) account settings; (c) the address | **(a)** | Device-only was approved (P-2, P-4). Every storage call is try/caught, as in `theme.ts`. |

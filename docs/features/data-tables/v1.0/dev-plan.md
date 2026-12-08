@@ -65,7 +65,7 @@ it never deletes them to get green.
   FR-027, ADR-002, 004, 005, 006, 008.
 - agent: react-vite-developer
 - depends_on: []
-- status: backlog
+- status: review
 - size: L
 ```
 

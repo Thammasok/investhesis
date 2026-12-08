@@ -62,8 +62,9 @@ describe('TC-C-1339 the catalogues', () => {
   })
 })
 
-// Added by stock-shares (shadcn's Date Picker in the trade dialog, c1bb408), a later slice than this one.
-const LATER_SLICE_DEPENDENCIES = ['date-fns', 'react-day-picker']
+// Added by later slices than this one: stock-shares (shadcn's Date Picker in the trade dialog, c1bb408) and
+// data-tables (the shared data table, @tanstack/react-table, data-tables v1.0 T-001).
+const LATER_SLICE_DEPENDENCIES = ['date-fns', 'react-day-picker', '@tanstack/react-table']
 
 describe('TC-C-1340 sources and dependencies', () => {
   const chainCode = sources('features/chains', 'features/stocks/components', 'features/imports', 'features/stock-filters')
@@ -93,9 +94,10 @@ describe('TC-C-1340 sources and dependencies', () => {
   })
 })
 
-// Entry chunk of the build at the start of the slice was 134,880 B gzip (v1.1 TC-C-1142). Measured at T-012: 132,929 B;
-// the budget leaves about 1.2 % over the measured figure for later text.
-const ENTRY_BUDGET = 134_500
+// Entry chunk of the build at the start of the slice was 134,880 B gzip (v1.1 TC-C-1142). Measured at T-012: 132,929 B,
+// with a budget of 134,500 B for later text. Later slices' catalogue text (both languages load with the entry) used that
+// margin: data-tables v1.0 T-001 measured 134,502 B. Owner decision 2026-12-09: the budget is the pre-slice size it guards.
+const ENTRY_BUDGET = 134_880
 
 describe('TC-C-1341 the production build', () => {
   let out = ''

@@ -3,6 +3,8 @@ import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import { i18n, initI18n } from '@/i18n/i18n'
 import { setTheme, THEME_STORAGE_KEY } from '@/theme/theme'
+import { DATA_TABLE_STORAGE_KEY, resetPrefsForTests } from '@/components/data-table/data-table-store'
+import { mediaAt } from './media'
 
 // A page test waits on real renders; under the parallel load of `pnpm test` the default 1 s was sometimes not enough (TC-C-720).
 // This only lengthens how long a wait that is going to fail keeps polling: a passing wait ends as soon as it is true.
@@ -23,27 +25,29 @@ const resetTheme = () => {
 }
 resetTheme()
 
+// Every test starts with no data-table preferences (rows per page, hidden columns).
+const resetDataTablePrefs = () => {
+  try {
+    localStorage.removeItem(DATA_TABLE_STORAGE_KEY)
+  } catch {
+    // Storage may be blocked.
+  }
+  resetPrefsForTests()
+}
+
 afterEach(async () => {
   cleanup()
   resetTheme()
+  resetDataTablePrefs()
+  // A test may pick another viewport width; the next one starts on the desktop again.
+  vi.stubGlobal('matchMedia', mediaAt(1024))
   await i18n.changeLanguage('en')
   document.documentElement.lang = 'en'
 })
 
-// jsdom has no matchMedia; the sidebar reads it (hooks/use-mobile.ts). Desktop width by default.
-vi.stubGlobal(
-  'matchMedia',
-  (query: string): MediaQueryList => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => false,
-  }),
-)
+// jsdom has no matchMedia; the sidebar reads it (hooks/use-mobile.ts), the data tables pin columns
+// by width (hooks/use-min-width.ts). A 1024 px desktop by default; `mediaAt(width)` picks another.
+vi.stubGlobal('matchMedia', mediaAt(1024))
 
 // jsdom has no ResizeObserver; Radix poppers (tooltip, dropdown) and React Flow use it. React Flow
 // measures its nodes from the callback, so observe() calls back once, in a timer, as its testing

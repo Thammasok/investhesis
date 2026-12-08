@@ -300,8 +300,8 @@ Patterns that apply unchanged:
 
 ### Texts (catalogues)
 
-The shared texts go in `common` under `dataTable.*`. Notes go in the catalogue that already holds
-the page's notes (`filters`, `portfolios`, `shares`).
+The shared texts and the page notes go in `common` under `dataTable.*` and `dataTable.notes.*`,
+so all three paged tables word them the same way.
 
 | Key | English | Thai |
 |---|---|---|
@@ -310,12 +310,12 @@ the page's notes (`filters`, `portfolios`, `shares`).
 | `dataTable.resetColumns` | Reset columns | คืนค่าคอลัมน์ |
 | `dataTable.rowsPerPage` | Rows per page | แถวต่อหน้า |
 | `dataTable.range` | {{from}}–{{to}} of {{total}} | {{from}}–{{to}} จาก {{total}} |
-| `dataTable.page` | Page {{page}} of {{count}} | หน้า {{page}} จาก {{count}} |
+| `dataTable.page` | Page {{page}} of {{pages}} | หน้า {{page}} จาก {{pages}} |
 | `dataTable.firstPage` / `previousPage` / `nextPage` / `lastPage` | First page / Previous page / Next page / Last page | หน้าแรก / หน้าก่อน / หน้าถัดไป / หน้าสุดท้าย |
 | `dataTable.pages` | Pages of {{caption}} | หน้าของ{{caption}} |
-| `notes.badPage` | "{{raw}}" is not a page number, so the first page is shown. | "{{raw}}" ไม่ใช่เลขหน้า จึงแสดงหน้าแรก |
-| `notes.pageTwice` | The page is given twice, so the first page is shown. | ระบุหน้ามากกว่าหนึ่งครั้ง จึงแสดงหน้าแรก |
-| `notes.pagePastEnd` | Page {{page}} does not exist. Showing page {{last}}, the last. | ไม่มีหน้า {{page}} จึงแสดงหน้า {{last}} ซึ่งเป็นหน้าสุดท้าย |
+| `dataTable.notes.badPage` | "{{raw}}" is not a page number, so the first page is shown. | "{{raw}}" ไม่ใช่เลขหน้า จึงแสดงหน้าแรก |
+| `dataTable.notes.pageTwice` | The page is given twice, so the first page is shown. | ระบุหน้ามากกว่าหนึ่งครั้ง จึงแสดงหน้าแรก |
+| `dataTable.notes.pagePastEnd` | Page {{page}} does not exist. Showing page {{last}}, the last. | ไม่มีหน้า {{page}} จึงแสดงหน้า {{last}} ซึ่งเป็นหน้าสุดท้าย |
 
 New column and sort names reuse each feature's existing `columns.*` keys. Where one is missing it
 is added (for example `stocks:table.sortBy` for Exchange, Size, Style and Lists).
