@@ -10,7 +10,7 @@ builds-on: ../v1.0/ux-design.md
 
 As in the earlier slices, there are no mockups. This slice changes four screens of
 [Portfolios v1.0](../v1.0/ux-design.md) and draws only the parts that change. **No new shadcn
-component, colour or radius**: it uses `radio-group`, `field`, `badge`, `button`, `select`,
+component, colour or radius**: it uses `popover`, `command`, `field`, `badge`, `button`, `select`,
 `dialog` and `alert`, all installed.
 
 Patterns that apply unchanged:
@@ -21,8 +21,8 @@ Patterns that apply unchanged:
   through `lib/number-format.ts`);
 - the v1.0 [Portfolio dialog](../v1.0/ux-design.md#portfolio-dialog) (name cut at 60, the form
   mounted with the dialog, `returnFocusTo`, "No changes to save");
-- the radio row used today by the trade dialog's Currency (`RadioGroup` inside a `FieldSet` with
-  a label-style `FieldLegend`, `flex gap-4`), which moves into the portfolio dialog.
+- the Currency choice used today by the trade dialog (USD and THB), which moves into the portfolio
+  dialog as a combobox (the hand-built `Popover` + `Command` pattern of the party and list pickers).
 
 ## Screens in Scope
 
@@ -70,14 +70,14 @@ Edit, migrated portfolio with no currency:
 
 Race (409 portfolio_currency_locked):
 │ ⚠ This portfolio now has trades, so its         │
-│   currency can't change.                        │   ← on the field; radios switch to locked
+│   currency can't change.                        │   ← on the field; combobox switches to locked
 </pre>
 
 - **Layout notes** — Currency sits under Description, the last field before the buttons.
-- **User flow** — Create without a currency → field error, focus on the first radio. Create →
+- **User flow** — Create without a currency → field error, focus on the Currency combobox. Create →
   the card appears (as v1.0). Edit with only a currency change → Save sends `{ currency }`.
 - **Annotations** — When opened from **Set currency** (card or trade dialog), the dialog opens as
-  Edit and focuses the first Currency radio instead of Name.
+  Edit and focuses the Currency combobox instead of Name.
 
 ### Portfolios page card and detail header
 
@@ -164,14 +164,15 @@ Save stock sends nothing and focuses the Portfolio select.
 
 | Element | shadcn/ui Component | Variant / Size | Tailwind Classes | States |
 |---------|-------------------|---------------|-----------------|--------|
-| Currency group | `FieldSet` + `FieldLegend variant="label"` (`id="portfolio-currency-legend"`) + `RadioGroup` (`aria-labelledby` the legend, `aria-describedby` hint and error) | — | `flex gap-4` | default, focus ring, error (`data-invalid`, `FieldError id="portfolio-currency-error"`), disabled (locked or pending) |
-| Currency option | `Field orientation="horizontal"` + `RadioGroupItem` + `FieldLabel` | — | `w-auto`, label `font-normal` | checked, unchecked, disabled |
+| Currency combobox | `Field` + `FieldLabel` (`htmlFor="portfolio-currency"`) + `Popover` with a `Button role="combobox"` trigger (`aria-expanded`, `aria-describedby` hint and error) | `outline` | `w-full justify-between font-normal` | default, focus ring, error (`data-invalid`, `FieldError id="portfolio-currency-error"`), disabled (locked or pending) |
+| Currency option | `Command` (hidden input named Currency, no visible search) + `CommandList` named Currency + two `CommandItem`s (USD, THB) with the item check mark on the chosen one | — | popover as wide as the trigger, `p-0` | chosen, active, closed on select (focus returns to the trigger) |
 | Hint | `FieldDescription` (`id="portfolio-currency-hint"`) | — | — | create, locked, not-set wording |
 | Submit | `Button` | `default` | as v1.0 | busy `aria-disabled` |
 
-- **Locked** — the `RadioGroup` is `disabled` (Radix sets `data-disabled` and removes it from
-  the tab order); the hint is still read through `aria-describedby` on the group, and the
-  legend stays in the dialog's reading order.
+- **Locked** — the combobox trigger is `disabled` (out of the tab order); the hint is still read
+  through `aria-describedby` on it, and the label stays in the dialog's reading order.
+- **Keyboard** — Enter or Space on the trigger opens the list, ArrowUp/ArrowDown move, Enter picks,
+  typing U or T narrows; Esc closes only the list; picking closes it and focus returns to the trigger.
 
 ### Spec: Card and detail header
 
@@ -199,7 +200,7 @@ Save stock sends nothing and focuses the Portfolio select.
 
 ## Responsive summary
 
-- Portfolio dialog: the radios stay in one row at 360 px (two short labels).
+- Portfolio dialog: the combobox fills the dialog width at 360 px.
 - Card title row: the name wraps (`wrap-anywhere`) and the badge stays beside `⋯`; "Currency not
   set" and Set currency wrap onto their own line under the name below `sm`.
 - Transaction dialog: the problem text wraps; the Set currency button may wrap to the next line.
@@ -226,7 +227,7 @@ Save stock sends nothing and focuses the Portfolio select.
 | 3 | User control and freedom | Fixing a not-set portfolio by leaving the dialog would lose the typed trade | 3 | Set currency opens a nested dialog and keeps the values (ADR-003) |
 | 5 | Error prevention | A mismatched pick was only refused on save | 2 | The problem shows on pick, before any request |
 | 9 | Help users recognise and recover from errors | "Locked" alone doesn't say why | 2 | The hint names the reason ("has trades") |
-| 4 | Consistency and standards | The Currency row moves from one dialog to another | 1 | Same radio row, same codes |
+| 4 | Consistency and standards | The Currency row moves from one dialog to another | 1 | Same Currency choice, same codes |
 
 No unresolved issue at score 3 or 4.
 
@@ -235,8 +236,8 @@ No unresolved issue at score 3 or 4.
 - **WCAG AA** — only existing tokens: `foreground`, `muted-foreground` (measured 4.5:1 or more in
   both themes by the v1.0 suites), the outline badge (`border-muted-foreground`), link and ghost
   buttons. Pass.
-- **Keyboard flow** — Portfolio dialog: Name → Currency (one tab stop, arrows
-  between options; skipped when locked) → Description → Cancel → Create. Trade dialog: Type → Portfolio →
+- **Keyboard flow** — Portfolio dialog: Name → Currency (one tab stop: a combobox
+  that opens a list with the arrow keys; skipped when locked) → Description → Cancel → Create. Trade dialog: Type → Portfolio →
   (Set currency when shown) → Date → … . Confirmed against the existing tab order.
 - **axe** — the new states join the a11y walker (light, dark, Thai): New portfolio with the
   currency error, Edit locked, Edit not set, a card with Currency not set, the trade dialog with

@@ -154,7 +154,7 @@ in the same database transaction as the write, under the existing per-investor l
 
 ### NFR-003
 
-**Accessibility** — The Currency choice is a labelled radio group, the read-only state and its
+**Accessibility** — The Currency choice is a labelled combobox (a button that opens a list of USD and THB), the read-only state and its
 hint are announced (`aria-describedby`), field errors follow the existing pattern, and the
 dialogs pass axe (WCAG AA) in light and dark, English and Thai.
 

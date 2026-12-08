@@ -19,7 +19,7 @@ to the architecture. Every write still runs in one transaction under the existin
 ```mermaid
 flowchart LR
   subgraph Web["apps/web"]
-    PD["PortfolioDialog<br/>+ Currency radios"]
+    PD["PortfolioDialog<br/>+ Currency combobox"]
     PC["PortfolioCard / detail header<br/>currency or 'not set'"]
     TD["TransactionDialog<br/>no Currency field,<br/>currency from portfolio"]
     FB["Add stock first-buy card"]
@@ -60,7 +60,7 @@ flowchart LR
 | `modules/transactions` | Trade writes | `create` takes the currency from the resolved portfolio, refuses an unset one ([FR-008](requirements.md#fr-008)) and keeps the `currency_mismatch` check ([FR-007](requirements.md#fr-007)); `update` keeps the stored currency ([FR-009](requirements.md#fr-009)) |
 | `modules/stocks` (`POST /stocks` `firstBuy`) | First buy | Same path as `create`, through `addInTx` + `resolvePortfolio` |
 | `modules/exports` | Backup | Emits `BackupV8` |
-| `features/portfolios/components/portfolio-dialog.tsx` | New / Edit portfolio | Currency radio group, required on create, read-only when locked ([FR-002](requirements.md#fr-002), [FR-003](requirements.md#fr-003)) |
+| `features/portfolios/components/portfolio-dialog.tsx` | New / Edit portfolio | Currency combobox (Popover + Command), required on create, read-only when locked ([FR-002](requirements.md#fr-002), [FR-003](requirements.md#fr-003)) |
 | `features/portfolios/components/portfolio-card.tsx`, detail page header | Display | Currency, or "Currency not set" plus Set currency ([FR-011](requirements.md#fr-011)) |
 | `features/transactions/components/transaction-dialog.tsx`, `transaction-form-model.ts` | Add / Edit trade | Currency fieldset removed; currency derived; unset and mismatch problems on the Portfolio field ([FR-005](requirements.md#fr-005), [FR-007](requirements.md#fr-007), [FR-008](requirements.md#fr-008)) |
 | `features/stocks` first-buy card (`stock-form-model.ts`, `buy-input.tsx`) | First buy | The Cost currency radios are removed (`costCurrency` leaves the form values); symbol and checks come from the picked portfolio |
@@ -168,7 +168,7 @@ format and `requestId`.
   - The symbol, the preview and the `formatExactMoney` calls use `currency`. With `null` the price field shows no symbol and no preview.
   - `FormValues`, `FIELD_ORDER`, `TransactionField`, `emptyValues`, `createBody` and `patchBody` drop `currency`.
 - **Set currency from the trade dialog** ([ADR-003](#key-decisions)): `PortfolioDialog` gains an optional `action` (default: the current route) and submits to `/portfolios` from the stock page. After the save, React Router revalidates the stock page loader, the `portfolios` promise brings the currency, and the trade dialog (still mounted, values kept) clears the problem. Focus returns to the Portfolio select.
-- **`PortfolioDialog`**: a `RadioGroup` "Currency" (USD, THB), no default on create. Edit preselects the stored value. Locked when `currency !== null && transactions > 0`: rendered `disabled`, with `FieldDescription` "Locked because this portfolio has trades" linked by `aria-describedby`. The body sends `currency` on create and on edit only when changed. A 409 `portfolio_currency_locked` (a race) shows on the field.
+- **`PortfolioDialog`**: a `Popover` + `Command` combobox "Currency" (USD, THB; the trigger is a `Button role="combobox"`, a visually hidden input keeps arrow keys and typeahead), no default on create (the trigger shows "Currency not set"). Edit preselects the stored value. Locked when `currency !== null && transactions > 0`: rendered `disabled`, with `FieldDescription` "Locked because this portfolio has trades" linked by `aria-describedby`. The body sends `currency` on create and on edit only when changed. A 409 `portfolio_currency_locked` (a race) shows on the field.
 - **`PortfolioCard` / detail header**: an outline `Badge` with `USD` / `THB`, or italic "Currency not set" plus a ghost **Set currency** button that opens the Edit dialog.
 - **First-buy card** (Add stock): the currency follows the picked portfolio (`stock-form-model.ts` `costCurrencyOf` becomes portfolio first, market when there are no portfolios). An unset portfolio gives the same problem and Set currency link, and blocks the save. A new stock has no log, so there is no mismatch case.
 - **Address and requests**: no new route or address param. A dialog opening sends no request.
@@ -186,4 +186,4 @@ format and `requestId`.
 
 ## Dependencies
 
-- None new. Reuses Zod, Drizzle, Radix `RadioGroup` (already installed), react-i18next.
+- None new. Reuses Zod, Drizzle, `Popover` and `Command` (already installed), react-i18next.
