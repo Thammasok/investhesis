@@ -88,3 +88,31 @@ describe('portfolios T-002: privacy', () => {
     }
   })
 })
+
+describe('portfolios T-010: the migration cases of the test design', () => {
+  it('TC-A-1924 every held figure after the migration equals the figure before it, and the per-portfolio cache sums to the total', () => {
+    // The pre-migration figures were taken in TC-U-1920 (holdings unchanged); here the cache is checked against them and the log.
+    expect(psql(`select count(*) from app.holdings h join (select stock_id, sum(shares) s from app.portfolio_holdings where user_id = '${u1}' group by 1) c on c.stock_id = h.stock_id and c.s = h.shares where h.user_id = '${u1}';`).out).toBe('2')
+    expect(psql(`select count(*) from app.share_transactions where user_id = '${u1}' and portfolio_id <> (select id from app.portfolios where user_id = '${u1}' and name = 'Main');`).out).toBe('0')
+  })
+
+  it('TC-A-1925 a second run changes no row (the physical row versions stay the same)', () => {
+    const versions = () => psql(`select md5(string_agg(xmin::text || id::text, ',' order by id)) from (select xmin, id from app.share_transactions where user_id = '${u1}' union all select xmin, id from app.portfolios where user_id = '${u1}') x;`).out
+    const before = versions()
+    expect(run().status).toBe(0)
+    expect(versions()).toBe(before)
+  })
+
+  it('TC-A-1926 a user with stocks and no trades gets no portfolio', () => {
+    expect(psql(`select count(*) from app.stocks where user_id = '${u2}';`).out).toBe('1')
+    expect(psql(`select count(*) from app.portfolios where user_id = '${u2}';`).out).toBe('0')
+  })
+
+  it('TC-A-1923 the API role is the only reader: anon and authenticated hold no privilege on either table', () => {
+    for (const table of ['portfolios', 'portfolio_holdings']) {
+      for (const role of ['anon', 'authenticated']) {
+        expect(psql(`select has_table_privilege('${role}', 'app.${table}', 'select');`).out).toBe('f')
+      }
+    }
+  })
+})

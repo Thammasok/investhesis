@@ -39,6 +39,22 @@ const rows: [string, string, unknown?][] = [
   ['POST', `/portfolios/${ID}/move`, { to: SUB }],
 ]
 
+describe('changed transaction routes need an identity', () => {
+  it.each([
+    ['GET', `/stocks/${ID}/transactions`],
+    ['POST', `/stocks/${ID}/transactions`, { type: 'buy', date: '2026-01-01', shares: '1', price: '1', portfolioId: ID }],
+    ['PATCH', `/stocks/${ID}/transactions/${ID}`, { portfolioId: ID }],
+    ['DELETE', `/stocks/${ID}/transactions/${ID}`],
+    ['POST', `/stocks/${ID}/transactions/restore`, { entry: {} }],
+  ] as [string, string, unknown?][])('TC-A-1922 %s %s answers 401 without a token and with a bad one', async (method, url, payload) => {
+    for (const headers of [undefined, bearer('not.a.jwt')]) {
+      const res = await app.inject({ method: method as 'GET', url, ...(headers && { headers }), ...(payload !== undefined && { payload: payload as object }) })
+      expect(res.statusCode).toBe(401)
+      expect(res.headers['www-authenticate']).toBe('Bearer')
+    }
+  })
+})
+
 describe('portfolio routes need an identity', () => {
   it.each(rows)('TC-A-1964 %s %s answers 401 without a token and with a bad one', async (method, url, payload) => {
     const expired = await signTestToken(keys, { sub: SUB, exp: Math.floor(Date.now() / 1000) - 3600 })
