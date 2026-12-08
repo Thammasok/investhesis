@@ -393,7 +393,7 @@ unit:
   side), FR-011, FR-014, NFR-003.
 - agent: react-vite-developer
 - depends_on: [T-003]
-- status: doing
+- status: review
 - size: M
 ```
 
