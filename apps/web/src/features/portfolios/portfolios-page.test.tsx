@@ -189,11 +189,17 @@ describe('portfolio detail', () => {
     const { router } = renderApp('/portfolios/d', stub)
     await screen.findByRole('heading', { level: 1, name: 'Dime' })
     const before = stub.calls.length
+    // A press works out the next sort from what the page last rendered, and the address can change a moment
+    // before that render: wait for the header's aria-sort (the rendered state), not only for the address.
+    const weightHead = () => within(table()).getByRole('columnheader', { name: /Weight/ })
     await userEvent.click(within(table()).getByRole('button', { name: 'Sort by Weight' }))
     await waitFor(() => expect(router.state.location.search).toBe('?sort=weight'))
+    await waitFor(() => expect(weightHead()).toHaveAttribute('aria-sort', 'descending'))
     await userEvent.click(within(table()).getByRole('button', { name: 'Sort by Weight' }))
     await waitFor(() => expect(router.state.location.search).toBe('?sort=weight&dir=asc'))
+    await waitFor(() => expect(weightHead()).toHaveAttribute('aria-sort', 'ascending'))
     await userEvent.click(within(table()).getByRole('button', { name: 'Sort by Weight' }))
+    await waitFor(() => expect(weightHead()).toHaveAttribute('aria-sort', 'descending'))
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search stocks' }), 'nv')
     await waitFor(() => expect(router.state.location.search).toContain('q=nv'))
     expect(router.state.location.search).toContain('sort=weight')
