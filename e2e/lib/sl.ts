@@ -15,6 +15,7 @@ export type SavedStock = { id: string; ticker: string; name: string; market: 'US
 export type SavedSettings = { concentrationThreshold: number; usdThbRate: string | null; usdThbRateUpdatedAt: string | null }
 export type Trade = { id: string; type: 'buy' | 'sell'; date: string; time: string | null; shares: string; price: string; fee: string | null; currency: 'USD' | 'THB'; note: string | null; openingBalance: boolean; seq: number } & Seed
 export type TransactionLog = { position: Seed; heldUnknown: boolean; transactions: Trade[] }
+export type SavedPortfolio = { id: string; name: string; description: string | null; heldStocks: number; transactions: number; costBasis: { USD: string | null; THB: string | null } }
 export type SavedList = { id: string; name: string; stockCount: number }
 
 export type TestUser = { id: string; email: string; password: string }
@@ -136,6 +137,13 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     patchTransaction: (stockId: string, id: string, body: Seed) => call<{ transaction: Trade; position: Seed; code?: string }>('PATCH', `/stocks/${stockId}/transactions/${id}`, body),
     deleteTransaction: (stockId: string, id: string) => call<{ snapshot: Trade; position: Seed; code?: string }>('DELETE', `/stocks/${stockId}/transactions/${id}`),
     restoreTransaction: (stockId: string, entry: Trade) => call<{ transaction: Trade; position: Seed; code?: string }>('POST', `/stocks/${stockId}/transactions/restore`, { entry }),
+    /** Portfolios: the investor's portfolios in name order, and the writes (raw status and body, so a test can assert 404 and 409). */
+    portfolios: async () => (await must<{ items: SavedPortfolio[] }>('GET', '/portfolios')).items,
+    addPortfolio: (body: Seed) => call<SavedPortfolio & { code?: string }>('POST', '/portfolios', body),
+    patchPortfolio: (id: string, body: Seed) => call<SavedPortfolio & { code?: string }>('PATCH', `/portfolios/${id}`, body),
+    deletePortfolio: (id: string) => call<{ snapshot: Seed; code?: string }>('DELETE', `/portfolios/${id}`),
+    restorePortfolio: (entry: Seed) => call<SavedPortfolio & { code?: string }>('POST', '/portfolios/restore', { entry }),
+    movePortfolio: (from: string, to: string) => call<{ moved: number; stocks: number; code?: string }>('POST', `/portfolios/${from}/move`, { to }),
     deleteStock: (id: string) => must<undefined>('DELETE', `/stocks/${id}`),
     deleteList: (id: string) => must<undefined>('DELETE', `/lists/${id}`),
     settings: () => must<SavedSettings>('GET', '/settings'),
