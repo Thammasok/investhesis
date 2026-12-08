@@ -56,7 +56,7 @@ same. The task that changes the behaviour updates them, never deletes them.
   stays erasable TypeScript. Covers FR-001, FR-002, FR-006, FR-012, FR-013.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -135,7 +135,7 @@ nothing changes there.
   Drizzle typing in src/db/schema so schema.drift.test.ts passes. Covers FR-001, NFR-001.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -188,7 +188,7 @@ unit:
   repository side), FR-012, NFR-002.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -286,7 +286,7 @@ unit:
   portfolioFor(currency); the holding shorthand). Covers FR-006..FR-010, FR-013, NFR-002, NFR-004.
 - agent: software-engineer-backend
 - depends_on: [T-003]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -393,7 +393,7 @@ unit:
   side), FR-011, FR-014, NFR-003.
 - agent: react-vite-developer
 - depends_on: [T-003]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -479,7 +479,7 @@ unit:
   FR-009, FR-010 (web side), FR-014, NFR-003.
 - agent: react-vite-developer
 - depends_on: [T-004, T-005]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -588,7 +588,7 @@ unit:
   Save as docs/features/portfolios/v1.1/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
