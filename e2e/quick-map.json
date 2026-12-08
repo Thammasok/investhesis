@@ -138,5 +138,12 @@
   ],
   "apps/web/src/components/theme-switch.tsx": [
     "ut-*"
+  ],
+  "apps/web/src/features/portfolios/": [
+    "pf-*"
+  ],
+  "apps/api/src/modules/portfolios/": [
+    "pf-portfolios*",
+    "pf-privacy*"
   ]
 }
