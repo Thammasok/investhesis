@@ -81,9 +81,9 @@ describe('GET /portfolios/{id}/transactions with two portfolios of one user', ()
         [U, stock, portfolio, day],
       )
     for (const [stock, portfolio, day] of [[s1, a, '2026-01-01'], [s2, a, '2026-01-02'], [s1, b, '2026-01-03'], [s2, b, '2026-01-04'], [s2, b, '2026-01-05']] as const) await put(stock, portfolio, day)
-    const [ra, rb] = await Promise.all([a, b].map((id) => t.app.inject({ method: 'GET', url: `/portfolios/${id}/transactions` })))
-    const la = ra!.json().transactions as { portfolioId?: string; date: string }[]
-    const lb = rb!.json().transactions as { date: string }[]
+    const read = async (id: string) => ((await t.app.inject({ method: 'GET', url: `/portfolios/${id}/transactions` })).json().transactions as { date: string }[])
+    const la = await read(a)
+    const lb = await read(b)
     expect(la.map((x) => x.date)).toEqual(['2026-01-02', '2026-01-01'])
     expect(lb.map((x) => x.date)).toEqual(['2026-01-05', '2026-01-04', '2026-01-03'])
     expect(la.length + lb.length).toBe(5)
