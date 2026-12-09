@@ -649,7 +649,7 @@ unit:
   Save as docs/features/portfolios/v1.2/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
 ```
 
@@ -687,7 +687,7 @@ design, not on code.
     id, the commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007]
-- status: backlog
+- status: doing
 - size: M
 ```
 
