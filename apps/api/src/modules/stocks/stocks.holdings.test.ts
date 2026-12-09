@@ -254,13 +254,14 @@ describe('privacy in logs', () => {
     expect([posted.statusCode, added.statusCode]).toEqual([500, 500])
     for (const r of [posted, added]) {
       expect(r.json().code).toBe('internal')
-      expect(r.payload).not.toMatch(/7777|7351/)
+      // The whole sentinel values, not four digits of them: a request id or an epoch-millisecond `time` can hold "7777" by chance.
+      expect(r.payload).not.toMatch(/7777\.7777|7351\.2468/)
     }
     const errors = logs.map((l) => JSON.parse(l)).filter((l) => l.msg === 'request failed')
     expect(errors).toHaveLength(2)
     for (const line of errors) {
       expect(line.err).toMatchObject({ code: '23514', constraint: 'hc_probe', table: 'holdings' })
-      expect(JSON.stringify(line)).not.toMatch(/Failing row|7777|7351/)
+      expect(JSON.stringify(line)).not.toMatch(/Failing row|7777\.7777|7351\.2468/)
       expect(line.err).not.toHaveProperty('detail')
       expect(line.err).not.toHaveProperty('where')
     }
