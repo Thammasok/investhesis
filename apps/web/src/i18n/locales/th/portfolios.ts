@@ -113,6 +113,26 @@ export default {
     "retry": "ลองอีกครั้ง",
     "loading": "กำลังโหลดแผนภูมิ"
   },
+  "trades": {
+    "title": "รายการซื้อขาย",
+    "count_other": "{{count}} รายการ",
+    "caption": "รายการซื้อขายของ {{name}}",
+    "loading": "กำลังโหลดรายการซื้อขาย",
+    "loadFailed": "โหลดรายการซื้อขายไม่ได้",
+    "empty": "พอร์ตนี้ยังไม่มีรายการซื้อขาย",
+    "sortBy": "เรียงตาม{{column}}",
+    "columns": {
+      "date": "วันที่",
+      "stock": "หุ้น",
+      "name": "ชื่อ",
+      "type": "ประเภท",
+      "shares": "จำนวนหุ้น",
+      "price": "ราคา",
+      "fee": "ค่าธรรมเนียม",
+      "value": "มูลค่า",
+      "note": "บันทึก"
+    }
+  },
   "detail": {
     "summary": "{{held}} · ต้นทุน {{cost}}",
     "summaryConverted": "{{held}} · ต้นทุน {{cost}} · ≈ {{converted}}",

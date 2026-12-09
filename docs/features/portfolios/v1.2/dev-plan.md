@@ -466,7 +466,7 @@ unit:
   Covers FR-009 (web), FR-010 to FR-013, FR-014 (trade texts) and NFR-003 (sort/page).
 - agent: react-vite-developer
 - depends_on: [T-002]
-- status: backlog
+- status: review
 - size: M
 ```
 
