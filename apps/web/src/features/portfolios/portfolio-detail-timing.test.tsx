@@ -26,7 +26,7 @@ describe('portfolio detail timing', () => {
       },
     })
     renderApp('/portfolios/d', stub)
-    await waitFor(() => expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(201), { timeout: 5000 })
+    await waitFor(() => expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(51), { timeout: 5000 }) // header + the first page of 50 (data-tables v1.0)
     const took = performance.now() - dataAt
     console.log(`portfolio detail, 200 held stocks: ${took.toFixed(0)} ms after its data`)
     expect(took).toBeLessThan(300)

@@ -72,36 +72,56 @@ export function holdingRows(stocks: readonly Stock[], portfolioId: string, rate:
   return rows.map((r) => ({ ...r, weight: r.value !== null && total > 0n ? percentOneDecimal(r.value, total) : null }))
 }
 
-export type DetailSort = 'ticker' | 'shares' | 'costBasis' | 'weight'
-export const DETAIL_SORTS: readonly DetailSort[] = ['ticker', 'shares', 'costBasis', 'weight']
+export type DetailSort = 'ticker' | 'name' | 'market' | 'shares' | 'averageCost' | 'costBasis' | 'weight'
+export const DETAIL_SORTS: readonly DetailSort[] = ['ticker', 'name', 'market', 'shares', 'averageCost', 'costBasis', 'weight']
 export type DetailSortState = { column: DetailSort; direction: 'asc' | 'desc' }
 export const DEFAULT_DETAIL_SORT: DetailSortState = { column: 'ticker', direction: 'asc' }
+
+const TEXT_SORTS: readonly DetailSort[] = ['ticker', 'name', 'market']
+/** The direction a column starts in: text ascending, numbers descending (largest first). */
+export const defaultDetailDirection = (column: DetailSort): 'asc' | 'desc' => (TEXT_SORTS.includes(column) ? 'asc' : 'desc')
 
 /** `?sort=&dir=` of the detail page; anything else is the default (a bad part is ignored, like the rest of the page). */
 export function readDetailSort(params: URLSearchParams): DetailSortState {
   const column = DETAIL_SORTS.find((c) => c === params.get('sort')) ?? DEFAULT_DETAIL_SORT.column
   const dir = params.get('dir')
-  return { column, direction: dir === 'asc' || dir === 'desc' ? dir : column === 'ticker' ? 'asc' : 'desc' }
+  return { column, direction: dir === 'asc' || dir === 'desc' ? dir : defaultDetailDirection(column) }
 }
 
-/** The sort a header press asks for: a new column starts descending (ascending for ticker), the same column flips. */
+/** The sort a header press asks for: a new column starts in its own direction, the same column flips. */
 export function nextDetailSort(current: DetailSortState, column: DetailSort): DetailSortState {
   if (current.column === column) return { column, direction: current.direction === 'asc' ? 'desc' : 'asc' }
-  return { column, direction: column === 'ticker' ? 'asc' : 'desc' }
+  return { column, direction: defaultDetailDirection(column) }
 }
 
 const compareBig = (a: bigint, b: bigint) => (a < b ? -1 : a > b ? 1 : 0)
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
-/** Sorts a copy: ticker by code unit, the others by exact value; a missing value is last in either direction, ties by ticker. */
+/**
+ * Sorts a copy: ticker by code unit, name without case, market by code, the numbers by exact value; a missing value
+ * is last in either direction, ties by ticker.
+ */
 export function sortRows(rows: readonly HoldingRow[], sort: DetailSortState): HoldingRow[] {
   const sign = sort.direction === 'asc' ? 1 : -1
-  const key = (r: HoldingRow): bigint | null =>
-    sort.column === 'shares' ? (parseDecimal(r.shares, 4) ?? 0n) : sort.column === 'costBasis' || sort.column === 'weight' ? r.value : null
+  const number = (r: HoldingRow): bigint | null => {
+    switch (sort.column) {
+      case 'shares':
+        return parseDecimal(r.shares, 4) ?? 0n
+      case 'averageCost':
+        return r.averageCost == null ? null : parseDecimal(r.averageCost, 4)
+      case 'costBasis':
+      case 'weight':
+        return r.value
+      default:
+        return null
+    }
+  }
+  const text = (r: HoldingRow): string => (sort.column === 'name' ? r.stock.name.toLowerCase() : sort.column === 'market' ? r.stock.market : r.stock.ticker)
   return [...rows].sort((a, b) => {
-    const byTicker = a.stock.ticker < b.stock.ticker ? -1 : a.stock.ticker > b.stock.ticker ? 1 : 0
-    if (sort.column === 'ticker') return sign * byTicker
-    const ka = key(a)
-    const kb = key(b)
+    const byTicker = compareText(a.stock.ticker, b.stock.ticker)
+    if (TEXT_SORTS.includes(sort.column)) return sign * compareText(text(a), text(b)) || byTicker
+    const ka = number(a)
+    const kb = number(b)
     if (ka === null || kb === null) return ka === kb ? byTicker : ka === null ? 1 : -1
     return sign * compareBig(ka, kb) || byTicker
   })

@@ -2,6 +2,10 @@ import { PencilIcon } from 'lucide-react'
 import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLoaderData, useSearchParams } from 'react-router'
+import { setPageSize as storePageSize, type PageSize } from '@/components/data-table/data-table-store'
+import { clampPage, readPage } from '@/components/data-table/page-address'
+import { pageNoteText } from '@/components/data-table/page-note'
+import { useDataTablePrefs } from '@/components/data-table/use-data-table'
 import { PageHeader } from '@/components/page-header'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -17,11 +21,12 @@ import { CurrencyMark } from '@/features/portfolios/components/currency-mark'
 import { PortfolioHoldingsTable } from '@/features/portfolios/components/portfolio-holdings-table'
 import { PortfolioMenu } from '@/features/portfolios/components/portfolio-menu'
 import type { PortfolioPageData } from '@/features/portfolios/portfolios-data'
-import { cardFigures, DEFAULT_DETAIL_SORT, holdingRows, nextDetailSort, readDetailSort, sortRows, type DetailSort } from '@/features/portfolios/portfolios-model'
+import { cardFigures, DEFAULT_DETAIL_SORT, defaultDetailDirection, holdingRows, nextDetailSort, readDetailSort, sortRows, type DetailSort } from '@/features/portfolios/portfolios-model'
 import { usePortfolioActions } from '@/features/portfolios/use-portfolio-actions'
 import { formatMoney } from '@/lib/number-format'
 
-const KEEP = ['sort', 'dir'] as const
+// `page` is carried like the sort: the filters drop it (back to page 1) on every change of search or filter.
+const KEEP = ['sort', 'dir', 'page'] as const
 
 export function Component() {
   const { t } = useTranslation('portfolios')
@@ -43,9 +48,20 @@ export function Component() {
   const press = (column: DetailSort) => {
     const next = nextDetailSort(sort, column)
     const isDefault = next.column === DEFAULT_DETAIL_SORT.column && next.direction === DEFAULT_DETAIL_SORT.direction
-    // The default direction of a column is not written (ticker ascending, the others descending).
-    const defaultDirection = next.column === 'ticker' ? 'asc' : 'desc'
-    filters.setKept({ sort: isDefault ? null : next.column, dir: isDefault || next.direction === defaultDirection ? null : next.direction })
+    // The default direction of a column is not written (text ascending, numbers descending); a sort starts at page 1.
+    filters.setKept({ sort: isDefault ? null : next.column, dir: isDefault || next.direction === defaultDetailDirection(next.column) ? null : next.direction, page: null })
+  }
+
+  // The page of the table (data-tables ADR-003): asked for in the address, checked against the rows on screen.
+  const { pageSize } = useDataTablePrefs('holdings')
+  const asked = readPage(params, 'page')
+  const clamped = clampPage(asked.page, shown.length, pageSize, false)
+  const pageNotes = [...(asked.note ? [pageNoteText(asked.note)] : []), ...(clamped.note ? [pageNoteText(clamped.note)] : [])]
+  const pagination = useMemo(() => ({ pageIndex: clamped.pageIndex, pageSize }), [clamped.pageIndex, pageSize])
+  const setPage = (page: number) => filters.setKept({ page: page <= 1 ? null : String(page) })
+  const setSize = (size: PageSize) => {
+    filters.setKept({ page: null })
+    storePageSize(size)
   }
 
   const figures = cardFigures(portfolio, rate)
@@ -88,7 +104,7 @@ export function Component() {
         </Card>
       ) : (
         <>
-          <AddressNotes notes={filters.notes} />
+          <AddressNotes notes={[...filters.notes, ...pageNotes]} />
           <FilterToolbar
             filters={filters}
             trailing={<SeeConcentration scope={`${PORTFOLIO_SCOPE}${portfolio.id}`} filters={filters.state} />}
@@ -106,7 +122,7 @@ export function Component() {
               }}
             />
           ) : (
-            <PortfolioHoldingsTable name={portfolio.name} rows={shown} sort={sort} onSort={press} />
+            <PortfolioHoldingsTable name={portfolio.name} rows={shown} sort={sort} onSort={press} pagination={pagination} onPageChange={setPage} onPageSizeChange={setSize} />
           )}
         </>
       )}

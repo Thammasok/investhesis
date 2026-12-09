@@ -1,124 +1,73 @@
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react'
+import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatExactMoney, formatMoney, formatShares } from '@/lib/number-format'
-import { cn } from '@/lib/utils'
+import { ColumnsMenu } from '@/components/data-table/columns-menu'
+import { DataTable } from '@/components/data-table/data-table'
+import { DataTablePagination } from '@/components/data-table/data-table-pagination'
+import type { PageSize } from '@/components/data-table/data-table-store'
+import { ariaSortOf } from '@/components/data-table/sort-state'
+import { useDataTable, useDataTablePrefs } from '@/components/data-table/use-data-table'
 import type { DetailSort, DetailSortState, HoldingRow } from '../portfolios-model'
+import { holdingsColumns } from './holdings-columns'
+import { HoldingsTableContext } from './holdings-table-context'
 
 type Props = {
   name: string
+  /** Every row in view, already filtered and in the order on screen. */
   rows: readonly HoldingRow[]
   sort: DetailSortState
   onSort: (column: DetailSort) => void
+  /** The page asked for, checked against the rows (0-based). */
+  pagination: { pageIndex: number; pageSize: PageSize }
+  /** 1-based, as the address writes it. */
+  onPageChange: (page: number) => void
+  onPageSizeChange: (size: PageSize) => void
 }
 
-const weightText = (row: HoldingRow) => (row.weight === null ? null : `${row.weight}%`)
+const PIN = { always: ['ticker'], fromSm: ['name'] } as const
 
-function Head({ column, sort, onSort, className }: { column: DetailSort; sort: DetailSortState; onSort: (c: DetailSort) => void; className?: string }) {
-  const { t } = useTranslation('portfolios')
-  const active = sort.column === column
-  const label = t(`detail.columns.${column}`)
-  const Icon = !active ? ArrowUpDownIcon : sort.direction === 'asc' ? ArrowUpIcon : ArrowDownIcon
-  return (
-    <TableHead aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'} className={cn('bg-background', className)}>
-      <Button type="button" variant="ghost" size="sm" className="-ml-2 h-auto min-h-8 whitespace-normal" aria-label={t('detail.sortBy', { column: label })} onClick={() => onSort(column)}>
-        {label}
-        <Icon className="size-3.5" aria-hidden="true" />
-      </Button>
-    </TableHead>
+/**
+ * The stocks held in a portfolio on the shared data table (data-tables FR-020): one table at every width, scrolling in
+ * its own box with the ticker (and from 640 px the name) pinned. Exact figures; the ticker opens the stock's position.
+ */
+export function PortfolioHoldingsTable({ name, rows, sort, onSort, pagination, onPageChange, onPageSizeChange }: Props) {
+  const { t, i18n } = useTranslation('portfolios')
+  const prefs = useDataTablePrefs('holdings')
+  const box = useRef<HTMLDivElement | null>(null)
+  const columns = useMemo(
+    () =>
+      holdingsColumns({
+        name: t('detail.columns.name'),
+        market: t('detail.columns.market'),
+        shares: t('detail.columns.shares'),
+        averageCost: t('detail.columns.averageCost'),
+        costBasis: t('detail.columns.costBasis'),
+        weight: t('detail.columns.weight'),
+      }),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the names follow the language; `t` changes with it
+    [i18n.language],
   )
-}
+  const table = useDataTable({ data: rows, columns, getRowId: (row) => row.stock.id, pin: PIN, tableId: 'holdings', pagination })
+  const context = useMemo(() => ({ sort, onSort }), [sort, onSort])
+  const caption = t('detail.caption', { name })
 
-function Weight({ row }: { row: HoldingRow }) {
-  const { t } = useTranslation('portfolios')
-  const text = weightText(row)
-  if (text !== null) return <>{text}</>
   return (
-    <span className="text-muted-foreground">
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">{t('detail.noWeight')}</span>
-    </span>
-  )
-}
-
-/** The stocks held in a portfolio: a table from `sm`, stacked rows below. Exact figures; the ticker opens the stock's position. */
-export function PortfolioHoldingsTable({ name, rows, sort, onSort }: Props) {
-  const { t } = useTranslation('portfolios')
-  return (
-    <>
-      <div className="hidden overflow-x-auto rounded-lg border sm:block">
-        <Table>
-          <TableCaption className="sr-only">{t('detail.caption', { name })}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <Head column="ticker" sort={sort} onSort={onSort} />
-              <TableHead>{t('detail.columns.name')}</TableHead>
-              <TableHead>{t('detail.columns.market')}</TableHead>
-              <Head column="shares" sort={sort} onSort={onSort} className="text-right" />
-              <TableHead className="text-right">{t('detail.columns.averageCost')}</TableHead>
-              <Head column="costBasis" sort={sort} onSort={onSort} className="text-right" />
-              <Head column="weight" sort={sort} onSort={onSort} className="text-right" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.stock.id}>
-                <TableCell className="font-medium">
-                  <Link to={`/stocks/${row.stock.id}#position`} className="underline-offset-4 hover:underline">
-                    {row.stock.ticker}
-                  </Link>
-                </TableCell>
-                <TableCell className="max-w-64 wrap-anywhere">{row.stock.name}</TableCell>
-                <TableCell>{row.stock.market}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatShares(row.shares)}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatExactMoney(row.averageCost, row.currency)}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatMoney(row.basis, 8, row.currency)}</TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <Weight row={row} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <HoldingsTableContext.Provider value={context}>
+      <div className="min-w-0 space-y-2">
+        <div className="flex justify-end">
+          <ColumnsMenu table={table} onReset={prefs.resetHidden} />
+        </div>
+        <DataTable table={table} caption={caption} boxRef={box} ariaSort={(id) => ariaSortOf(sort.column === id, sort.direction)} />
+        <DataTablePagination
+          rowCount={rows.length}
+          pageIndex={pagination.pageIndex}
+          pageSize={pagination.pageSize}
+          onPageChange={(index) => onPageChange(index + 1)}
+          onPageSizeChange={onPageSizeChange}
+          countLabel={t('card.held', { count: rows.length })}
+          caption={caption}
+          focusTarget={box}
+        />
       </div>
-      <ul className="flex flex-col sm:hidden">
-        {rows.map((row) => (
-          <li
-            key={row.stock.id}
-            className="flex flex-col gap-1 border-b py-3"
-            aria-label={t('detail.row', {
-              ticker: row.stock.ticker,
-              name: row.stock.name,
-              shares: formatShares(row.shares) ?? '',
-              cost: formatExactMoney(row.averageCost, row.currency) ?? '',
-              basis: formatMoney(row.basis, 8, row.currency),
-              weight: weightText(row) ?? t('detail.noWeight'),
-            })}
-          >
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="wrap-anywhere">
-                <Link to={`/stocks/${row.stock.id}#position`} className="font-medium underline-offset-4 hover:underline">
-                  {row.stock.ticker}
-                </Link>
-                {' · '}
-                {row.stock.name}
-              </span>
-              <span className="tabular-nums">
-                <Weight row={row} />
-              </span>
-            </div>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {t('detail.rowFigures', {
-                shares: formatShares(row.shares) ?? '',
-                cost: formatExactMoney(row.averageCost, row.currency) ?? '',
-                basis: formatMoney(row.basis, 8, row.currency),
-              })}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </>
+    </HoldingsTableContext.Provider>
   )
 }

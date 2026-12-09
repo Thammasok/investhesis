@@ -69,9 +69,15 @@ export function useFilterState({ keep = NO_KEEP, sort: withSort = true, sortColu
     },
     [chains, current, keep, portfolios, setParams, sortColumns, withSort],
   )
-  // A change of search, filters or sort starts again at page 1 (data-tables FR-013).
+  // A change of search, filters or sort starts again at page 1 (data-tables FR-013). A page that is not part of the
+  // view's own sort (the portfolio detail page keeps its `page` as a carried parameter) is dropped the same way.
   const update = useCallback(
-    (change: (current: View) => View, immediate = false) => write((c, kept) => ({ view: { ...change(c), page: 1 }, kept }), immediate),
+    (change: (current: View) => View, immediate = false) =>
+      write((c, kept) => {
+        const carried = new Map(kept)
+        carried.delete('page')
+        return { view: { ...change(c), page: 1 }, kept: carried }
+      }, immediate),
     [write],
   )
   /** Shows a page of the table (1-based); the address keeps everything else. Page 1 is not written. */

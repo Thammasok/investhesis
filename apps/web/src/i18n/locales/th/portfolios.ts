@@ -114,8 +114,6 @@ export default {
       "costBasis": "ต้นทุนรวม",
       "weight": "สัดส่วน"
     },
-    "sortBy": "เรียงตาม{{column}}",
-    "row": "{{ticker}}, {{name}}, {{shares}} หุ้น ที่ {{cost}}, ต้นทุนรวม {{basis}}, สัดส่วน {{weight}}",
-    "rowFigures": "{{shares}} × {{cost}} = {{basis}}"
+    "sortBy": "เรียงตาม{{column}}"
   }
 } as const

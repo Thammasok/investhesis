@@ -355,7 +355,7 @@ Stocks and Search, filter and export bullets: `page`, the table bar, the new sor
   FR-021 for /portfolios/:id.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: review
 - size: M
 ```
 

@@ -117,8 +117,6 @@ export default {
       "costBasis": "Cost basis",
       "weight": "Weight"
     },
-    "sortBy": "Sort by {{column}}",
-    "row": "{{ticker}}, {{name}}, {{shares}} shares at {{cost}}, cost basis {{basis}}, weight {{weight}}",
-    "rowFigures": "{{shares}} × {{cost}} = {{basis}}"
+    "sortBy": "Sort by {{column}}"
   }
 } as const

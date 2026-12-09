@@ -266,11 +266,12 @@ describe('TC-C-1931..1933, 1935..1937 language, sources, phone, landmarks, sideb
     expect(LITERAL_ALLOWLIST.length).toBeLessThanOrEqual(30)
   })
 
-  it('TC-C-1935 the detail table is stacked rows below sm and the cards have no fixed widths', async () => {
+  // TC-C-1935 (stacked rows below sm) is retired by data-tables v1.0: the holdings are one table at every width.
+  // Its replacement is TC-U-2143 in portfolio-holdings-table.test.tsx; this keeps the half that still holds.
+  it('TC-C-1935 [retired: replaced by TC-U-2143] the cards have no fixed widths', async () => {
     const { container } = renderApp('/portfolios/dime', api([dime, sbito]))
     await screen.findByRole('heading', { level: 1, name: 'Dime' })
-    expect(container.querySelector('.hidden.sm\\:block table')).not.toBeNull()
-    expect(container.querySelector('ul.sm\\:hidden')).not.toBeNull()
+    expect(container.querySelector('ul.sm\\:hidden')).toBeNull()
     expect(container.innerHTML).not.toMatch(/\bw-\[\d{3,}px\]/)
   })
 
