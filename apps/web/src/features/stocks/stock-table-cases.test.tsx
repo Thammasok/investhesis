@@ -265,7 +265,7 @@ describe('the pagination bar of the stock table', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?page=7'))
     expect(router.state.historyAction).toBe('REPLACE')
     await waitFor(() => expect(screen.getAllByText('Page 7 of 7').length).toBeGreaterThan(0))
-    expect([dis('Next page'), dis('Last page'), dis('First page')]).toEqual([true, true, false])
+    await waitFor(() => expect([dis('Next page'), dis('Last page'), dis('First page')]).toEqual([true, true, false]))
     await userEvent.click(screen.getByRole('button', { name: 'First page' }))
     await waitFor(() => expect(router.state.location.search).toBe(''))
     expect(router.state.historyAction).toBe('REPLACE')
