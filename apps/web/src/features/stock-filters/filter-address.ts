@@ -9,10 +9,12 @@ import { i18n } from '@/i18n/i18n'
 import { chainIdByName, type ChainRef } from './chain-names'
 import { lensLabels, type LensName } from '@/i18n/labels'
 import { loose, type AnyT } from '@/i18n/loose-t'
+import { pagePairs, readPage } from '@/components/data-table/page-address'
+import { pageNoteText } from '@/components/data-table/page-note'
 import { DEFAULT_SORT, SORTABLE_COLUMNS, type SortColumn, type SortState } from '@/features/stocks/sort-stocks'
 
 /** What the address asks for, after the fallbacks. `notes` has one entry per dropped part. */
-export type AddressView = { state: FilterState; sort: SortState; notes: string[] }
+export type AddressView = { state: FilterState; sort: SortState; /** 1-based; always 1 on a view without a table (`sort: false`). */ page: number; notes: string[] }
 
 /** What a filter is called on screen: the lens name, or "Held" / "Exchange". */
 export function filterLabel(key: FilterKey, t: AnyT = i18n.t): string {
@@ -107,7 +109,7 @@ function readPicks(
  */
 export function readFilters(
   params: URLSearchParams,
-  options: { sort?: boolean; chains?: readonly ChainRef[]; portfolios?: readonly { id: string }[] } = {},
+  options: { sort?: boolean; sortColumns?: readonly SortColumn[]; chains?: readonly ChainRef[]; portfolios?: readonly { id: string }[] } = {},
 ): AddressView {
   const withSort = options.sort ?? true
   const notes: string[] = []
@@ -131,7 +133,7 @@ export function readFilters(
     const sorts = params.getAll('sort')
     if (sorts.length > 1) notes.push(i18n.t('filters:notes.sortTwice'))
     else if (sorts.length === 1) {
-      const found = SORTABLE_COLUMNS.find((c) => c === (sorts[0] as string))
+      const found = (options.sortColumns ?? SORTABLE_COLUMNS).find((c) => c === (sorts[0] as string))
       if (found) column = found
       else notes.push(i18n.t('filters:notes.badSort', { raw: sorts[0] ?? '' }))
     }
@@ -142,10 +144,17 @@ export function readFilters(
       if (dirs[0] === 'asc' || dirs[0] === 'desc') direction = dirs[0]
       else notes.push(i18n.t('filters:notes.badDir', { raw: dirs[0] ?? '' }))
     }
-
   }
 
-  return { state: { q, picks }, sort: { column, direction }, notes }
+  // The page of the table; a view without a table has none.
+  let page = 1
+  if (withSort) {
+    const read = readPage(params, 'page')
+    page = read.page
+    if (read.note) notes.push(pageNoteText(read.note))
+  }
+
+  return { state: { q, picks }, sort: { column, direction }, page, notes }
 }
 
 /** A filter's picked values in display order: vocabulary order (free text sorted), "Not set" (`null`) last. */
@@ -164,7 +173,7 @@ export function orderedValues(filter: StockFilter, picked: ReadonlySet<string | 
  * The parameters of a view in canonical order: `q`, then each filter in sheet order with its values in
  * vocabulary order, then the sort when one is given (the default sort is not written).
  */
-export function filterPairs(state: FilterState, sort?: SortState): [string, string][] {
+export function filterPairs(state: FilterState, sort?: SortState, page = 1): [string, string][] {
   const pairs: [string, string][] = []
   const q = state.q.trim()
   if (q !== '') pairs.push(['q', q])
@@ -176,15 +185,16 @@ export function filterPairs(state: FilterState, sort?: SortState): [string, stri
   if (sort) {
     if (sort.column !== DEFAULT_SORT.column) pairs.push(['sort', sort.column])
     if (sort.direction !== DEFAULT_SORT.direction) pairs.push(['dir', sort.direction])
+    pairs.push(...pagePairs(page, 'page'))
   }
   return pairs
 }
 
 /**
  * The canonical query string of a view, so equal views have equal addresses. The default sort is not
- * written; a descending sort writes `dir=desc`. Returns '' for the bare page.
+ * written; a descending sort writes `dir=desc`; page 1 is not written. Returns '' for the bare page.
  */
-export function filterSearch(state: FilterState, sort: SortState = DEFAULT_SORT): string {
-  const text = new URLSearchParams(filterPairs(state, sort)).toString()
+export function filterSearch(state: FilterState, sort: SortState = DEFAULT_SORT, page = 1): string {
+  const text = new URLSearchParams(filterPairs(state, sort, page)).toString()
   return text === '' ? '' : `?${text}`
 }

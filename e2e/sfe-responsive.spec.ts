@@ -11,7 +11,7 @@ const overflowing = (page: Page) =>
     const limit = window.innerWidth
     return [...document.querySelectorAll('body *')]
       .filter((el) => {
-        if (el.closest('[data-slot="table-container"], [data-sonner-toaster], [aria-hidden="true"], [role="region"][aria-label="Rows of the file"]')) return false
+        if (el.closest('[data-slot="table-container"], [data-slot="data-table"], [data-sonner-toaster], [aria-hidden="true"], [role="region"][aria-label="Rows of the file"]')) return false
         const box = el.getBoundingClientRect()
         const style = getComputedStyle(el)
         return box.width > 0 && box.height > 0 && style.position !== 'fixed' && box.right > limit + 1

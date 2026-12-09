@@ -6,13 +6,15 @@ import { nextSort, type SortColumn, type SortState } from '@/features/stocks/sor
 import type { ChainRef } from './chain-names'
 import { filterPairs, readFilters } from './filter-address'
 
-type View = { state: FilterState; sort: SortState }
+type View = { state: FilterState; sort: SortState; /** 1-based. */ page: number }
 
 export type FilterStateOptions = {
   /** Other parameters of the page to carry along, written first and in this order (`/concentration`: scope, lens, measure). */
   keep?: readonly string[]
   /** Whether the page sorts (the stocks tables) or not (`/concentration`). Default true. */
   sort?: boolean
+  /** The columns the page's table can sort by (the list page has no Lists column). Default: every sortable column. */
+  sortColumns?: readonly SortColumn[]
   /** The investor's chains in the page's stocks, so an old `valueChain=<name>` address can be read as an id. */
   chains?: readonly ChainRef[]
   /** The investor's portfolios, so an unknown `portfolio=<id>` is dropped with a note. Absent: every id is kept. */
@@ -26,12 +28,12 @@ const NO_KEEP: readonly string[] = []
  * a keystroke or a pick adds no history entry and Back means "previous page". `state` is current;
  * `deferredState` is what the table renders, so typing stays responsive (NFR-001).
  */
-export function useFilterState({ keep = NO_KEEP, sort: withSort = true, chains, portfolios }: FilterStateOptions = {}) {
+export function useFilterState({ keep = NO_KEEP, sort: withSort = true, sortColumns, chains, portfolios }: FilterStateOptions = {}) {
   const [params, setParams] = useSearchParams()
   const { i18n } = useTranslation()
   // The notes are worded when read, so a language switch reads again.
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  const view = useMemo(() => readFilters(params, { sort: withSort, chains, portfolios }), [params, withSort, chains, portfolios, i18n.language])
+  const view = useMemo(() => readFilters(params, { sort: withSort, sortColumns, chains, portfolios }), [params, withSort, sortColumns, chains, portfolios, i18n.language])
   const deferredState = useDeferredValue(view.state)
 
   // Writes that were made but have not reached the address yet, oldest first. React Router does not queue
@@ -52,12 +54,12 @@ export function useFilterState({ keep = NO_KEEP, sort: withSort = true, chains, 
       immediate = false,
     ) => {
       const base = new URLSearchParams(inFlight.current.at(-1) ?? current)
-      const read = readFilters(base, { sort: withSort, chains, portfolios })
+      const read = readFilters(base, { sort: withSort, sortColumns, chains, portfolios })
       const kept = new Map(keep.flatMap((name) => (base.has(name) ? [[name, base.get(name) as string] as const] : [])))
-      const next = change({ state: read.state, sort: read.sort }, kept)
+      const next = change({ state: read.state, sort: read.sort, page: read.page }, kept)
       const pairs: [string, string][] = [
         ...keep.flatMap((name) => (next.kept.has(name) ? [[name, next.kept.get(name) as string] as [string, string]] : [])),
-        ...filterPairs(next.view.state, withSort ? next.view.sort : undefined),
+        ...filterPairs(next.view.state, withSort ? next.view.sort : undefined, withSort ? next.view.page : undefined),
       ]
       const search = new URLSearchParams(pairs)
       inFlight.current.push(search.toString())
@@ -65,10 +67,16 @@ export function useFilterState({ keep = NO_KEEP, sort: withSort = true, chains, 
       // the address would update inside one input event.
       setParams(search, { replace: true, flushSync: immediate })
     },
-    [chains, current, keep, portfolios, setParams, withSort],
+    [chains, current, keep, portfolios, setParams, sortColumns, withSort],
   )
+  // A change of search, filters or sort starts again at page 1 (data-tables FR-013).
   const update = useCallback(
-    (change: (current: View) => View, immediate = false) => write((c, kept) => ({ view: change(c), kept }), immediate),
+    (change: (current: View) => View, immediate = false) => write((c, kept) => ({ view: { ...change(c), page: 1 }, kept }), immediate),
+    [write],
+  )
+  /** Shows a page of the table (1-based); the address keeps everything else. Page 1 is not written. */
+  const setPage = useCallback(
+    (page: number) => write((c, kept) => ({ view: { ...c, page: Math.max(1, Math.floor(page)) }, kept }), true),
     [write],
   )
 
@@ -112,6 +120,9 @@ export function useFilterState({ keep = NO_KEEP, sort: withSort = true, chains, 
     state: view.state,
     deferredState,
     sort: view.sort,
+    /** The page asked for in the address (1-based), before it is checked against the rows. */
+    page: view.page,
+    setPage,
     notes: view.notes,
     /** Sets the kept parameters (scope, lens, measure) and leaves the filters as they are; `null` removes one. */
     setKept: (next: Record<string, string | null>) =>

@@ -14,7 +14,7 @@ import { useMembership } from '@/features/lists/use-membership'
 import { useFavoriteOverlay } from '@/features/favorites/use-favorite-overlay'
 import { useRemovalFocus } from '@/features/favorites/use-removal-focus'
 import { ExportMenu } from '@/features/exports/export-menu'
-import { sortStocks } from '@/features/stocks/sort-stocks'
+import { LIST_SORT_COLUMNS, sortStocks } from '@/features/stocks/sort-stocks'
 import { SeeConcentration } from '@/features/concentration/components/see-concentration'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
 import { FilterToolbar } from '@/features/stock-filters/filter-toolbar'
@@ -28,7 +28,7 @@ export function Component() {
   const { list, members: loadedMembers, candidates, lists, portfolios } = useLoaderData() as ListPageData
   const members = useFavoriteOverlay(loadedMembers)
   const membership = useMembership(list.name)
-  const filters = useStockFilters(members, { portfolios })
+  const filters = useStockFilters(members, { portfolios, sortColumns: LIST_SORT_COLUMNS })
   // What the table shows, in the order it shows it: the rows the Export menu writes.
   const ordered = useMemo(
     () => sortStocks(filters.shown, filters.sort.column, filters.sort.direction),
@@ -134,6 +134,9 @@ export function Component() {
               stocks={filters.shown}
               sort={filters.sort}
               onSort={filters.toggleSort}
+              pagination={filters.pagination}
+              onPageChange={filters.setPage}
+              onPageSizeChange={filters.setPageSize}
               showLists={false}
               onFavoritePress={removal.onPress}
               caption={t('lists:detail.tableCaption', { name: list.name })}

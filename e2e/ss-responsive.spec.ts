@@ -7,7 +7,7 @@ const overflowing = (page: Page) =>
     const limit = window.innerWidth
     return [...document.querySelectorAll('body *')]
       .filter((el) => {
-        if (el.closest('[data-slot="table-container"], [data-sonner-toaster], [aria-hidden="true"]')) return false
+        if (el.closest('[data-slot="table-container"], [data-slot="data-table"], [data-sonner-toaster], [aria-hidden="true"]')) return false
         const box = el.getBoundingClientRect()
         return box.width > 0 && box.height > 0 && getComputedStyle(el).position !== 'fixed' && box.right > limit + 1
       })

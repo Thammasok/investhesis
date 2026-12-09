@@ -66,7 +66,7 @@ describe('stocks page', () => {
     expect(within(row).getByText('Resources')).toBeInTheDocument()
   })
 
-  it('TC-C-110: has the columns in order, sortable headers only on six, and an updating caption', async () => {
+  it('TC-C-110: has the columns in order, a sort button on each of the ten (data-tables FR-018), and an updating caption', async () => {
     renderApp('/stocks', stocksApi())
     const table = await screen.findByRole('table')
     const heads = within(table).getAllByRole('columnheader')
@@ -86,7 +86,7 @@ describe('stocks page', () => {
       .getAllByRole('button')
       .map((b) => b.getAttribute('aria-label') ?? b.textContent)
       .filter((name) => name?.startsWith('Sort by'))
-    expect(sortable).toEqual(['Sort by Favorite', 'Sort by Ticker', 'Sort by Name', 'Sort by Market', 'Sort by Sector', 'Sort by Held'])
+    expect(sortable).toEqual(['Sort by Favorite', 'Sort by Ticker', 'Sort by Name', 'Sort by Market', 'Sort by Exchange', 'Sort by Sector', 'Sort by Held', 'Sort by Size', 'Sort by Style', 'Sort by Lists'])
     expect(heads.filter((h) => h.getAttribute('aria-sort') && h.getAttribute('aria-sort') !== 'none')).toHaveLength(1)
     expect(within(table).getByText('Saved stocks, sorted by Ticker ascending', { selector: 'caption' })).toBeInTheDocument()
 
@@ -143,7 +143,7 @@ describe('stocks page', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/stocks/s-MSFT'))
   })
 
-  it('TC-C-112: tab order is Import, Add stock, search, Filters, Export, See concentration, sort buttons, then each ticker link', async () => {
+  it('TC-C-112: tab order is Import, Add stock, search, Filters, Export, See concentration, Columns, sort buttons, then each ticker link', async () => {
     renderApp('/stocks', stocksApi())
     await screen.findByRole('table')
     const main = screen.getByRole('table').closest('section') as HTMLElement
@@ -152,11 +152,11 @@ describe('stocks page', () => {
       .map((l) => l.textContent)
     const buttons = within(main).getAllByRole('button')
     expect(stops).toEqual(['Import', 'Add stock', 'See concentration', 'AAPL', 'MSFT', 'PTTEP'])
-    expect(buttons).toHaveLength(11) // Filters, Export, the six sort buttons and the three stars
+    expect(buttons).toHaveLength(16) // Filters, Export, Columns, the ten sort buttons and the three stars (no page controls for one page)
     const all = Array.from(main.querySelectorAll<HTMLElement>('a[href], button, input[type="search"]')).map((e) =>
       e instanceof HTMLInputElement ? e.getAttribute('aria-label') : (e.getAttribute('aria-label') ?? e.textContent?.trim()),
     )
-    expect(all).toEqual(['Import', 'Add stock', 'Search stocks', 'Filters', 'Export', 'See concentration', 'Sort by Favorite', 'Sort by Ticker', 'Sort by Name', 'Sort by Market', 'Sort by Sector', 'Sort by Held', 'Favorite AAPL', 'AAPL', 'Favorite MSFT', 'MSFT', 'Favorite PTTEP', 'PTTEP'])
+    expect(all).toEqual(['Import', 'Add stock', 'Search stocks', 'Filters', 'Export', 'See concentration', 'Columns', 'Sort by Favorite', 'Sort by Ticker', 'Sort by Name', 'Sort by Market', 'Sort by Exchange', 'Sort by Sector', 'Sort by Held', 'Sort by Size', 'Sort by Style', 'Sort by Lists', 'Favorite AAPL', 'AAPL', 'Favorite MSFT', 'MSFT', 'Favorite PTTEP', 'PTTEP'])
   })
 
   it('TC-C-113: shows the count text with singular and plural, and links in the header', async () => {
@@ -229,7 +229,7 @@ describe('stock table performance', () => {
   const lists = ['a', 'b', 'c', 'd'].map((id) => makeList(id, `List ${id}`))
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] as number
 
-  it('TC-C-114: renders and re-sorts 200 stocks in under 200 ms (median of 5)', () => {
+  it('TC-C-114: renders and re-sorts 200 stocks in under 200 ms (median of 5); the table shows the first 50 a page (data-tables)', () => {
     const stocks = generate(200)
     const renders: number[] = []
     const sorts: number[] = []
@@ -238,7 +238,7 @@ describe('stock table performance', () => {
       const t0 = performance.now()
       const view = render(<RouterProvider router={router} />)
       renders.push(performance.now() - t0)
-      expect(view.container.querySelectorAll('tbody tr')).toHaveLength(200)
+      expect(view.container.querySelectorAll('tbody tr')).toHaveLength(50)
       const button = screen.getByRole('button', { name: 'Sort by Name' })
       for (let i = 0; i < 2; i++) {
         const t1 = performance.now()
@@ -247,7 +247,7 @@ describe('stock table performance', () => {
         })
         sorts.push(performance.now() - t1)
       }
-      expect(view.container.querySelectorAll('tbody tr')).toHaveLength(200)
+      expect(view.container.querySelectorAll('tbody tr')).toHaveLength(50)
       view.unmount()
     }
     expect(median(renders)).toBeLessThan(200)

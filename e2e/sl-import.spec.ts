@@ -421,7 +421,9 @@ test.describe('import', () => {
     await expect(summaryLine(page)).toContainText('1000 created', { timeout: 30_000 })
     expect(await api.stocks()).toHaveLength(1000)
     await page.goto('/stocks')
-    await expect(page.locator('tbody tr')).toHaveCount(1000)
+    // The table shows 50 rows a page (data-tables v1.0): all 1,000 are there when the range line says so.
+    await expect(page.getByText('1–50 of 1,000')).toBeVisible()
+    await expect(page.locator('tbody tr')).toHaveCount(50)
   })
 
   test('TC-E-128: Thai text through import (CSV and XLSX) and back', async ({ page }) => {

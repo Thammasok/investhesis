@@ -1,8 +1,10 @@
-import { parseDecimal } from '@investhesis/domain'
+import { LENS_VALUES, parseDecimal } from '@investhesis/domain'
 import type { Stock } from './types'
 
-export const SORTABLE_COLUMNS = ['ticker', 'name', 'market', 'sector', 'held', 'favorite'] as const
+export const SORTABLE_COLUMNS = ['ticker', 'name', 'market', 'exchange', 'sector', 'held', 'size', 'style', 'lists', 'favorite'] as const
 export type SortColumn = (typeof SORTABLE_COLUMNS)[number]
+/** The list page has no Lists column, so it does not sort by it (data-tables ADR-007). */
+export const LIST_SORT_COLUMNS: readonly SortColumn[] = SORTABLE_COLUMNS.filter((c) => c !== 'lists')
 export type SortDirection = 'asc' | 'desc'
 export type SortState = { column: SortColumn; direction: SortDirection }
 
@@ -26,12 +28,24 @@ function keyOf(stock: Stock, column: SortColumn): string | null {
       return stock.name
     case 'market':
       return stock.market
+    case 'exchange':
+      return stock.exchange
     case 'sector':
       return stock.gicsSector
     case 'held':
     case 'favorite':
-      return null // sorted by heldRank or by the flag in sortStocks
+    case 'size':
+    case 'style':
+    case 'lists':
+      return null // sorted by rank, by the flag or by the count in sortStocks
   }
+}
+
+/** Position in the lens's own order (Mega first); a value outside it, or none, has no rank and goes last. */
+function lensRank(value: string | null, lens: 'size' | 'style'): number | null {
+  if (value === null) return null
+  const at = (LENS_VALUES[lens] as readonly string[]).indexOf(value)
+  return at < 0 ? null : at
 }
 
 /** Not held < held without shares < held with shares (exact, by scaled integer; a shares value is at least 0.0001). */
@@ -49,7 +63,7 @@ const tieBreak = (a: Stock, b: Stock) => collator.compare(a.ticker, b.ticker) ||
  * no value for the column goes last in both directions.
  */
 export function sortStocks(stocks: readonly Stock[], column: SortColumn, direction: SortDirection): Stock[] {
-  const sign = direction === 'asc' ? 1 : -1
+  const sign: 1 | -1 = direction === 'asc' ? 1 : -1
   if (column === 'held') {
     // Descending is the natural reading: held first, most shares first; ties by ticker either way.
     return [...stocks].sort((a, b) => {
@@ -62,6 +76,12 @@ export function sortStocks(stocks: readonly Stock[], column: SortColumn, directi
     // Ascending puts the stars first; ties by ticker either way.
     return [...stocks].sort((a, b) => (a.favorite === b.favorite ? 0 : (a.favorite ? -1 : 1) * sign) || tieBreak(a, b))
   }
+  if (column === 'size' || column === 'style') {
+    return rankedSort(stocks, sign, (stock) => lensRank(stock[column], column))
+  }
+  if (column === 'lists') {
+    return rankedSort(stocks, sign, (stock) => stock.listIds.length)
+  }
   return [...stocks].sort((a, b) => {
     const ka = keyOf(a, column)
     const kb = keyOf(b, column)
@@ -69,5 +89,17 @@ export function sortStocks(stocks: readonly Stock[], column: SortColumn, directi
     if (ka === null) return 1
     if (kb === null) return -1
     return sign * collator.compare(ka, kb) || tieBreak(a, b)
+  })
+}
+
+/** Sorts by a number with no value last in both directions; ties fall back to ticker, then id. */
+function rankedSort(stocks: readonly Stock[], sign: 1 | -1, rankOf: (stock: Stock) => number | null): Stock[] {
+  return [...stocks].sort((a, b) => {
+    const ra = rankOf(a)
+    const rb = rankOf(b)
+    if (ra === null && rb === null) return tieBreak(a, b)
+    if (ra === null) return 1
+    if (rb === null) return -1
+    return sign * (ra - rb) || tieBreak(a, b)
   })
 }

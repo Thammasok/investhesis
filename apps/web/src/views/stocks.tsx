@@ -114,7 +114,16 @@ export function Component() {
               }}
             />
           ) : (
-            <StockTable stocks={filters.shown} lists={lists} sort={filters.sort} onSort={filters.toggleSort} onFavoritePress={removal.onPress} />
+            <StockTable
+              stocks={filters.shown}
+              lists={lists}
+              sort={filters.sort}
+              onSort={filters.toggleSort}
+              onFavoritePress={removal.onPress}
+              pagination={filters.pagination}
+              onPageChange={filters.setPage}
+              onPageSizeChange={filters.setPageSize}
+            />
           )}
         </div>
       )}

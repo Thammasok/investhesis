@@ -86,7 +86,7 @@ unit:
     scenario: pinned offsets follow the visible pinned columns
     given: columns favorite(40), ticker(120), name(224), market; pin { always [favorite, ticker], fromSm [name] }
     when: render at 1024 px, then at 360 px, then at 1024 px with name hidden
-    then: offsets favorite 0, ticker 40, name 160; at 360 px name is not sticky; with name hidden only favorite and ticker are sticky, ticker is the last pinned
+    then: offsets favorite 0, ticker 56, name 176; at 360 px name is not sticky; with name hidden only favorite and ticker are sticky, ticker is the last pinned
     test_data:
       input: { widths: [1024, 360, 1024], hidden: [[], [], [name]] }
       expected: [{ favorite: 0, ticker: 40, name: 160, last: name }, { favorite: 0, ticker: 40, last: ticker }, { favorite: 0, ticker: 40, last: ticker }]
@@ -221,7 +221,7 @@ Document the shared component in `CLAUDE.md` (`apps/web`).
   1,000 stocks.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: review
 - size: L
 ```
 
@@ -322,7 +322,7 @@ unit:
     scenario: pinned columns of the stock table
     given: /stocks at 1024 px and at 360 px
     when: rendered
-    then: at 1024 px the Star, Ticker and Name headers are sticky at 0, 40, 160; at 360 px only Star and Ticker are sticky
+    then: at 1024 px the Star, Ticker and Name headers are sticky at 0, 56, 176; at 360 px only Star and Ticker are sticky
     test_data:
       input: [1024, 360]
       expected: [[0, 40, 160], [0, 40]]

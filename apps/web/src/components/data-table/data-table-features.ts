@@ -17,8 +17,6 @@ import {
 export type DataTableColumnMeta = {
   /** The column's name in the Columns menu; a column without one is never listed there. */
   label?: string
-  /** `aria-sort` of the header cell, for a sortable column. */
-  ariaSort?: 'ascending' | 'descending' | 'none'
   headClassName?: string
   cellClassName?: string
   /** A click in this cell does not reach the row (the row opens something; the cell has its own control). */

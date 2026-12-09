@@ -29,6 +29,8 @@ type DataTableProps<T extends RowData> = {
   rowProps?: (row: DataTableRow<T>) => DataTableRowProps
   /** A full-width row after `row` (the expanded part of a concentration group), or null. */
   renderSubRow?: (row: DataTableRow<T>) => ReactNode
+  /** `aria-sort` of a sortable column's header cell, by column id; it follows the page's sort, so it is not in the column definitions. */
+  ariaSort?: (columnId: string) => 'ascending' | 'descending' | 'none' | undefined
   /** The header stays on top in vertical scroll (the box must also limit its height). */
   stickyHeader?: boolean
   /** The scroll box, which the pagination bar focuses after a page change (FR-014). */
@@ -43,7 +45,7 @@ const stop = (event: MouseEvent) => event.stopPropagation()
  * scrolls sideways; pinned columns stick at the start with a divider once the box is scrolled; a focused
  * control is scrolled clear of the pinned area (`scroll-padding-inline-start`).
  */
-export function DataTable<T extends RowData>({ table, caption, rowProps, renderSubRow, stickyHeader = false, boxRef, boxClassName }: DataTableProps<T>) {
+export function DataTable<T extends RowData>({ table, caption, rowProps, renderSubRow, ariaSort, stickyHeader = false, boxRef, boxClassName }: DataTableProps<T>) {
   const captionId = useId()
   const ownBox = useRef<HTMLDivElement | null>(null)
   const box = boxRef ?? ownBox
@@ -89,7 +91,7 @@ export function DataTable<T extends RowData>({ table, caption, rowProps, renderS
                   <TableHead
                     key={header.id}
                     scope="col"
-                    aria-sort={meta?.ariaSort}
+                    aria-sort={ariaSort?.(column.id)}
                     className={cn(
                       'bg-background',
                       stickyHeader && STICKY_HEAD,

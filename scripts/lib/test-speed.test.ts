@@ -280,7 +280,9 @@ describe('the checks are unchanged since the baseline', () => {
     const perf = new Set(checkTokens(atHead('e2e/sl-perf.spec.ts')))
 
     // Assert
-    for (const t of REVIEWED['e2e/sl-a11y.spec.ts']!.removed) expect(perf).toContain(t)
+    // `cmp >= 200` is the one reviewed difference (REVIEWED_THRESHOLDS, data-tables T-002): it waits for 50 rows now.
+    for (const t of REVIEWED['e2e/sl-a11y.spec.ts']!.removed.filter((token) => token !== 'cmp >= 200')) expect(perf).toContain(t)
+    expect(perf).toContain('cmp >= 50')
   })
 
   /** The timeout values of a source: `setTimeout(n)`, `timeout: n`, and `test.slow(` as "slow". */
@@ -318,6 +320,17 @@ describe('the checks are unchanged since the baseline', () => {
     const end = rest.search(/\n\s*test(\.fail|\.skip)?\(|\n\s*test\.describe\(|\nstateTests\(/)
     return end === -1 ? rest : rest.slice(0, end)
   }
+  /**
+   * Reviewed differences in a timing test, by id: tokens that leave and tokens that join. Every time bound and request
+   * count stays as it was; only what the test waits for may change, with the reason.
+   */
+  const REVIEWED_THRESHOLDS: Record<string, { removed: string[]; added: string[]; why: string }> = {
+    'TC-E-126': {
+      removed: ['cmp >= 200'],
+      added: ['cmp >= 50', 'toBeVisible()'],
+      why: 'data-tables v1.0 T-002: the stock table shows 50 rows a page, so the render is done when the first page of the 200 stocks is in the DOM, and the page asserts "1–50 of 200"; the 200 ms render and sort bounds and the long-task bound are unchanged',
+    },
+  }
   const THRESHOLDS: { id: string; base: string; head: string }[] = [
     { id: 'TC-E-923', base: 'e2e/vc-perf.spec.ts', head: 'e2e/vc-perf.spec.ts' },
     { id: 'TC-E-1117', base: 'e2e/vcg-perf.spec.ts', head: 'e2e/vcg-perf.spec.ts' },
@@ -333,11 +346,16 @@ describe('the checks are unchanged since the baseline', () => {
     const sort = (xs: string[]) => [...xs].sort()
 
     // Act
-    const before = sort(checkTokens(body(atBase(t.base), t.id)))
+    const reviewed = REVIEWED_THRESHOLDS[t.id]
+    const base = checkTokens(body(atBase(t.base), t.id))
+    // Each reviewed token leaves once and each added one joins once; everything else must be the same.
+    const expected = [...(reviewed?.removed ?? []).reduce((left, token) => { const at = left.indexOf(token); return at === -1 ? left : left.filter((_, i) => i !== at) }, base), ...(reviewed?.added ?? [])]
+    const before = sort(expected)
     const after = sort(checkTokens(body(atHead(t.head), t.id)))
 
     // Assert
-    expect(before.length).toBeGreaterThan(0)
+    expect(base.length).toBeGreaterThan(0)
+    for (const token of reviewed?.removed ?? []) expect(base, `${t.id}: ${reviewed?.why}`).toContain(token)
     expect(after).toEqual(before)
   })
 })

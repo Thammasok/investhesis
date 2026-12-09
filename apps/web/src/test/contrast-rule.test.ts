@@ -38,13 +38,16 @@ describe('contrast rule (ux-design.md §Shared patterns)', () => {
   })
 
   it('TC-C-180: table headers of the stock table sit on bg-background', () => {
-    const file = path.join(SRC, 'features/stocks/components/stock-table.tsx')
-    const text = readFileSync(file, 'utf8')
-    const heads = [...text.matchAll(/<(?:TableHead|SortHead)\b[^>]*>/g)].map((m) => m[0])
+    // The headers are drawn by the shared data table since data-tables v1.0; the stock table only chooses columns.
+    const shared = readFileSync(path.join(SRC, 'components/data-table/data-table.tsx'), 'utf8')
+    const heads = [...shared.matchAll(/<TableHead\b[\s\S]*?>/g)].map((m) => m[0])
     expect(heads.length).toBeGreaterThan(0)
-    // SortHead and the plain heads each end up with bg-background (SortHead adds it itself).
-    expect(text.match(/bg-background/g)?.length).toBeGreaterThanOrEqual(2)
-    for (const head of heads.filter((h) => h.startsWith('<TableHead'))) expect(head).toContain('bg-background')
-    expect(text).not.toMatch(/bg-muted(?![\w/-])/)
+    for (const head of heads) expect(head).toContain('bg-background')
+    // Pinned header cells and the sticky header (import preview) are opaque too.
+    const pinning = readFileSync(path.join(SRC, 'components/data-table/pinning.ts'), 'utf8')
+    for (const name of ['PINNED_HEAD', 'PINNED_STICKY_HEAD', 'STICKY_HEAD']) expect(pinning).toMatch(new RegExp(`${name} = '[^']*bg-background`))
+    for (const file of ['features/stocks/components/stock-table.tsx', 'features/stocks/components/stock-columns.tsx', 'features/stocks/components/stock-cells.tsx']) {
+      expect(readFileSync(path.join(SRC, file), 'utf8')).not.toMatch(/bg-muted(?![\w/-])/)
+    }
   })
 })

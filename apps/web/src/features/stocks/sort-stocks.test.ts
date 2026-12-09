@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeStock } from '@/test/stock-fixtures'
-import { SORTABLE_COLUMNS, sortStocks } from './sort-stocks'
+import { LIST_SORT_COLUMNS, SORTABLE_COLUMNS, sortStocks } from './sort-stocks'
 
 const tickers = (list: { ticker: string }[]) => list.map((s) => s.ticker)
 
@@ -38,8 +38,8 @@ describe('sortStocks', () => {
     expect(stocks).toEqual(copy)
   })
 
-  it('TC-U-133: only ticker, name, market, sector, held and favorite are sortable', () => {
-    expect(SORTABLE_COLUMNS).toEqual(['ticker', 'name', 'market', 'sector', 'held', 'favorite'])
+  it('TC-U-133: the sortable columns are the six of Stock Lists plus exchange, size, style and lists (data-tables FR-018)', () => {
+    expect(SORTABLE_COLUMNS).toEqual(['ticker', 'name', 'market', 'exchange', 'sector', 'held', 'size', 'style', 'lists', 'favorite'])
   })
 
   it('TC-C-411: held sort is held first, shares descending (exact), held without shares, then not held; ties by ticker', () => {
@@ -56,5 +56,52 @@ describe('sortStocks', () => {
     ]
     expect(tickers(sortStocks(list, 'held', 'desc'))).toEqual(['BIG1', 'BIG2', 'NVDA', 'MSFT', 'ZZZ', 'TSLA', 'PTTEP', 'AAPL'])
     expect(tickers(sortStocks(list, 'held', 'asc'))).toEqual(['AAPL', 'PTTEP', 'TSLA', 'MSFT', 'ZZZ', 'NVDA', 'BIG2', 'BIG1'])
+  })
+})
+
+describe('sortStocks: size, style, exchange and lists (data-tables FR-018)', () => {
+  it('TC-U-2120 size and style sort by lens order with an unset value last in both directions', () => {
+    const stocks = [
+      makeStock({ ticker: 'A', size: 'Micro', style: 'Quality' }),
+      makeStock({ ticker: 'B', size: 'Mega', style: 'Growth' }),
+      makeStock({ ticker: 'C', size: null, style: null }),
+      makeStock({ ticker: 'D', size: 'Mid', style: 'Value' }),
+    ]
+    expect(tickers(sortStocks(stocks, 'size', 'asc'))).toEqual(['B', 'D', 'A', 'C'])
+    expect(tickers(sortStocks(stocks, 'size', 'desc'))).toEqual(['A', 'D', 'B', 'C'])
+    expect(tickers(sortStocks(stocks, 'style', 'asc'))).toEqual(['B', 'D', 'A', 'C'])
+    expect(tickers(sortStocks(stocks, 'style', 'desc'))).toEqual(['A', 'D', 'B', 'C'])
+  })
+
+  it('TC-U-2120 a stored value outside the lens list sorts with the unset ones, by ticker', () => {
+    const stocks = [makeStock({ ticker: 'Z', size: 'Giant' }), makeStock({ ticker: 'Y', size: 'Mid' }), makeStock({ ticker: 'X', size: null })]
+    expect(tickers(sortStocks(stocks, 'size', 'asc'))).toEqual(['Y', 'X', 'Z'])
+  })
+
+  it('TC-U-2121 lists sort by the number of lists, ties by ticker', () => {
+    const stocks = [
+      makeStock({ ticker: 'AAA', listIds: ['1', '2'] }),
+      makeStock({ ticker: 'BBB', listIds: [] }),
+      makeStock({ ticker: 'CCC', listIds: ['3', '4'] }),
+      makeStock({ ticker: 'DDD', listIds: ['5'] }),
+    ]
+    expect(tickers(sortStocks(stocks, 'lists', 'asc'))).toEqual(['BBB', 'DDD', 'AAA', 'CCC'])
+    expect(tickers(sortStocks(stocks, 'lists', 'desc'))).toEqual(['AAA', 'CCC', 'DDD', 'BBB'])
+  })
+
+  it('TC-U-2122 exchange sorts case-insensitively', () => {
+    const stocks = [
+      makeStock({ ticker: 'A', exchange: 'NYSE' }),
+      makeStock({ ticker: 'B', exchange: 'NASDAQ' }),
+      makeStock({ ticker: 'C', exchange: 'SET' }),
+      makeStock({ ticker: 'D', exchange: 'mai' as never }),
+    ]
+    expect(tickers(sortStocks(stocks, 'exchange', 'asc'))).toEqual(['D', 'B', 'A', 'C'])
+  })
+
+  it('TC-U-2123 the list page leaves Lists out of its sortable columns', () => {
+    expect(SORTABLE_COLUMNS).toEqual(expect.arrayContaining(['exchange', 'size', 'style', 'lists']))
+    expect(LIST_SORT_COLUMNS).toEqual(expect.arrayContaining(['exchange', 'size', 'style']))
+    expect(LIST_SORT_COLUMNS).not.toContain('lists')
   })
 })

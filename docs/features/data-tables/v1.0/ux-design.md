@@ -107,8 +107,9 @@ Patterns that apply unchanged:
 
 - **Layout notes**
   - **Where the bar sits:** directly above the box, right-aligned. On `/stocks` and `/lists/:id`
-    it shares its row with the result line of the filter toolbar, which moves out of the toolbar
-    into this row. On `/portfolios/:id` the bar sits above the table. On `/stocks/:id` the
+    the result line stays in the filter toolbar as it is today (decided in T-002: moving it would
+    have changed the toolbar's tab order and its tests for no gain), so the bar holds the Columns
+    button alone. On `/portfolios/:id` the bar sits above the table. On `/stocks/:id` the
     Columns button joins the Transactions card actions, before the portfolio picker and Add
     trade.
   - **Phones:** the result line and the button wrap, with the button kept at the end.

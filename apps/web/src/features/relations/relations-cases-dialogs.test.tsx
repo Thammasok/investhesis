@@ -333,8 +333,18 @@ describe('the company and link dialogs and Undo', () => {
     const api = new StubApi(base({ [route]: data, 'DELETE /relations/:id': { snapshot }, 'POST /relations/restore': () => { restores += 1; if (restores === 2) throw new ApiError(409, { code: 'restore_conflict' }); return {} } }))
     open(api)
     for (let i = 0; i < 2; i++) {
-      await userEvent.click(await screen.findByRole('button', { name: 'Actions for TSMC as a supplier' }))
-      await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete relation' }))
+      // Every action re-reads the relations and remounts the row buttons (the page reads once, then after each Delete and
+      // each Undo). A menu opened while a re-read lands is closed by the remount, so wait for the reads of the earlier
+      // round, and open the menu again if it was closed anyway (under a loaded run the remount can come late).
+      await waitFor(() => expect(api.callsTo(route)).toHaveLength(1 + 2 * i))
+      await waitFor(
+        async () => {
+          if (!screen.queryByRole('menuitem', { name: 'Delete relation' })) await userEvent.click(await screen.findByRole('button', { name: 'Actions for TSMC as a supplier' }))
+          expect(screen.getByRole('menuitem', { name: 'Delete relation' })).toBeInTheDocument()
+        },
+        { timeout: 8000, interval: 250 },
+      )
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Delete relation' }))
       await waitFor(() => expect(vi.mocked(toast).mock.calls.length).toBe(i + 1))
       const [text, options] = vi.mocked(toast).mock.calls.at(-1) as [string, { duration: number; action: { label: string; onClick: () => void } }]
       expect(text).toBe('Removed TSMC as a supplier')

@@ -4,6 +4,8 @@ import { apiAs, newUser, openSignedIn, settled, us } from './lib/sl.ts'
 // TC-E-126 measures wall-clock render and sort times, so it runs in the 'final' project, alone after every other test
 // (test-speed T-007, design.md: a timing check that flakes under the parallel workers moves to final; it measured
 // 229 ms against its 200 ms bound on 4 workers, 94 to 191 ms otherwise). Moved from sl-a11y.spec.ts unchanged.
+// Since data-tables v1.0 the table shows 50 rows a page: the render is done when the first page is in the DOM (50 rows of
+// the 200 stocks), and a sort still orders all 200.
 
 test.describe('stocks table with 200 stocks', () => {
   test('TC-E-126: renders and re-sorts 200 stocks within 200 ms (median of 5, no CPU throttling)', async ({ page }) => {
@@ -31,7 +33,7 @@ test.describe('stocks table with 200 stocks', () => {
       }
       new PerformanceObserver((list) => list.getEntries().forEach((e) => w.__long.push(e.duration))).observe({ entryTypes: ['longtask'] })
       new MutationObserver(() => {
-        if (!w.__rowsAt && document.querySelectorAll('tbody tr').length >= 200) w.__rowsAt = performance.now()
+        if (!w.__rowsAt && document.querySelectorAll('tbody tr').length >= 50) w.__rowsAt = performance.now()
       }).observe(document, { childList: true, subtree: true })
     })
     await openSignedIn(page, user, '/stocks')
@@ -64,7 +66,8 @@ test.describe('stocks table with 200 stocks', () => {
 
     // Assert
     await settled(page)
-    await expect(page.locator('tbody tr')).toHaveCount(200)
+    await expect(page.locator('tbody tr')).toHaveCount(50) // the first page of 200
+    await expect(page.getByText('1–50 of 200')).toBeVisible()
     expect(render).toBeLessThan(200)
     expect(median(sorts)).toBeLessThan(200)
     expect(longTasks.filter((d) => d > 200)).toEqual([])

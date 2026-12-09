@@ -102,7 +102,7 @@ Column sizes of pinned columns (px, fixed so offsets are exact, [ADR-002](#key-d
 
 | Column | Size |
 |---|---|
-| Star | 40 |
+| Star | 56 (T-002: the header's star and sort arrow need about 54 px; 40 clipped it in Thai) |
 | Ticker (stocks, holdings, import) | 120 (12-character `TICKER_PATTERN`) |
 | Name (stocks, holdings, lists) | 224, truncated, `title` |
 | Row (import) | 64 |
@@ -144,6 +144,19 @@ onPaginationChange? })`, which builds the table that `DataTable` renders. Page n
 
 Tables without extras still use the same features. They set no hideable columns, and their page
 size equals their row count, so the pagination bar is not rendered.
+
+### As built in T-002 (differences from the sketch above)
+
+- `DataTable` takes `ariaSort(columnId)` as a prop; the column meta has no `ariaSort`, so a sort
+  change never makes new column definitions (they would remount every cell).
+- `StockTable` keeps sorting its rows itself (`sortStocks`, as before), so it still works when
+  rendered alone; the pages also compute `ordered` for Export and the removal focus. Cells and
+  headers read the sort, list names and callbacks from `StockTableContext`; the cell components
+  are in `stock-cells.tsx`, the column list in `stock-columns.tsx`.
+- `useStockFilters` clamps the page on every render (`pagination.pageIndex`), so the table shows
+  the last page at once when rows shrank, and an effect writes the address afterwards. It writes
+  `page=1` first and then the stored size on a rows-per-page change.
+- `StockTable` has no `tableId` prop: `showLists` picks `stocks` or `list`.
 
 ### Feature hooks (additions)
 
