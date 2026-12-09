@@ -6,7 +6,7 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
-| Data Tables — shared @tanstack/react-table table, sideways scroll, pinned columns; columns menu, pages and more sorts on stocks, holdings and transactions | v1.0 | [dev-plan.md](features/data-tables/v1.0/dev-plan.md) | doing | Dev plan approved 2026-12-08 | 2026-12-08 |
+| Data Tables — shared @tanstack/react-table table, sideways scroll, pinned columns; columns menu, pages and more sorts on stocks, holdings and transactions | v1.0 | [dev-plan.md](features/data-tables/v1.0/dev-plan.md) | done | Released as v0.18.0 | 2026-12-09 |
 | Portfolio Currency — currency set per portfolio, removed from Add trade | v1.1 | [dev-plan.md](features/portfolios/v1.1/dev-plan.md) | done | T-001..T-008 approved 2026-12-08 | 2026-12-08 |
 | Portfolios — named containers of trades, scope, filter and per-portfolio positions | v1.0 | [dev-plan.md](features/portfolios/v1.0/dev-plan.md) | done | Dev plan approved | 2026-12-07 |
 | Light and Dark Theme — Light, Dark and System switch | v1.0 | [dev-plan.md](features/ui-theme/v1.0/dev-plan.md) | done | T-001..T-005 approved 2026-12-07 | 2026-12-07 |
@@ -43,3 +43,4 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 | Fix F-VC-4: Back then Forward while /chains re-reads after a rename leaves the old chain name on screen (TC-E-926 pin) | Value Chains v1.0 | Owner decision 2026-12-03: fix right after test-speed v1.0 |
 | Fix F-VC-5: the chain menu's close animation returns focus to its button and the rename dialog re-selects the name box, so typed text is lost (TC-E-1110 pin) | Value Chains v1.1 | Owner decision 2026-12-03: fix right after test-speed v1.0; likely one-line fix noted in the report |
 | Fix HF-8: changing Group by while /concentration re-reads after saving the rate keeps the old settings until a reload (TC-E-407 pin) | Holdings and Concentration v1.0 | Owner decision 2026-12-03: fix right after test-speed v1.0 |
+| Decide F-DT-2: FR-003 pins Name from 640 px but FR-005 caps the pinned area at half the box; at 768-1023 px the open sidebar leaves a 464 px box, so Star + Ticker + Name (296 px) is 64 % of it. Pin Name only from 1024 px, or accept the wider area; remove the `test.fail` of `TC-E-2104 [F-DT-2]` when decided | Data Tables v1.0 | Pinned in `e2e/dt-scroll.spec.ts`; see `docs/features/data-tables/v1.0/test-report.md` |
