@@ -6,6 +6,7 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
+| Portfolio Weights Ring and Trade List — Recharts weights ring and every trade of the portfolio on its detail page | v1.2 | [dev-plan.md](features/portfolios/v1.2/dev-plan.md) | todo | Dev plan written | 2026-12-09 |
 | Data Tables — shared @tanstack/react-table table, sideways scroll, pinned columns; columns menu, pages and more sorts on stocks, holdings and transactions | v1.0 | [dev-plan.md](features/data-tables/v1.0/dev-plan.md) | done | Released as v0.18.0 | 2026-12-09 |
 | Portfolio Currency — currency set per portfolio, removed from Add trade | v1.1 | [dev-plan.md](features/portfolios/v1.1/dev-plan.md) | done | T-001..T-008 approved 2026-12-08 | 2026-12-08 |
 | Portfolios — named containers of trades, scope, filter and per-portfolio positions | v1.0 | [dev-plan.md](features/portfolios/v1.0/dev-plan.md) | done | Dev plan approved | 2026-12-07 |
