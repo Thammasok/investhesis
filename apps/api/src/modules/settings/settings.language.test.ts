@@ -183,7 +183,7 @@ describe('language setting', () => {
       '/chains', '/chains/restore', '/chains/{id}', '/chains/{id}/move', '/chains/{id}/stocks',
       '/chains/{id}/stocks/remove', '/chains/{id}/stocks/{stockId}', '/exports/backup.csv', '/exports/backup.json', '/health', '/imports', '/imports/preview',
       '/imports/template.csv', '/imports/template.xlsx', '/lists', '/lists/{id}', '/lists/{id}/stocks',
-      '/lists/{id}/stocks/{stockId}', '/me', '/outside-companies', '/outside-companies/{id}', '/outside-companies/{id}/link', '/portfolios', '/portfolios/restore', '/portfolios/{id}', '/portfolios/{id}/move', '/ready',
+      '/lists/{id}/stocks/{stockId}', '/me', '/outside-companies', '/outside-companies/{id}', '/outside-companies/{id}/link', '/portfolios', '/portfolios/restore', '/portfolios/{id}', '/portfolios/{id}/move', '/portfolios/{id}/transactions', '/ready',
       '/relations', '/relations/restore', '/relations/{id}', '/settings', '/stocks', '/stocks/{id}', '/stocks/{id}/favorite', '/stocks/{stockId}/relations', '/stocks/{stockId}/relations/paste',
       '/stocks/{stockId}/relations/paste/preview', '/stocks/{stockId}/theses',
       '/stocks/{stockId}/theses/restore', '/stocks/{stockId}/theses/{thesisId}', '/stocks/{stockId}/transactions', '/stocks/{stockId}/transactions/restore', '/stocks/{stockId}/transactions/{id}', '/stocks/{stockId}/watch-points', '/stocks/{stockId}/watch-points/restore', '/watch-points/{id}',

@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { syncPositions } from './holdings-writes.ts'
 import type { DbOrTx } from '../../db/client.ts'
 import { holdings, shareTransactions, stocks } from '../../db/schema/index.ts'
@@ -47,6 +47,25 @@ export function listEntries(db: DbOrTx, userId: string, stockId: string): Promis
     .from(shareTransactions)
     .where(and(eq(shareTransactions.userId, userId), eq(shareTransactions.stockId, stockId)))
     .orderBy(asc(shareTransactions.tradeDate), asc(shareTransactions.seq))
+}
+
+export type PortfolioEntryRow = {
+  entry: TransactionRow
+  stock: { id: string; ticker: string; name: string; market: string }
+}
+
+/** Every trade of one portfolio across stocks, newest first (date, time with none last, seq). */
+export async function listEntriesForPortfolio(db: DbOrTx, userId: string, portfolioId: string): Promise<PortfolioEntryRow[]> {
+  const rows = await db
+    .select({
+      entry: shareTransactions,
+      stock: { id: stocks.id, ticker: stocks.ticker, name: stocks.name, market: stocks.market },
+    })
+    .from(shareTransactions)
+    .innerJoin(stocks, and(eq(stocks.id, shareTransactions.stockId), eq(stocks.userId, shareTransactions.userId)))
+    .where(and(eq(shareTransactions.userId, userId), eq(shareTransactions.portfolioId, portfolioId)))
+    .orderBy(desc(shareTransactions.tradeDate), sql`${shareTransactions.tradeTime} desc nulls last`, desc(shareTransactions.seq))
+  return rows
 }
 
 /** Every entry of the user for the backup: by stock id, then chronological. */
@@ -126,6 +145,7 @@ export const transactionsRepo = {
   stockExists,
   lockStock,
   listEntries,
+  listEntriesForPortfolio,
   findEntry,
   insertEntry,
   restoreEntry,

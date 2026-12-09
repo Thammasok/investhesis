@@ -148,6 +148,13 @@ export async function list(db: Db, userId: string, stockId: string, r: Transacti
   }
 }
 
+/** GET /portfolios/{id}/transactions: every trade of one of the caller's portfolios, newest first, with its stock. */
+export async function listForPortfolio(db: Db, userId: string, portfolioId: string, r: TransactionsRepo = transactionsRepo) {
+  if (!(await findOwnedPortfolio(db, userId, portfolioId))) throw notFound()
+  const rows = await r.listEntriesForPortfolio(db, userId, portfolioId)
+  return { transactions: rows.map(({ entry, stock }) => ({ ...toTransaction(entry), stock })) }
+}
+
 function newRow(stockId: string, portfolioId: string, v: z.output<ReturnType<typeof transactionInput>>, currency: TransactionCurrency): NewTransaction {
   return ({
     stockId,

@@ -25,6 +25,9 @@ const TransactionOut = z.object({
   updatedAt: z.string(),
 })
 
+const StockRef = z.object({ id: z.uuid(), ticker: z.string(), name: z.string(), market: z.string() })
+const PortfolioTransactionOut = TransactionOut.extend({ stock: StockRef })
+
 const PositionOut = z.object({
   shares: z.string(),
   averageCost: z.string().nullable(),
@@ -55,6 +58,7 @@ const ProblemOut = z.object({
   field: z.string().optional(),
 })
 
+const PortfolioParams = z.object({ id: z.uuid() })
 const StockParams = z.object({ stockId: z.uuid() })
 const EntryParams = z.object({ stockId: z.uuid(), id: z.uuid() })
 const tags = ['transactions']
@@ -84,6 +88,12 @@ export const transactionsRoutes: FastifyPluginAsync<{
       },
     },
     async (req) => service.list(need(), requireIdentity(req).userId, req.params.stockId, rr),
+  )
+
+  r.get(
+    '/portfolios/:id/transactions',
+    { schema: { tags, params: PortfolioParams, response: { 200: z.object({ transactions: z.array(PortfolioTransactionOut) }), ...errors } } },
+    async (req) => service.listForPortfolio(need(), requireIdentity(req).userId, req.params.id, rr),
   )
 
   r.post(

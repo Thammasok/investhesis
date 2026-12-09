@@ -66,7 +66,7 @@ Every test title starts with its id. E2E specs are named `pw-*` and the report c
   Covers FR-009, NFR-003 (API part) and NFR-006.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
 ```
 
