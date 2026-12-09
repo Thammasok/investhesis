@@ -258,7 +258,9 @@ describe('the pagination bar of the stock table', () => {
     const { router } = renderApp('/stocks', api(many(312)))
     await screen.findByRole('table')
     const dis = (name: string) => screen.getByRole('button', { name }).hasAttribute('disabled') || screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true'
-    expect([dis('First page'), dis('Previous page'), dis('Next page'), dis('Last page')]).toEqual([true, true, false, false])
+    // The bar is drawn with the rows: wait for the first page's range before reading its buttons.
+    await screen.findByText('1–50 of 312')
+    await waitFor(() => expect([dis('First page'), dis('Previous page'), dis('Next page'), dis('Last page')]).toEqual([true, true, false, false]))
     await userEvent.click(screen.getByRole('button', { name: 'Last page' }))
     await waitFor(() => expect(router.state.location.search).toBe('?page=7'))
     expect(router.state.historyAction).toBe('REPLACE')
