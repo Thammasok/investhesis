@@ -20,8 +20,15 @@ Findings of the TDD tasks that shaped these cases:
   descending) gives NVDA, AAPL, AMD, MSFT and the test asserts that order.
 - Recharts' `Pie` has its own `rootTabIndex` (default 0); the ring sets `-1`, and the `PieChart` has no such
   prop. `TC-E-2208` (axe) is the case that catches a regression.
+- Found by `TC-E-2204` in a real browser (fixed in T-008): the stock page's `#transactions` landing ran once
+  against the skeleton heading and was lost when the streamed log remounted the section; it now waits for the
+  loaded state (`TC-U-2214`, `transactions-landing-streamed.test.tsx`; jsdom cannot tell the two apart, only the
+  browser spec can).
+- Found by `TC-E-2203`: a write made within milliseconds of a sort click can start from the address the router has
+  already changed but React has not rendered (the known no-queue behaviour of `setSearchParams`, see
+  `use-filter-state.ts`). A person cannot type that fast; the spec waits for the rendered `aria-sort`.
 - The portfolio route uses `revalidateUnlessQueryOnly`, because `revalidateOnSubmitOrPathChange` also
-  blocks a Retry button's `revalidate()` (`TC-C-2205`, `TC-E-2206`).
+  blocks a Retry button's `revalidate()` (`TC-U-2241`, `TC-E-2206`).
 
 ## Step 0: System under test
 
@@ -89,7 +96,7 @@ Legend sum (one-decimal weights from `holdingRows`):
 | no Other, rounds up | 66.7 + 33.4 ... as `holdingRows` gives | 100.1 | as they are |
 | with Other | eight shown + Other | exactly 100.0 | Other = 1000 tenths - shown tenths (`TC-C-2202`) |
 
-Trades page size: 25, 50, 100 rows per page against 60 trades (`TC-E-2203`); `tpage` 0, 1, 2, 9, `x`,
+Trades page size: the default is 50 rows per page, so 53 trades make two pages (`TC-E-2203`); `tpage` 0, 1, 2, 9, `x`,
 two values (`TC-U-2246`, `TC-C-2205`).
 
 ## Step 4: Field specification (what is on the screen)
@@ -109,9 +116,9 @@ two values (`TC-U-2246`, `TC-C-2205`).
 
 | Id | Data set | Used by |
 |---|---|---|
-| PW-A | portfolio "Dime" (THB): 11 held stocks (7 THB, 4 USD) with weights that put three stocks in Other, a sold-out stock, about 60 trades over the stocks (some with time, some with note and fee); a sold-out portfolio "Sold"; a USD-only portfolio "Greenbacks"; rate 35 | `TC-E-2200..2213` |
-| PW-B | PW-A without a rate | `TC-E-2205` |
-| PW-C | one portfolio, 1,000 trades over 100 stocks by SQL | `TC-E-2212` |
+| PW-A | portfolio "Dime" (USD): 11 held stocks (4 USD; 7 THB bought in a THB portfolio and moved in), three of them in Other, a sold-out stock, 53 trades (some with time, fee or note, one note a log sentinel); a sold-out portfolio "Sold"; a USD-only portfolio "Greenbacks"; an empty "Empty"; rate 35. At cost: total 4,940.50 THB, NVDA 28.3 %, Other (3 stocks) 3.8 % | `TC-E-2200..2213` |
+| PW-B | PW-A seeded with `rate: false` (no USD/THB rate) | `TC-E-2205`, state `ring-no-weights` |
+| PW-C | one portfolio, 1,000 trades over 100 stocks through the API | `TC-E-2212` |
 | UI-1 | stubbed stocks: 0, 1, 8, 9 and 50 THB holdings of equal cost | `TC-C-2201` |
 | UI-2 | stubbed stocks with costs that give weights summing to 99.9, 100.0 and 100.1 | `TC-C-2202` |
 | UI-3 | one holding of `9007199254740993.0000` x `1.0000` (above 2^53) | `TC-C-2204` |
@@ -200,10 +207,10 @@ two values (`TC-U-2246`, `TC-C-2205`).
   covers: NFR-001
 - id: TC-C-2205
   level: component
-  title: trades sort and page in the address, Back and Forward, no request
+  title: trades sort and page in the address, written with replace, no request
   preconditions: 60 trades, /portfolios/P?sort=weight&q=nv
-  input: sort by Stock, page to 2, history back twice, forward once
-  expected: the address follows (`tsort`, `tpage` merged with the holdings parameters); rows follow; the stub saw no request after the first load; a Retry still re-reads
+  input: sort by Stock, then Next page
+  expected: the address follows (`tsort`, `tpage` merged with the holdings parameters) with `replace` (the history does not grow); rows follow; the stub saw no request after the first load (TC-U-2241 covers Retry)
   mock: StubApi call log
   covers: FR-011, FR-012, FR-013
 - id: TC-C-2206
@@ -270,9 +277,9 @@ two values (`TC-U-2246`, `TC-C-2205`).
 - id: TC-E-2203
   level: E2E
   title: trades order, sort and pages in a real browser
-  preconditions: PW-A (about 60 trades), page size 25
-  input: read the default order; sort by Stock twice; page 2; Back; Forward; change rows per page; hide Note and Fee
-  expected: default newest first (time null before time); address `tsort`, `tdir`, `tpage` next to `sort=` and `q=`; history steps; hidden columns saved under portfolioTrades; Date and Stock cannot be hidden
+  preconditions: PW-A (53 trades), default page size
+  input: read the default order; sort by Stock twice (ascending is the default direction and is not written); Next page; sort by Value (goes back to page 1); search; hide Note and Fee; a bad `tsort` address
+  expected: default newest first, exactly as the API serves it; address `tsort`, `tdir`, `tpage` next to `q=`; hidden columns saved under portfolioTrades; Date and Stock cannot be hidden; a bad value is ignored with a note and the address is not rewritten
   mock: none
   covers: FR-010..FR-012
 - id: TC-E-2204
