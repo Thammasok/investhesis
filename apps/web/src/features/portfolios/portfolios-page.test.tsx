@@ -129,8 +129,9 @@ describe('portfolios page', () => {
     expect(within(confirm).getByRole('button', { name: 'Cancel' })).toHaveFocus()
     await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'Empty' })).not.toBeInTheDocument())
+    // The re-read can remove the card before the page raises the toast: wait for it.
+    await waitFor(() => expect(vi.mocked(toast).mock.calls.at(-1)?.[0]).toBe('Deleted Empty'))
     const args = vi.mocked(toast).mock.calls.at(-1)
-    expect(args?.[0]).toBe('Deleted Empty')
     const action = (args?.[1] as { duration: number; action: { label: string; onClick: () => void } }).action
     expect((args?.[1] as { duration: number }).duration).toBe(5000)
     action.onClick()
