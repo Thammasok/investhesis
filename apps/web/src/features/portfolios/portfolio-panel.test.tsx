@@ -79,7 +79,7 @@ describe('portfolio panel on /portfolios/:id (portfolios v1.2 FR-001, FR-008)', 
   it('TC-U-2241 a failed trades read stays in the card, the rest of the page works, and Retry reads again', async () => {
     let calls = 0
     renderApp('/portfolios/d', api(dime(), FIVE, () => {
-      if (++calls === 1) throw new ApiError(500, 'internal', 'boom', [], null, null)
+      if (++calls === 1) throw new ApiError(500, { code: 'internal' })
       return { transactions: [trade('NVDA', '2026-11-01')] }
     }))
     expect(await screen.findByText('The trades could not be loaded.')).toBeInTheDocument()
