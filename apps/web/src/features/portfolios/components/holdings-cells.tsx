@@ -44,7 +44,9 @@ export function TickerCell({ row }: { row: HoldingRow }) {
   )
 }
 
-export const NameCell = ({ row }: { row: HoldingRow }) => <span className="block max-w-56 wrap-anywhere">{row.stock.name}</span>
+export const NameCell = ({ row }: { row: HoldingRow }) => <span className="block max-w-full truncate" title={row.stock.name}>
+    {row.stock.name}
+  </span>
 export const SharesCell = ({ row }: { row: HoldingRow }) => <>{formatShares(row.shares)}</>
 export const AverageCostCell = ({ row }: { row: HoldingRow }) => <>{formatExactMoney(row.averageCost, row.currency)}</>
 export const CostBasisCell = ({ row }: { row: HoldingRow }) => <>{formatMoney(row.basis, 8, row.currency)}</>

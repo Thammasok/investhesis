@@ -13,7 +13,7 @@ export const SERIAL_TAG = '@serial'
  * The files of the `final` project, which runs on one worker after `parallel` and `serial`: the whole-log scan
  * (`zz-api-logs`) and the wall-clock timing specs, whose thresholds would be measured under the other workers' load.
  */
-export const FINAL_SPECS = ['zz-api-logs.spec.ts', 'vc-perf.spec.ts', 'vcm-perf.spec.ts', 'vcg-perf.spec.ts', 'i18n-perf.spec.ts', 'sl-perf.spec.ts', 'sr-perf.spec.ts', 'pf-perf.spec.ts', 'ut-perf.spec.ts'] as const
+export const FINAL_SPECS = ['zz-api-logs.spec.ts', 'vc-perf.spec.ts', 'vcm-perf.spec.ts', 'vcg-perf.spec.ts', 'i18n-perf.spec.ts', 'sl-perf.spec.ts', 'sr-perf.spec.ts', 'pf-perf.spec.ts', 'ut-perf.spec.ts', 'dt-perf.spec.ts'] as const
 
 /** Matches the files of `FINAL_SPECS` (for `testMatch` and `testIgnore`). */
 export const FINAL_SPEC_PATTERN = new RegExp(`(^|/)(${FINAL_SPECS.map((f) => f.replace(/[.]/g, '\\.')).join('|')})$`)

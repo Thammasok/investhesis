@@ -1,5 +1,5 @@
 import { Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react'
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRevalidator, useSearchParams } from 'react-router'
 import { MAX_TRANSACTIONS_PER_STOCK } from '@investhesis/domain'
@@ -71,9 +71,15 @@ export function TransactionsSection() {
   const clamped = ready ? clampPage(view.page, rows, pageSize, shrank || followed === view.page) : { pageIndex: 0, note: null, rewrite: null }
   if (clamped.rewrite !== null && followed !== view.page) setFollowed(view.page)
   const rewrite = clamped.rewrite
+  // A portfolio pick shows another list of trades before its own reset to page 1 reaches the address: that render must
+  // not write the old page's clamp over the reset.
+  const resetting = useRef(false)
   useEffect(() => {
-    if (rewrite !== null) setPage(rewrite)
+    if (rewrite !== null && !resetting.current) setPage(rewrite)
   }, [rewrite, setPage])
+  useEffect(() => {
+    if (view.page === 1) resetting.current = false
+  }, [view.page])
   const notes = useMemo(() => (clamped.note ? [...view.notes, pageNoteText(clamped.note)] : view.notes), [view.notes, clamped.note])
   const pagination = useMemo(() => ({ pageIndex: clamped.pageIndex, pageSize }), [clamped.pageIndex, pageSize])
   const setSize = (size: PageSize) => {
@@ -140,8 +146,9 @@ export function TransactionsSection() {
               <Select
                 value={picked}
                 onValueChange={(id) => {
-                  setPick({ stockId: stock.id, id })
                   // Another portfolio is another list of trades: start at its first page.
+                  resetting.current = view.page !== 1
+                  setPick({ stockId: stock.id, id })
                   setPage(1)
                 }}
               >

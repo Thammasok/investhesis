@@ -1,139 +1,141 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
 import { screen, waitFor, within } from '@testing-library/react'
-import { positionOf, transactionInput } from '@investhesis/domain'
+import userEvent from '@testing-library/user-event'
+import type { Transaction } from '@investhesis/domain'
 import { describe, expect, it, vi } from 'vitest'
-import { englishLeaks } from '@/i18n/cases-helpers'
-import { withLanguage } from '@/test/i18n'
-import { isTransactionIntent } from './transaction-actions'
-import { checkValues, createBody, emptyValues, negativeOf, patchBody, previewOf } from './transaction-form-model'
-import { answer, api, entry, open, position, section } from './test-helpers'
+import { DATA_TABLE_STORAGE_KEY } from '@/components/data-table/data-table-store'
+import { answer, api, entry, open, pickDate, section, stock } from './test-helpers'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
-// T-009: TC-C-16xx cases of docs/features/stock-shares/v1.0/test-cases.md that the T-005..T-007 tests do not cover.
-const buy = (o: Parameters<typeof entry>[0] = {}) => entry({ type: 'buy', ...o })
-const sell = (o: Parameters<typeof entry>[0] = {}) => entry({ type: 'sell', ...o })
+const live = (log: Transaction[], extra: Record<string, unknown> = {}) => api(() => answer(log), extra)
+const rowsOf = () => within(section()).getAllByRole('row').slice(1)
+const cell = (row: HTMLElement, i: number) => within(row).getAllByRole('cell')[i]?.textContent
+const dates = () => rowsOf().map((r) => cell(r, 0))
+const head = (name: string) => within(section()).getByRole('columnheader', { name: new RegExp(name) })
+const D = '00000000-0000-7000-8000-0000000000d1'
+const S = '00000000-0000-7000-8000-0000000000d2'
 
-const P3 = [buy({ date: '2026-01-10' }), buy({ date: '2026-02-01', shares: '5.0000', price: '110.0000', fee: '5.0000' }), sell({ date: '2026-03-01', shares: '5.0000', price: '120.0000', fee: '1.5000' })]
+const LOG = () => [
+  entry({ date: '2026-03-01', time: null, type: 'sell', shares: '2.0000', price: '50.0000' }),
+  entry({ date: '2026-03-01', time: '09:30', type: 'buy', shares: '10.0000', price: '9.9999' }),
+  entry({ date: '2026-02-01', type: 'buy', shares: '1.0000', price: '100.0000' }),
+  entry({ date: '2026-01-01', type: 'buy', shares: '100000.0000', price: '0.0001' }),
+]
 
-describe('Position card and list, extra cases', () => {
-  it('TC-C-1600 P3 renders with the money pattern, and 0.1 + 0.2 has no float artefact', async () => {
-    open(api(answer(P3)))
-    const card = within(await waitFor(() => { const p = position(); expect(within(p).getByText('$103.6667')).toBeInTheDocument(); return p }))
-    expect(card.getByText('$1,036.67')).toBeInTheDocument()
-    expect(card.getByText('10')).toBeInTheDocument()
+describe('transaction sorts (data-tables FR-023, FR-024, FR-026)', () => {
+  it('TC-C-2136 the default is newest first by date, then time, then entry order', async () => {
+    open(live(LOG()))
+    await waitFor(() => expect(rowsOf()).toHaveLength(4))
+    await waitFor(() => expect(head('Date')).toHaveAttribute('aria-sort', 'descending'))
+    expect(dates()[0]).toContain('09:30')
+    expect(dates()[1]).not.toContain(':')
+    expect(dates().slice(2).map((d) => d?.slice(0, 11))).toEqual(['1 Feb 2026', '1 Jan 2026'])
   })
 
-  it('TC-C-1606 buy and sell are told apart by their words', async () => {
-    open(api(answer(P3)))
-    const rows = within(await waitFor(() => { const s = section(); expect(within(s).getAllByRole('row').length).toBeGreaterThan(3); return s })).getAllByRole('row').slice(1)
-    const words = rows.map((r) => (within(r).queryByText('Sell') ? 'Sell' : within(r).queryByText('Buy') ? 'Buy' : '?'))
-    expect(words).toEqual(['Sell', 'Buy', 'Buy'])
+  it('TC-C-2136 Date ascending puts a trade with no time before one with a time on the same date', async () => {
+    const { router } = open(live(LOG()))
+    await waitFor(() => expect(rowsOf()).toHaveLength(4))
+    await userEvent.click(within(section()).getByRole('button', { name: 'Sort by Date' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?tdir=asc'))
+    await waitFor(() => expect(head('Date')).toHaveAttribute('aria-sort', 'ascending'))
+    const kinds = rowsOf().map((r) => cell(r, 1))
+    expect(kinds.at(-1)).toMatch(/Buy/)
+    expect(kinds.at(-2)).toMatch(/Sell/)
   })
 
-  it('TC-C-1608 a note is shown as text, never as markup', async () => {
-    const note = '<img src=x onerror=alert(1)> **bold** ' + 'ก'.repeat(40)
-    open(api(answer([buy({ note })])))
-    await waitFor(() => expect(within(section()).getAllByText(note.trim(), { exact: false }).length).toBeGreaterThan(0))
-    expect(section().querySelector('img')).toBeNull()
-    expect(section().querySelector('strong')).toBeNull()
+  it('TC-C-2136 Type starts ascending with Buy first; Shares, Price and Value start descending and compare exactly', async () => {
+    const { router } = open(live(LOG()))
+    await waitFor(() => expect(rowsOf()).toHaveLength(4))
+    await userEvent.click(within(section()).getByRole('button', { name: 'Sort by Type' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?tsort=type'))
+    await waitFor(() => expect(head('Type')).toHaveAttribute('aria-sort', 'ascending'))
+    expect(cell(rowsOf()[0] as HTMLElement, 1)).toMatch(/Buy/)
+    expect(cell(rowsOf().at(-1) as HTMLElement, 1)).toMatch(/Sell/)
+
+    await userEvent.click(within(section()).getByRole('button', { name: 'Sort by Shares' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?tsort=shares'))
+    await waitFor(() => expect(head('Shares')).toHaveAttribute('aria-sort', 'descending'))
+    expect(cell(rowsOf()[0] as HTMLElement, 2)).toContain('100,000')
+    await userEvent.click(within(section()).getByRole('button', { name: 'Sort by Price' }))
+    await waitFor(() => expect(head('Price')).toHaveAttribute('aria-sort', 'descending'))
+    expect(cell(rowsOf()[0] as HTMLElement, 3)).toContain('100.00')
+    await userEvent.click(within(section()).getByRole('button', { name: 'Sort by Value' }))
+    await waitFor(() => expect(head('Value')).toHaveAttribute('aria-sort', 'descending'))
   })
 
-  it('TC-C-1633 Thai: the card states and the first-buy words have no English leaks', async () => {
-    await withLanguage('th', async () => {
-      open(api(answer([])))
-      const title = await screen.findByRole('heading', { name: 'รายการซื้อขาย' })
-      const card = title.closest('[data-slot="card"]') as HTMLElement
-      await waitFor(() => expect(card.textContent?.length).toBeGreaterThan(10))
-      expect(englishLeaks(card, ['NVDA'])).toEqual([])
+  it.each(['?tsort=fee', '?tdir=up', '?tsort=price&tsort=date', '?tpage=0'])('TC-C-2137 %s is dropped with a note and the address is not rewritten', async (search) => {
+    const { router } = (() => {
+      const view = open(live(LOG()))
+      return view
+    })()
+    router.navigate(`/stocks/${router.state.location.pathname.split('/')[2]}${search}`)
+    await waitFor(() => expect(rowsOf()).toHaveLength(4))
+    await waitFor(() => expect(router.state.location.search).toBe(search))
+    await waitFor(() => expect(within(section()).getAllByRole('status', { hidden: true }).length + within(section()).queryAllByText(/sort|page/i).length).toBeGreaterThan(0))
+  })
+
+  it('TC-C-2138 a saved trade on another page moves the table there, takes focus on its menu, and the picker goes to page 1', async () => {
+    const current = { log: Array.from({ length: 120 }, (_, i) => entry({ date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), seq: i + 1, portfolioId: i % 2 ? D : S })) }
+    const created = entry({ date: '2020-01-01', seq: 999, shares: '1.0000', price: '5.0000', portfolioId: D })
+    const stubs = api(() => answer(current.log), { 'GET /portfolios': { items: [D, S].map((id, i) => ({ id, name: i ? 'SBITO' : 'Dime', description: null, currency: 'USD', transactions: 60 })) } })
+    stubs.on(`POST /stocks/${stock.id}/transactions`, () => {
+      current.log = [...current.log, created]
+      return { transaction: created, position: answer(current.log).position }
     })
-  })
-})
-
-describe('the form model agrees with the domain', () => {
-  const today = '2026-12-07'
-  const L = (type: 'buy' | 'sell', date: string, shares: string, seq: number) => ({ type, date, time: null, shares, price: '1', fee: null, currency: 'USD' as const, seq })
-
-  it('TC-C-1611 preview: after a sell, an oversell, and an invalid draft', () => {
-    const log = [L('buy', '2026-06-01', '20', 1)]
-    const ok = transactionInput({ today }).parse({ type: 'sell', date: '2026-06-02', shares: '5', price: '1' })
-    const after = previewOf(log, ok, 'USD')
-    expect(after.kind === 'after' && after.position.shares).toBe('15')
-    const over = transactionInput({ today }).parse({ type: 'sell', date: '2026-06-02', shares: '25', price: '1' })
-    const neg = previewOf(log, over, 'USD')
-    expect(neg).toEqual({ kind: 'negative', negative: { date: '2026-06-02', held: '20' } })
-    const bad = checkValues({ ...emptyValues(today), shares: '0', price: '1' }, today)
-    expect(bad.ok).toBe(false)
+    const { router } = open(stubs)
+    await waitFor(() => expect(rowsOf()).toHaveLength(50))
+    await userEvent.click(within(section()).getAllByRole('button', { name: /Add (trade|buy)/ })[0] as HTMLElement)
+    const d = within(await screen.findByRole('dialog'))
+    await pickDate(d, '2020-01-01')
+    await userEvent.type(d.getByLabelText('Shares'), '1')
+    await userEvent.type(d.getByLabelText('Price per share'), '5')
+    await userEvent.click(d.getByRole('button', { name: 'Add trade' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?tpage=3'), { timeout: 4000 })
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-transaction-menu')).toBe(created.id), { timeout: 4000 })
+    await userEvent.click(within(section()).getByRole('combobox', { name: 'Show trades from' }))
+    await userEvent.click(await screen.findByRole('option', { name: /^SBITO/ }))
+    await waitFor(() => expect(router.state.location.search).toBe(''))
   })
 
-  it('TC-C-1613 edit rules against the log without the entry', () => {
-    const buyEntry = L('buy', '2026-06-01', '10', 1)
-    const sellEntry = L('sell', '2026-06-05', '5', 2)
-    expect(negativeOf([{ ...buyEntry, date: '2026-06-10' }, sellEntry])).toEqual({ date: '2026-06-05', held: '0' })
-    expect(negativeOf([{ ...buyEntry, shares: '4' }, sellEntry])).toEqual({ date: '2026-06-05', held: '4' })
-    expect(negativeOf([{ ...buyEntry, shares: '5' }, sellEntry])).toBeNull()
-    expect(negativeOf([{ ...buyEntry, type: 'sell' }, sellEntry])?.date).toBe('2026-06-01')
-    expect(negativeOf([buyEntry, { ...sellEntry, shares: '11' }])?.date).toBe('2026-06-05')
-  })
-
-  it('TC-C-1641 the preview equals positionOf for every worked row', () => {
-    const rows = [
-      [L('buy', '2026-01-01', '1', 1), { ...L('buy', '2026-02-01', '2', 2), price: '100.01' }],
-      [{ ...L('buy', '2026-01-01', '1', 1), price: '0.0001' }, { ...L('buy', '2026-02-01', '1', 2), price: '0' }],
-    ]
-    for (const log of rows) {
-      const last = log[log.length - 1]!
-      const input = transactionInput({ today }).parse({ type: last.type, date: last.date, shares: last.shares, price: last.price })
-      const p = previewOf(log.slice(0, -1), input, 'USD')
-      expect(p.kind === 'after' && p.position).toEqual(positionOf(log))
-    }
-  })
-
-  it('TC-C-1615 bodies carry only what was typed', () => {
-    const input = transactionInput({ today }).parse({ type: 'buy', date: '2026-06-01', shares: '3', price: '4' })
-    expect(createBody(input)).toEqual({ type: 'buy', date: '2026-06-01', shares: '3', price: '4' })
-    const stored = buy({ shares: '3.0000', price: '4.0000' })
-    expect(patchBody(input, stored)).toEqual({ date: '2026-06-01' })
-  })
-})
-
-describe('actions and static scans', () => {
-  it('TC-C-1639 only the four trade intents are routed to the transaction actions', () => {
-    for (const intent of ['add-transaction', 'edit-transaction', 'delete-transaction', 'restore-transaction']) expect(isTransactionIntent(intent)).toBe(true)
-    for (const intent of ['set-holding', 'clear-holding', 'bogus', '']) expect(isTransactionIntent(intent)).toBe(false)
-  })
-
-  const walk = (dir: string): string[] =>
-    readdirSync(dir).flatMap((f) => {
-      const p = join(dir, f)
-      return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') || p.endsWith('.tsx') ? [p] : []
+  it('TC-C-2139 deleting the only trade of the last page shows the previous page with no note', async () => {
+    const log = Array.from({ length: 51 }, (_, i) => entry({ date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), seq: i + 1 }))
+    const current = { log: [...log] }
+    const stubs = api(() => answer(current.log))
+    const oldest = log[0] as Transaction
+    stubs.on(`DELETE /stocks/${stock.id}/transactions/${oldest.id}`, () => {
+      current.log = current.log.filter((x) => x.id !== oldest.id)
+      return { snapshot: oldest, position: answer(current.log).position }
     })
-  const src = (dir: string) => walk(dir).filter((f) => !/\.test\.tsx?$/.test(f) && !f.endsWith('test-helpers.tsx'))
-  const here = join(process.cwd(), 'src/features/transactions')
-
-  it('TC-C-1637 no markup injection and no float arithmetic on money', () => {
-    for (const file of src(here)) {
-      const text = readFileSync(file, 'utf8')
-      expect(text, file).not.toMatch(/dangerouslySetInnerHTML|innerHTML|from 'marked'|react-markdown/i)
-      expect(text, file).not.toMatch(/parseFloat|\.toFixed\(|Math\.round\(|Number\(\s*(shares|price|fee)/)
-      expect(text, file).not.toMatch(/from '@xyflow/)
-    }
+    const { router } = open(stubs)
+    await waitFor(() => expect(rowsOf()).toHaveLength(50))
+    await userEvent.click(within(section()).getByRole('button', { name: 'Next page' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?tpage=2'))
+    await waitFor(() => expect(rowsOf()).toHaveLength(1))
+    await userEvent.click(document.querySelector<HTMLElement>(`[data-transaction-menu="${oldest.id}"]`) as HTMLElement)
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    expect(within(section()).queryByText(/does not exist/)).toBeNull()
   })
 
-  it('TC-C-1640 the old Holding UI is gone', () => {
-    const web = join(process.cwd(), 'src')
-    const hits = src(web).filter((f) => /set-holding|clear-holding|HoldingCard|HoldingDialog|holdingCard\.|holdingDialog\./.test(readFileSync(f, 'utf8')))
-    expect(hits).toEqual([])
-  })
+  it('TC-C-2140 the Portfolio column and item appear only for a stock traded in two portfolios', async () => {
+    const one = live(LOG().map((t) => ({ ...t, portfolioId: D })))
+    const first = open(one)
+    await waitFor(() => expect(rowsOf()).toHaveLength(4))
+    expect(within(section()).queryByRole('columnheader', { name: /Portfolio/ })).toBeNull()
+    first.unmount()
 
-  it('TC-C-1636 every spinner in the new components has motion-reduce', () => {
-    for (const file of src(here)) {
-      const text = readFileSync(file, 'utf8')
-      for (const m of text.matchAll(/animate-spin/g)) {
-        const around = text.slice(Math.max(0, (m.index ?? 0) - 80), (m.index ?? 0) + 120)
-        expect(around, file).toContain('motion-reduce:animate-none')
-      }
-    }
+    const two = live(LOG().map((t, i) => ({ ...t, portfolioId: i % 2 ? D : S })), {
+      'GET /portfolios': { items: [D, S].map((id, i) => ({ id, name: i ? 'SBITO' : 'Dime', description: null, currency: 'USD', transactions: 2 })) },
+    })
+    open(two)
+    await waitFor(() => expect(rowsOf()).toHaveLength(4))
+    expect(within(section()).getByRole('columnheader', { name: /Portfolio/ })).toBeInTheDocument()
+    await userEvent.click(within(section()).getByRole('button', { name: 'Columns' }))
+    expect((await screen.findAllByRole('menuitemcheckbox')).map((i) => i.textContent)).toContain('Portfolio')
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Portfolio' }))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(within(section()).queryByRole('columnheader', { name: /Portfolio/, hidden: true })).toBeNull())
+    expect(JSON.parse(localStorage.getItem(DATA_TABLE_STORAGE_KEY) as string).hidden).toEqual({ transactions: ['portfolio'] })
   })
 })

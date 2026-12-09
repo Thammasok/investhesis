@@ -628,7 +628,7 @@ and design.
   write test-report.md. Run the full gate.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006]
-- status: backlog
+- status: review
 - size: L
 ```
 

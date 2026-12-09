@@ -99,7 +99,7 @@ describe('Playwright projects and placement', () => {
     const elsewhere = listed.filter((t) => t.project !== 'final' && (FINAL_SPECS as readonly string[]).includes(t.file))
 
     // Assert
-    expect([...FINAL_SPECS].sort()).toEqual(['i18n-perf.spec.ts', 'pf-perf.spec.ts', 'sl-perf.spec.ts', 'sr-perf.spec.ts', 'ut-perf.spec.ts', 'vc-perf.spec.ts', 'vcg-perf.spec.ts', 'vcm-perf.spec.ts', 'zz-api-logs.spec.ts'])
+    expect([...FINAL_SPECS].sort()).toEqual(['dt-perf.spec.ts', 'i18n-perf.spec.ts', 'pf-perf.spec.ts', 'sl-perf.spec.ts', 'sr-perf.spec.ts', 'ut-perf.spec.ts', 'vc-perf.spec.ts', 'vcg-perf.spec.ts', 'vcm-perf.spec.ts', 'zz-api-logs.spec.ts'])
     expect([...finalFiles].sort()).toEqual([...FINAL_SPECS].sort())
     expect(elsewhere).toEqual([])
     expect([...(finalProject.dependencies ?? [])].sort()).toEqual(['parallel', 'serial'])

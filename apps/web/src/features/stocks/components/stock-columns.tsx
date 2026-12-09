@@ -25,18 +25,19 @@ export function stockColumns({ names, showLists, hasActions }: { names: Record<'
     }),
     col.display({
       id: 'ticker',
-      size: 120,
+      size: 104,
       enableHiding: false,
       header: () => <Head column="ticker" />,
       ...cell((stock) => <TickerCell stock={stock} />),
       meta: { cellClassName: 'font-medium tabular-nums' },
     }),
     col.display({
+      // Star + Ticker + Name = 296 px, under half of the 608 px box at 640 px (FR-005).
       id: 'name',
-      size: 224,
+      size: 136,
       header: () => <Head column="name" />,
       ...cell((stock) => (
-        <span className="block max-w-56 truncate" title={stock.name}>
+        <span className="block max-w-full truncate" title={stock.name}>
           {stock.name}
         </span>
       )),

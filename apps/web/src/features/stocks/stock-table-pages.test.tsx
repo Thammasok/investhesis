@@ -136,7 +136,7 @@ describe('the stock table columns (data-tables FR-004, FR-008, FR-009)', () => {
   it('TC-U-2130 Star, Ticker and Name are pinned from 640 px; below it only Star and Ticker', async () => {
     renderApp('/stocks', api(many(3)))
     await screen.findByRole('table')
-    expect([head('Favorite').style.insetInlineStart, head('Ticker').style.insetInlineStart, head('Name').style.insetInlineStart]).toEqual(['0px', '56px', '176px'])
+    expect([head('Favorite').style.insetInlineStart, head('Ticker').style.insetInlineStart, head('Name').style.insetInlineStart]).toEqual(['0px', '56px', '160px'])
     expect(head('Market').style.position).toBe('')
   })
 

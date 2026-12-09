@@ -12,7 +12,8 @@
   ],
   "apps/web/src/features/concentration/": [
     "hc-concentration*",
-    "sfe-concentration*"
+    "sfe-concentration*",
+    "dt-*"
   ],
   "apps/web/src/features/exports/": [
     "sfe-export*"
@@ -21,17 +22,20 @@
     "fs-*"
   ],
   "apps/web/src/features/imports/": [
-    "sl-import*"
+    "sl-import*",
+    "dt-*"
   ],
   "apps/web/src/features/lists/": [
-    "sl-lists*"
+    "sl-lists*",
+    "dt-*"
   ],
   "apps/web/src/features/stock-filters/": [
     "sfe-*"
   ],
   "apps/web/src/features/stocks/": [
     "sl-stocks*",
-    "hc-holdings*"
+    "hc-holdings*",
+    "dt-*"
   ],
   "apps/web/src/features/relations/": [
     "sr-entries*",
@@ -129,7 +133,8 @@
   ],
   "apps/web/src/features/transactions/": [
     "ss-*",
-    "pc-*"
+    "pc-*",
+    "dt-*"
   ],
   "apps/api/src/modules/transactions/": [
     "ss-*",
@@ -143,11 +148,15 @@
   ],
   "apps/web/src/features/portfolios/": [
     "pf-*",
-    "pc-*"
+    "pc-*",
+    "dt-*"
   ],
   "apps/api/src/modules/portfolios/": [
     "pf-portfolios*",
     "pf-privacy*",
     "pc-*"
+  ],
+  "apps/web/src/components/data-table/": [
+    "dt-*"
   ]
 }

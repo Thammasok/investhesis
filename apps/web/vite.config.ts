@@ -19,6 +19,7 @@ const TIMING_FILES = [
   'src/features/stock-filters/filter-toolbar.test.tsx',
   'src/features/stocks/stocks-page.test.tsx',
   'src/features/stocks/stock-table-timing.test.tsx',
+  'src/features/stocks/stock-table-timing-cases.test.tsx',
   'src/features/theses/thesis-cases-page.test.tsx',
   'src/features/theses/thesis-section.test.tsx',
 ]

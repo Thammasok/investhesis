@@ -22,7 +22,8 @@ export function AppLayout() {
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar user={user} />
-        <SidebarInset>
+        {/* min-w-0: a flex item never shrinks below its content, so a wide table would widen the page (data-tables FR-002); the table scrolls in its own box instead. */}
+        <SidebarInset className="min-w-0">
           <header className="flex h-16 shrink-0 items-center gap-2">
             <div className="flex items-center gap-2 px-4">
               <SidebarTrigger className="-ml-1" />
