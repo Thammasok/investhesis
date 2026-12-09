@@ -29,3 +29,12 @@ export const revalidateOnSubmitOrPathChange: ShouldRevalidateFunction = ({
  */
 export const revalidateOnSubmitWhenOnline: ShouldRevalidateFunction = (args) =>
   args.formMethod && typeof navigator !== 'undefined' && navigator.onLine === false ? false : revalidateOnSubmitOrPathChange(args)
+
+/**
+ * For a page whose own `revalidate()` (a Retry button) must keep working: only a change of the query string, with no
+ * form and the same path, reads nothing. The stock page keeps its trade table's sort and page in the query
+ * (`tsort`, `tdir`, `tpage`), which the browser applies by itself (data-tables NFR-001). A `revalidate()` call has the
+ * same address on both sides, so it still re-reads.
+ */
+export const revalidateUnlessQueryOnly: ShouldRevalidateFunction = ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }) =>
+  !formMethod && currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate

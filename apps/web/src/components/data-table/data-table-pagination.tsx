@@ -32,7 +32,8 @@ export function DataTablePagination({ rowCount, pageIndex, pageSize, onPageChang
   const [status, setStatus] = useState('')
   const pageCount = pageCountOf(rowCount, pageSize)
 
-  if (pageCount <= 1) return <p className="text-sm tabular-nums text-muted-foreground">{countLabel}</p>
+  // An empty label (a card that already shows its count in the title) leaves nothing to draw for one page.
+  if (pageCount <= 1) return countLabel === '' ? null : <p className="text-sm tabular-nums text-muted-foreground">{countLabel}</p>
 
   const from = pageIndex * pageSize + 1
   const to = Math.min(rowCount, (pageIndex + 1) * pageSize)

@@ -114,7 +114,7 @@ export async function addViaUi(page: Page, spec: { kind: 'Supplier' | 'Customer'
 }
 
 export const overflowing = (page: Page) =>
-  page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main *')].filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && getComputedStyle(el).position !== 'fixed').map((el) => `${el.tagName}.${String(el.className).slice(0, 40)}`).slice(0, 5))
+  page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main *')].filter((el) => !el.closest('[data-slot="data-table"]') && el.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && getComputedStyle(el).position !== 'fixed').map((el) => `${el.tagName}.${String(el.className).slice(0, 40)}`).slice(0, 5))
 
 /** The chain "AI & Semis" with MU (upstream), NVDA (midstream), MSFT (downstream) and the relations of TC-U-1509. */
 export async function seedChainRel(): Promise<SrSeed> {

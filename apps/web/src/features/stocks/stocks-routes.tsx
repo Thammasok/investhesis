@@ -3,7 +3,7 @@ import { favoriteRoute } from '@/features/favorites/favorite-route'
 import type { ApiClient } from '@/lib/api-client'
 import type { RouteHandle } from '@/routers/route-handle'
 import { STOCK_ROUTE_ID } from '@/routers/route-ids'
-import { revalidateOnSubmitOrPathChange } from '@/routers/should-revalidate'
+import { revalidateOnSubmitOrPathChange, revalidateUnlessQueryOnly } from '@/routers/should-revalidate'
 import type { Stock } from './types'
 
 /**
@@ -43,6 +43,8 @@ export function stocksRoutes(api: ApiClient): RouteObject {
         handle: {
           crumb: (params, stock) => (stock as Stock | undefined)?.ticker ?? params.id ?? '',
         } satisfies RouteHandle,
+        // A change of the trade table's sort or page (the query) reads nothing; Retry and every save still do.
+        shouldRevalidate: revalidateUnlessQueryOnly,
         // The stock page's fetchers post to the last route that adds to the path (this one, not the
         // pathless layout below), so the page's action is attached here; `edit` has its own.
         lazy: async () => {
@@ -52,6 +54,7 @@ export function stocksRoutes(api: ApiClient): RouteObject {
         children: [
           {
             // Pathless layout: the stock page, with Edit as a dialog in its outlet.
+            shouldRevalidate: revalidateUnlessQueryOnly,
             lazy: async () => {
               const [{ createStockDetailLoader }, view] = await Promise.all([
                 data(),

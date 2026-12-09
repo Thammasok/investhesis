@@ -4,7 +4,7 @@ import { useFetcher } from 'react-router'
 import { toast } from 'sonner'
 import type { Transaction } from '@investhesis/domain'
 import type { TransactionActionResult } from '../transaction-actions'
-import { TransactionsContext, type TransactionsState } from '../transactions-context'
+import { TransactionsContext, type FocusRequest, type TransactionsState } from '../transactions-context'
 import { TransactionDeleteDialog } from './transaction-delete-dialog'
 import { TransactionDialog, type TransactionSaved } from './transaction-dialog'
 import type { PortfolioChoice, TransactionLog } from '../types'
@@ -28,15 +28,6 @@ type Props = {
  */
 const UNDO_MS = 5000
 const menuSelector = (id: string) => `[data-transaction-menu="${CSS.escape(id)}"]`
-
-/** The menu button of one trade; the table and the stacked list are both in the page, and only one is shown. */
-function menuButton(selector: string): HTMLElement | null {
-  const buttons = Array.from(document.querySelectorAll<HTMLElement>(selector))
-  return buttons.find((el) => el.getClientRects().length > 0) ?? buttons[0] ?? null
-}
-
-/** Where focus goes once the re-read list shows the outcome of a save or a delete. */
-type FocusRequest = { kind: 'menu'; id: string; staleUpdatedAt?: string } | { kind: 'removed'; id: string; neighbour: string | null }
 
 export function TransactionsPanel({ stock, transactions, portfolios: portfolioRead, children, onCount }: Props) {
   const [portfolios, setPortfolios] = useState<PortfolioChoice[]>([])
@@ -94,28 +85,11 @@ export function TransactionsPanel({ stock, transactions, portfolios: portfolioRe
     else toast.error(t('shares:results.restoreFailed'))
   }, [restoreFetcher.data, t])
 
-  // The list is re-read after every action, which remounts the rows: place focus once the outcome is on screen.
-  useEffect(() => {
-    const request = focusRequest.current
-    if (!request || !state.log) return
-    const list = state.log.transactions
-    if (request.kind === 'menu') {
-      const saved = list.find((e) => e.id === request.id)
-      if (!saved || saved.updatedAt === request.staleUpdatedAt) return
-      menuButton(menuSelector(request.id))?.focus()
-    } else {
-      if (list.some((e) => e.id === request.id)) return
-      const target = request.neighbour ? menuButton(menuSelector(request.neighbour)) : document.querySelector<HTMLElement>('[data-transactions-heading]')
-      target?.focus()
-    }
-    focusRequest.current = null
-  }, [state.log])
-
   const returnFocus = useCallback((event: Event) => {
     event.preventDefault()
     if (skipReturn.current) return
     const from = opener.current
-    const target = typeof from === 'string' ? menuButton(from) : from
+    const target = typeof from === 'string' ? document.querySelector<HTMLElement>(from) : from
     target?.focus()
   }, [])
 
@@ -129,12 +103,10 @@ export function TransactionsPanel({ stock, transactions, portfolios: portfolioRe
     skipReturn.current = false
     setEntryDialog({ open: true, mode: 'edit', entry })
   }
-  const onDelete = (entry: Transaction) => {
+  const onDelete = (entry: Transaction, neighbour: string | null) => {
     opener.current = menuSelector(entry.id)
     skipReturn.current = false
-    const i = entries.findIndex((e) => e.id === entry.id)
-    const neighbour = entries[i + 1] ?? entries[i - 1] ?? null
-    setDeleting({ open: true, entry, neighbour: neighbour?.id ?? null })
+    setDeleting({ open: true, entry, neighbour })
   }
 
   const saved = (result: TransactionSaved) => {
@@ -161,7 +133,7 @@ export function TransactionsPanel({ stock, transactions, portfolios: portfolioRe
   }
 
   return (
-    <TransactionsContext.Provider value={{ state, portfolios, stock, onAdd, onEdit, onDelete }}>
+    <TransactionsContext.Provider value={{ state, portfolios, stock, onAdd, onEdit, onDelete, focusRequest }}>
       {children}
       <TransactionDialog
         mode={entryDialog.mode}

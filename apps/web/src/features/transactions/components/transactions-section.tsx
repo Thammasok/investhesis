@@ -1,185 +1,32 @@
-import { ArrowDownIcon, ArrowUpIcon, EllipsisIcon, Loader2Icon, PencilIcon, PlusIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useRevalidator } from 'react-router'
-import { MAX_TRANSACTIONS_PER_STOCK, parseDecimal, type Transaction } from '@investhesis/domain'
+import { useRevalidator, useSearchParams } from 'react-router'
+import { MAX_TRANSACTIONS_PER_STOCK } from '@investhesis/domain'
+import { ColumnsMenu } from '@/components/data-table/columns-menu'
+import { setPageSize as storePageSize, type PageSize } from '@/components/data-table/data-table-store'
+import { clampPage } from '@/components/data-table/page-address'
+import { pageNoteText } from '@/components/data-table/page-note'
+import { useDataTablePrefs } from '@/components/data-table/use-data-table'
+import { AddressNotes } from '@/features/stock-filters/address-notes'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { isLanguage } from '@/i18n/i18n'
-import { formatDay } from '@/lib/format-date'
-import { formatMoney, formatShares, formatUnitMoney } from '@/lib/number-format'
 import { useTransactions } from '../transactions-context'
+import { nextTxSort, readTxView, sortTransactions, txPairs, type TxSortColumn, type TxSortState } from '../transactions-sort'
+import { useTransactionsTable } from '../use-transactions-table'
+import { TransactionsTable } from './transactions-table'
 
-
-function useRowText() {
-  const { t, i18n } = useTranslation('shares')
-  const lng = isLanguage(i18n.language) ? i18n.language : 'en'
-  const when = (e: Transaction) => (e.time ? t('dateTime', { date: formatDay(e.date, lng), time: e.time }) : formatDay(e.date, lng))
-  const value = (e: Transaction) => {
-    const shares = parseDecimal(e.shares, 4)
-    const price = parseDecimal(e.price, 4)
-    return shares === null || price === null ? '—' : formatMoney(shares * price, 8, e.currency)
-  }
-  return { t, when, value, day: (e: Transaction) => formatDay(e.date, lng) }
-}
-
-function TypeBadge({ type }: { type: Transaction['type'] }) {
-  const { t } = useTranslation('shares')
-  const Icon = type === 'sell' ? ArrowUpIcon : ArrowDownIcon
-  return (
-    // Pale chips with dark text: buy emerald, sell red.
-    <Badge className={type === 'buy' ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}>
-      <Icon className="size-3" aria-hidden="true" />
-      {t(`types.${type}`)}
-    </Badge>
-  )
-}
-
-function Opening() {
-  const { t } = useTranslation('shares')
-  return (
-    <Badge variant="outline" className="border-muted-foreground">
-      {t('section.openingBalance')}
-    </Badge>
-  )
-}
-
-/** The row menu: Edit and Delete… open the panel's dialogs. */
-function RowMenu({ entry }: { entry: Transaction }) {
-  const { t, day } = useRowText()
-  const { onEdit, onDelete } = useTransactions()
-  // A dialog opened from an item puts focus back on the trigger when the menu closes; the panel decides instead.
-  const chose = useRef(false)
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          data-transaction-menu={entry.id}
-          aria-label={t('section.menuLabel', { type: t(`types.${entry.type}`), date: day(entry) })}
-        >
-          <EllipsisIcon aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        onCloseAutoFocus={(event) => {
-          if (chose.current) event.preventDefault()
-          chose.current = false
-        }}
-      >
-        <DropdownMenuItem
-          onSelect={() => {
-            chose.current = true
-            onEdit(entry)
-          }}
-        >
-          <PencilIcon aria-hidden="true" />
-          {t('section.edit')}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          variant="destructive"
-          onSelect={() => {
-            chose.current = true
-            onDelete(entry)
-          }}
-        >
-          <Trash2Icon aria-hidden="true" />
-          {t('section.delete')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-function Rows({ entries, ticker, names, showPortfolio }: { entries: readonly Transaction[]; ticker: string; names: ReadonlyMap<string, string>; showPortfolio: boolean }) {
-  const { t, when, value, day } = useRowText()
-  return (
-    <>
-      {/* Below sm: stacked rows. */}
-      <ul className="sm:hidden">
-        {entries.map((e) => (
-          <li
-            key={e.id}
-            aria-label={t('section.rowLabel', { type: t(`types.${e.type}`), shares: formatShares(e.shares) ?? e.shares, price: formatUnitMoney(e.price, e.currency) ?? e.price, date: day(e) })}
-            className="flex flex-col gap-1 border-b py-3 last:border-b-0"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex flex-wrap items-center gap-2">
-                <TypeBadge type={e.type} />
-                {e.openingBalance ? <Opening /> : null}
-                <span className="text-sm whitespace-nowrap">{when(e)}</span>
-              </span>
-              <RowMenu entry={e} />
-            </div>
-            {showPortfolio && names.get(e.portfolioId) ? <p className="text-sm text-muted-foreground wrap-anywhere">{names.get(e.portfolioId)}</p> : null}
-            <p className="text-sm tabular-nums wrap-anywhere">
-              {formatShares(e.shares)} × {formatUnitMoney(e.price, e.currency)} = {value(e)}
-            </p>
-            {e.fee ? <p className="text-sm text-muted-foreground tabular-nums">{t('columns.fee')} {formatUnitMoney(e.fee, e.currency)}</p> : null}
-            {e.note ? <p className="text-sm whitespace-pre-wrap wrap-anywhere">{e.note}</p> : null}
-          </li>
-        ))}
-      </ul>
-      {/* From sm: a table, scrolling inside the card so the page never scrolls sideways. */}
-      <div className="hidden overflow-x-auto sm:block">
-        <Table>
-          <TableCaption className="sr-only">{t('section.caption', { ticker })}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">{t('columns.date')}</TableHead>
-              <TableHead scope="col">{t('columns.type')}</TableHead>
-              {showPortfolio ? <TableHead scope="col">{t('columns.portfolio')}</TableHead> : null}
-              <TableHead scope="col" className="text-right">{t('columns.shares')}</TableHead>
-              <TableHead scope="col" className="text-right">{t('columns.price')}</TableHead>
-              <TableHead scope="col" className="text-right">{t('columns.fee')}</TableHead>
-              <TableHead scope="col" className="text-right">{t('columns.value')}</TableHead>
-              <TableHead scope="col">{t('columns.note')}</TableHead>
-              <TableHead scope="col"><span className="sr-only">{t('columns.actions')}</span></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {entries.map((e) => (
-              <TableRow key={e.id}>
-                <TableCell className="whitespace-nowrap">{when(e)}</TableCell>
-                <TableCell>
-                  <span className="flex flex-wrap items-center gap-1">
-                    <TypeBadge type={e.type} />
-                    {e.openingBalance ? <Opening /> : null}
-                  </span>
-                </TableCell>
-                {showPortfolio ? <TableCell className="max-w-40 whitespace-nowrap wrap-anywhere">{names.get(e.portfolioId) ?? '—'}</TableCell> : null}
-                <TableCell className="text-right tabular-nums">{formatShares(e.shares)}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatUnitMoney(e.price, e.currency)}</TableCell>
-                <TableCell className="text-right tabular-nums">{e.fee ? formatUnitMoney(e.fee, e.currency) : '—'}</TableCell>
-                <TableCell className="text-right tabular-nums">{value(e)}</TableCell>
-                <TableCell className="max-w-64 whitespace-pre-wrap wrap-anywhere">{e.note ?? '—'}</TableCell>
-                <TableCell>
-                  <RowMenu entry={e} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </>
-  )
-}
 
 const ALL = '__all__'
 
 /** The Transactions card: the log newest first, an empty state, and a note at the limit. */
 export function TransactionsSection() {
   const { t } = useTranslation(['shares', 'common'])
-  const { state, stock, portfolios, onAdd } = useTransactions()
+  const { state, stock, portfolios, onAdd, focusRequest } = useTransactions()
+  const { i18n } = useTranslation()
   const revalidator = useRevalidator()
   const titleId = useId()
   const all = state.log?.transactions ?? []
@@ -190,7 +37,87 @@ export function TransactionsSection() {
   // Another stock starts at All portfolios again: a choice made for stock A is gone when A is opened later.
   if (pick.stockId !== stock.id) setPick({ stockId: stock.id, id: ALL })
   const picked = pick.stockId === stock.id && spans && all.some((e) => e.portfolioId === pick.id) ? pick.id : ALL
-  const entries = picked === ALL ? all : all.filter((e) => e.portfolioId === picked)
+  const entries = useMemo(() => (picked === ALL ? all : all.filter((e) => e.portfolioId === picked)), [all, picked])
+  const ready = state.status === 'ready'
+
+  // Sort and page live in the address (`tsort`, `tdir`, `tpage`), written with `replace` (data-tables ADR-003, P-6).
+  const [params, setParams] = useSearchParams()
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the notes are worded when read, so a language switch reads again
+  const view = useMemo(() => readTxView(params), [params, i18n.language])
+  const { pageSize } = useDataTablePrefs('transactions')
+  const sorted = useMemo(() => sortTransactions(entries, view.sort), [entries, view.sort])
+  const write = useCallback(
+    (change: (current: { sort: TxSortState; page: number }) => { sort: TxSortState; page: number }) => {
+      const now = readTxView(params)
+      const next = change({ sort: now.sort, page: now.page })
+      const out = new URLSearchParams(params)
+      for (const name of ['tsort', 'tdir', 'tpage']) out.delete(name)
+      for (const [name, value] of txPairs(next.sort, next.page)) out.append(name, value)
+      // The same address is no navigation (and would read the page again).
+      if (out.toString() !== params.toString()) setParams(out, { replace: true, preventScrollReset: true })
+    },
+    [params, setParams],
+  )
+  const setPage = useCallback((page: number) => write((c) => ({ ...c, page: Math.max(1, Math.floor(page)) })), [write])
+  const onSort = useCallback((column: TxSortColumn) => write((c) => ({ sort: nextTxSort(c.sort, column), page: 1 })), [write])
+
+  // The page the address asks for, checked against the rows (a page past the end shows the last, with a note unless the
+  // rows shrank through the investor's own delete, when the address follows with none; FR-015).
+  const rows = ready ? sorted.length : 0
+  const [seenRows, setSeenRows] = useState(rows)
+  const shrank = rows < seenRows
+  if (seenRows !== rows) setSeenRows(rows)
+  const [followed, setFollowed] = useState<number | null>(null)
+  const clamped = ready ? clampPage(view.page, rows, pageSize, shrank || followed === view.page) : { pageIndex: 0, note: null, rewrite: null }
+  if (clamped.rewrite !== null && followed !== view.page) setFollowed(view.page)
+  const rewrite = clamped.rewrite
+  useEffect(() => {
+    if (rewrite !== null) setPage(rewrite)
+  }, [rewrite, setPage])
+  const notes = useMemo(() => (clamped.note ? [...view.notes, pageNoteText(clamped.note)] : view.notes), [view.notes, clamped.note])
+  const pagination = useMemo(() => ({ pageIndex: clamped.pageIndex, pageSize }), [clamped.pageIndex, pageSize])
+  const setSize = (size: PageSize) => {
+    setPage(1)
+    storePageSize(size)
+  }
+  const neighbourOf = useCallback(
+    (id: string) => {
+      const at = sorted.findIndex((e) => e.id === id)
+      return (sorted[at + 1] ?? sorted[at - 1])?.id ?? null
+    },
+    [sorted],
+  )
+  const table = useTransactionsTable({ rows: sorted, showPortfolio: spans, pagination })
+  const prefs = useDataTablePrefs('transactions')
+
+  // The log is re-read after every action, which remounts the rows: place focus once the outcome is on screen, moving
+  // to the trade's page first when it is on another one (FR-025).
+  useEffect(() => {
+    const request = focusRequest.current
+    if (!request || state.status !== 'ready') return
+    const list = state.log.transactions
+    let target: string | null
+    if (request.kind === 'menu') {
+      const saved = list.find((e) => e.id === request.id)
+      if (!saved || saved.updatedAt === request.staleUpdatedAt) return
+      target = request.id
+    } else {
+      if (list.some((e) => e.id === request.id)) return
+      target = request.neighbour
+    }
+    if (target !== null) {
+      const at = sorted.findIndex((e) => e.id === target)
+      if (at >= 0) {
+        const want = Math.floor(at / pageSize)
+        if (want !== clamped.pageIndex) {
+          setPage(want + 1)
+          return
+        }
+        document.querySelector<HTMLElement>(`[data-transaction-menu="${CSS.escape(target)}"]`)?.focus()
+      }
+    } else document.querySelector<HTMLElement>('[data-transactions-heading]')?.focus()
+    focusRequest.current = null
+  })
   const full = all.length >= MAX_TRANSACTIONS_PER_STOCK
   const addDisabled = state.status !== 'ready' || full
   return (
@@ -207,9 +134,17 @@ export function TransactionsSection() {
           ) : null}
         </CardTitle>
         {state.status === 'ready' && all.length > 0 ? (
-          <CardAction className="flex items-center gap-2">
+          <CardAction className="flex flex-wrap items-center justify-end gap-2">
+            <ColumnsMenu table={table} onReset={prefs.resetHidden} />
             {spans ? (
-              <Select value={picked} onValueChange={(id) => setPick({ stockId: stock.id, id })}>
+              <Select
+                value={picked}
+                onValueChange={(id) => {
+                  setPick({ stockId: stock.id, id })
+                  // Another portfolio is another list of trades: start at its first page.
+                  setPage(1)
+                }}
+              >
                 <SelectTrigger size="sm" className="w-44" aria-label={t('shares:section.showFrom')}>
                   <SelectValue />
                 </SelectTrigger>
@@ -270,7 +205,22 @@ export function TransactionsSection() {
             {entries.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('shares:section.noneIn', { portfolio: names.get(picked) ?? '' })}</p>
             ) : (
-              <Rows entries={entries} ticker={stock.ticker} names={names} showPortfolio={spans} />
+              <>
+                <AddressNotes notes={notes} />
+                <TransactionsTable
+                  table={table}
+                  ticker={stock.ticker}
+                  rowCount={sorted.length}
+                  sort={view.sort}
+                  onSort={onSort}
+                  names={names}
+                  neighbourOf={neighbourOf}
+                  pagination={pagination}
+                  onPageChange={setPage}
+                  onPageSizeChange={setSize}
+                  countLabel=""
+                />
+              </>
             )}
             {full ? <p className="text-sm text-muted-foreground">{t('shares:section.limit', { limit: MAX_TRANSACTIONS_PER_STOCK })}</p> : null}
           </>

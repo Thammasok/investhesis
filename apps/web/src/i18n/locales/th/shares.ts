@@ -41,7 +41,7 @@ export default {
     "menuLabel": "การดำเนินการสำหรับรายการ{{type}}วันที่ {{date}}",
     "edit": "แก้ไข",
     "delete": "ลบ…",
-    "rowLabel": "{{type}} {{shares}} หุ้น ราคา {{price}} วันที่ {{date}}"
+    "sortBy": "เรียงตาม{{column}}"
   },
   "columns": {
     "date": "วันที่",

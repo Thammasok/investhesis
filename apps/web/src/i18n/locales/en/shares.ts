@@ -44,7 +44,7 @@ export default {
     "menuLabel": "Actions for {{type}} on {{date}}",
     "edit": "Edit",
     "delete": "Delete…",
-    "rowLabel": "{{type}} {{shares}} shares at {{price}} on {{date}}"
+    "sortBy": "Sort by {{column}}"
   },
   "columns": {
     "date": "Date",

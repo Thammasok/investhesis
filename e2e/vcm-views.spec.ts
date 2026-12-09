@@ -148,12 +148,13 @@ test.describe('Graph actions, description clamp, empty states and history', () =
     // The move re-reads the chains and redraws the canvas; focus the node again until it keeps focus.
     await settled(page)
     const aapl = gview(page).getByRole('link', { name: /^AAPL/ })
+    // Focus and Enter retry together: a redraw between the two (under load) drops the focus, so one press is not enough.
     await expect(async () => {
       await aapl.focus()
       await expect(aapl).toBeFocused({ timeout: 1000 })
-    }).toPass()
-    await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(new RegExp(`/stocks/${seed.stocks['AAPL']?.id}`))
+      await page.keyboard.press('Enter')
+      await expect(page).toHaveURL(new RegExp(`/stocks/${seed.stocks['AAPL']?.id}`), { timeout: 2000 })
+    }).toPass({ timeout: 30_000 })
     await page.getByRole('link', { name: /Oil & Gas/ }).click()
     await expect(page).toHaveURL(new RegExp(`chain=${seed.id[VCM.oil]}`))
     await page.setViewportSize({ width: 700, height: 900 })

@@ -436,7 +436,7 @@ unit:
   replacements. Covers FR-001..FR-015 and FR-022..FR-026 for /stocks/:id.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: review
 - size: L
 ```
 
