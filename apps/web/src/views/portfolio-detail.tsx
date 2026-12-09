@@ -19,18 +19,20 @@ import { PORTFOLIO_SCOPE, stocksInScope } from '@/features/stock-filters/scope'
 import { useStockFilters } from '@/features/stock-filters/use-stock-filters'
 import { CurrencyMark } from '@/features/portfolios/components/currency-mark'
 import { PortfolioHoldingsTable } from '@/features/portfolios/components/portfolio-holdings-table'
+import { PortfolioPanel } from '@/features/portfolios/components/portfolio-panel'
 import { PortfolioMenu } from '@/features/portfolios/components/portfolio-menu'
 import type { PortfolioPageData } from '@/features/portfolios/portfolios-data'
 import { cardFigures, DEFAULT_DETAIL_SORT, defaultDetailDirection, holdingRows, nextDetailSort, readDetailSort, sortRows, type DetailSort } from '@/features/portfolios/portfolios-model'
 import { usePortfolioActions } from '@/features/portfolios/use-portfolio-actions'
 import { formatMoney } from '@/lib/number-format'
 
-// `page` is carried like the sort: the filters drop it (back to page 1) on every change of search or filter.
-const KEEP = ['sort', 'dir', 'page'] as const
+// `page` is carried like the sort: the filters drop it (back to page 1) on every change of search or filter. The trades
+// card's own sort and page (`tsort`, `tdir`, `tpage`) are carried too: a filter change must not lose them.
+const KEEP = ['sort', 'dir', 'page', 'tsort', 'tdir', 'tpage'] as const
 
 export function Component() {
   const { t } = useTranslation('portfolios')
-  const { portfolio, portfolios, stocks, settings } = useLoaderData() as PortfolioPageData
+  const { portfolio, portfolios, stocks, settings, trades } = useLoaderData() as PortfolioPageData
   const rate = settings.usdThbRate
   const [params] = useSearchParams()
   const actions = usePortfolioActions({ portfolios, stay: true })
@@ -97,11 +99,15 @@ export function Component() {
           </>
         }
       />
+      {/* Holdings or trades: a sold-out portfolio still has its trades to show; only a portfolio with neither is empty. */}
+      {rows.length > 0 || portfolio.transactions > 0 ? <PortfolioPanel rows={rows} trades={trades} portfolio={{ id: portfolio.id, name: portfolio.name }} /> : null}
       {rows.length === 0 ? (
-        <Card className="items-center gap-2 py-12 text-center">
-          <h2 className="font-heading text-lg font-semibold">{t('detail.empty.title', { name: portfolio.name })}</h2>
-          <p className="text-sm text-muted-foreground">{t('detail.empty.body')}</p>
-        </Card>
+        portfolio.transactions === 0 ? (
+          <Card className="items-center gap-2 py-12 text-center">
+            <h2 className="font-heading text-lg font-semibold">{t('detail.empty.title', { name: portfolio.name })}</h2>
+            <p className="text-sm text-muted-foreground">{t('detail.empty.body')}</p>
+          </Card>
+        ) : null
       ) : (
         <>
           <AddressNotes notes={[...filters.notes, ...pageNotes]} />

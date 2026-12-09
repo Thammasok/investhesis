@@ -29,9 +29,9 @@ describe('TC-U-2223 the production build keeps Recharts in the lazy ring chunk',
 
   it('TC-U-2223 only a portfolio-ring chunk holds Recharts', () => {
     const holders = js().filter((f) => RECHARTS.test(readFileSync(f, 'utf8'))).map((f) => f.split('/').pop()!)
-    // Zero until the ring card (T-004) imports load-ring.ts; from then on exactly one, and TC-U-2224 requires it.
-    expect(holders.length).toBeLessThanOrEqual(1)
-    for (const h of holders) expect(h).toMatch(/^portfolio-ring-.*\.js$/)
+    // The portfolio page (T-006) reaches load-ring.ts, so the ring chunk exists, and nothing else holds Recharts.
+    expect(holders).toHaveLength(1)
+    expect(holders[0]).toMatch(/^portfolio-ring-.*\.js$/)
   })
 
   it('TC-U-2223 the entry chunk grows by at most 2 KB gzip', () => {

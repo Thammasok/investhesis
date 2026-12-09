@@ -39,6 +39,8 @@ export class StubApi {
     this.on('PUT /stocks/:id/favorite', (request: Request) => ({ id: request.params?.['id'], favorite: (request.body as { favorite: boolean }).favorite }))
     // Unless a test scripts it, a stock has no trades and is not held.
     this.on('GET /stocks/:id/transactions', { position: EMPTY_POSITION, heldUnknown: false, transactions: [] })
+    // Unless a test scripts it, a portfolio has no trades (the page streams them in next to its other reads).
+    this.on('GET /portfolios/:id/transactions', { transactions: [] })
     // Unless a test scripts it, a stock has no relations (so a page test does not meet a second failed section).
     this.on('GET /stocks/:id/relations', { parties: {}, relations: [], watchPoints: [] })
     // Unless a test scripts it, the investor has no relations between stocks (the /chains loader reads them with the page).

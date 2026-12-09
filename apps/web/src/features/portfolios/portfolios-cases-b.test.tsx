@@ -57,11 +57,13 @@ describe('TC-C-1903..1907 the detail page', () => {
     expect(screen.getByText('USD rows have no weight: no USD/THB rate.')).toBeInTheDocument()
   })
 
-  it('TC-C-1906 a stock sold out in this portfolio is not listed; the page shows the empty state', async () => {
+  it('TC-C-1906 a stock sold out in this portfolio is not listed; the page shows the Weights card with nothing held (v1.2 FR-008)', async () => {
     renderApp('/portfolios/sbito', api([dime, sbito]))
     await screen.findByRole('heading', { level: 1, name: 'SBITO' })
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
-    expect(screen.getByText('Nothing held in SBITO')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Stocks held in SBITO' })).not.toBeInTheDocument()
+    // Before v1.2 the page showed the empty card here; a portfolio with trades now shows its Weights and Trades cards.
+    expect(await screen.findByText('Nothing held in this portfolio')).toBeInTheDocument()
+    expect(screen.queryByText('Nothing held in SBITO')).not.toBeInTheDocument()
   })
 
   it('TC-C-1907 sort by shares, cost basis and ticker writes the address; search narrows; no request', async () => {

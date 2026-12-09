@@ -567,7 +567,7 @@ unit:
   Covers FR-001, FR-008 (panel rules), FR-013 and NFR-005.
 - agent: react-vite-developer
 - depends_on: [T-004, T-005]
-- status: backlog
+- status: review
 - size: S
 ```
 
