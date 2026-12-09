@@ -599,7 +599,7 @@ unit:
   the a11y and responsive walkers (DT_STATES).
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: review
 - size: M
 ```
 
