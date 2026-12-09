@@ -30,6 +30,16 @@
             "name": "@xyflow/system",
             "allowTypeImports": true,
             "message": "Use @xyflow/react from the graph files; the model may use `import type`."
+          },
+          {
+            "name": "recharts",
+            "allowTypeImports": true,
+            "message": "Recharts is imported (as a value) only by components/ui/chart.tsx and features/portfolios/components/ring/portfolio-ring.tsx; the model may use `import type`."
+          },
+          {
+            "name": "@/components/ui/chart",
+            "allowTypeImports": true,
+            "message": "The shadcn chart is imported (as a value) only by features/portfolios/components/ring/portfolio-ring.tsx, so Recharts stays in the lazy ring chunk."
           }
         ],
         "patterns": [
@@ -68,6 +78,15 @@
         "src/features/chains/graph/stage-group-node.tsx",
         "src/features/chains/graph/stock-node.tsx",
         "src/test/react-flow-shims.test.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "src/components/ui/chart.tsx",
+        "src/features/portfolios/components/ring/portfolio-ring.tsx"
       ],
       "rules": {
         "no-restricted-imports": "off"

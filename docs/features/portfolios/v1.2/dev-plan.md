@@ -259,7 +259,7 @@ unit:
   Covers NFR-002 and OQ-1.
 - agent: react-vite-developer
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
 ```
 
