@@ -66,7 +66,7 @@ Every test title starts with its id. E2E specs are named `pw-*` and the report c
   Covers FR-009, NFR-003 (API part) and NFR-006.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -168,7 +168,7 @@ transaction.
   Covers FR-011 (sort rules), OQ-3.
 - agent: react-vite-developer
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -259,7 +259,7 @@ unit:
   Covers NFR-002 and OQ-1.
 - agent: react-vite-developer
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -340,7 +340,7 @@ unit:
   NFR-004.
 - agent: react-vite-developer
 - depends_on: [T-003]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -466,7 +466,7 @@ unit:
   Covers FR-009 (web), FR-010 to FR-013, FR-014 (trade texts) and NFR-003 (sort/page).
 - agent: react-vite-developer
 - depends_on: [T-002]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -567,7 +567,7 @@ unit:
   Covers FR-001, FR-008 (panel rules), FR-013 and NFR-005.
 - agent: react-vite-developer
 - depends_on: [T-004, T-005]
-- status: review
+- status: done
 - size: S
 ```
 
@@ -649,7 +649,7 @@ unit:
   Save as docs/features/portfolios/v1.2/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -687,7 +687,7 @@ design, not on code.
     id, the commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007]
-- status: review
+- status: done
 - size: M
 ```
 
