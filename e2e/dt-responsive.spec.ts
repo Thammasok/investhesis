@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { boxOf, columnsButton, DT_STATES, headOf, openDt, pageOverflow, paginationOf, seedDt } from './lib/dt.ts'
+import { boxOf, holdingsBox, columnsButton, DT_STATES, headOf, openDt, pageOverflow, paginationOf, seedDt } from './lib/dt.ts'
 import { englishLeaks, switchInPlace } from './lib/i18n.ts'
 import { stateTests } from './lib/state-tests.ts'
 
@@ -56,17 +56,17 @@ test.describe('data tables at every width', () => {
 
   test('TC-E-2115: at 360 px the holdings are a table with Ticker pinned and Name scrolling, at 640 px Name is pinned too', async ({ page }) => {
     const seed = await seedDt({ stocks: 30, trades: 3 })
-    const sticky = (name: RegExp) => headOf(boxOf(page), name).evaluate((el) => getComputedStyle(el).position === 'sticky')
+    const sticky = (name: RegExp) => headOf(holdingsBox(page), name).evaluate((el) => getComputedStyle(el).position === 'sticky')
     await page.setViewportSize({ width: 360, height: 800 })
     await openDt(page, seed.user, `/portfolios/${seed.main.id}`)
     expect(await page.locator('ul.sm\\:hidden li').count()).toBe(0)
     expect([await sticky(/Ticker/), await sticky(/Name/)]).toEqual([true, false])
-    const first = await headOf(boxOf(page), /Ticker/).boundingBox()
-    await boxOf(page).evaluate((el) => {
+    const first = await headOf(holdingsBox(page), /Ticker/).boundingBox()
+    await holdingsBox(page).evaluate((el) => {
       el.scrollLeft = 150
       el.dispatchEvent(new Event('scroll'))
     })
-    expect(Math.abs(((await headOf(boxOf(page), /Ticker/).boundingBox())?.x ?? NaN) - first!.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(((await headOf(holdingsBox(page), /Ticker/).boundingBox())?.x ?? NaN) - first!.x)).toBeLessThanOrEqual(1)
     await page.setViewportSize({ width: 640, height: 800 })
     await expect.poll(() => sticky(/Name/)).toBe(true)
   })

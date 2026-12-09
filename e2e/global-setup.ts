@@ -63,6 +63,12 @@ async function warmUpVite() {
     const canvasModule = '/src/features/chains/graph/chain-graph.tsx'
     await page.evaluate((url) => import(/* @vite-ignore */ url).then(() => undefined), canvasModule).catch(() => undefined)
     await page.waitForLoadState('networkidle')
+    // The weights ring is a lazy chunk too (Recharts), reached only with holdings on screen: the same.
+    await page.goto(`${origin}/portfolios`)
+    await page.waitForLoadState('networkidle')
+    const ringModule = '/src/features/portfolios/components/ring/portfolio-ring.tsx'
+    await page.evaluate((url) => import(/* @vite-ignore */ url).then(() => undefined), ringModule).catch(() => undefined)
+    await page.waitForLoadState('networkidle')
     await page.goto(`${origin}/stocks/new`)
     await page.locator('#stock-exchange').waitFor()
     await page.getByRole('radio', { name: 'US', exact: true }).click()

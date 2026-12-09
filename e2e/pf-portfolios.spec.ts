@@ -61,7 +61,7 @@ test.describe('portfolio cards', () => {
     const { user, portfolios } = await seedPfA()
     await openPf(page, user, `/portfolios/${portfolios.Dime.id}`)
     await expect(h1(page)).toHaveText('Dime')
-    const table = page.getByRole('table')
+    const table = page.getByRole('table', { name: 'Stocks held in Dime' })
     await expect(table.getByText('AAPL')).toBeVisible()
     await expect(table.getByText('NVDA')).toHaveCount(0)
     await expect(table).toContainText('10')

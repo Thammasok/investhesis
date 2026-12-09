@@ -53,10 +53,17 @@ test('TC-E-2130: the last page of each paged table scrolls without a console err
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(m.text())
   })
-  for (const [path, param] of [['/stocks', 'page'], [`/portfolios/${seed.main.id}`, 'page'], [`/stocks/${seed.trader.id}`, 'tpage']] as const) {
+  // The portfolio page has two paged tables (the Trades card and the holdings), each with its own bar named by its caption.
+  const bars = (caption: RegExp | null) => (caption ? page.getByRole('navigation', { name: caption }) : paginationOf(page))
+  for (const [path, param, caption] of [
+    ['/stocks', 'page', null],
+    [`/portfolios/${seed.main.id}`, 'page', /^Pages of Stocks held in /],
+    [`/portfolios/${seed.main.id}`, 'tpage', /^Pages of Trades of /],
+    [`/stocks/${seed.trader.id}`, 'tpage', null],
+  ] as const) {
     await openDt(page, seed.user, `${path}?${param}=3`)
-    await paginationOf(page).getByRole('button', { name: 'First page' }).click()
-    await paginationOf(page).getByRole('button', { name: 'Last page' }).click()
+    await bars(caption).getByRole('button', { name: 'First page' }).click()
+    await bars(caption).getByRole('button', { name: 'Last page' }).click()
   }
   expect(problems.filter((p) => !/Failed to load resource/.test(p))).toEqual([])
 })

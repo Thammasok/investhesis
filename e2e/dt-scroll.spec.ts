@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { bodyRowsOf, boxOf, headOf, lefts, openDt, pageOverflow, scrollBoxTo, seedDt, LONG_NAME } from './lib/dt.ts'
+import { bodyRowsOf, boxOf, headOf, holdingsBox, lefts, openDt, pageOverflow, scrollBoxTo, seedDt, LONG_NAME } from './lib/dt.ts'
 import { apiAs, newUser, openSignedIn, pickFile, settled } from './lib/sl.ts'
 import { applyTheme } from './lib/vcg.ts'
 
@@ -42,10 +42,12 @@ test.describe('data tables: scrolling and pinning in a real browser', () => {
 
     await page.goto(`/portfolios/${seed.main.id}`)
     await settled(page)
-    expect([await isSticky('Ticker'), await isSticky(/Name/)]).toEqual([true, true])
+    // The portfolio page has the Trades card's table first: the holdings are the box named by their caption.
+    const holdingsSticky = (name: string | RegExp) => headOf(holdingsBox(page), name).evaluate((el) => getComputedStyle(el).position === 'sticky')
+    expect([await holdingsSticky('Ticker'), await holdingsSticky(/Name/)]).toEqual([true, true])
     await page.setViewportSize({ width: 639, height: 800 })
-    await expect.poll(() => isSticky(/Name/)).toBe(false)
-    expect(await isSticky('Ticker')).toBe(true)
+    await expect.poll(() => holdingsSticky(/Name/)).toBe(false)
+    expect(await holdingsSticky('Ticker')).toBe(true)
   })
 
   for (const scheme of ['light', 'dark'] as const) {

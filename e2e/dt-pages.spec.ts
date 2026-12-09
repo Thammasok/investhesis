@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { apiRequests, bodyRowsOf, boxOf, columnTexts, headOf, openDt, paginationOf, pickRowsPerPage, prefs, rowsPerPage, seedDt, sortBy, SIZES, STYLES, type DtSeed } from './lib/dt.ts'
+import { apiRequests, bodyRowsOf, boxOf, holdingsBox, columnTexts, headOf, openDt, paginationOf, pickRowsPerPage, prefs, rowsPerPage, seedDt, sortBy, SIZES, STYLES, type DtSeed } from './lib/dt.ts'
 import { setFavorite } from './lib/fs.ts'
 import { parseCsv } from './lib/sfe.ts'
 import { fillTrade } from './lib/ss.ts'
@@ -154,11 +154,11 @@ test.describe('data tables: pages and sorts in a real browser', () => {
     await sortBy(page, 'Avg cost').click()
     await expect.poll(() => url(page).search).toBe('?sort=averageCost')
     const byCost = held.map(([t, s]) => ({ t, c: Number(s.averageCost) })).sort((a, b) => b.c - a.c || a.t.localeCompare(b.t)).map((r) => r.t)
-    await expect.poll(async () => only(await columnTexts(boxOf(page), 0))).toEqual(byCost)
+    await expect.poll(async () => only(await columnTexts(holdingsBox(page), 0))).toEqual(byCost)
     await sortBy(page, 'Name').click()
     await expect.poll(() => url(page).search).toBe('?sort=name')
     const byName = held.map(([t, s]) => ({ t, n: s.name.toLowerCase() })).sort((a, b) => (a.n < b.n ? -1 : a.n > b.n ? 1 : a.t.localeCompare(b.t))).map((r) => r.t)
-    await expect.poll(async () => only(await columnTexts(boxOf(page), 0))).toEqual(byName)
+    await expect.poll(async () => only(await columnTexts(holdingsBox(page), 0))).toEqual(byName)
   })
 
   test('TC-E-2116: at 360 px the transactions are a table with the date pinned, and each of the five sorts writes its address', async ({ page }) => {

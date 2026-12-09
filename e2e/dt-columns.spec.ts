@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { boxOf, columnsButton, headOf, openDt, PREFS_KEY, prefs, seedDt, toggleColumn } from './lib/dt.ts'
+import { boxOf, holdingsBox, columnsButton, headOf, openDt, PREFS_KEY, prefs, seedDt, toggleColumn } from './lib/dt.ts'
 import { openSignedIn } from './lib/sl.ts'
 
 test.use({ locale: 'en-US', viewport: { width: 1280, height: 800 } })
@@ -19,7 +19,7 @@ test.describe('data tables: the Columns menu and the device store', () => {
 
     const other = await context.newPage()
     await other.goto(`/portfolios/${seed.main.id}`)
-    await expect(headOf(boxOf(other), /Weight/)).toBeVisible() // holdings keep their own list
+    await expect(headOf(holdingsBox(other), /Weight/)).toBeVisible() // holdings keep their own list
     await other.goto('/stocks')
     await expect(headOf(boxOf(other), /Ticker/)).toBeVisible()
     await expect(headOf(boxOf(other), /Style/)).toHaveCount(0)

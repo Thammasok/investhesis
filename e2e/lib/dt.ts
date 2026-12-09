@@ -84,6 +84,13 @@ export const openDt = async (page: Page, user: TestUser, path: string) => {
 
 /** The scroll box of the nth data table on the page. */
 export const boxOf = (page: Page, nth = 0): Locator => page.locator('[data-slot="data-table"]').nth(nth)
+/**
+ * The holdings table of `/portfolios/:id`. The page also has the Trades card (portfolios v1.2), whose table comes first,
+ * so `boxOf(page)` is the trades there; the holdings box is named by its caption.
+ */
+export const holdingsBox = (page: Page): Locator => page.getByRole('region', { name: /^Stocks held in / })
+/** The Columns button of the holdings table (the Trades card's comes first on the page). */
+export const holdingsColumnsButton = (page: Page): Locator => page.getByRole('button', { name: 'Columns' }).last()
 export const headOf = (box: Locator, name: string | RegExp): Locator => box.getByRole('columnheader', { name })
 export const bodyRowsOf = (box: Locator): Locator => box.locator('tbody > tr')
 
@@ -141,13 +148,13 @@ export type DtState = { name: string; fresh?: boolean; modal?: boolean; run: (pa
 const stocksAt = (search = '') => (p: Page, c: DtSeed) => openDt(p, c.user, `/stocks${search}`)
 const holdingsAt = (search = '') => (p: Page, c: DtSeed) => openDt(p, c.user, `/portfolios/${c.main.id}${search}`)
 const tradesAt = (search = '') => (p: Page, c: DtSeed) => openDt(p, c.user, `/stocks/${c.trader.id}${search}`)
-const scrolled = (inner: (p: Page, c: DtSeed) => Promise<void>) => async (p: Page, c: DtSeed) => {
+const scrolled = (inner: (p: Page, c: DtSeed) => Promise<void>, box: (p: Page) => Locator = boxOf) => async (p: Page, c: DtSeed) => {
   await inner(p, c)
-  await scrollBoxTo(boxOf(p), 400)
+  await scrollBoxTo(box(p), 400)
 }
-const menuOpen = (inner: (p: Page, c: DtSeed) => Promise<void>) => async (p: Page, c: DtSeed) => {
+const menuOpen = (inner: (p: Page, c: DtSeed) => Promise<void>, button: (p: Page) => Locator = columnsButton) => async (p: Page, c: DtSeed) => {
   await inner(p, c)
-  await columnsButton(p).click()
+  await button(p).click()
   await p.getByRole('menu').waitFor()
 }
 
@@ -159,9 +166,9 @@ export const DT_STATES: DtState[] = [
   { name: 'dt-stocks-sort-size', run: stocksAt('?sort=size') },
   { name: 'dt-stocks-size-100', run: async (p, c) => { await stocksAt()(p, c); await pickRowsPerPage(p, 100) } },
   { name: 'dt-stocks-columns-hidden', run: async (p, c) => { await stocksAt()(p, c); await toggleColumn(p, 'Sector'); await toggleColumn(p, 'Style') } },
-  { name: 'dt-holdings-scrolled', run: scrolled(holdingsAt()) },
+  { name: 'dt-holdings-scrolled', run: scrolled(holdingsAt(), holdingsBox) },
   { name: 'dt-holdings-sort-cost', run: holdingsAt('?sort=averageCost') },
-  { name: 'dt-holdings-columns-menu', modal: true, run: menuOpen(holdingsAt()) },
+  { name: 'dt-holdings-columns-menu', modal: true, run: menuOpen(holdingsAt(), holdingsColumnsButton) },
   { name: 'dt-transactions-scrolled', run: scrolled(tradesAt()) },
   { name: 'dt-transactions-page-3', run: tradesAt('?tpage=3') },
   { name: 'dt-transactions-sort-value', run: tradesAt('?tsort=value') },
