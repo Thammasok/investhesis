@@ -168,7 +168,7 @@ transaction.
   Covers FR-011 (sort rules), OQ-3.
 - agent: react-vite-developer
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
 ```
 

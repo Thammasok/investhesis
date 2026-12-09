@@ -4,13 +4,17 @@ import { pageNoteText } from '@/components/data-table/page-note'
 import { i18n } from '@/i18n/i18n'
 
 export const TX_SORT_COLUMNS = ['date', 'type', 'shares', 'price', 'value'] as const
-export type TxSortColumn = (typeof TX_SORT_COLUMNS)[number]
+/** The portfolio's trade list also sorts by the stock's ticker (portfolios v1.2 FR-011). */
+export const PORTFOLIO_TX_COLUMNS = ['date', 'stock', 'type', 'shares', 'price', 'value'] as const
+export type TxSortColumn = (typeof PORTFOLIO_TX_COLUMNS)[number]
+/** A trade that may carry its stock, as the portfolio's trade list does. */
+export type SortableTransaction = Transaction & { stock?: { ticker: string } }
 export type TxSortState = { column: TxSortColumn; direction: 'asc' | 'desc' }
 /** The API's order: newest first. It is not written to the address. */
 export const DEFAULT_TX_SORT: TxSortState = { column: 'date', direction: 'desc' }
 
 /** A column starts descending, except Type, which starts ascending (data-tables FR-026). */
-export const defaultTxDirection = (column: TxSortColumn): 'asc' | 'desc' => (column === 'type' ? 'asc' : 'desc')
+export const defaultTxDirection = (column: TxSortColumn): 'asc' | 'desc' => (column === 'type' || column === 'stock' ? 'asc' : 'desc')
 
 export function nextTxSort(current: TxSortState, column: TxSortColumn): TxSortState {
   if (current.column === column) return { column, direction: current.direction === 'asc' ? 'desc' : 'asc' }
@@ -27,10 +31,12 @@ const decimal = (text: string): bigint => parseDecimal(text, 4) ?? 0n
 const valueOf = (e: Transaction): bigint => decimal(e.shares) * decimal(e.price)
 
 /** Sorts a copy. Ties use the default order (newest first) whatever the direction (FR-026). */
-export function sortTransactions(entries: readonly Transaction[], sort: TxSortState): Transaction[] {
+export function sortTransactions<T extends SortableTransaction>(entries: readonly T[], sort: TxSortState): T[] {
   const sign = sort.direction === 'asc' ? 1 : -1
-  const key = (e: Transaction): string | bigint | number => {
+  const key = (e: T): string | bigint | number => {
     switch (sort.column) {
+      case 'stock':
+        return e.stock?.ticker ?? ''
       case 'type':
         return e.type === 'buy' ? 0 : 1
       case 'shares':
@@ -52,13 +58,13 @@ export function sortTransactions(entries: readonly Transaction[], sort: TxSortSt
 export type TxView = { sort: TxSortState; /** 1-based. */ page: number; notes: string[] }
 
 /** `tsort`, `tdir` and `tpage` of the stock page; other parameters are none of this table's business. */
-export function readTxView(params: URLSearchParams): TxView {
+export function readTxView(params: URLSearchParams, columns: readonly TxSortColumn[] = TX_SORT_COLUMNS): TxView {
   const notes: string[] = []
   let column = DEFAULT_TX_SORT.column
   const sorts = params.getAll('tsort')
   if (sorts.length > 1) notes.push(i18n.t('filters:notes.sortTwice'))
   else if (sorts.length === 1) {
-    const found = TX_SORT_COLUMNS.find((c) => c === sorts[0])
+    const found = columns.find((c) => c === sorts[0])
     if (found) column = found
     else notes.push(i18n.t('filters:notes.badSort', { raw: sorts[0] ?? '' }))
   }

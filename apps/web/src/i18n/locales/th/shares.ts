@@ -45,6 +45,7 @@ export default {
   },
   "columns": {
     "date": "วันที่",
+    "stock": "หุ้น",
     "type": "ประเภท",
     "portfolio": "พอร์ต",
     "shares": "จำนวนหุ้น",

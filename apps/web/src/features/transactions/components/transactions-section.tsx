@@ -1,7 +1,7 @@
 import { Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useRevalidator, useSearchParams } from 'react-router'
+import { useLocation, useRevalidator, useSearchParams } from 'react-router'
 import { MAX_TRANSACTIONS_PER_STOCK } from '@investhesis/domain'
 import { ColumnsMenu } from '@/components/data-table/columns-menu'
 import { setPageSize as storePageSize, type PageSize } from '@/components/data-table/data-table-store'
@@ -22,6 +22,15 @@ import { TransactionsTable } from './transactions-table'
 
 const ALL = '__all__'
 
+/** The history entry that already landed on the heading: the section remounts on every re-read and must not steal focus again. */
+let landedKey: string | null = null
+
+/** The portfolio a link such as the ring card's names in router state, when there is one. */
+const portfolioOf = (state: unknown): string | null => {
+  const id = (state as { portfolioId?: unknown } | null)?.portfolioId
+  return typeof id === 'string' ? id : null
+}
+
 /** The Transactions card: the log newest first, an empty state, and a note at the limit. */
 export function TransactionsSection() {
   const { t } = useTranslation(['shares', 'common'])
@@ -33,9 +42,12 @@ export function TransactionsSection() {
   const names = new Map(portfolios.map((p) => [p.id, p.name]))
   // The picker and the column exist only for a stock traded in 2+ portfolios. The choice is state of this stock's page.
   const spans = new Set(all.map((e) => e.portfolioId)).size >= 2
-  const [pick, setPick] = useState<{ stockId: string; id: string }>({ stockId: stock.id, id: ALL })
+  const location = useLocation()
+  // A link may name the portfolio to start in; it applies only when the stock spans 2+ portfolios and has a trade there (below).
+  const startId = portfolioOf(location.state) ?? ALL
+  const [pick, setPick] = useState<{ stockId: string; id: string }>({ stockId: stock.id, id: startId })
   // Another stock starts at All portfolios again: a choice made for stock A is gone when A is opened later.
-  if (pick.stockId !== stock.id) setPick({ stockId: stock.id, id: ALL })
+  if (pick.stockId !== stock.id) setPick({ stockId: stock.id, id: startId })
   const picked = pick.stockId === stock.id && spans && all.some((e) => e.portfolioId === pick.id) ? pick.id : ALL
   const entries = useMemo(() => (picked === ALL ? all : all.filter((e) => e.portfolioId === picked)), [all, picked])
   const ready = state.status === 'ready'
@@ -124,10 +136,19 @@ export function TransactionsSection() {
     } else document.querySelector<HTMLElement>('[data-transactions-heading]')?.focus()
     focusRequest.current = null
   })
+  // `/stocks/:id#transactions` lands on the heading once per history entry (portfolios v1.2 OQ-3).
+  useEffect(() => {
+    if (location.hash !== '#transactions' || landedKey === location.key) return
+    const heading = document.querySelector<HTMLElement>('[data-transactions-heading]')
+    if (!heading) return
+    landedKey = location.key
+    heading.focus()
+    heading.scrollIntoView?.({ block: 'start' })
+  }, [location.hash, location.key])
   const full = all.length >= MAX_TRANSACTIONS_PER_STOCK
   const addDisabled = state.status !== 'ready' || full
   return (
-    <Card aria-labelledby={titleId}>
+    <Card id="transactions" aria-labelledby={titleId}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-baseline gap-x-2">
           <h2 id={titleId} tabIndex={-1} data-transactions-heading="">

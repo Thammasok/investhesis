@@ -48,6 +48,7 @@ export default {
   },
   "columns": {
     "date": "Date",
+    "stock": "Stock",
     "type": "Type",
     "portfolio": "Portfolio",
     "shares": "Shares",
