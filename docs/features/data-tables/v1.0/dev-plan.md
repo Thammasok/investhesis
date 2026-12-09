@@ -65,7 +65,7 @@ it never deletes them to get green.
   FR-027, ADR-002, 004, 005, 006, 008.
 - agent: react-vite-developer
 - depends_on: []
-- status: review
+- status: done
 - size: L
 ```
 
@@ -221,7 +221,7 @@ Document the shared component in `CLAUDE.md` (`apps/web`).
   1,000 stocks.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -355,7 +355,7 @@ Stocks and Search, filter and export bullets: `page`, the table bar, the new sor
   FR-021 for /portfolios/:id.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -436,7 +436,7 @@ unit:
   replacements. Covers FR-001..FR-015 and FR-022..FR-026 for /stocks/:id.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -540,7 +540,7 @@ unit:
   FR-001..FR-007 and FR-019 for these tables.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -599,7 +599,7 @@ unit:
   the a11y and responsive walkers (DT_STATES).
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -628,7 +628,7 @@ and design.
   write test-report.md. Run the full gate.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006]
-- status: review
+- status: done
 - size: L
 ```
 
