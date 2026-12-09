@@ -130,6 +130,8 @@ describe('trades in the address (TC-C-2205)', () => {
     const before = stub.calls.length
     await userEvent.click(within(card()).getByRole('button', { name: 'Sort by Stock' }))
     await waitFor(() => expect(router.state.location.search).toBe('?q=a&tsort=stock'))
+    // The router's address changes before React renders it: wait for the rendered sort before the next write.
+    await waitFor(() => expect(within(card()).getByRole('columnheader', { name: /Stock/ })).toHaveAttribute('aria-sort', 'ascending'))
     await userEvent.click(within(card()).getByRole('button', { name: 'Next page' }))
     await waitFor(() => expect(router.state.location.search).toBe('?q=a&tsort=stock&tpage=2'))
     // The writes replace the entry: the history did not grow.
