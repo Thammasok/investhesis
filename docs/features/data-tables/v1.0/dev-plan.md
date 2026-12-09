@@ -540,7 +540,7 @@ unit:
   FR-001..FR-007 and FR-019 for these tables.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: review
 - size: M
 ```
 

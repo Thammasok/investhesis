@@ -21,14 +21,14 @@ describe('motion preferences on the new animations', () => {
   })
 
   it('TC-C-436: the group chevron has motion-reduce:transition-none', () => {
-    const chevron = /<ChevronRightIcon\b[^>]*?\/>/s.exec(read('features/concentration/components/group-table.tsx'))?.[0] ?? ''
+    const chevron = /<ChevronRightIcon\b[^>]*?\/>/s.exec(read('features/concentration/components/group-cells.tsx'))?.[0] ?? ''
 
     expect(chevron).toContain('transition-transform')
     expect(chevron).toContain('motion-reduce:transition-none')
   })
 
   it('TC-C-436: no animated class in the new files lacks its reduced-motion pair', () => {
-    for (const file of ['features/transactions/components/transaction-dialog.tsx', 'features/transactions/components/position-card.tsx', 'features/concentration/components/settings-dialog.tsx', 'features/concentration/components/group-table.tsx']) {
+    for (const file of ['features/transactions/components/transaction-dialog.tsx', 'features/transactions/components/position-card.tsx', 'features/concentration/components/settings-dialog.tsx', 'features/concentration/components/group-cells.tsx']) {
       const text = read(file)
       expect((text.match(/animate-spin/g) ?? []).length, file).toBeLessThanOrEqual((text.match(/motion-reduce:animate-none/g) ?? []).length)
       expect((text.match(/(?<![:\w-])transition-\w+/g) ?? []).length, file).toBeLessThanOrEqual((text.match(/motion-reduce:transition-none/g) ?? []).length)

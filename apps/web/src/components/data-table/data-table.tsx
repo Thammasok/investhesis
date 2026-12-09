@@ -36,6 +36,8 @@ type DataTableProps<T extends RowData> = {
   /** The scroll box, which the pagination bar focuses after a page change (FR-014). */
   boxRef?: RefObject<HTMLDivElement | null>
   boxClassName?: string
+  /** The box is a tab stop while its content overflows (for a table with nothing focusable inside, so a keyboard can scroll it). */
+  keyboardScroll?: boolean
 }
 
 const stop = (event: MouseEvent) => event.stopPropagation()
@@ -45,28 +47,48 @@ const stop = (event: MouseEvent) => event.stopPropagation()
  * scrolls sideways; pinned columns stick at the start with a divider once the box is scrolled; a focused
  * control is scrolled clear of the pinned area (`scroll-padding-inline-start`).
  */
-export function DataTable<T extends RowData>({ table, caption, rowProps, renderSubRow, ariaSort, stickyHeader = false, boxRef, boxClassName }: DataTableProps<T>) {
+export function DataTable<T extends RowData>({ table, caption, rowProps, renderSubRow, ariaSort, stickyHeader = false, boxRef, boxClassName, keyboardScroll = false }: DataTableProps<T>) {
   const captionId = useId()
   const ownBox = useRef<HTMLDivElement | null>(null)
   const box = boxRef ?? ownBox
   const [scrolled, setScrolled] = useState(false)
+  const [overflows, setOverflows] = useState(false)
   const last = lastPinnedId(table)
 
   // The box's width, for sub-row blocks that stay at the start of the box (--dt-box-width).
   useEffect(() => {
     const node = box.current
     if (!node || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => node.style.setProperty('--dt-box-width', `${node.clientWidth}px`))
+    const setWidth = () => node.style.setProperty('--dt-box-width', `${node.clientWidth}px`)
+    setWidth()
+    // Everything that follows a resize is done a frame later: a change made inside the observer's own callback (the
+    // sub-row blocks follow the variable and can change the box's height, a state change redraws) makes the browser
+    // report "ResizeObserver loop completed with undelivered notifications".
+    let frame = 0
+    const measure = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        setWidth()
+        if (keyboardScroll) setOverflows(node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1)
+      })
+    }
+    if (keyboardScroll) measure()
+    const observer = new ResizeObserver(measure)
     observer.observe(node)
-    return () => observer.disconnect()
-  }, [box])
+    // The rows change the content's size, not the box's.
+    if (keyboardScroll && node.firstElementChild) observer.observe(node.firstElementChild)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [box, keyboardScroll])
 
   return (
     <div
       ref={box}
       role="region"
       aria-labelledby={captionId}
-      tabIndex={-1}
+      tabIndex={keyboardScroll && overflows ? 0 : -1}
       data-slot="data-table"
       data-scrolled={scrolled ? 'true' : 'false'}
       onScroll={(event) => setScrolled(event.currentTarget.scrollLeft !== 0)}

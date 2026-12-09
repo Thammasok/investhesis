@@ -416,3 +416,29 @@ describe('concentration route', () => {
     expect(document.title).toBe('Concentration · Investhesis')
   })
 })
+
+describe('group table on the data table (data-tables FR-019)', () => {
+  it('TC-U-2181 pins Group, and an expanded group is one cell the width of the box that stays at its start', async () => {
+    await open('?lens=gicsSector')
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole('columnheader', { name: 'Group' }).style.position).toBe('sticky')
+    expect(screen.queryByRole('button', { name: 'Columns' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: /^Pages of/ })).toBeNull()
+
+    const button = screen.getByRole('button', { name: 'Show stocks in Information Technology' })
+    await userEvent.click(button)
+    const sub = document.getElementById(button.getAttribute('aria-controls') as string) as HTMLElement
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    const cell = sub.querySelector('td') as HTMLTableCellElement
+    expect(sub.querySelectorAll('td')).toHaveLength(1)
+    expect(Number(cell.getAttribute('colspan'))).toBe(within(table).getAllByRole('columnheader').length)
+    const block = cell.firstElementChild as HTMLElement
+    expect(block.className).toContain('sticky')
+    expect(block.className).toContain('w-(--dt-box-width)')
+    expect(within(sub).getAllByRole('link').map((l) => l.textContent).sort()).toEqual(['AAPL', 'MSFT', 'NVDA'])
+    // The disclosure keeps its focus rules: the button keeps focus, and a second press closes it.
+    expect(button).toHaveFocus()
+    await userEvent.click(button)
+    expect(document.getElementById(button.getAttribute('aria-controls') as string)).toBeNull()
+  })
+})

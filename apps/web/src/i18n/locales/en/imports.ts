@@ -81,7 +81,6 @@ export default {
       "error": "No rows with errors."
     },
     "caption": "Rows in {{fileName}}, showing {{shown}}",
-    "region": "Rows of the file",
     "columns": {
       "row": "Row",
       "ticker": "Ticker",

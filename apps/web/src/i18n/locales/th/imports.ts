@@ -78,7 +78,6 @@ export default {
       "error": "ไม่มีแถวที่ผิดพลาด"
     },
     "caption": "แถวใน {{fileName}} แสดง{{shown}}",
-    "region": "แถวของไฟล์",
     "columns": {
       "row": "แถว",
       "ticker": "ชื่อย่อ",
