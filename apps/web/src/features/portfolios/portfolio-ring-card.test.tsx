@@ -46,7 +46,7 @@ describe('ring card (portfolios v1.2 FR-002..FR-008)', () => {
   it('TC-U-2236 legend focus drives the centre and the live region; blur restores the total', async () => {
     show(rowsOf([held('NVDA', '412.0000'), held('AAPL', '220.0000'), held('MSFT', '368.0000')]))
     expect(centre()).toHaveTextContent('฿1,000.00')
-    const nvda = screen.getByRole('link', { name: 'NVDA, NVDA Corporation, 41.2 %' })
+    const nvda = screen.getByRole('link', { name: 'NVDA NVDA Corporation 41.2 %' })
     await userEvent.tab()
     expect(nvda).toHaveFocus()
     expect(centre()).toHaveTextContent('NVDA')
@@ -66,14 +66,14 @@ describe('ring card (portfolios v1.2 FR-002..FR-008)', () => {
   it('TC-U-2237 Other opens its members with their own weights', async () => {
     const costs = ['300', '200', '150', '100', '80', '50', '38', '21', '21', '20', '20']
     show(rowsOf(costs.map((c, i) => held(`S${String.fromCharCode(65 + i)}`, `${c}.0000`))))
-    const other = screen.getByRole('button', { name: 'Other, 3 stocks, 6.1 %' })
+    const other = screen.getByRole('button', { name: 'Other (3 stocks) 6.1 %' })
     expect(other).toHaveAttribute('aria-expanded', 'false')
     other.focus()
     await userEvent.keyboard('{Enter}')
     expect(other).toHaveAttribute('aria-expanded', 'true')
     const members = within(screen.getByRole('list', { name: 'Stocks in Other' })).getAllByRole('link')
     expect(members).toHaveLength(3)
-    expect(members[0]).toHaveAccessibleName('SI, SI Corporation, 2.1 %')
+    expect(members[0]).toHaveAccessibleName('SI SI Corporation 2.1 %')
     expect(members[0]).toHaveAttribute('href', '/stocks/id-SI#position')
     await userEvent.keyboard('{Enter}')
     expect(other).toHaveAttribute('aria-expanded', 'false')

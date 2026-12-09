@@ -161,14 +161,13 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      aria-label={t('ring.otherName', { count: s.members.length, weight: s.weight })}
                       aria-controls={otherId}
                       className="h-auto w-full justify-start gap-2 px-2 py-1.5 font-normal data-[active=true]:bg-muted"
                       {...activeProps(s.key)}
                     >
                       <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 transition-transform data-[state=open]:rotate-90 motion-reduce:transition-none" data-state={otherOpen ? 'open' : 'closed'} />
                       <span aria-hidden="true" className="size-3 shrink-0 rounded-sm bg-muted-foreground" />
-                      <span className="font-medium">{t('ring.other', { count: s.members.length })}</span>
+                      <span className="font-medium">{t('ring.other', { count: s.members.length })}</span>{' '}
                       <span className="ms-auto tabular-nums">{s.weight} %</span>
                     </Button>
                   </CollapsibleTrigger>
@@ -176,9 +175,9 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
                     <ul aria-label={t('ring.otherMembers')} className="ms-7 space-y-0.5 text-sm">
                       {s.members.map((m) => (
                         <li key={m.stock.id}>
-                          <Link to={stockHref(m.stock.id)} aria-label={t('ring.stockName', { ticker: m.stock.ticker, name: m.stock.name, weight: m.weight ?? '' })} className={ROW}>
-                            <span className="font-medium">{m.stock.ticker}</span>
-                            <span className="min-w-0 truncate text-muted-foreground">{m.stock.name}</span>
+                          <Link to={stockHref(m.stock.id)} className={ROW}>
+                            <span className="font-medium">{m.stock.ticker}</span>{' '}
+                            <span className="min-w-0 truncate text-muted-foreground">{m.stock.name}</span>{' '}
                             <span className="ms-auto tabular-nums">{m.weight} %</span>
                           </Link>
                         </li>
@@ -189,10 +188,10 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
               </li>
             ) : (
               <li key={s.key}>
-                <Link to={stockHref(s.stockId)} aria-label={t('ring.stockName', { ticker: s.ticker ?? '', name: s.name ?? '', weight: s.weight })} className={ROW} {...activeProps(s.key)}>
+                <Link to={stockHref(s.stockId)} className={ROW} {...activeProps(s.key)}>
                   <span aria-hidden="true" className="size-3 shrink-0 rounded-sm" style={{ background: swatch(s) }} />
-                  <span className="font-medium">{s.ticker}</span>
-                  <span className="min-w-0 truncate text-muted-foreground">{s.name}</span>
+                  <span className="font-medium">{s.ticker}</span>{' '}
+                  <span className="min-w-0 truncate text-muted-foreground">{s.name}</span>{' '}
                   <span className="ms-auto tabular-nums">{s.weight} %</span>
                 </Link>
               </li>

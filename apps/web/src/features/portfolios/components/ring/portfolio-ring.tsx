@@ -46,6 +46,8 @@ export default function PortfolioRing({ data, activeKey, onActiveChange, reduced
           paddingAngle={1}
           stroke="var(--card)"
           strokeWidth={2}
+          // The ring is a picture: the legend holds the tab stops (the Pie's own root defaults to a tab stop).
+          rootTabIndex={-1}
           isAnimationActive={reducedMotion ? false : 'auto'}
           onMouseEnter={(_, index) => onActiveChange(data[index]?.key ?? null)}
           onMouseLeave={() => onActiveChange(null)}
