@@ -138,13 +138,14 @@ export function TransactionsSection() {
   })
   // `/stocks/:id#transactions` lands on the heading once per history entry (portfolios v1.2 OQ-3).
   useEffect(() => {
-    if (location.hash !== '#transactions' || landedKey === location.key) return
+    // The log streams in after the page and the section remounts when it arrives: land on the heading that stays.
+    if (location.hash !== '#transactions' || landedKey === location.key || state.status === 'loading') return
     const heading = document.querySelector<HTMLElement>('[data-transactions-heading]')
     if (!heading) return
     landedKey = location.key
     heading.focus()
     heading.scrollIntoView?.({ block: 'start' })
-  }, [location.hash, location.key])
+  }, [location.hash, location.key, state.status])
   const full = all.length >= MAX_TRANSACTIONS_PER_STOCK
   const addDisabled = state.status !== 'ready' || full
   return (
