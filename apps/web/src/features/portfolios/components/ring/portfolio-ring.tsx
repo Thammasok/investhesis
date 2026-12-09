@@ -1,16 +1,59 @@
-import { Pie, PieChart } from 'recharts'
-import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
+import { Pie, PieChart, Sector, type PieSectorShapeProps } from 'recharts'
+import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
 
-export type RingDatum = { key: string; value: number; colorIndex: number }
+/** One slice as the ring draws it. The texts are already worded; `angle` is only geometry (the one `Number`, NFR-001). */
+export type RingDatum = { key: string; angle: number; fill: string; title: string; weight: string; cost: string }
 
-const config = {} satisfies ChartConfig
+export type PortfolioRingProps = {
+  data: readonly RingDatum[]
+  activeKey: string | null
+  onActiveChange: (key: string | null) => void
+  reducedMotion: boolean
+}
 
-/** The weights ring. A placeholder until the ring card (T-004) draws the real slices; the only importer of Recharts. */
-export default function PortfolioRing({ data }: { data: readonly RingDatum[] }) {
+// The colours come straight from each datum (`var(--chart-N)`), so no per-series config is needed.
+const CONFIG = {} satisfies ChartConfig
+const RAISE = 6
+
+function RingTooltip({ active, datum }: { active?: boolean | undefined; datum: RingDatum | undefined }) {
+  if (!active || !datum) return null
   return (
-    <ChartContainer config={config} className="mx-auto aspect-square max-h-64">
+    <div className="grid gap-0.5 rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-xl">
+      <div className="font-medium">{datum.title}</div>
+      <div className="tabular-nums text-muted-foreground">
+        {datum.weight} % · {datum.cost}
+      </div>
+    </div>
+  )
+}
+
+/** The weights ring (portfolios v1.2 ADR-004): the only importer of Recharts besides the shadcn chart. */
+export default function PortfolioRing({ data, activeKey, onActiveChange, reducedMotion }: PortfolioRingProps) {
+  return (
+    <ChartContainer config={CONFIG} className="aspect-square size-full" aria-hidden="true">
       <PieChart accessibilityLayer={false}>
-        <Pie data={[...data]} dataKey="value" nameKey="key" innerRadius="62%" startAngle={90} endAngle={-270} paddingAngle={1} stroke="var(--card)" isAnimationActive={false} />
+        <ChartTooltip
+          content={(props) => <RingTooltip active={props.active} datum={(props.payload?.[0] as { payload?: RingDatum } | undefined)?.payload} />}
+        />
+        <Pie
+          data={[...data]}
+          dataKey="angle"
+          nameKey="key"
+          innerRadius="62%"
+          outerRadius="90%"
+          startAngle={90}
+          endAngle={-270}
+          paddingAngle={1}
+          stroke="var(--card)"
+          strokeWidth={2}
+          isAnimationActive={reducedMotion ? false : 'auto'}
+          onMouseEnter={(_, index) => onActiveChange(data[index]?.key ?? null)}
+          onMouseLeave={() => onActiveChange(null)}
+          shape={(props: PieSectorShapeProps) => {
+            const datum = data[props.index]
+            return <Sector {...props} fill={datum?.fill} outerRadius={props.outerRadius + (datum !== undefined && datum.key === activeKey ? RAISE : 0)} />
+          }}
+        />
       </PieChart>
     </ChartContainer>
   )

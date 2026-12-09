@@ -94,6 +94,25 @@ export default {
     "moveFailed": "ย้ายรายการซื้อขายไม่สำเร็จ ลองอีกครั้ง",
     "unknownAction": "ไม่มีการดำเนินการนี้"
   },
+  "ring": {
+    "title": "สัดส่วน",
+    "description": "ตามต้นทุน เป็นบาท",
+    "summary_other": "สัดส่วนของ {{count}} หุ้นตามต้นทุน มากที่สุด: {{ticker}} {{weight}} %",
+    "centreStocks_other": "{{count}} หุ้น",
+    "other_other": "อื่น ๆ ({{count}} หุ้น)",
+    "otherShort": "อื่น ๆ",
+    "otherName_other": "อื่น ๆ {{count}} หุ้น {{weight}} %",
+    "otherMembers": "หุ้นในกลุ่มอื่น ๆ",
+    "stockName": "{{ticker}} {{name}} {{weight}} %",
+    "announce": "{{ticker}} · {{weight}} % · {{cost}}",
+    "leftOut": "ไม่รวม (ไม่มีอัตรา USD/THB): {{tickers}}",
+    "noWeights": "ไม่มีสัดส่วน: หุ้น USD เหล่านี้ต้องมีอัตรา USD/THB: {{tickers}}",
+    "nothingHeld": "พอร์ตนี้ไม่มีหุ้นที่ถืออยู่",
+    "nothingHeldBody": "รายการซื้อขายของพอร์ตอยู่ข้าง ๆ",
+    "loadFailed": "โหลดแผนภูมิไม่ได้",
+    "retry": "ลองอีกครั้ง",
+    "loading": "กำลังโหลดแผนภูมิ"
+  },
   "detail": {
     "summary": "{{held}} · ต้นทุน {{cost}}",
     "summaryConverted": "{{held}} · ต้นทุน {{cost}} · ≈ {{converted}}",

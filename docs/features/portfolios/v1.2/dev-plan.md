@@ -340,7 +340,7 @@ unit:
   NFR-004.
 - agent: react-vite-developer
 - depends_on: [T-003]
-- status: backlog
+- status: review
 - size: M
 ```
 

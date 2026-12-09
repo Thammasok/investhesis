@@ -60,7 +60,10 @@ vi.stubGlobal(
       this.callback = callback
     }
     observe(target: Element) {
-      setTimeout(() => this.callback([{ target } as ResizeObserverEntry], this), 0)
+      // `contentRect` is what Recharts' ResponsiveContainer reads; the size is the element's (inline style, 0 when none).
+      const el = target as HTMLElement
+      const contentRect = { width: el.offsetWidth || 0, height: el.offsetHeight || 0 }
+      setTimeout(() => this.callback([{ target, contentRect } as unknown as ResizeObserverEntry], this), 0)
     }
     unobserve() {}
     disconnect() {}

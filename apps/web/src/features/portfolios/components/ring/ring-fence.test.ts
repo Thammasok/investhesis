@@ -16,7 +16,7 @@ const name = (f: string) => relative(join(SRC, '..'), f)
 
 // A value import: not `import type`, of the package or of the shadcn chart (the alias or a relative path).
 const MODULE = String.raw`(?:recharts|@\/components\/ui\/chart|(?:\.{1,2}\/)+(?:components\/)?ui\/chart|\.\/chart)`
-const VALUE_IMPORT = new RegExp(String.raw`(?:^|\n)\s*(?:import|export)\s+(?!type\b)[^;]*?from\s*['"]${MODULE}['"]|(?:^|\n)\s*import\s*['"]${MODULE}['"]|import\(\s*['"]${MODULE}['"]`)
+const VALUE_IMPORT = new RegExp(String.raw`(?:^|\n)\s*(?:import|export)\s+(?!type\b)[^;'"]*?from\s*['"]${MODULE}['"]|(?:^|\n)\s*import\s*['"]${MODULE}['"]|import\(\s*['"]${MODULE}['"]`)
 const ALLOWED = ['src/components/ui/chart.tsx', 'src/features/portfolios/components/ring/portfolio-ring.tsx']
 
 describe('Recharts import fence (portfolios v1.2 ADR-004, NFR-002)', () => {
@@ -29,7 +29,8 @@ describe('Recharts import fence (portfolios v1.2 ADR-004, NFR-002)', () => {
   it('TC-U-2222 load-ring.ts holds the only dynamic import of the ring', () => {
     const dynamic = sources.filter((f) => /import\(\s*['"][^'"]*portfolio-ring['"]/.test(text(f))).map(name)
     expect(dynamic).toEqual(['src/features/portfolios/components/ring/load-ring.ts'])
-    const staticImports = sources.filter((f) => /from\s*['"][^'"]*portfolio-ring['"]/.test(text(f))).map(name)
+    // A type-only import of the ring's props is fine: it is erased.
+    const staticImports = sources.filter((f) => /(?:^|\n)\s*(?:import|export)\s+(?!type\b)[^;'"]*?from\s*['"][^'"]*portfolio-ring['"]/.test(text(f))).map(name)
     expect(staticImports).toEqual([])
   })
 
