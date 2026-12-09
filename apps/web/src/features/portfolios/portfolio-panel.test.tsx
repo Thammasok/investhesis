@@ -40,11 +40,11 @@ describe('portfolio panel on /portfolios/:id (portfolios v1.2 FR-001, FR-008)', 
     renderApp('/portfolios/d', stub)
     await screen.findByText('1 trade')
     expect(within(legend()).getAllByRole('link')).toHaveLength(5)
-    const weights = within(legend()).getAllByRole('link').map((l) => l.getAttribute('aria-label'))
+    const weights = within(legend()).getAllByRole('link').map((l) => l.textContent)
     const before = stub.calls.length
     await userEvent.type(screen.getByRole('searchbox'), 'aapl')
     await waitFor(() => expect(within(screen.getByRole('table', { name: 'Stocks held in Dime' })).getAllByRole('row')).toHaveLength(2))
-    expect(within(legend()).getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual(weights)
+    expect(within(legend()).getAllByRole('link').map((l) => l.textContent)).toEqual(weights)
     expect(stub.calls.length).toBe(before)
   })
 

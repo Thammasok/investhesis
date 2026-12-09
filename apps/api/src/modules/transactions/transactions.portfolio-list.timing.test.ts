@@ -11,7 +11,7 @@ afterAll(() => t.cleanup())
 const p95 = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.ceil(xs.length * 0.95) - 1] as number
 
 describe('GET /portfolios/{id}/transactions timing', () => {
-  it('TC-U-2200 p95 with 5,000 trades over 100 stocks is under 300 ms', async () => {
+  it('TC-U-2200 TC-A-2203 p95 with 5,000 trades over 100 stocks is under 300 ms', async () => {
     const pool = t.handle.pool
     const pf = (await pool.query("insert into app.portfolios (user_id, name, name_key, currency) values ($1,'Big','big','USD') returning id", [t.userId])).rows[0].id as string
     const ids: string[] = []

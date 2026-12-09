@@ -14,6 +14,8 @@ const walk = (dir: string): string[] =>
 
 // The entry chunk's gzipped size at the parent of portfolios v1.2 T-003 (commit d29eab7), same command.
 const BASELINE_ENTRY_GZIP = 134_648
+// The portfolio-detail route chunk's gzipped size at the same parent (commit 1518c6a, measured with gzipSync).
+const BASELINE_ROUTE_GZIP = 2_806
 const RECHARTS = /recharts-(?:wrapper|surface)/
 
 describe('TC-U-2223 the production build keeps Recharts in the lazy ring chunk', () => {
@@ -41,5 +43,12 @@ describe('TC-U-2223 the production build keeps Recharts in the lazy ring chunk',
     console.log(`TC-U-2223 entry ${size} B gzip, bound ${BASELINE_ENTRY_GZIP + 2048} B`)
     expect(size).toBeLessThanOrEqual(BASELINE_ENTRY_GZIP + 2048)
     expect(RECHARTS.test(readFileSync(join(out, entry.file), 'utf8'))).toBe(false)
+  })
+
+  it('TC-C-2209 the portfolio-detail route chunk grows by at most 5 KB gzip', () => {
+    const route = js().find((f) => /\/portfolio-detail-[^/]*\.js$/.test(f))!
+    const size = gzipSync(readFileSync(route)).length
+    console.log(`TC-C-2209 portfolio-detail ${size} B gzip, bound ${BASELINE_ROUTE_GZIP + 5120} B`)
+    expect(size).toBeLessThanOrEqual(BASELINE_ROUTE_GZIP + 5120)
   })
 })

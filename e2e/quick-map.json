@@ -134,11 +134,13 @@
   "apps/web/src/features/transactions/": [
     "ss-*",
     "pc-*",
-    "dt-*"
+    "dt-*",
+    "pw-trades*"
   ],
   "apps/api/src/modules/transactions/": [
     "ss-*",
-    "pc-*"
+    "pc-*",
+    "pw-*"
   ],
   "apps/web/src/theme/": [
     "ut-*"
@@ -149,7 +151,8 @@
   "apps/web/src/features/portfolios/": [
     "pf-*",
     "pc-*",
-    "dt-*"
+    "dt-*",
+    "pw-*"
   ],
   "apps/api/src/modules/portfolios/": [
     "pf-portfolios*",
