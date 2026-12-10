@@ -1,6 +1,6 @@
 ---
 version: 1.2
-status: active
+status: done
 date: 2026-12-09
 requires: design.md
 ux-design: ux-design.md
