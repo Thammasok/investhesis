@@ -197,7 +197,7 @@ unit:
   shape.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: doing
+- status: test
 - size: M
 ```
 
@@ -329,7 +329,7 @@ unit:
   (static scan like thesis-static).
 - agent: react-vite-developer
 - depends_on: [T-002, T-003, T-004]
-- status: backlog
+- status: doing
 - size: L
 ```
 
