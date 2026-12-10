@@ -9,7 +9,7 @@ import { concentrationHref } from '../concentration-model'
 export function SeeConcentration({ scope, filters }: { scope: string; filters: FilterState }) {
   const { t } = useTranslation('concentration')
   return (
-    <Button variant="link" size="sm" className="h-auto min-h-6 p-0" asChild>
+    <Button variant="outline" size="sm" asChild>
       <Link to={concentrationHref(scope, filters)}>
         <ChartPieIcon aria-hidden="true" />
         {t('seeConcentration')}

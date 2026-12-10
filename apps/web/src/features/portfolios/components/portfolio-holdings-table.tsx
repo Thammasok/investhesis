@@ -53,9 +53,7 @@ export function PortfolioHoldingsTable({ name, rows, sort, onSort, pagination, o
   return (
     <HoldingsTableContext.Provider value={context}>
       <div className="min-w-0 space-y-2">
-        <div className="flex justify-end">
-          <ColumnsMenu table={table} onReset={prefs.resetHidden} />
-        </div>
+        <ColumnsMenu table={table} onReset={prefs.resetHidden} block />
         <DataTable table={table} caption={caption} boxRef={box} ariaSort={(id) => ariaSortOf(sort.column === id, sort.direction)} />
         <DataTablePagination
           rowCount={rows.length}

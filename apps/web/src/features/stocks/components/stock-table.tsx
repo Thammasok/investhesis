@@ -119,9 +119,7 @@ export function StockTable({
   return (
     <StockTableContext.Provider value={context}>
       <div className="min-w-0 space-y-2">
-        <div className="flex justify-end">
-          <ColumnsMenu table={table} onReset={prefs.resetHidden} />
-        </div>
+        <ColumnsMenu table={table} onReset={prefs.resetHidden} block />
         <DataTable
           table={table}
           caption={captionText}

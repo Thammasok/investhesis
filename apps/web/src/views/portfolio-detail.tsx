@@ -13,6 +13,7 @@ import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SeeConcentration } from '@/features/concentration/components/see-concentration'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
+import { ToolbarSlotProvider } from '@/components/data-table/toolbar-slot'
 import { FilterToolbar } from '@/features/stock-filters/filter-toolbar'
 import { SEARCH_ID } from '@/features/stock-filters/filter-toolbar-model'
 import { NoMatches } from '@/features/stock-filters/no-matches'
@@ -90,7 +91,7 @@ export function Component() {
               <CurrencyMark portfolio={portfolio} onSetCurrency={actions.openEdit} />
             </div>
             {portfolio.description ? <p className="whitespace-pre-wrap wrap-anywhere">{portfolio.description}</p> : null}
-            <p className="tabular-nums">{summary}</p>
+            <p className="text-lg font-medium text-foreground tabular-nums">{summary}</p>
           </>
         }
         actions={
@@ -117,6 +118,7 @@ export function Component() {
               <TabsTrigger value="weights">{t('detail.tabs.weights')}</TabsTrigger>
             </TabsList>
             <TabsContent value="stocks" className="space-y-6">
+              <ToolbarSlotProvider>
               <AddressNotes notes={[...filters.notes, ...pageNotes]} />
               <FilterToolbar
                 filters={filters}
@@ -137,6 +139,7 @@ export function Component() {
               ) : (
                 <PortfolioHoldingsTable name={portfolio.name} rows={shown} sort={sort} onSort={press} pagination={pagination} onPageChange={setPage} onPageSizeChange={setSize} />
               )}
+              </ToolbarSlotProvider>
             </TabsContent>
             <TabsContent value="weights">
               <PortfolioPanel rows={rows} />

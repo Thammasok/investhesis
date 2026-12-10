@@ -7,6 +7,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '
 import { FilterSheet } from './filter-sheet'
 import { activeFilters } from './filter-labels'
 import { SEARCH_ID, resultText } from './filter-toolbar-model'
+import { useToolbarSlot } from '@/components/data-table/toolbar-slot'
 import type { StockFilters } from './use-stock-filters'
 
 type FilterToolbarProps = {
@@ -17,7 +18,7 @@ type FilterToolbarProps = {
   afterSearch?: ReactNode
   /** Right of Filters on the toolbar row (the Export menu). */
   actions?: ReactNode
-  /** Right end of the result line (See concentration). */
+  /** Right end of the toolbar row, before Columns (See concentration). */
   trailing?: ReactNode
 }
 
@@ -30,6 +31,7 @@ export function FilterToolbar({ filters, countSuffix = '', afterSearch, actions,
   const { state, setQuery, setPicks, clearFilters } = filters
   const searchRef = useRef<HTMLInputElement>(null)
   const lineRef = useRef<HTMLDivElement>(null)
+  const slot = useToolbarSlot()
 
   // The box keeps its own text, because the address trims it (a typed trailing space must survive)
   // and lags a keystroke behind. `sent` holds what was written since the address last matched the box,
@@ -118,7 +120,11 @@ export function FilterToolbar({ filters, countSuffix = '', afterSearch, actions,
         {afterSearch}
         <div className="flex w-full gap-2 sm:contents">
           <FilterSheet filters={filters} countText={resultText(filters, countSuffix)} />
-          {actions ? <div className="flex-1 sm:ml-auto sm:flex-none [&>*]:w-full sm:[&>*]:w-auto">{actions}</div> : null}
+          <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:ml-auto sm:flex-none">
+            {trailing}
+            <div ref={slot?.setElement} className="contents" />
+            {actions}
+          </div>
         </div>
       </div>
 
@@ -146,7 +152,6 @@ export function FilterToolbar({ filters, countSuffix = '', afterSearch, actions,
             {t('toolbar.clearAll')}
           </Button>
         ) : null}
-        {trailing ? <div className="sm:ml-auto">{trailing}</div> : null}
       </div>
     </div>
   )

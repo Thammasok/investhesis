@@ -11,6 +11,7 @@ import { ExportMenu } from '@/features/exports/export-menu'
 import { sortStocks } from '@/features/stocks/sort-stocks'
 import { SeeConcentration } from '@/features/concentration/components/see-concentration'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
+import { ToolbarSlotProvider } from '@/components/data-table/toolbar-slot'
 import { FilterToolbar } from '@/features/stock-filters/filter-toolbar'
 import { SEARCH_ID } from '@/features/stock-filters/filter-toolbar-model'
 import { NoMatches } from '@/features/stock-filters/no-matches'
@@ -84,6 +85,7 @@ export function Component() {
           </div>
         </Card>
       ) : (
+        <ToolbarSlotProvider>
         <div className="space-y-6">
           <AddressNotes notes={filters.notes} />
           <FilterToolbar
@@ -126,6 +128,7 @@ export function Component() {
             />
           )}
         </div>
+        </ToolbarSlotProvider>
       )}
       <div aria-live="polite" className="sr-only">
         {removal.status}

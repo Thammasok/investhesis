@@ -17,6 +17,7 @@ import { ExportMenu } from '@/features/exports/export-menu'
 import { LIST_SORT_COLUMNS, sortStocks } from '@/features/stocks/sort-stocks'
 import { SeeConcentration } from '@/features/concentration/components/see-concentration'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
+import { ToolbarSlotProvider } from '@/components/data-table/toolbar-slot'
 import { FilterToolbar } from '@/features/stock-filters/filter-toolbar'
 import { SEARCH_ID } from '@/features/stock-filters/filter-toolbar-model'
 import { NoMatches } from '@/features/stock-filters/no-matches'
@@ -115,7 +116,7 @@ export function Component() {
           </div>
         </Card>
       ) : (
-        <>
+        <ToolbarSlotProvider>
           <AddressNotes notes={filters.notes} />
           <FilterToolbar
             filters={filters}
@@ -154,7 +155,7 @@ export function Component() {
               )}
             />
           )}
-        </>
+        </ToolbarSlotProvider>
       )}
       <ListNameDialog
         mode="rename"
