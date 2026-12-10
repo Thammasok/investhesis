@@ -101,7 +101,7 @@ describe('filter sheet', () => {
     expect(triggers.map((b) => b.textContent?.replace(/\(\d+\)/, '').trim())).toEqual([
       'Market', 'Held', 'Favorite', 'Exchange', 'Sector (GICS)', 'SET industry group', 'Value chain position', 'Value chain name',
       'Size', 'Style', 'Economic cycle', 'Lynch type', 'Life cycle', 'Customers', 'Revenue types', 'Moat', 'Themes',
-      'Volatility', 'Index membership',
+      'Volatility', 'CEO style', 'Index membership',
     ])
     const open = triggers.filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.textContent?.replace(/\(\d+\)/, '').trim())
     expect(open).toEqual(['Market', 'Held', 'Themes'])

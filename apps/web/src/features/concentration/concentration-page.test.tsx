@@ -259,13 +259,13 @@ describe('concentration page', () => {
     expect(await screen.findByRole('table', { name: /list Core holdings/ })).toBeInTheDocument()
   })
 
-  it('TC-C-413: Group by lists the sixteen lenses in FR-006 order', async () => {
+  it('TC-C-413: Group by lists the seventeen lenses in FR-006 order', async () => {
     await open()
     await userEvent.click(screen.getByRole('combobox', { name: 'Group by' }))
     expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual([
       'Sector (GICS)', 'SET industry group', 'Value chain position', 'Value chain name', 'Size', 'Style',
       'Economic cycle', 'Lynch type', 'Life cycle', 'Customers', 'Revenue types', 'Moat', 'Themes',
-      'Volatility', 'Market', 'Index membership',
+      'Volatility', 'Market', 'CEO style', 'Index membership',
     ])
     expect(CONCENTRATION_LENSES).toHaveLength(17)
   })
