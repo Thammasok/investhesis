@@ -59,6 +59,8 @@ test.describe('relations: privacy and isolation', () => {
     await dialogOf(page).getByRole('button', { name: 'Preview' }).click()
     await dialogOf(page).getByRole('button', { name: /^Save 1 relation/ }).click()
     await expect(toastOf(page, /relations added/)).toBeVisible()
+    // The save re-reads the section and remounts its buttons; a menu opened before that is detached.
+    await expect(entry(page, PASTE)).toBeVisible()
     await chooseItem(page, menuBtn(page, 'Net Co', 'supplier'), 'Delete relation')
     await expect(entry(page, 'Net Co')).toHaveCount(0)
 
