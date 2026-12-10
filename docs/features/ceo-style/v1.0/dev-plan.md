@@ -31,7 +31,7 @@ Test ids use `TC-U/A/C/E-24xx`. The existing system is known (Thesis log is the 
   domain tests that count lenses, filters or CSV columns. See design.md Data Model and ADR-002..007.
 - agent: software-engineer-backend
 - depends_on: []
-- status: test
+- status: review
 - size: M
 ```
 
@@ -114,7 +114,7 @@ unit:
   row is 404. Coverage config includes src/modules/ceo/ at 85 %.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: test
+- status: review
 - size: L
 ```
 
@@ -197,7 +197,7 @@ unit:
   shape.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: test
+- status: review
 - size: M
 ```
 
@@ -263,7 +263,7 @@ unit:
   value is Not set. See ux-design.md "Filters sheet and Group by".
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: test
+- status: review
 - size: M
 ```
 
@@ -329,7 +329,7 @@ unit:
   (static scan like thesis-static).
 - agent: react-vite-developer
 - depends_on: [T-002, T-003, T-004]
-- status: test
+- status: review
 - size: L
 ```
 
@@ -434,7 +434,7 @@ unit:
   Run the full gate (.claude/rules/test-gate.md); never beside an E2E run.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006]
-- status: doing
+- status: review
 - size: L
 ```
 
