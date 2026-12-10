@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { F, HEADERS, csv, xlsx } from '../apps/api/test/fixtures/imports/build.ts'
 import {
+  API_ORIGIN,
   apiAs,
   arrow,
   chooseTarget,
@@ -311,7 +312,7 @@ test.describe('import', () => {
     // Assert: names match what the API names them, content is valid
     const expectedNames = await Promise.all(
       ['csv', 'xlsx'].map(async (ext) => {
-        const res = await fetch(`http://localhost:3000/imports/template.${ext}`, { headers: { authorization: `Bearer ${api.token}` } })
+        const res = await fetch(`${API_ORIGIN}/imports/template.${ext}`, { headers: { authorization: `Bearer ${api.token}` } })
         return /filename="?([^";]+)"?/.exec(res.headers.get('content-disposition') ?? '')?.[1]
       }),
     )

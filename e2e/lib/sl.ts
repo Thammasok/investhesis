@@ -5,7 +5,7 @@ import { adminCreateUser, newEmail, openSignedIn, PASSWORD, signedIn } from './k
 export * from './kit.ts'
 
 /** The API of the supabase-mode pair (what the web proxies `/api` to). */
-export const API_ORIGIN = 'http://localhost:3000'
+export const API_ORIGIN = `http://localhost:${process.env.E2E_API_PORT ?? '3000'}`
 /** The API of the mock-mode pair. */
 export const MOCK_API_ORIGIN = 'http://localhost:3100'
 
@@ -17,6 +17,7 @@ export type Trade = { id: string; type: 'buy' | 'sell'; date: string; time: stri
 export type TransactionLog = { position: Seed; heldUnknown: boolean; transactions: Trade[] }
 export type SavedPortfolio = { id: string; name: string; description: string | null; currency: 'USD' | 'THB' | null; heldStocks: number; transactions: number; costBasis: { USD: string | null; THB: string | null } }
 export type SavedList = { id: string; name: string; stockCount: number }
+export type CeoRow = { id: string; stockId: string; year: number; ceoName: string; style: string; note: string | null; createdAt: string; updatedAt: string }
 
 export type TestUser = { id: string; email: string; password: string }
 
@@ -180,6 +181,12 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     patchThesis: (stockId: string, id: string, body: Seed) => must<Thesis>('PATCH', `/stocks/${stockId}/theses/${id}`, body),
     deleteThesis: (stockId: string, id: string) => must<Thesis>('DELETE', `/stocks/${stockId}/theses/${id}`),
     restoreThesis: (stockId: string, entry: Thesis) => must<Thesis>('POST', `/stocks/${stockId}/theses/restore`, { entry }),
+    /** CEO history (ceo-style T-007): the rows of a stock, newest year first, and the writes (answering the raw status too). */
+    ceoYears: async (stockId: string) => (await must<{ items: CeoRow[] }>('GET', `/stocks/${stockId}/ceo-years`)).items,
+    addCeoYear: (stockId: string, body: Seed) => must<CeoRow>('POST', `/stocks/${stockId}/ceo-years`, body),
+    patchCeoYear: (stockId: string, id: string, body: Seed) => must<CeoRow>('PATCH', `/stocks/${stockId}/ceo-years/${id}`, body),
+    deleteCeoYear: async (stockId: string, id: string) => (await must<{ snapshot: CeoRow }>('DELETE', `/stocks/${stockId}/ceo-years/${id}`)).snapshot,
+    restoreCeoYear: (stockId: string, entry: CeoRow) => must<CeoRow>('POST', `/stocks/${stockId}/ceo-years/restore`, { entry }),
     /** Value chains: the chains of the investor, in order. */
     chains: async () => (await must<{ chains: { id: string; name: string }[] }>('GET', '/chains')).chains,
     deleteChain: (id: string) => must<unknown>('DELETE', `/chains/${id}`),
@@ -203,7 +210,7 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     /** The JSON backup, parsed (use `backup` for the raw bytes). */
     backupJson: async () => {
       const res = await fetch(`${origin}/exports/backup.json`, { headers: { authorization: `Bearer ${session.access_token}` } })
-      return (await res.json()) as { formatVersion: number; stocks: SavedStock[]; theses: Thesis[] }
+      return (await res.json()) as { formatVersion: number; stocks: SavedStock[]; theses: Thesis[]; ceoYears: CeoRow[] }
     },
   }
 }

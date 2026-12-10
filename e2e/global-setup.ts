@@ -27,7 +27,7 @@ export default async function globalSetup(config: FullConfig) {
   process.once('exit', release)
   for (const [name, url] of [
     ['local Supabase (run pnpm db:start)', AUTH_HEALTH],
-    ['the API on :3000', 'http://localhost:3000/health'],
+    [`the API on :${process.env.E2E_API_PORT ?? '3000'}`, `http://localhost:${process.env.E2E_API_PORT ?? '3000'}/health`],
     ['the mock-mode API on :3100', 'http://localhost:3100/health'],
   ] as const) {
     let ok = false

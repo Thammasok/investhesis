@@ -19,3 +19,12 @@ test('TC-E-023: the API output never contains a token or a password', () => {
   expect(authorization.length, 'request logs include the header, redacted').toBeGreaterThan(0)
   for (const value of authorization) expect(value?.replace(/,$/, '')).toBe('"[redacted]"')
 })
+
+// CEO Style T-007: ce-privacy types these into the dialog; after every spec has run, no log line holds them.
+test('TC-E-2480: no CEO name or note typed by an E2E run reaches the API or dev-server output', () => {
+  const log = readFileSync(join(__dirname, '.output/dev-server.log'), 'utf8')
+    .split('\n')
+    .filter((l) => !l.includes('[vite]'))
+    .join('\n')
+  for (const sentinel of ['SENTINEL-CEO-NAME-E2E', 'SENTINEL-CEO-NOTE-E2E']) expect(log, sentinel).not.toContain(sentinel)
+})

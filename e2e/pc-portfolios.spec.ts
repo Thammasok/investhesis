@@ -142,10 +142,10 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
   test('TC-E-2014: the JSON backup is version 8 with each portfolio currency; the CSV keeps its 26 columns', async () => {
     const { api } = await seedPcA()
     const json = (await api.backupJson()) as unknown as { formatVersion: number; portfolios: { name: string; currency: string | null }[] }
-    expect(json.formatVersion).toBe(8)
+    expect(json.formatVersion).toBe(9)
     expect(Object.fromEntries(json.portfolios.map((p) => [p.name, p.currency]))).toEqual({ 'Dime THB': 'THB', 'Dime USD': 'USD', Main: null })
     const csv = (await api.backup('csv')).text.replace(/^﻿/, '')
-    expect(csv.split('\r\n')[0]!.split(',')).toHaveLength(26)
+    expect(csv.split('\r\n')[0]!.split(',')).toHaveLength(27)
   })
 
   test('TC-E-2016: another investor gets 404 pages and calls for these portfolios and cannot change their currency', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { BackupV8, EXPORT_COLUMNS } from '../packages/domain/src/index.ts'
+import { BackupV9, EXPORT_COLUMNS } from '../packages/domain/src/index.ts'
 import { parseCsv } from './lib/sfe.ts'
 import { ADVICE, addEntry, addFirstEntry, addViaUi, countText, dateBox, deleteConfirm, entryMenu, entryAction, entryCards, entryDialog, entryWith, fillEntry, localToday, noteBox, openAdd, openStock, sectionCard, seedStockOnly, seedWithEntries, shown, ZONE } from './lib/tl.ts'
 import { apiAs, newUser, openSignedIn, settled, th, toast, us } from './lib/sl.ts'
@@ -171,15 +171,15 @@ test.describe('the stock and the backup', () => {
     const csv = await download(page, () => page.getByRole('button', { name: 'Download CSV' }).click())
 
     const text = json.bytes.toString('utf8')
-    const backup = BackupV8.parse(JSON.parse(text))
-    expect(backup.formatVersion).toBe(8)
+    const backup = BackupV9.parse(JSON.parse(text))
+    expect(backup.formatVersion).toBe(9)
     const stored = [...(await seed.api.theses(seed.nvda.id)), ...(await seed.api.theses(aapl.id))]
     const byStock = [...stored].sort((a, b) => (a.stockId < b.stockId ? -1 : a.stockId > b.stockId ? 1 : 0))
     expect(backup.theses).toEqual(byStock)
     expect(text).not.toMatch(/"user_?[iI]d"/)
     expect(text).not.toContain(seed.user.id)
     const rows = parseCsv(csv.bytes.toString('utf8'))
-    expect(rows[0]).toHaveLength(26)
+    expect(rows[0]).toHaveLength(27)
     expect(rows[0]).toEqual([...EXPORT_COLUMNS])
     // fetch().text() drops the BOM the file starts with
     expect(csv.bytes.toString('utf8')).toBe(`\uFEFF${csvBefore}`)

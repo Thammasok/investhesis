@@ -17,6 +17,8 @@ const mode = process.argv[2] === 'mock' ? 'mock' : 'supabase'
 const V8_FLAGS = ['--no-turbo-fast-api-calls']
 const webPort = process.env.E2E_WEB_PORT ?? '5173'
 const mockWebPort = process.env.E2E_MOCK_WEB_PORT ?? '5273'
+// Likewise for the API when another process holds :3000 (the suite reads the same variable).
+const apiPort = process.env.E2E_API_PORT ?? '3000'
 
 function stackEnv() {
   const out = execFileSync('pnpm', ['exec', 'supabase', 'status', '-o', 'env'], { cwd: root, encoding: 'utf8' })
@@ -40,7 +42,8 @@ let commands
 if (mode === 'supabase') {
   const env = {
     ...base,
-    PORT: '3000',
+    PORT: apiPort,
+    API_PROXY_TARGET: `http://localhost:${apiPort}`,
     PUBLIC_WEB_ORIGIN: `http://localhost:${webPort}`,
     CORS_ORIGINS: `http://localhost:${webPort}`,
     AUTH_MODE: 'supabase',
