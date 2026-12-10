@@ -50,7 +50,9 @@ export const lensSelect = (page: Page) => page.getByRole('combobox', { name: 'Gr
 /** Picks an option of a Radix select on the Concentration page (by combobox name). */
 export async function pickOption(page: Page, control: 'Scope' | 'Group by', option: string | RegExp) {
   await page.getByRole('combobox', { name: control }).click()
-  await page.getByRole('option', { name: option }).click()
+  // A string matches from the start of the name: "Style" must not also pick "CEO style".
+  const name = typeof option === 'string' ? new RegExp(`^${option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) : option
+  await page.getByRole('option', { name }).click()
 }
 
 export const measureRadio = (page: Page, name: 'Count' | 'Value at cost') => page.getByRole('radio', { name })
