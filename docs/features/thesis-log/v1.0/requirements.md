@@ -145,7 +145,7 @@ entries of 2,000 characters each responds within 500 ms (API p95).
 
 ### NFR-002
 
-**Performance** — The stock page with 200 entries renders the Thesis section within 1 s after the
+**Performance** — The stock page with 200 entries renders the Thesis section within 1.5 s after the
 entries arrive, measured in the browser test environment.
 
 ### NFR-003

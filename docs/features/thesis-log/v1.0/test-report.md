@@ -26,7 +26,7 @@ Results of the full Investhesis gate on the finished slice, with the pass/fail r
 
 Latency (NFR-001, bar p95 under 500 ms), API against local Supabase: POST 2.4 ms, PATCH 1.2 ms,
 DELETE 0.9 ms, GET of 200 entries of 2,000 characters 5.9 ms. Rendering 200 entries after they
-arrive: about 0.3 s in jsdom (TC-U-787) and within 1 s in the browser (TC-E-718).
+arrive: about 0.3 s in jsdom (TC-U-787) and within 1.5 s in the browser (TC-E-718; the bar was 1 s until 2026-12-10, when the owner raised it: the test measured 1.0-1.14 s on the owner's machine before and after the CEO Style slice).
 
 ## Results per test case
 

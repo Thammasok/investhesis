@@ -764,7 +764,7 @@ last entry the empty state returns without a reload.
 ### TC-E-718
 **E2E** · **P2** · BVA · covers NFR-001, NFR-002.
 **Pre** 200 entries of 2,000 chars seeded through the API (TL-C). **Input** open the stock page.
-**Expected** the stock cards show before the section; the section is complete within 1 s after the
+**Expected** the stock cards show before the section; the section is complete within 1.5 s after the
 GET resolves (performance mark logged); adding the 201st entry works; the page scrolls with no
 layout error.
 
