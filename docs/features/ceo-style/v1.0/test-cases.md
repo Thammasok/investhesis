@@ -840,7 +840,7 @@ migration).
 
 ## 9. Gaps, risks and decisions for the owner
 
-Items marked **(proposed)** above, to confirm before T-007:
+Items marked **(proposed)** above; all eleven accepted by the owner on 2026-12-10:
 
 1. **Restore of an id already present** answers `409 ceo_year_exists` (TC-A-2470); the design names only the year clash.
 2. **Malformed id** on DELETE is 400 or 404, as the Thesis routes do (TC-A-2468).
