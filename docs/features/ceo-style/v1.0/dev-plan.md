@@ -408,7 +408,7 @@ unit:
   docs/features/ceo-style/v1.0/test-cases.md in the Thesis log's format.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
