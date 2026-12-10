@@ -114,7 +114,7 @@ unit:
   row is 404. Coverage config includes src/modules/ceo/ at 85 %.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: doing
+- status: test
 - size: L
 ```
 
@@ -197,7 +197,7 @@ unit:
   shape.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: backlog
+- status: doing
 - size: M
 ```
 

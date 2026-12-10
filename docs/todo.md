@@ -6,7 +6,7 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
-| CEO Style — yearly CEO history per stock, style lens, filter and Group by | v1.0 | [dev-plan.md](features/ceo-style/v1.0/dev-plan.md) | doing | Dev plan approved; T-001 test; T-002, T-004 doing; T-006 review | 2026-12-10 |
+| CEO Style — yearly CEO history per stock, style lens, filter and Group by | v1.0 | [dev-plan.md](features/ceo-style/v1.0/dev-plan.md) | doing | Dev plan approved; T-001, T-002 test; T-003, T-004 doing; T-006 review | 2026-12-10 |
 | Portfolio Detail Tabs — Stocks and Weights tabs on the portfolio page | v1.3 | [dev-plan.md](features/portfolios/v1.3/dev-plan.md) | done | T-001..T-003 done | 2026-12-10 |
 | Portfolio Weights Ring and Trade List — Recharts weights ring and every trade of the portfolio on its detail page | v1.2 | [dev-plan.md](features/portfolios/v1.2/dev-plan.md) | done | T-001..T-008 done | 2026-12-10 |
 | Data Tables — shared @tanstack/react-table table, sideways scroll, pinned columns; columns menu, pages and more sorts on stocks, holdings and transactions | v1.0 | [dev-plan.md](features/data-tables/v1.0/dev-plan.md) | done | Released as v0.18.0 | 2026-12-09 |
