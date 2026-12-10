@@ -5,7 +5,7 @@ test.use({ locale: 'en-US' })
 
 test('TC-E-2210: the panel works from the keyboard alone, with no stop on the chart', async ({ page }) => {
   const { user, portfolios } = await seedPwA()
-  await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
+  await openPw(page, user, `/portfolios/${portfolios.Dime.id}?tab=weights`)
   await expect(ringCard(page).getByRole('figure').locator('svg.recharts-surface')).toBeVisible()
   // Tab until the first legend link, then through the legend, recording where focus is.
   const first = ringCard(page).getByRole('list').first().getByRole('link').first()

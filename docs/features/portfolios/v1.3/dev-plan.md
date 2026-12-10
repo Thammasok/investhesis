@@ -55,7 +55,7 @@ E2E specs are named `pt-*`.
   moved. Covers R-1..R-7.
 - agent: react-vite-developer
 - depends_on: []
-- status: backlog
+- status: review
 - tests:
   - TC-U-2300 readPortfolioTab: default, weights, bad values, case, repeated param, unknown params ignored
   - TC-U-2301 two tabs with a held stock, none when nothing is held; Stocks selected by default

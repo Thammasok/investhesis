@@ -111,6 +111,12 @@ export default {
     "loading": "กำลังโหลดแผนภูมิ"
   },
   "detail": {
+    "tabs": {
+      "label": "มุมมองพอร์ต",
+      "stocks": "หุ้น",
+      "weights": "สัดส่วน"
+    },
+    "badTab": "\"{{raw}}\" ไม่ใช่มุมมองของหน้านี้ จึงแสดงหุ้น",
     "summary": "{{held}} · ต้นทุน {{cost}}",
     "summaryConverted": "{{held}} · ต้นทุน {{cost}} · ≈ {{converted}}",
     "edit": "แก้ไข",

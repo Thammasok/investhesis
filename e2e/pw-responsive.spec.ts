@@ -8,7 +8,7 @@ for (const [width, height] of [[360, 740], [768, 900], [1280, 900]] as const) {
   test(`TC-E-2209: the panel at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const { user, portfolios } = await seedPwA()
-    await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
+    await openPw(page, user, `/portfolios/${portfolios.Dime.id}?tab=weights`)
     await expect(ringCard(page).getByRole('figure').locator('svg.recharts-surface')).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0)

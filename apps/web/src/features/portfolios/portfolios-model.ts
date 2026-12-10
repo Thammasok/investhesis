@@ -88,6 +88,17 @@ export function readDetailSort(params: URLSearchParams): DetailSortState {
   return { column, direction: dir === 'asc' || dir === 'desc' ? dir : defaultDetailDirection(column) }
 }
 
+export const PORTFOLIO_TABS = ['stocks', 'weights'] as const
+export type PortfolioTab = (typeof PORTFOLIO_TABS)[number]
+
+/** The tab asked for in the address (portfolios v1.3 R-3): Stocks is the default; any other value is a bad value (`bad`). */
+export function readPortfolioTab(params: URLSearchParams): { tab: PortfolioTab; bad: string | null } {
+  const raw = params.get('tab')
+  if (raw === null || raw === 'stocks') return { tab: 'stocks', bad: null }
+  if (raw === 'weights') return { tab: 'weights', bad: null }
+  return { tab: 'stocks', bad: raw }
+}
+
 /** The sort a header press asks for: a new column starts in its own direction, the same column flips. */
 export function nextDetailSort(current: DetailSortState, column: DetailSort): DetailSortState {
   if (current.column === column) return { column, direction: current.direction === 'asc' ? 'desc' : 'asc' }

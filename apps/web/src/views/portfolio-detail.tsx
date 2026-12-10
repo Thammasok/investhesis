@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/page-header'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SeeConcentration } from '@/features/concentration/components/see-concentration'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
 import { FilterToolbar } from '@/features/stock-filters/filter-toolbar'
@@ -22,12 +23,12 @@ import { PortfolioHoldingsTable } from '@/features/portfolios/components/portfol
 import { PortfolioPanel } from '@/features/portfolios/components/portfolio-panel'
 import { PortfolioMenu } from '@/features/portfolios/components/portfolio-menu'
 import type { PortfolioPageData } from '@/features/portfolios/portfolios-data'
-import { cardFigures, DEFAULT_DETAIL_SORT, defaultDetailDirection, holdingRows, nextDetailSort, readDetailSort, sortRows, type DetailSort } from '@/features/portfolios/portfolios-model'
+import { cardFigures, PORTFOLIO_TABS, readPortfolioTab, type PortfolioTab, DEFAULT_DETAIL_SORT, defaultDetailDirection, holdingRows, nextDetailSort, readDetailSort, sortRows, type DetailSort } from '@/features/portfolios/portfolios-model'
 import { usePortfolioActions } from '@/features/portfolios/use-portfolio-actions'
 import { formatMoney } from '@/lib/number-format'
 
 // `page` is carried like the sort: the filters drop it (back to page 1) on every change of search or filter.
-const KEEP = ['sort', 'dir', 'page'] as const
+const KEEP = ['sort', 'dir', 'page', 'tab'] as const
 
 export function Component() {
   const { t } = useTranslation('portfolios')
@@ -40,6 +41,10 @@ export function Component() {
   const scoped = useMemo(() => stocksInScope(stocks, `${PORTFOLIO_SCOPE}${portfolio.id}`), [stocks, portfolio.id])
   const filters = useStockFilters(scoped, { keep: KEEP, sort: false, portfolios })
   const sort = readDetailSort(params)
+  const { tab, bad: badTab } = readPortfolioTab(params)
+  const pickTab = (next: string) => {
+    if (PORTFOLIO_TABS.includes(next as PortfolioTab)) filters.setKept({ tab: next === 'weights' ? 'weights' : null })
+  }
   const rows = useMemo(() => holdingRows(stocks, portfolio.id, rate), [stocks, portfolio.id, rate])
   const shown = useMemo(() => {
     const ids = new Set(filters.shown.map((s) => s.id))
@@ -105,27 +110,38 @@ export function Component() {
         </Card>
       ) : (
         <>
-          <PortfolioPanel rows={rows} />
-          <AddressNotes notes={[...filters.notes, ...pageNotes]} />
-          <FilterToolbar
-            filters={filters}
-            trailing={<SeeConcentration scope={`${PORTFOLIO_SCOPE}${portfolio.id}`} filters={filters.state} />}
-          />
-          {missingWeight ? (
-            <Alert role="status">
-              <p>{t('detail.noRateNote')}</p>
-            </Alert>
-          ) : null}
-          {shown.length === 0 ? (
-            <NoMatches
-              onClearAll={() => {
-                filters.clearFilters(true)
-                document.getElementById(SEARCH_ID)?.focus()
-              }}
-            />
-          ) : (
-            <PortfolioHoldingsTable name={portfolio.name} rows={shown} sort={sort} onSort={press} pagination={pagination} onPageChange={setPage} onPageSizeChange={setSize} />
-          )}
+          {badTab !== null ? <AddressNotes notes={[t('detail.badTab', { raw: badTab })]} /> : null}
+          <Tabs value={tab} onValueChange={pickTab}>
+            <TabsList aria-label={t('detail.tabs.label')}>
+              <TabsTrigger value="stocks">{t('detail.tabs.stocks')}</TabsTrigger>
+              <TabsTrigger value="weights">{t('detail.tabs.weights')}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="stocks" className="space-y-6">
+              <AddressNotes notes={[...filters.notes, ...pageNotes]} />
+              <FilterToolbar
+                filters={filters}
+                trailing={<SeeConcentration scope={`${PORTFOLIO_SCOPE}${portfolio.id}`} filters={filters.state} />}
+              />
+              {missingWeight ? (
+                <Alert role="status">
+                  <p>{t('detail.noRateNote')}</p>
+                </Alert>
+              ) : null}
+              {shown.length === 0 ? (
+                <NoMatches
+                  onClearAll={() => {
+                    filters.clearFilters(true)
+                    document.getElementById(SEARCH_ID)?.focus()
+                  }}
+                />
+              ) : (
+                <PortfolioHoldingsTable name={portfolio.name} rows={shown} sort={sort} onSort={press} pagination={pagination} onPageChange={setPage} onPageSizeChange={setSize} />
+              )}
+            </TabsContent>
+            <TabsContent value="weights">
+              <PortfolioPanel rows={rows} />
+            </TabsContent>
+          </Tabs>
         </>
       )}
       {actions.dialogs}

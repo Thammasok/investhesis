@@ -117,6 +117,12 @@ export default {
     "loading": "Loading the chart"
   },
   "detail": {
+    "tabs": {
+      "label": "Portfolio views",
+      "stocks": "Stocks",
+      "weights": "Weights"
+    },
+    "badTab": "\"{{raw}}\" isn't a view of this page, so Stocks is shown.",
     "summary": "{{held}} · Cost {{cost}}",
     "summaryConverted": "{{held}} · Cost {{cost}} · ≈ {{converted}}",
     "edit": "Edit",

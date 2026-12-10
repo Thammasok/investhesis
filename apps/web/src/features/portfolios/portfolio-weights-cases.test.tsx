@@ -142,7 +142,7 @@ describe('sources (TC-C-2207, TC-C-2208)', () => {
 describe('Thai (TC-C-2200)', () => {
   it('TC-C-2200 the panel has no English text', async () => {
     await i18n.changeLanguage('th')
-    renderApp('/portfolios/d', stubFor([held('NVDA', '412.0000'), held('AAPL', '220.0000'), held('MSFT', '368.0000')]))
+    renderApp('/portfolios/d?tab=weights', stubFor([held('NVDA', '412.0000'), held('AAPL', '220.0000'), held('MSFT', '368.0000')]))
     await screen.findByRole('figure')
     await waitFor(() => expect(screen.queryByText(/Loading/)).not.toBeInTheDocument())
     await expectNoEnglish('portfolio panel', [/NVDA|AAPL|MSFT|Corporation|Dime|T\d/, 'Corporation'])

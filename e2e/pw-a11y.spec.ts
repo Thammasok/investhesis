@@ -36,7 +36,7 @@ test.describe('axe on every state of the weights ring and trade list', () => {
 for (const scheme of ['light', 'dark'] as const) {
   test(`TC-E-2207: the slice colours reach 3:1 against the card (${scheme})`, async ({ page }) => {
     const { user, portfolios } = await seedPwA()
-    await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
+    await openPw(page, user, `/portfolios/${portfolios.Dime.id}?tab=weights`)
     await applyTheme(page, scheme)
     await ringCard(page).getByRole('button', { name: /^Other/ }).waitFor()
     const ratios = await ringCard(page).evaluate((card) => {

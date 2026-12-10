@@ -6,7 +6,7 @@ test.use({ locale: 'en-US' })
 
 test('TC-E-2211: in Thai the panel texts are Thai and numbers keep Arabic digits', async ({ page }) => {
   const { user, portfolios } = await seedPwA()
-  await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
+  await openPw(page, user, `/portfolios/${portfolios.Dime.id}?tab=weights`)
   await switchInPlace(page, 'th')
   // The English card locators no longer match: find the cards by what they hold.
   const ring = page.locator('[data-slot="card"]').filter({ has: page.getByRole('figure') })

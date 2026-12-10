@@ -76,7 +76,7 @@ export const legendOf = (page: Page): Locator => ringCard(page).getByRole('list'
 export const centreOf = (page: Page): Locator => page.getByTestId('ring-centre')
 
 export type PwState = { name: string; fresh?: boolean; modal?: boolean; run: (page: Page, c: PwSeed) => Promise<void> }
-const at = (which: keyof PwSeed['portfolios'], search = '') => (p: Page, c: PwSeed) => openPw(p, c.user, `/portfolios/${c.portfolios[which].id}${search}`)
+const at = (which: keyof PwSeed['portfolios'], search = '?tab=weights') => (p: Page, c: PwSeed) => openPw(p, c.user, `/portfolios/${c.portfolios[which].id}${search}`)
 
 export const PW_STATES: PwState[] = [
   { name: 'ring-default', run: at('Dime') },

@@ -11,7 +11,7 @@ const TOP = ['NVDA', 'PTT', 'AAPL', 'CPALL', 'MSFT', 'AOT', 'AMD', 'SCB']
 test.describe('portfolio weights ring', () => {
   test('TC-E-2200: the ring and legend show the exact figures of PW-A', async ({ page }) => {
     const { user, portfolios } = await seedPwA()
-    await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
+    await openPw(page, user, `/portfolios/${portfolios.Dime.id}?tab=weights`)
     await expect(centreOf(page)).toContainText('฿4,940.50')
     await expect(centreOf(page)).toContainText('11 stocks')
     const links = legendOf(page).getByRole('link')
@@ -36,12 +36,13 @@ test.describe('portfolio weights ring', () => {
     const table = page.getByRole('table', { name: 'Stocks held in Dime' })
     const nvdaRow = table.getByRole('row').filter({ hasText: 'NVDA' })
     await expect(nvdaRow).toContainText('28.3')
+    await page.getByRole('tab', { name: 'Weights' }).click()
     await expect(legendOf(page).getByRole('link').first()).toContainText('28.3 %')
   })
 
   test('TC-E-2201: legend focus and hover drive the active slice and the centre, and the chart has no tab stop', async ({ page }) => {
     const { user, portfolios } = await seedPwA()
-    await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
+    await openPw(page, user, `/portfolios/${portfolios.Dime.id}?tab=weights`)
     const first = legendOf(page).getByRole('link').first()
     const total = await centreOf(page).innerText()
     await first.focus()
@@ -58,24 +59,27 @@ test.describe('portfolio weights ring', () => {
   test('TC-E-2202: search, filters and the holdings sort leave the ring alone and send no request', async ({ page }) => {
     const { user, portfolios } = await seedPwA()
     await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
+    await page.getByRole('tab', { name: 'Weights' }).click()
     const ring = await legendOf(page).innerText()
+    await page.getByRole('tab', { name: 'Stocks' }).click()
     const requests: string[] = []
     page.on('request', (r) => r.url().includes('/api/') && requests.push(r.url()))
     await page.getByRole('searchbox').fill('nvda')
     await expect(page.getByRole('table', { name: 'Stocks held in Dime' }).getByRole('row')).toHaveCount(2)
     await page.getByRole('table', { name: 'Stocks held in Dime' }).getByRole('button', { name: /Sort by Weight/ }).click()
-    expect(await legendOf(page).innerText()).toBe(ring)
     expect(requests).toEqual([])
+    await page.getByRole('tab', { name: 'Weights' }).click()
+    expect(await legendOf(page).innerText()).toBe(ring)
   })
 
   test('TC-E-2205: no rate, sold-out and empty portfolios', async ({ page }) => {
     const seed = await seedPwA({ rate: false })
     const { user, portfolios } = seed
-    await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
+    await openPw(page, user, `/portfolios/${portfolios.Dime.id}?tab=weights`)
     await expect(ringCard(page).getByRole('note')).toContainText('NVDA')
     await expect(ringCard(page).getByRole('note')).toContainText('AMD')
     await expect(legendOf(page).getByRole('link')).toHaveCount(7)
-    await openPw(page, user, `/portfolios/${portfolios.Greenbacks.id}`)
+    await openPw(page, user, `/portfolios/${portfolios.Greenbacks.id}?tab=weights`)
     await expect(ringCard(page).getByRole('note')).toContainText('GRN')
     await expect(ringCard(page).getByRole('figure')).toHaveCount(0)
     await openPw(page, user, `/portfolios/${portfolios.Sold.id}`)
@@ -91,7 +95,7 @@ test.describe('portfolio weights ring', () => {
     const { user, portfolios } = await seedPwA()
     const blockChunk = (route: import('@playwright/test').Route) => route.abort()
     await page.route(/components\/ring\/portfolio-ring\.tsx/, blockChunk)
-    await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
+    await openPw(page, user, `/portfolios/${portfolios.Dime.id}?tab=weights`)
     await expect(ringCard(page).getByText('The chart could not load.')).toBeVisible()
     await expect(legendOf(page).getByRole('link')).toHaveCount(8)
     await page.unroute(/components\/ring\/portfolio-ring\.tsx/, blockChunk)
@@ -103,7 +107,7 @@ test.describe('portfolio weights ring', () => {
     const { user, portfolios } = await seedPwA()
     const requests: string[] = []
     page.on('request', (r) => requests.push(r.url()))
-    await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
+    await openPw(page, user, `/portfolios/${portfolios.Dime.id}?tab=weights`)
     expect(requests.filter((u) => /\/portfolios\/[^/]+\/transactions/.test(u))).toEqual([])
     expect((await (await apiAs(user)).call('GET', `/portfolios/${portfolios.Dime.id}/transactions`)).status).toBe(200)
     const other = await apiAs(await newUser('e2e-pw-other'))
