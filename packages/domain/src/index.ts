@@ -27,7 +27,7 @@ export type {
   LensFilterKey,
   StockFilter,
 } from './filters.ts'
-export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, BackupV6, BackupV7, BackupV8, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
+export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, BackupV6, BackupV7, BackupV8, BackupV9, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
 export type { ExportableStock } from './export.ts'
 export {
   THESIS_INVALIDATION_MAX,
@@ -151,3 +151,5 @@ export {
   portfolioKey,
 } from './portfolios.ts'
 export type { Portfolio, PortfolioCurrency, PortfolioSummary, StockPortfolioPosition } from './portfolios.ts'
+export { CEO_STYLES, CEO_YEAR_MIN, CEO_NAME_MAX, CEO_NOTE_MAX, ceoYearInput, ceoYearPatch, latestCeoYear } from './ceo.ts'
+export type { CeoStyle, CeoYear, CeoYearInput, CeoYearPatch, CeoYearSchemaArgs } from './ceo.ts'

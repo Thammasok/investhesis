@@ -24,6 +24,9 @@ export const MESSAGES = {
   thresholdRange: 'must be a whole number from 1 to 100',
   thesisNoteLength: 'must be 1-10,000 characters',
   thesisInvalidationLength: 'must be at most 2,000 characters',
+  ceoYearRange: (max: number) => `must be a whole year from 1900 to ${max}`,
+  ceoNameLength: 'must be 1-100 characters',
+  ceoNoteLength: 'must be at most 1,000 characters',
   thesisDateFormat: 'must be a date written as YYYY-MM-DD',
   thesisDateFuture: "can't be in the future",
   thesisTargetPriceFormat: 'must be greater than 0, with at most 14 digits before and 4 after the decimal point',
@@ -73,6 +76,7 @@ export const LENS_LABELS = {
   themes: 'Themes',
   volatility: 'Volatility',
   market: 'Market',
+  ceoStyle: 'CEO style',
   indexMembership: 'Index membership',
 } as const
 

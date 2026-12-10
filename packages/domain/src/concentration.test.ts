@@ -22,6 +22,7 @@ const stock = (id: string, over: Partial<GroupableStock> = {}): GroupableStock =
   themes: [],
   volatility: null,
   indexMembership: [],
+  ceoStyle: null,
   holding: null,
   ...over,
 })
@@ -33,11 +34,11 @@ const held = (shares: string | null, averageCost: string | null, costCurrency = 
 const find = (r: ReturnType<typeof groupConcentration>, label: string) => r.groups.find((g) => g.label === label)
 
 describe('CONCENTRATION_LENSES', () => {
-  it('TC-U-420: lists the sixteen lenses of FR-006 in order with their kind', () => {
+  it('TC-U-420: lists the seventeen lenses of FR-006 in order with their kind', () => {
     expect(CONCENTRATION_LENSES.map((l) => l.key)).toEqual([
       'gicsSector', 'setIndustryGroup', 'valueChainPosition', 'valueChain', 'size', 'style',
       'economicCycle', 'lynchType', 'lifeCycle', 'customers', 'revenueTypes', 'moat', 'themes',
-      'volatility', 'market', 'indexMembership',
+      'volatility', 'market', 'ceoStyle', 'indexMembership',
     ])
     expect(CONCENTRATION_LENSES[0]?.label).toBe('Sector (GICS)')
     expect(CONCENTRATION_LENSES.filter((l) => l.kind === 'multi').map((l) => l.key)).toEqual([
@@ -51,12 +52,12 @@ describe('CONCENTRATION_LENSES', () => {
       chains: [{ chainId: 'c1', name: 'vc', order: 0, position: 'Upstream' }],
       size: 'Large', style: 'Growth', economicCycle: 'Cyclical', lynchType: 'Stalwart', lifeCycle: 'Mature',
       customers: ['B2B'], revenueTypes: ['Recurring'], moat: 'Wide', themes: ['AI'], volatility: 'Low',
-      market: 'TH', indexMembership: ['SET50'],
+      market: 'TH', indexMembership: ['SET50'], ceoStyle: 'operator',
     })
     const got = CONCENTRATION_LENSES.map((l) => l.get(s))
     expect(got).toEqual([
       'Energy', 'sig', ['c1:Upstream'], ['c1'], 'Large', 'Growth', 'Cyclical', 'Stalwart', 'Mature',
-      ['B2B'], ['Recurring'], 'Wide', ['AI'], 'Low', 'TH', ['SET50'],
+      ['B2B'], ['Recurring'], 'Wide', ['AI'], 'Low', 'TH', 'operator', ['SET50'],
     ])
   })
 })

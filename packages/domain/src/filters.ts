@@ -1,5 +1,6 @@
 import { CONCENTRATION_LENSES, type GroupableStock } from './concentration.ts'
 import { ALL_EXCHANGES, ALL_INDEXES, LENS_VALUES, MARKETS } from './vocabulary.ts'
+import { CEO_STYLES } from './ceo.ts'
 import { foldText } from './fold-text.ts'
 
 /** The part of a stock that search and filters read. Structural, so API rows and web rows both fit. */
@@ -49,7 +50,9 @@ const lensFilter = (key: LensFilterKey): StockFilter => {
       ? 'fromData'
       : key === 'indexMembership'
         ? ALL_INDEXES
-        : LENS_VALUES[key as keyof typeof LENS_VALUES]
+        : key === 'ceoStyle'
+          ? CEO_STYLES
+          : LENS_VALUES[key as keyof typeof LENS_VALUES]
   return {
     key,
     label: lens.label,

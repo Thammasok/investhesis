@@ -30,6 +30,7 @@ const stock = (ticker: string, chains: StockChain[]): FilterableStock => ({
   themes: [],
   volatility: null,
   indexMembership: [],
+  ceoStyle: null,
   holding: null,
 })
 const group = (stocks: FilterableStock[], lens: 'valueChain' | 'valueChainPosition') =>

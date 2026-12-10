@@ -30,6 +30,7 @@ const stock = (over: Partial<FilterableStock> & { ticker: string }): FilterableS
   themes: [],
   volatility: null,
   indexMembership: [],
+  ceoStyle: null,
   holding: null,
   favorite: false,
   ...over,
@@ -228,6 +229,7 @@ describe('STOCK_FILTERS', () => {
       'moat',
       'themes',
       'volatility',
+      'ceoStyle',
       'indexMembership',
     ])
     expect(STOCK_FILTERS.find((f) => f.key === 'gicsSector')?.label).toBe('Sector (GICS)')
@@ -271,7 +273,7 @@ describe('favorite filter (v1.0)', () => {
   })
 
   it('TC-U-1709: favorite is the third filter, right after held', () => {
-    expect(STOCK_FILTERS).toHaveLength(20)
+    expect(STOCK_FILTERS).toHaveLength(21)
     expect(STOCK_FILTERS.findIndex((f) => f.key === 'favorite')).toBe(2)
   })
 })

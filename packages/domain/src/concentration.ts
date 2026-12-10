@@ -22,6 +22,8 @@ export interface GroupableStock {
   themes: readonly string[]
   volatility: string | null
   indexMembership: readonly string[]
+  /** The latest CEO year's style, or null (derived, never typed). */
+  ceoStyle: string | null
   holding: { shares: string | null; averageCost: string | null; costCurrency: string } | null
 }
 
@@ -111,6 +113,7 @@ export const CONCENTRATION_LENSES: readonly ConcentrationLens[] = [
   multi('themes', (s) => s.themes),
   single('volatility', (s) => s.volatility),
   single('market', (s) => s.market),
+  single('ceoStyle', (s) => s.ceoStyle),
   multi('indexMembership', (s) => s.indexMembership),
 ]
 

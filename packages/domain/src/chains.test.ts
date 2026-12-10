@@ -31,6 +31,7 @@ const stock = (over: Partial<ChainStock> & { ticker?: string } = {}): ChainStock
     themes: [],
     volatility: null,
     indexMembership: [],
+    ceoStyle: null,
     holding: null,
     ...over,
   }

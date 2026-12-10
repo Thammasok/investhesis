@@ -3,11 +3,12 @@ import type { FilterableStock } from './filters.ts'
 import { BackupOutsideCompany, BackupRelation, BackupWatchPoint } from './relations.ts'
 import { rejectUnknownKeys } from './stock-schema.ts'
 import { formatChainCell } from './chains.ts'
+import { CEO_STYLES } from './ceo.ts'
 import { THESIS_TYPES } from './theses.ts'
 import { TEMPLATE_COLUMNS } from './template.ts'
 
 /** Columns written by the export that the import recognises and skips (FR-014). */
-export const EXPORT_ONLY_HEADERS = ['lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency'] as const
+export const EXPORT_ONLY_HEADERS = ['lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency', 'ceo_style'] as const
 
 /** FR-012: the template columns in template order, then the export-only ones. */
 export const EXPORT_COLUMNS: readonly string[] = [...TEMPLATE_COLUMNS.map((c) => c.header), ...EXPORT_ONLY_HEADERS]
@@ -47,6 +48,7 @@ export function exportRow(stock: ExportableStock, listNamesById: ReadonlyMap<str
     h?.shares ?? '',
     h?.averageCost ?? '',
     h ? h.costCurrency : '',
+    stock.ceoStyle ?? '',
   ]
 }
 
@@ -282,6 +284,27 @@ export const BackupV8 = z.strictObject({
 })
 export type BackupV8 = z.output<typeof BackupV8>
 
+// CEO Style v1.0 (ADR-007): format version 9 is version 8 plus the CEO years.
+const backupCeoYearShape = {
+  id: z.uuid(),
+  stockId: z.uuid(),
+  year: z.number().int(),
+  ceoName: z.string(),
+  style: z.enum(CEO_STYLES),
+  note: z.string().nullable(),
+  createdAt: iso,
+  updatedAt: iso,
+}
+const BackupCeoYear = z.looseObject(backupCeoYearShape).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(backupCeoYearShape), ctx)
+})
+export const BackupV9 = z.strictObject({
+  ...BackupV8.shape,
+  formatVersion: z.literal(9),
+  ceoYears: z.array(BackupCeoYear),
+})
+export type BackupV9 = z.output<typeof BackupV9>
+
 /** The current backup version. */
-export const Backup = BackupV8
-export type Backup = BackupV8
+export const Backup = BackupV9
+export type Backup = BackupV9

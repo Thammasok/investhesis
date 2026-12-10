@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV7, BackupV8, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
+import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV7, BackupV8, BackupV9, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
 import { canonicaliseRow, TEMPLATE_COLUMNS } from './template.ts'
 import { StockInput } from './stock-schema.ts'
 
@@ -24,6 +24,7 @@ const base = (over: Partial<ExportableStock>): ExportableStock => ({
   themes: [],
   volatility: null,
   indexMembership: [],
+  ceoStyle: null,
   holding: null,
   favorite: false,
   listIds: [],
@@ -32,10 +33,10 @@ const base = (over: Partial<ExportableStock>): ExportableStock => ({
 const col = (row: string[], header: string) => row[EXPORT_COLUMNS.indexOf(header)]
 
 describe('EXPORT_COLUMNS and exportRow', () => {
-  it('TC-U-520: the template headers (now 20), then the six export-only columns', () => {
-    expect(EXPORT_COLUMNS).toHaveLength(26)
+  it('TC-U-520: the template headers (now 20), then the seven export-only columns', () => {
+    expect(EXPORT_COLUMNS).toHaveLength(27)
     expect(EXPORT_COLUMNS.slice(0, 20)).toEqual(TEMPLATE_COLUMNS.map((c) => c.header))
-    expect(EXPORT_COLUMNS.slice(20)).toEqual(['lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency'])
+    expect(EXPORT_COLUMNS.slice(20)).toEqual(['lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency', 'ceo_style'])
   })
 
   it('TC-U-521: a US stock puts GICS in sector and leaves gics_sector empty', () => {
@@ -43,7 +44,7 @@ describe('EXPORT_COLUMNS and exportRow', () => {
       base({ gicsSector: 'Information Technology', indexMembership: ['S&P 500', 'Nasdaq-100'] }),
       new Map(),
     )
-    expect(row).toHaveLength(26)
+    expect(row).toHaveLength(27)
     expect(col(row, 'sector')).toBe('Information Technology')
     expect(col(row, 'gics_sector')).toBe('')
     expect(col(row, 'index_membership')).toBe('S&P 500;Nasdaq-100')
@@ -121,7 +122,7 @@ describe('EXPORT_COLUMNS and exportRow', () => {
       const result = canonicaliseRow(cells)
       expect(result.ok).toBe(true)
       if (!result.ok) return
-      const { id: _i, createdAt: _c, holding: _h, favorite: _f, listIds: _l, chains, ...expected } = stock
+      const { id: _i, createdAt: _c, holding: _h, favorite: _f, ceoStyle: _s, listIds: _l, chains, ...expected } = stock
       expect(result.input).toEqual(StockInput.parse(expected))
       expect(result.chains).toEqual(chains.map((c) => ({ name: c.name, position: c.position })))
     }
@@ -225,7 +226,7 @@ describe('BackupV2', () => {
 
   it('TC-U-709: accepts theses and keeps the strict rule', () => {
     expect(BackupV2.safeParse(v2).success).toBe(true)
-    expect(Backup).toBe(BackupV8)
+    expect(Backup).toBe(BackupV9)
     const extra = BackupV2.safeParse({ ...v2, theses: [{ ...thesis, userId: 'x' }] })
     expect(extra.error?.issues[0]?.path).toEqual(['theses', 0, 'userId'])
     const { theses: _theses, ...v1Shape } = { ...v2, formatVersion: 1 }
