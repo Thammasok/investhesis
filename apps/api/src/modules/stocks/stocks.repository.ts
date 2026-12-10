@@ -7,7 +7,7 @@ export const STOCK_UNIQUE = 'stocks_user_market_ticker'
 export type HoldingRow = { shares: string | null; averageCost: string | null; costCurrency: CostCurrency }
 export type StockChainRow = { chainId: string; name: string; order: number; position: 'Upstream' | 'Midstream' | 'Downstream' | 'Integrated' | null }
 export type StockPortfolioRow = { portfolioId: string; shares: string; averageCost: string; costCurrency: CostCurrency }
-export type StockRow = Omit<typeof stocks.$inferSelect, 'userId'> & { listIds: string[]; holding: HoldingRow | null; chains: StockChainRow[]; portfolios: StockPortfolioRow[] }
+export type StockRow = Omit<typeof stocks.$inferSelect, 'userId'> & { listIds: string[]; holding: HoldingRow | null; chains: StockChainRow[]; portfolios: StockPortfolioRow[]; ceoStyle: string | null }
 export type NewStock = Omit<typeof stocks.$inferInsert, 'userId' | 'createdAt' | 'updatedAt'>
 export type StockChanges = Partial<Omit<typeof stocks.$inferInsert, 'id' | 'userId' | 'market' | 'ticker' | 'currency' | 'createdAt'>> & {
   lensSources?: Record<string, LensSource>
@@ -24,8 +24,11 @@ const portfolioPositions = sql<StockPortfolioRow[]>`coalesce((select json_agg(js
 // One aggregate per stock, in chain order (value-chains ADR-206).
 const chains = sql<StockChainRow[]>`coalesce((select json_agg(json_build_object('chainId', cs.chain_id, 'name', c.name, 'order', c.sort_order, 'position', cs.position) order by c.sort_order) from app.chain_stocks cs join app.chains c on c.id = cs.chain_id and c.user_id = cs.user_id where cs.stock_id = "stocks"."id"), '[]'::json)`
 
+// CEO Style ADR-003: the latest year's style, one indexed sub-select per stock (ceo_years (stock_id, year)).
+const ceoStyle = sql<string | null>`(select cy.style from app.ceo_years cy where cy.stock_id = "stocks"."id" and cy.user_id = "stocks"."user_id" order by cy.year desc limit 1)`
+
 const { userId: _userId, ...stockColumns } = getTableColumns(stocks)
-const columns = { ...stockColumns, listIds, holding, chains, portfolios: portfolioPositions }
+const columns = { ...stockColumns, listIds, holding, chains, portfolios: portfolioPositions, ceoStyle }
 
 const byTicker = sql`${stocks.ticker} collate "C"`
 

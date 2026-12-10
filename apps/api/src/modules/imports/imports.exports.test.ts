@@ -30,17 +30,17 @@ const api = async (a: FastifyInstance, method: 'POST' | 'PATCH' | 'GET', url: st
 const stockOf = (over: Partial<ExportableStock> & { ticker: string }): ExportableStock => ({
   id: 'x', createdAt: '2026-01-01T00:00:00.000Z', market: 'US', exchange: 'NASDAQ', name: over.ticker, gicsSector: null, setIndustryGroup: null, chains: [],
   size: null, style: null, economicCycle: null, lynchType: null, lifeCycle: null, customers: [],
-  revenueTypes: [], moat: null, themes: [], volatility: null, indexMembership: [], holding: null, favorite: false, listIds: [], ...over,
+  revenueTypes: [], moat: null, themes: [], volatility: null, indexMembership: [], holding: null, favorite: false, ceoStyle: null, listIds: [], ...over,
 })
 const file = (rows: string[][]) => toDelimited([[...EXPORT_COLUMNS], ...rows], ',')
 
 describe('mapHeaders and export-only columns', () => {
   it('TC-U-560 export-only headers are known, ignored and listed as written', () => {
-    const header = ['ticker', 'market', 'exchange', 'name', 'Lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency']
+    const header = ['ticker', 'market', 'exchange', 'name', 'Lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency', 'ceo_style']
     const { index, warnings, ignoredColumns } = mapHeaders(header)
     expect(warnings).toEqual([])
-    expect(ignoredColumns).toEqual(['Lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency'])
-    for (const h of ['lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency']) expect(index.has(h)).toBe(false)
+    expect(ignoredColumns).toEqual(['Lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency', 'ceo_style'])
+    for (const h of ['lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency', 'ceo_style']) expect(index.has(h)).toBe(false)
     expect([...index.keys()]).toEqual(['ticker', 'market', 'exchange', 'name'])
   })
 
@@ -87,7 +87,7 @@ describe('import of a file written by the export', () => {
     const body = res.json() as Json
     expect(body['headerWarnings']).toEqual([])
     expect(body['counts']).toEqual({ new: 2, duplicate: 0, error: 0 })
-    expect(body['ignoredColumns']).toEqual(['lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency'])
+    expect(body['ignoredColumns']).toEqual(['lists', 'held', 'favorite', 'shares', 'average_cost', 'cost_currency', 'ceo_style'])
 
     const done = await confirm(a, '﻿' + text)
     expect(done.statusCode).toBeLessThan(300)

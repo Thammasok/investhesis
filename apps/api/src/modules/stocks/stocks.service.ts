@@ -91,7 +91,7 @@ export async function setStockChains(tx: Parameters<Parameters<Db['transaction']
 }
 
 function toInput(row: repo.StockRow): Record<string, unknown> {
-  const { id: _id, chains: _chains, currency: _currency, lensSources: _sources, listIds: _lists, holding: _holding, portfolios: _portfolios, favorite: _favorite, createdAt: _c, updatedAt: _u, ...rest } = row
+  const { id: _id, chains: _chains, currency: _currency, lensSources: _sources, listIds: _lists, holding: _holding, portfolios: _portfolios, favorite: _favorite, ceoStyle: _ceoStyle, createdAt: _c, updatedAt: _u, ...rest } = row
   return rest
 }
 

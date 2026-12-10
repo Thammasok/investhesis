@@ -91,6 +91,7 @@ const StockOut = z.object({
   holding: HoldingOut,
   portfolios: z.array(StockPortfolioOut),
   favorite: z.boolean(),
+  ceoStyle: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })

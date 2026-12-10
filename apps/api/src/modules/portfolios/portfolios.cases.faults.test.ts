@@ -1,4 +1,4 @@
-import { BackupV8 } from '@investhesis/domain'
+import { BackupV9 } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
@@ -85,11 +85,11 @@ describe('backup snapshot and privacy', () => {
       midway.run = undefined
       await pool().query("insert into app.portfolios (user_id, name, name_key, currency) values ($1, 'Late', 'late', 'USD')", [id])
     }
-    const body = BackupV8.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const body = BackupV9.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(body.portfolios.map((p) => p.name)).toEqual(['Dime'])
     const ids = new Set(body.portfolios.map((p) => p.id))
     for (const x of body.transactions) expect(ids.has(x.portfolioId)).toBe(true)
-    const next = BackupV8.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const next = BackupV9.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(next.portfolios.map((p) => p.name)).toEqual(['Dime', 'Late'])
   })
 

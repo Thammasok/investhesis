@@ -49,7 +49,7 @@ export type Preview = {
 
 /**
  * Template header → column index. First of a repeated header wins. Export-only columns (lists, held,
- * shares, average_cost, cost_currency) are known but unmapped: no "Unknown column" warning, the first
+ * shares, average_cost, cost_currency, ceo_style) are known but unmapped: no "Unknown column" warning, the first
  * one is reported in `ignoredColumns`, a repeat is a duplicate like any other.
  */
 export function mapHeaders(header: readonly string[]): {

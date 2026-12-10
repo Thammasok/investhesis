@@ -68,6 +68,7 @@ describe('POST /stocks', () => {
       holding: null,
       portfolios: [],
       favorite: false,
+      ceoStyle: null,
       createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/),
       updatedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/),
     })

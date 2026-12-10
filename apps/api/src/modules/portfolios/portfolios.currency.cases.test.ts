@@ -1,4 +1,4 @@
-import { BackupV8 } from '@investhesis/domain'
+import { BackupV9 } from '@investhesis/domain'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
@@ -177,7 +177,7 @@ describe('isolation', () => {
     expect(await currencyOf(bp.id)).toBe('THB')
     const list = (await call(a.app, 'GET', '/portfolios')).json().items.map((p: { name: string }) => p.name)
     expect(list).toEqual(['A own'])
-    const backup = BackupV8.parse((await call(a.app, 'GET', '/exports/backup.json')).json())
+    const backup = BackupV9.parse((await call(a.app, 'GET', '/exports/backup.json')).json())
     expect(backup.portfolios.map((p) => p.name)).toEqual(['A own'])
   })
 })

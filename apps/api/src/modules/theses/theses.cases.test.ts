@@ -451,7 +451,7 @@ describe('thesis API: stock delete, isolation and wiring', () => {
     }
   })
 
-  it('TC-A-729 the OpenAPI document lists the five operations, the Thesis fields and BackupV8', async () => {
+  it('TC-A-729 the OpenAPI document lists the five operations, the Thesis fields and BackupV9', async () => {
     const doc = (await call(t.app, 'GET', '/openapi.json')).json()
     const resolve = (schema: Json): Json => (schema['$ref'] ? doc.components.schemas[String(schema['$ref']).split('/').pop() as string] : schema)
     const ops: [string, string][] = [
@@ -470,7 +470,7 @@ describe('thesis API: stock delete, isolation and wiring', () => {
     const backup = resolve(doc.paths['/exports/backup.json'].get.responses['200'].content['application/json'].schema)
     expect(Object.keys(backup['properties'])).toEqual(expect.arrayContaining(['theses', 'formatVersion']))
     const version = resolve(backup['properties']['formatVersion'])
-    expect(version['const'] ?? version['enum']).toEqual(version["const"] === undefined ? [8] : 8)
+    expect(version['const'] ?? version['enum']).toEqual(version["const"] === undefined ? [9] : 9)
   })
 
   it('TC-A-731 the list query can use the ordering index', async () => {

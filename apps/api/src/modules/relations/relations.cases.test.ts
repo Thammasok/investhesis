@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { BackupV3, BackupV8 } from '@investhesis/domain'
+import { BackupV3, BackupV9 } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { NVIDIA_PASTE } from '../../../../../packages/domain/src/nvidia-paste.fixture.ts'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
@@ -602,8 +602,8 @@ describe('backup and documentation (TC-A-1544, 1548, 1549, TC-U-1541)', () => {
     await supplies(c, { stockId: nvda }, { stockId: msft })
     await call(c.app, 'POST', `/stocks/${nvda}/watch-points`, { text: 'Watch' })
     const body = (await call(c.app, 'GET', '/exports/backup.json')).json()
-    expect([body.formatVersion, body.outsideCompanies.length, body.relations.length, body.watchPoints.length]).toEqual([8, 2, 3, 1])
-    expect(BackupV8.safeParse(body).success).toBe(true)
+    expect([body.formatVersion, body.outsideCompanies.length, body.relations.length, body.watchPoints.length]).toEqual([9, 2, 3, 1])
+    expect(BackupV9.safeParse(body).success).toBe(true)
     expect(BackupV3.safeParse(body).success).toBe(false)
     const ends = new Set([...body.stocks.map((s: { id: string }) => s.id), ...body.outsideCompanies.map((x: { id: string }) => x.id)])
     for (const r of body.relations) expect([ends.has(r.fromId), ends.has(r.toId)]).toEqual([true, true])

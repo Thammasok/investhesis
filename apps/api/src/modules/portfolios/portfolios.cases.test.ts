@@ -1,4 +1,4 @@
-import { BackupV6, BackupV8, applyStockFilters, positionOf } from '@investhesis/domain'
+import { BackupV6, BackupV9, applyStockFilters, positionOf } from '@investhesis/domain'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
@@ -352,20 +352,20 @@ describe('summaries and compatibility', () => {
     const dime = await make(app, 'Dime')
     const s = await seedStock(t.handle, id, 'BK1927')
     await tx(app, s, { portfolioId: dime.id })
-    const body = BackupV8.parse((await call(app, 'GET', '/exports/backup.json')).json())
-    expect([body.formatVersion, body.portfolios.map((x) => x.name), body.transactions[0]?.portfolioId]).toEqual([8, ['Dime'], dime.id])
-    const v6 = { ...body, formatVersion: 6, portfolios: undefined, transactions: body.transactions.map(({ portfolioId: _p, ...rest }) => rest) }
+    const body = BackupV9.parse((await call(app, 'GET', '/exports/backup.json')).json())
+    expect([body.formatVersion, body.portfolios.map((x) => x.name), body.transactions[0]?.portfolioId]).toEqual([9, ['Dime'], dime.id])
+    const v6 = { ...body, formatVersion: 6, portfolios: undefined, ceoYears: undefined, transactions: body.transactions.map(({ portfolioId: _p, ...rest }) => rest) }
     expect(BackupV6.safeParse(JSON.parse(JSON.stringify(v6))).success).toBe(true)
   })
 
-  it('TC-A-1928 the CSV keeps its 26 columns and has no portfolio column', async () => {
+  it('TC-A-1928 the CSV keeps its 27 columns and has no portfolio column', async () => {
     const { app, id } = await fresh()
     const dime = await make(app, 'Dime')
     const s = await seedStock(t.handle, id, 'CSV1928')
     await tx(app, s, { portfolioId: dime.id })
     const csv = (await call(app, 'GET', '/exports/backup.csv')).body.replace(/^﻿/, '')
     const header = (csv.split('\r\n')[0] ?? '').split(',')
-    expect(header).toHaveLength(26)
+    expect(header).toHaveLength(27)
     expect(header.some((h) => /portfolio/i.test(h))).toBe(false)
   })
 

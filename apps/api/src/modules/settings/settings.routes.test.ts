@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../../app.ts'
 import { loadConfig } from '../../config/env.ts'
 import { baseEnv } from '../../../test/env.ts'
-import { BackupV8 } from '@investhesis/domain'
+import { BackupV9 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 
 let t: TestApp
@@ -287,14 +287,14 @@ describe('settings language', () => {
     expect((await get(a)).json().language).toBe('th')
   })
 
-  it('TC-U-1006 the backup leaves the language out and still validates as BackupV8', async () => {
+  it('TC-U-1006 the backup leaves the language out and still validates as BackupV9', async () => {
     const a = await t.appFor(newUserId())
     await patch({ language: 'th', concentrationThreshold: 30 }, a)
     const res = await a.inject({ method: 'GET', url: '/exports/backup.json' })
     expect(res.statusCode).toBe(200)
     const body = res.json()
     expect(Object.keys(body.settings).sort()).toEqual(['concentrationThreshold', 'usdThbRate', 'usdThbRateUpdatedAt'])
-    expect(BackupV8.safeParse(body).success).toBe(true)
+    expect(BackupV9.safeParse(body).success).toBe(true)
   })
 
   it('the OpenAPI settings schemas show language', async () => {

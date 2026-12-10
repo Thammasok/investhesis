@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV8, EXPORT_COLUMNS } from '@investhesis/domain'
+import { BackupV9, EXPORT_COLUMNS } from '@investhesis/domain'
 import { buildTestApp, newUserId, withPortfolio, type TestApp } from '../../../test/db.ts'
 
 let t: TestApp
@@ -30,8 +30,8 @@ describe('backup version 6 and the CSV', () => {
     await t.handle.pool.query("update app.share_transactions set opening_balance = true where stock_id = $1 and type = 'buy'", [s.id])
     const other = await stock('B1655X', { firstBuy: buy('1', '1') }, await t.appFor(V))
     const res = await t.app.inject('/exports/backup.json')
-    const body = BackupV8.parse(res.json())
-    expect(body.formatVersion).toBe(8)
+    const body = BackupV9.parse(res.json())
+    expect(body.formatVersion).toBe(9)
     const mine = body.transactions.filter((e) => e['stockId'] === s.id)
     expect(mine.map((e) => e['type'])).toEqual(['buy', 'sell'])
     expect(mine[0]).toMatchObject({ openingBalance: true, time: null, shares: '10.0000' })

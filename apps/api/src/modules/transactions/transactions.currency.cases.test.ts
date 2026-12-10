@@ -1,4 +1,4 @@
-import { BackupV7, BackupV8 } from '@investhesis/domain'
+import { BackupV7, BackupV9 } from '@investhesis/domain'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
@@ -277,13 +277,13 @@ describe('Main, firstBuy and the backup', () => {
     await add(app, s, buy(p))
     await pool().query("insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency) values ($1,$2,$3,'buy','2026-01-10',1,1,'USD')", [id, s, m])
     const res = await call(app, 'GET', '/exports/backup.json')
-    const body = BackupV8.parse(res.json())
-    expect(body.formatVersion).toBe(8)
+    const body = BackupV9.parse(res.json())
+    expect(body.formatVersion).toBe(9)
     expect(body.portfolios.map((x) => [x.name, x.currency])).toEqual([['M', null], ['P', 'USD'], ['R', 'THB']])
     expect(BackupV7.safeParse(res.json()).success).toBe(false)
     const csv = (await call(app, 'GET', '/exports/backup.csv')).payload.replace(/^﻿/, '')
     const header = csv.split('\r\n')[0] as string
-    expect(header.split(',')).toHaveLength(26)
+    expect(header.split(',')).toHaveLength(27)
     expect(header).not.toMatch(/portfolio.?currency/i)
     expect(r).toBeTruthy()
   })
