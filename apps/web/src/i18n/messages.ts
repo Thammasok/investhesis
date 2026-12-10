@@ -38,6 +38,11 @@ const FUNCTION_RULES: { rule: string; regex: RegExp; read: (m: RegExpExecArray) 
     read: (m) => ({ market: m.groups?.market ?? '', allowed: m.groups?.allowed ?? '' }),
   },
   {
+    rule: 'ceoYearRange',
+    regex: pattern(MESSAGES.ceoYearRange(22), { '22': '(?<max>\\d+)' }),
+    read: (m) => ({ max: Number(m.groups?.max ?? 0) }),
+  },
+  {
     rule: 'chainExists',
     // The count is a number, so use 22 (plural) and match both "stock" and "stocks".
     regex: pattern(MESSAGES.chainExists(S1, 22), { [S1]: '(?<name>.*)', '22 stocks': '(?<count>\\d+) stocks?' }),

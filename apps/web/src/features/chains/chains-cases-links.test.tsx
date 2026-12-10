@@ -192,7 +192,7 @@ describe('the chains page and the Value chain lens agree', () => {
       const result = groupConcentration({ stocks, lens: lens.key, usdThbRate: '36.5', threshold: 40 })
       expect(result.groups.filter((g) => g.label !== 'Not set').map((g) => g.label).sort(), lens.key).toEqual(exact(lens.key))
     }
-    expect(CONCENTRATION_LENSES).toHaveLength(16)
+    expect(CONCENTRATION_LENSES).toHaveLength(17)
   })
 })
 

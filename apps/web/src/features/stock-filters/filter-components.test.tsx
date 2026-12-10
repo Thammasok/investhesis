@@ -179,7 +179,7 @@ describe('the filter sheet', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
         const dialog = await screen.findByRole('dialog', { name: 'Filters' })
         expect(dialog).toHaveAttribute('data-side', side)
-        expect(within(dialog).getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded'))).toHaveLength(19)
+        expect(within(dialog).getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded'))).toHaveLength(20)
         view.unmount()
       }
     } finally {

@@ -46,6 +46,7 @@ export function makeStock(input: StockOverrides = {}): Stock {
     customers: [],
     revenueTypes: [],
     moat: null,
+    ceoStyle: null,
     themes: [],
     volatility: null,
     holding: null,

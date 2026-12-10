@@ -15,6 +15,7 @@ export default {
     "themes": "ธีม",
     "volatility": "ความผันผวน",
     "market": "ตลาด",
+    "ceoStyle": "สไตล์ซีอีโอ",
     "indexMembership": "ดัชนีที่เป็นสมาชิก"
   },
   "values": {
@@ -101,6 +102,15 @@ export default {
       "Efficient scale": "ขนาดตลาดที่เหมาะสม",
       "Intangibles": "สินทรัพย์ไม่มีตัวตน",
       "Unclear": "ไม่ชัดเจน"
+    },
+    "ceoStyle": {
+      "founder_led": "ผู้ก่อตั้งบริหารเอง",
+      "professional_manager": "ผู้บริหารมืออาชีพ",
+      "turnaround": "พลิกฟื้นกิจการ",
+      "operator": "นักปฏิบัติการ",
+      "visionary": "ผู้มีวิสัยทัศน์",
+      "financial_engineer": "นักบริหารการเงิน",
+      "other": "อื่น ๆ"
     },
     "volatility": {
       "High": "สูง",

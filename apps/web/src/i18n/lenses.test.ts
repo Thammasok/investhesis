@@ -24,7 +24,7 @@ describe('lens labels', () => {
   it('TC-U-1031 every domain lens value and name has both labels and a safe key', () => {
     const count = Object.values(LENS_VALUES).reduce((n, values) => n + values.length, 0)
     expect(count).toBe(65)
-    expect(Object.keys(LENS_LABELS)).toHaveLength(16)
+    expect(Object.keys(LENS_LABELS)).toHaveLength(17)
     for (const lng of ['en', 'th'] as const) {
       const lenses = resources[lng].lenses as unknown as {
         names: Record<string, string>

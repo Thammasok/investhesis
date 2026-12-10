@@ -15,6 +15,7 @@ export default {
     "themes": "Themes",
     "volatility": "Volatility",
     "market": "Market",
+    "ceoStyle": "CEO style",
     "indexMembership": "Index membership"
   },
   "values": {
@@ -101,6 +102,15 @@ export default {
       "Efficient scale": "Efficient scale",
       "Intangibles": "Intangibles",
       "Unclear": "Unclear"
+    },
+    "ceoStyle": {
+      "founder_led": "Founder-led",
+      "professional_manager": "Professional manager",
+      "turnaround": "Turnaround",
+      "operator": "Operator",
+      "visionary": "Visionary",
+      "financial_engineer": "Financial engineer",
+      "other": "Other"
     },
     "volatility": {
       "High": "High",

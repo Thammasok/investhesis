@@ -285,7 +285,7 @@ describe('order does not depend on language', () => {
     }
   })
 
-  it('TC-C-1033 the Filters option order and the 16 lens options keep CONCENTRATION_LENSES order, and nothing sorts by label', async () => {
+  it('TC-C-1033 the Filters option order and the 17 lens options keep CONCENTRATION_LENSES order, and nothing sorts by label', async () => {
     const stocks = [ptt, aapl, quasar, makeStock({ ticker: 'KO', gicsSector: 'Consumer Staples' })]
     const optionsOf = async (lng: Lng) => {
       const view = await open(lng, '/stocks', apiFor(stocks))
@@ -305,8 +305,8 @@ describe('order does not depend on language', () => {
     // The Thai list is the English list with each name looked up, in the same positions.
     const back = Object.fromEntries(Object.entries(resources.th.lenses.values.gicsSector).map(([en, th]) => [th, en]))
     expect(thai.map((n) => back[n] ?? n)).toEqual(english)
-    expect(CONCENTRATION_LENSES.length).toBe(16)
-    expect(STOCK_FILTERS.length).toBe(20)
+    expect(CONCENTRATION_LENSES.length).toBe(17)
+    expect(STOCK_FILTERS.length).toBe(21)
   })
 
   it('TC-C-1033 the source has no localeCompare with a locale and no sort by label', async () => {

@@ -30,6 +30,8 @@ export type Stock = {
   moat: string | null
   themes: string[]
   volatility: string | null
+  /** The latest CEO year's style (ceo-style v1.0); `null` when no year is saved. */
+  ceoStyle: string | null
   /** `null` = not held. */
   holding: Holding | null
   /** Held rows per portfolio, in portfolio name order; `[]` when held nowhere (portfolios v1.0). */

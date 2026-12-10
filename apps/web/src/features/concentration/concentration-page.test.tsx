@@ -267,7 +267,7 @@ describe('concentration page', () => {
       'Economic cycle', 'Lynch type', 'Life cycle', 'Customers', 'Revenue types', 'Moat', 'Themes',
       'Volatility', 'Market', 'Index membership',
     ])
-    expect(CONCENTRATION_LENSES).toHaveLength(16)
+    expect(CONCENTRATION_LENSES).toHaveLength(17)
   })
 
   it('TC-C-425: table semantics, caption, decorative bar and phone secondary line', async () => {

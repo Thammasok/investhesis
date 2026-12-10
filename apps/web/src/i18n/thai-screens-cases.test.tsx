@@ -260,7 +260,7 @@ describe('imports, filters, concentration, chains, theses in Thai', () => {
     expect(screen.queryByText(/Over 40%/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('combobox', { name: th.concentration.controls.groupBy }))
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent)
-    expect(options).toHaveLength(16)
+    expect(options).toHaveLength(17)
     expect(options.every((o) => THAI.test(o ?? ''))).toBe(true)
   })
 
