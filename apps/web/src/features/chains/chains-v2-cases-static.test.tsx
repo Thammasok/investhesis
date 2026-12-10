@@ -64,7 +64,8 @@ describe('TC-C-1339 the catalogues', () => {
 
 // Added by later slices than this one: stock-shares (shadcn's Date Picker in the trade dialog, c1bb408) and
 // data-tables (the shared data table, @tanstack/react-table, data-tables v1.0 T-001).
-const LATER_SLICE_DEPENDENCIES = ['date-fns', 'react-day-picker', '@tanstack/react-table', 'recharts']
+// '@fontsource-variable/public-sans': the owner's theme of 2026-12-10 (8c28c3e), body text font.
+const LATER_SLICE_DEPENDENCIES = ['date-fns', 'react-day-picker', '@tanstack/react-table', 'recharts', '@fontsource-variable/public-sans']
 
 describe('TC-C-1340 sources and dependencies', () => {
   const chainCode = sources('features/chains', 'features/stocks/components', 'features/imports', 'features/stock-filters')
