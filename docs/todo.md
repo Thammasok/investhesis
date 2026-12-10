@@ -6,6 +6,7 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
+| Financials — income statement, balance sheet and cash flow per stock, annual and quarterly, CSV/JSON import (Yahoo fetch in v1.1) | v1.0 | [dev-plan.md](features/financials/v1.0/dev-plan.md) | todo | Dev plan approved | 2026-12-11 |
 | CEO Style — yearly CEO history per stock, style lens, filter and Group by | v1.0 | [dev-plan.md](features/ceo-style/v1.0/dev-plan.md) | done | T-001..T-007 approved 2026-12-11; full gate green on d632caf | 2026-12-11 |
 | Portfolio Weights Layout — ring on the left, stock list on the right on the Weights tab | v1.4 | [dev-plan.md](features/portfolios/v1.4/dev-plan.md) | todo | Dev plan approved | 2026-12-10 |
 | Portfolio Detail Tabs — Stocks and Weights tabs on the portfolio page | v1.3 | [dev-plan.md](features/portfolios/v1.3/dev-plan.md) | done | T-001..T-003 done | 2026-12-10 |
