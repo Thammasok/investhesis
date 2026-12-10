@@ -12,10 +12,10 @@ const focusName = (page: Page) =>
   })
 
 /** Tabs forward until the focused element's name matches, failing with the path walked. */
-async function tabTo(page: Page, name: RegExp, max = 40) {
+async function tabTo(page: Page, name: RegExp, max = 40, key = 'Tab') {
   const walked: string[] = []
   for (let i = 0; i < max; i++) {
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(key)
     const now = await focusName(page)
     walked.push(now)
     if (name.test(now)) return
@@ -88,7 +88,8 @@ test.describe('keyboard-only', () => {
     await notOnBody(page, 'after removing a badge')
 
     // To concentration: the link keeps the filters; change a filter there and come back
-    await tabTo(page, /^See concentration$/)
+    // See concentration sits on the toolbar row beside Export, before the result line, so walk back to it
+    await tabTo(page, /^See concentration$/, 40, 'Shift+Tab')
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/concentration\?scope=all&lens=gicsSector&measure=count&q=pt&economicCycle=Cyclical$/)
     await expect(page.getByText(/of 12 stocks in scope$/)).toBeVisible()

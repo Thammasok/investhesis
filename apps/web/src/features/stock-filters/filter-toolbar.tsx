@@ -18,7 +18,7 @@ type FilterToolbarProps = {
   afterSearch?: ReactNode
   /** Right of Filters on the toolbar row (the Export menu). */
   actions?: ReactNode
-  /** Right end of the toolbar row, before Columns (See concentration). */
+  /** Right end of the toolbar row, after Export and before Columns (See concentration). */
   trailing?: ReactNode
 }
 
@@ -121,9 +121,9 @@ export function FilterToolbar({ filters, countSuffix = '', afterSearch, actions,
         <div className="flex w-full gap-2 sm:contents">
           <FilterSheet filters={filters} countText={resultText(filters, countSuffix)} />
           <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:ml-auto sm:flex-none">
+            {actions}
             {trailing}
             <div ref={slot?.setElement} className="contents" />
-            {actions}
           </div>
         </div>
       </div>
