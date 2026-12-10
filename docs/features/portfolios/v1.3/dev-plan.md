@@ -1,6 +1,6 @@
 ---
 version: 1.3
-status: active
+status: done
 date: 2026-12-10
 requires: ../v1.2/dev-plan.md
 ---
