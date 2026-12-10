@@ -263,7 +263,7 @@ unit:
   value is Not set. See ux-design.md "Filters sheet and Group by".
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: doing
+- status: test
 - size: M
 ```
 
