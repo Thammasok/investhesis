@@ -35,7 +35,8 @@ export function FavoriteButton({ stock, className, onPress }: FavoriteButtonProp
         toggle()
       }}
     >
-      <StarIcon className={cn('size-4', favorite ? 'fill-current text-foreground' : 'text-muted-foreground')} aria-hidden="true" />
+      {/* Yellow fill; the outline is amber-600 in light mode because yellow alone is 1.6:1 on white (non-text needs 3:1). */}
+      <StarIcon className={cn('size-4', favorite ? 'fill-yellow-400 text-amber-600 dark:text-yellow-400' : 'text-muted-foreground')} aria-hidden="true" />
     </Button>
   )
 }
