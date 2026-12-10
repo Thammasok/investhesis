@@ -112,31 +112,9 @@ export default {
     "leftOut": "Left out (no USD/THB rate): {{tickers}}",
     "noWeights": "No weights: these USD stocks need a USD/THB rate: {{tickers}}",
     "nothingHeld": "Nothing held in this portfolio",
-    "nothingHeldBody": "Its trades are listed alongside.",
     "loadFailed": "The chart could not load.",
     "retry": "Try again",
     "loading": "Loading the chart"
-  },
-  "trades": {
-    "title": "Trades",
-    "count_one": "{{count}} trade",
-    "count_other": "{{count}} trades",
-    "caption": "Trades of {{name}}",
-    "loading": "Loading trades",
-    "loadFailed": "The trades could not be loaded.",
-    "empty": "No trades in this portfolio yet.",
-    "sortBy": "Sort by {{column}}",
-    "columns": {
-      "date": "Date",
-      "stock": "Stock",
-      "name": "Name",
-      "type": "Type",
-      "shares": "Shares",
-      "price": "Price",
-      "fee": "Fee",
-      "value": "Value",
-      "note": "Note"
-    }
   },
   "detail": {
     "summary": "{{held}} · Cost {{cost}}",

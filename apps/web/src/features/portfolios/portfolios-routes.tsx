@@ -21,8 +21,7 @@ export function portfoliosRoutes(api: ApiClient): RouteObject {
       {
         path: ':id',
         handle: { crumb: (params, page) => (page as PortfolioPageData | undefined)?.portfolio.name ?? params.id ?? '' } satisfies RouteHandle,
-        // Sort, search and filters are in the query string and applied locally: a query change reads nothing, while the
-        // trades card's Retry (a `revalidate()` with the same address) still re-reads.
+        // Sort, search and filters are in the query string and applied locally: a query change reads nothing.
         shouldRevalidate: revalidateUnlessQueryOnly,
         lazy: async () => {
           const [{ createPortfolioLoader, createPortfoliosAction }, view] = await Promise.all([data(), import('@/views/portfolio-detail')])

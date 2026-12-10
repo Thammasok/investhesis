@@ -84,7 +84,6 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
       return (
         <div className="space-y-1 py-8 text-center text-sm text-muted-foreground">
           <p className="font-medium text-foreground">{t('ring.nothingHeld')}</p>
-          <p>{t('ring.nothingHeldBody')}</p>
         </div>
       )
     }

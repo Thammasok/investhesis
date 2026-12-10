@@ -11,25 +11,19 @@ import { renderApp } from '@/test/render-app'
 import { makeStock } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 import { PortfolioRingCard } from './components/portfolio-ring-card'
-import type { PortfolioTrade } from './portfolios-data'
 import { holdingRows } from './portfolios-model'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
-// Component cases of the weights ring and trade list (portfolios v1.2 test-cases.md: TC-C-2200..2208).
+// Component cases of the weights ring and trade list (portfolios v1.2 test-cases.md: TC-C-2200..2204, 2207, 2208).
 const STAMP = '2026-01-01T00:00:00.000Z'
 const dime = (extra: Partial<PortfolioSummary> = {}): PortfolioSummary => ({
   id: 'd', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 3, transactions: 60, costBasis: { USD: null, THB: '1000.00' }, ...extra,
 })
 const held = (ticker: string, cost: string, currency: 'USD' | 'THB' = 'THB', shares = '1.0000') =>
   makeStock({ id: `id-${ticker}`, ticker, name: `${ticker} Corporation`, market: currency === 'USD' ? 'US' : 'TH', portfolios: [{ portfolioId: 'd', shares, averageCost: cost, costCurrency: currency }] })
-const trade = (i: number, ticker = `T${String(i % 5)}`): PortfolioTrade => ({
-  id: `t-${i}`, portfolioId: 'd', type: i % 3 === 0 ? 'sell' : 'buy', date: `2026-0${(i % 9) + 1}-${String((i % 27) + 1).padStart(2, '0')}`, time: null, shares: '1.0000', price: '10.0000', fee: null, currency: 'THB', note: null, openingBalance: false, seq: i, createdAt: '', updatedAt: '',
-  stock: { id: `s-${ticker.toLowerCase()}`, ticker, name: `${ticker} Corporation`, market: 'TH' },
-})
-const sixty = Array.from({ length: 60 }, (_, i) => trade(i + 1))
-const stubFor = (stocks: ReturnType<typeof held>[], trades: PortfolioTrade[] = sixty, summary = dime()) =>
-  new StubApi({ 'GET /portfolios': { items: [summary] }, 'GET /settings': { ...DEFAULT_SETTINGS, usdThbRate: null }, 'GET /stocks': { items: stocks }, 'GET /lists': { items: [] }, 'GET /portfolios/:id/transactions': { transactions: trades } })
+const stubFor = (stocks: ReturnType<typeof held>[], summary = dime()) =>
+  new StubApi({ 'GET /portfolios': { items: [summary] }, 'GET /settings': { ...DEFAULT_SETTINGS, usdThbRate: null }, 'GET /stocks': { items: stocks }, 'GET /lists': { items: [] } })
 const rowsOf = (stocks: ReturnType<typeof held>[], rate: string | null = null) => holdingRows(stocks, 'd', rate)
 const show = (rows: ReturnType<typeof rowsOf>) =>
   render(
@@ -103,7 +97,7 @@ describe('decision table (TC-C-2203)', () => {
   })
 
   it('TC-C-2203 D6 no holdings and no trades keep the empty card', async () => {
-    renderApp('/portfolios/d', stubFor([], [], dime({ heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null } })))
+    renderApp('/portfolios/d', stubFor([], dime({ heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null } })))
     expect(await screen.findByText('Nothing held in Dime')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Weights' })).not.toBeInTheDocument()
   })
@@ -121,42 +115,13 @@ describe('exact figures (TC-C-2204)', () => {
   })
 })
 
-describe('trades in the address (TC-C-2205)', () => {
-  it('TC-C-2205 sort and page write tsort and tpage next to the holdings parameters with replace, and no request is sent', async () => {
-    const stub = stubFor([held('NVDA', '10.0000'), held('AAPL', '20.0000'), held('MSFT', '30.0000')])
-    const { router } = renderApp('/portfolios/d?q=a', stub)
-    await screen.findByText('60 trades')
-    const card = () => screen.getByRole('heading', { name: 'Trades' }).closest('[data-slot="card"]') as HTMLElement
-    const before = stub.calls.length
-    await userEvent.click(within(card()).getByRole('button', { name: 'Sort by Stock' }))
-    await waitFor(() => expect(router.state.location.search).toBe('?q=a&tsort=stock'))
-    // The router's address changes before React renders it: wait for the rendered sort before the next write.
-    await waitFor(() => expect(within(card()).getByRole('columnheader', { name: /Stock/ })).toHaveAttribute('aria-sort', 'ascending'))
-    await userEvent.click(within(card()).getByRole('button', { name: 'Next page' }))
-    await waitFor(() => expect(router.state.location.search).toBe('?q=a&tsort=stock&tpage=2'))
-    // The writes replace the entry: the history did not grow.
-    expect(router.state.historyAction).toBe('REPLACE')
-    expect(stub.calls.length).toBe(before)
-  })
-})
-
-describe('the stock link (TC-C-2206)', () => {
-  it('TC-C-2206 carries the portfolio in router state and goes to #transactions', async () => {
-    renderApp('/portfolios/d', stubFor([held('T0', '10.0000')]))
-    await screen.findByText('60 trades')
-    const card = screen.getByRole('heading', { name: 'Trades' }).closest('[data-slot="card"]') as HTMLElement
-    const link = within(card).getAllByRole('link', { name: 'T0' })[0]!
-    expect(link).toHaveAttribute('href', '/stocks/s-t0#transactions')
-  })
-})
-
 describe('sources (TC-C-2207, TC-C-2208)', () => {
   const here = import.meta.dirname
   const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))
-  const files = walk(here).filter((f) => /(portfolio-ring|portfolio-trades|trade-)[^/]*\.tsx?$/.test(f) && !/\.test\./.test(f) && !/load-ring|chart\.tsx/.test(f))
+  const files = walk(here).filter((f) => /(portfolio-ring)[^/]*\.tsx?$/.test(f) && !/\.test\./.test(f) && !/load-ring|chart\.tsx/.test(f))
 
   it('TC-C-2207 displayed figures never go through floats', () => {
-    expect(files.length).toBeGreaterThan(3)
+    expect(files.length).toBeGreaterThan(1)
     for (const f of files) {
       const text = readFileSync(f, 'utf8')
       expect(text, f).not.toMatch(/toFixed|toLocaleString|Intl\.NumberFormat|parseFloat/)
@@ -166,11 +131,11 @@ describe('sources (TC-C-2207, TC-C-2208)', () => {
     }
   })
 
-  it('TC-C-2208 English and Thai catalogues hold the same ring and trades keys', async () => {
+  it('TC-C-2208 English and Thai catalogues hold the same ring keys', async () => {
     const en = (await import('@/i18n/locales/en/portfolios')).default as unknown as Record<string, Record<string, unknown>>
     const th = (await import('@/i18n/locales/th/portfolios')).default as unknown as Record<string, Record<string, unknown>>
     const keys = (o: Record<string, unknown>) => Object.keys(o).map((k) => k.replace(/_(one|other)$/, '')).sort()
-    for (const group of ['ring', 'trades']) expect(new Set(keys(th[group]!)), group).toEqual(new Set(keys(en[group]!)))
+    for (const group of ['ring']) expect(new Set(keys(th[group]!)), group).toEqual(new Set(keys(en[group]!)))
   })
 })
 

@@ -106,30 +106,9 @@ export default {
     "leftOut": "ไม่รวม (ไม่มีอัตรา USD/THB): {{tickers}}",
     "noWeights": "ไม่มีสัดส่วน: หุ้น USD เหล่านี้ต้องมีอัตรา USD/THB: {{tickers}}",
     "nothingHeld": "พอร์ตนี้ไม่มีหุ้นที่ถืออยู่",
-    "nothingHeldBody": "รายการซื้อขายของพอร์ตอยู่ข้าง ๆ",
     "loadFailed": "โหลดแผนภูมิไม่ได้",
     "retry": "ลองอีกครั้ง",
     "loading": "กำลังโหลดแผนภูมิ"
-  },
-  "trades": {
-    "title": "รายการซื้อขาย",
-    "count_other": "{{count}} รายการ",
-    "caption": "รายการซื้อขายของ {{name}}",
-    "loading": "กำลังโหลดรายการซื้อขาย",
-    "loadFailed": "โหลดรายการซื้อขายไม่ได้",
-    "empty": "พอร์ตนี้ยังไม่มีรายการซื้อขาย",
-    "sortBy": "เรียงตาม{{column}}",
-    "columns": {
-      "date": "วันที่",
-      "stock": "หุ้น",
-      "name": "ชื่อ",
-      "type": "ประเภท",
-      "shares": "จำนวนหุ้น",
-      "price": "ราคา",
-      "fee": "ค่าธรรมเนียม",
-      "value": "มูลค่า",
-      "note": "บันทึก"
-    }
   },
   "detail": {
     "summary": "{{held}} · ต้นทุน {{cost}}",

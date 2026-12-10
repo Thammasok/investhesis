@@ -53,12 +53,11 @@ test('TC-E-2130: the last page of each paged table scrolls without a console err
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(m.text())
   })
-  // The portfolio page has two paged tables (the Trades card and the holdings), each with its own bar named by its caption.
+  // The portfolio page has a paged holdings table, whose bar is named by its caption.
   const bars = (caption: RegExp | null) => (caption ? page.getByRole('navigation', { name: caption }) : paginationOf(page))
   for (const [path, param, caption] of [
     ['/stocks', 'page', null],
     [`/portfolios/${seed.main.id}`, 'page', /^Pages of Stocks held in /],
-    [`/portfolios/${seed.main.id}`, 'tpage', /^Pages of Trades of /],
     [`/stocks/${seed.trader.id}`, 'tpage', null],
   ] as const) {
     await openDt(page, seed.user, `${path}?${param}=3`)

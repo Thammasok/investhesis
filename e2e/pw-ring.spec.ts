@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { apiAs, newUser } from './lib/sl.ts'
-import { centreOf, legendOf, openPw, ringCard, seedPwA, tradesCard } from './lib/pw.ts'
+import { centreOf, legendOf, openPw, ringCard, seedPwA } from './lib/pw.ts'
 
 test.use({ locale: 'en-US' })
 
@@ -55,18 +55,16 @@ test.describe('portfolio weights ring', () => {
     expect(await ringCard(page).getByRole('figure').locator('svg [tabindex="0"], svg[tabindex="0"]').count()).toBe(0)
   })
 
-  test('TC-E-2202: search, filters and the holdings sort leave the ring and the trades alone and send no request', async ({ page }) => {
+  test('TC-E-2202: search, filters and the holdings sort leave the ring alone and send no request', async ({ page }) => {
     const { user, portfolios } = await seedPwA()
     await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
     const ring = await legendOf(page).innerText()
-    const trades = await tradesCard(page).getByRole('table').innerText()
     const requests: string[] = []
     page.on('request', (r) => r.url().includes('/api/') && requests.push(r.url()))
     await page.getByRole('searchbox').fill('nvda')
     await expect(page.getByRole('table', { name: 'Stocks held in Dime' }).getByRole('row')).toHaveCount(2)
     await page.getByRole('table', { name: 'Stocks held in Dime' }).getByRole('button', { name: /Sort by Weight/ }).click()
     expect(await legendOf(page).innerText()).toBe(ring)
-    expect(await tradesCard(page).getByRole('table').innerText()).toBe(trades)
     expect(requests).toEqual([])
   })
 
@@ -81,16 +79,15 @@ test.describe('portfolio weights ring', () => {
     await expect(ringCard(page).getByRole('note')).toContainText('GRN')
     await expect(ringCard(page).getByRole('figure')).toHaveCount(0)
     await openPw(page, user, `/portfolios/${portfolios.Sold.id}`)
-    await expect(ringCard(page).getByText('Nothing held in this portfolio')).toBeVisible()
-    await expect(tradesCard(page).getByRole('heading', { name: 'Trades' })).toBeVisible()
-    await expect(tradesCard(page).getByRole('row')).toHaveCount(3) // header + 2 trades
+    await expect(page.getByText('Nothing held in Sold')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Weights' })).toHaveCount(0)
     await openPw(page, user, `/portfolios/${portfolios.Empty.id}`)
     await expect(page.getByText('Nothing held in Empty')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Weights' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Trades' })).toHaveCount(0)
   })
 
-  test('TC-E-2206: a failed ring chunk keeps the legend and Try again draws the ring; a failed trades read shows the card alert and Retry', async ({ page }) => {
+  test('TC-E-2206: a failed ring chunk keeps the legend and Try again draws the ring', async ({ page }) => {
     const { user, portfolios } = await seedPwA()
     const blockChunk = (route: import('@playwright/test').Route) => route.abort()
     await page.route(/components\/ring\/portfolio-ring\.tsx/, blockChunk)
@@ -100,25 +97,15 @@ test.describe('portfolio weights ring', () => {
     await page.unroute(/components\/ring\/portfolio-ring\.tsx/, blockChunk)
     await ringCard(page).getByRole('button', { name: 'Try again' }).click()
     await expect(ringCard(page).getByRole('figure').locator('svg.recharts-surface')).toBeVisible()
-    // The trades read fails once.
-    let failed = false
-    await page.route(/\/portfolios\/[^/]+\/transactions/, (route) => {
-      if (failed) return route.continue()
-      failed = true
-      return route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ code: 'internal', title: 'x' }) })
-    })
-    await page.reload()
-    await expect(tradesCard(page).getByText('The trades could not be loaded.')).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: 'Dime' })).toBeVisible()
-    await tradesCard(page).getByRole('button', { name: 'Retry' }).click()
-    await expect(tradesCard(page).getByRole('row')).not.toHaveCount(0)
-    await expect(tradesCard(page).getByText('53 trades')).toBeVisible()
   })
 
-  test("TC-E-2213: the endpoint logs no trade text and another user's portfolio is not found", async ({ page }) => {
+  test("TC-E-2213: the page reads no trade list, the endpoint logs no trade text and another user's portfolio is not found", async ({ page }) => {
     const { user, portfolios } = await seedPwA()
+    const requests: string[] = []
+    page.on('request', (r) => requests.push(r.url()))
     await openPw(page, user, `/portfolios/${portfolios.Dime.id}`)
-    await expect(tradesCard(page).getByRole('table')).toBeVisible()
+    expect(requests.filter((u) => /\/portfolios\/[^/]+\/transactions/.test(u))).toEqual([])
+    expect((await (await apiAs(user)).call('GET', `/portfolios/${portfolios.Dime.id}/transactions`)).status).toBe(200)
     const other = await apiAs(await newUser('e2e-pw-other'))
     expect((await other.call('GET', `/portfolios/${portfolios.Dime.id}/transactions`)).status).toBe(404)
     await page.waitForTimeout(500)

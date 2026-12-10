@@ -42,7 +42,7 @@ test.describe('data tables: scrolling and pinning in a real browser', () => {
 
     await page.goto(`/portfolios/${seed.main.id}`)
     await settled(page)
-    // The portfolio page has the Trades card's table first: the holdings are the box named by their caption.
+    // The portfolio page has the holdings box is named by its caption.
     const holdingsSticky = (name: string | RegExp) => headOf(holdingsBox(page), name).evaluate((el) => getComputedStyle(el).position === 'sticky')
     expect([await holdingsSticky('Ticker'), await holdingsSticky(/Name/)]).toEqual([true, true])
     await page.setViewportSize({ width: 639, height: 800 })

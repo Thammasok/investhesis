@@ -16,6 +16,10 @@ for (const [file, re] of [
   [join(feature, 'dev-plan.md'), /\b(TC-[UACE]-22\d\d)\b/g],
 ]) for (const m of readFileSync(file, 'utf8').matchAll(re)) ids.add(m[1])
 
+// Retired on 2026-12-10 (owner decision: the Trades card was removed from /portfolios/:id): not reported as missing.
+const RETIRED = new Set(['TC-U-2210', 'TC-U-2211', 'TC-U-2212', 'TC-U-2213', ...Array.from({ length: 9 }, (_, i) => `TC-U-${2240 + i}`), 'TC-C-2205', 'TC-C-2206', 'TC-E-2203', 'TC-E-2204', 'TC-E-2212'])
+for (const id of RETIRED) ids.delete(id)
+
 // The 2200 range belongs to this slice alone (test-cases.md ID scheme), so every file counts.
 const ours = () => true
 

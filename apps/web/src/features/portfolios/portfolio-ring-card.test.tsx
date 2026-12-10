@@ -38,7 +38,6 @@ describe('ring card (portfolios v1.2 FR-002..FR-008)', () => {
   it('TC-U-2235 nothing held says so and has no legend', () => {
     show([])
     expect(screen.getByText('Nothing held in this portfolio')).toBeInTheDocument()
-    expect(screen.getByText('Its trades are listed alongside.')).toBeInTheDocument()
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
     expect(screen.queryByRole('figure')).not.toBeInTheDocument()
   })

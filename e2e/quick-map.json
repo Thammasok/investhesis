@@ -134,8 +134,7 @@
   "apps/web/src/features/transactions/": [
     "ss-*",
     "pc-*",
-    "dt-*",
-    "pw-trades*"
+    "dt-*"
   ],
   "apps/api/src/modules/transactions/": [
     "ss-*",

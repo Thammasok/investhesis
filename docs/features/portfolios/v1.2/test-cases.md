@@ -30,6 +30,15 @@ Findings of the TDD tasks that shaped these cases:
 - The portfolio route uses `revalidateUnlessQueryOnly`, because `revalidateOnSubmitOrPathChange` also
   blocks a Retry button's `revalidate()` (`TC-U-2241`, `TC-E-2206`).
 
+## Change 2026-12-10: the Trades card was removed
+
+The owner removed the Trades card from `/portfolios/:id`. These cases are **retired** with it (their automation was deleted):
+`TC-U-2210..2213` (the stock column's sort), `TC-U-2240..2248` (the card, its streaming, its failure and timing),
+`TC-C-2205`, `TC-C-2206`, `TC-E-2203`, `TC-E-2204` and `TC-E-2212`. The page now shows the Weights card alone: a portfolio with
+nothing held (sold out or empty) shows only the empty card (`TC-U-2252`, `TC-C-1906`, `TC-E-2205` follow that). The API endpoint
+`GET /portfolios/{id}/transactions` and its cases (`TC-A-2200..2203`) stay; `TC-E-2213` also asserts the page no longer reads it.
+Everything above that mentions the Trades card is the history of this slice.
+
 ## Step 0: System under test
 
 | Part | What it is | Boundary |

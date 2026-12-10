@@ -70,9 +70,8 @@ export async function openPw(page: Page, user: TestUser, path: string) {
   await settled(page)
 }
 
-/** The ring card, the trades card and the holdings table of `/portfolios/:id`. */
+/** The ring card of `/portfolios/:id`. */
 export const ringCard = (page: Page): Locator => page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { level: 2, name: 'Weights' }) })
-export const tradesCard = (page: Page): Locator => page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { level: 2, name: 'Trades' }) })
 export const legendOf = (page: Page): Locator => ringCard(page).getByRole('list').first()
 export const centreOf = (page: Page): Locator => page.getByTestId('ring-centre')
 
@@ -84,9 +83,6 @@ export const PW_STATES: PwState[] = [
   { name: 'ring-active', run: async (p, c) => { await at('Dime')(p, c); await legendOf(p).getByRole('link').first().focus() } },
   { name: 'ring-other-open', run: async (p, c) => { await at('Dime')(p, c); await ringCard(p).getByRole('button', { name: /^Other/ }).click() } },
   { name: 'ring-sold-out', run: at('Sold') },
-  { name: 'ring-trades-sorted', run: at('Dime', '?tsort=stock&tdir=asc&tpage=2') },
-  { name: 'ring-columns-menu', modal: true, run: async (p, c) => { await at('Dime')(p, c); await tradesCard(p).getByRole('button', { name: 'Columns' }).click(); await p.getByRole('menu').waitFor() } },
-  { name: 'ring-columns-hidden', run: async (p, c) => { await at('Dime')(p, c); await tradesCard(p).getByRole('button', { name: 'Columns' }).click(); await p.getByRole('menuitemcheckbox', { name: 'Note', exact: true }).click(); await p.keyboard.press('Escape') } },
   { name: 'ring-left-out', fresh: true, run: async (p, c) => { await c.api.saveSettings({ usdThbRate: null }); await at('Dime')(p, c) } },
   { name: 'ring-no-weights', fresh: true, run: async (p, c) => { await c.api.saveSettings({ usdThbRate: null }); await at('Greenbacks')(p, c) } },
 ]

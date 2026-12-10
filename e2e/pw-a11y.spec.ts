@@ -13,7 +13,7 @@ const VARIANTS = ['light', 'dark', 'th-light', 'th-dark'] as const
 test.describe('axe on every state of the weights ring and trade list', () => {
   stateTests({
     id: 'TC-E-2208',
-    title: 'no axe violation on a weights and trades state',
+    title: 'no axe violation on a weights ring state',
     states: PW_STATES,
     variants: VARIANTS,
     seed: () => seedPwA(),

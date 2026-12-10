@@ -1,4 +1,4 @@
-import { MAX_PORTFOLIOS, PortfolioInput, type PortfolioSummary, type Transaction } from '@investhesis/domain'
+import { MAX_PORTFOLIOS, PortfolioInput, type PortfolioSummary } from '@investhesis/domain'
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
 import { i18n } from '@/i18n/i18n'
@@ -9,13 +9,10 @@ import type { ListSummary, Stock } from '@/features/stocks/types'
 
 export type PortfoliosPageData = { portfolios: PortfolioSummary[]; settings: Settings }
 /** One trade of the portfolio's list, with the stock it belongs to (`GET /portfolios/{id}/transactions`). */
-export type PortfolioTrade = Transaction & { stock: { id: string; ticker: string; name: string; market: 'US' | 'TH' } }
 export type PortfolioPageData = PortfoliosPageData & {
   portfolio: PortfolioSummary
   stocks: Stock[]
   lists: ListSummary[]
-  /** Streamed: not awaited by the loader, so a trades failure never reaches the route's error page (design ADR-004). */
-  trades: Promise<PortfolioTrade[]>
 }
 
 /** What a delete answers and a restore takes back. */
@@ -33,9 +30,6 @@ export const createPortfoliosLoader =
 export const createPortfolioLoader =
   (api: ApiClient) =>
   async ({ params }: LoaderFunctionArgs): Promise<PortfolioPageData> => {
-    // Started first and not awaited: the page shows the holdings while the trades arrive.
-    const trades = api.get<{ transactions: PortfolioTrade[] }>(`/portfolios/${encodeURIComponent(params.id ?? '')}/transactions`).then((body) => body.transactions)
-    trades.catch(() => undefined)
     const [portfolios, stocks, lists, settings] = await Promise.all([
       api.get<{ items: PortfolioSummary[] }>('/portfolios'),
       api.get<{ items: Stock[] }>('/stocks'),
@@ -44,7 +38,7 @@ export const createPortfolioLoader =
     ])
     const portfolio = portfolios.items.find((p) => p.id === params.id)
     if (!portfolio) throw new Response('Not found', { status: 404 })
-    return { portfolio, portfolios: portfolios.items, stocks: stocks.items, lists: lists.items, settings, trades }
+    return { portfolio, portfolios: portfolios.items, stocks: stocks.items, lists: lists.items, settings }
   }
 
 type Failure = {
