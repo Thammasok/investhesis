@@ -1,5 +1,8 @@
+import http from 'node:http'
+import https from 'node:https'
+import net from 'node:net'
 import type { FastifyInstance } from 'fastify'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildApp } from '../../app.ts'
 import { supabaseIdentityResolver } from '../../auth/supabase-identity-resolver.ts'
 import { loadConfig } from '../../config/env.ts'
@@ -13,6 +16,7 @@ let handle: DbHandle
 let keys: TestKeys
 const logs: string[] = []
 const SUB = '0192f0a0-0000-7000-8000-0000000024aa'
+const OTHER = '0192f0a0-0000-7000-8000-0000000024bb'
 const ID = '0192f0a0-0000-7000-8000-0000000024cc'
 
 beforeAll(async () => {
@@ -27,7 +31,7 @@ beforeAll(async () => {
   })
 })
 afterAll(async () => {
-  await handle.pool.query('delete from app.stocks where user_id = $1', [SUB])
+  await handle.pool.query('delete from app.stocks where user_id = any($1)', [[SUB, OTHER]])
   await app.close()
   await handle.close()
 })
@@ -65,5 +69,37 @@ describe('ceo routes need an identity', () => {
     const text = logs.join('\n')
     for (const s of sentinels) expect(text).not.toContain(s)
     expect(text).not.toMatch(/Bearer [A-Za-z0-9_-]{10,}/)
+  })
+
+  it('TC-A-2482 real tokens: U cannot read V\'s rows (404), anon and unsigned tokens are 401, and no outbound call or sentinel appears', async () => {
+    const vStock = await seedStock(handle, OTHER, 'CY2482V')
+    const uStock = await seedStock(handle, SUB, 'CY2482U')
+    const vHeaders = bearer(await signTestToken(keys, { sub: OTHER }))
+    const uHeaders = bearer(await signTestToken(keys, { sub: SUB }))
+    const send = (method: 'GET' | 'POST', url: string, headers: Record<string, string> | undefined, payload?: unknown) =>
+      app.inject({ method, url, ...(headers && { headers }), ...(payload !== undefined && { payload: payload as object }) })
+    const vRow = await send('POST', `/stocks/${vStock}/ceo-years`, vHeaders, { year: 2024, ceoName: 'SENTINEL-V-2482', style: 'other' })
+    expect(vRow.statusCode).toBe(201)
+    logs.length = 0
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const spies = [vi.spyOn(http, 'request'), vi.spyOn(http, 'get'), vi.spyOn(https, 'request'), vi.spyOn(https, 'get')]
+    const connectSpy = vi.spyOn(net, 'connect')
+
+    const read = await send('GET', `/stocks/${vStock}/ceo-years`, uHeaders)
+    const write = await send('POST', `/stocks/${vStock}/ceo-years`, uHeaders, { year: 2023, ceoName: 'SENTINEL-U-2482', style: 'other' })
+    const patch = await app.inject({ method: 'PATCH', url: `/stocks/${uStock}/ceo-years/${vRow.json().id}`, headers: uHeaders, payload: { ceoName: 'x' } })
+    const own = await send('POST', `/stocks/${uStock}/ceo-years`, uHeaders, { year: 2023, ceoName: 'SENTINEL-U-OWN', style: 'other' })
+    const anon = await send('GET', `/stocks/${uStock}/ceo-years`, bearer(await signTestToken(keys, { sub: SUB, role: 'anon' })))
+    const none = await send('GET', `/stocks/${uStock}/ceo-years`, undefined)
+    const unknownUser = await send('GET', `/stocks/${vStock}/ceo-years`, bearer(await signTestToken(keys, { sub: '0192f0a0-0000-7000-8000-0000000024dd' })))
+
+    expect([read, write, patch, unknownUser].map((r) => [r.statusCode, r.json().code])).toEqual(Array(4).fill([404, 'not_found']))
+    expect(own.statusCode).toBe(201)
+    expect([anon.statusCode, none.statusCode]).toEqual([401, 401])
+    expect(read.payload).not.toContain('SENTINEL')
+    expect(fetchSpy).not.toHaveBeenCalled()
+    for (const spy of [...spies, connectSpy]) expect(spy).not.toHaveBeenCalled()
+    expect(logs.join('\n')).not.toContain('SENTINEL')
+    vi.restoreAllMocks()
   })
 })
