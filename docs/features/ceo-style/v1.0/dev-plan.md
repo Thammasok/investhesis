@@ -329,7 +329,7 @@ unit:
   (static scan like thesis-static).
 - agent: react-vite-developer
 - depends_on: [T-002, T-003, T-004]
-- status: doing
+- status: test
 - size: L
 ```
 
