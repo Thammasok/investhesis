@@ -3,6 +3,8 @@ import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'reac
 import { toast } from 'sonner'
 import { i18n } from '@/i18n/i18n'
 import { ApiError, type ApiClient } from '@/lib/api-client'
+import { changeCeoYear, isCeoIntent, type CeoActionResult } from '@/features/ceo/ceo-actions'
+import type { CeoYear } from '@/features/ceo/types'
 import { changeThesis, isThesisIntent, type ThesisActionResult } from '@/features/theses/thesis-actions'
 import type { Thesis } from '@/features/theses/types'
 import { changeTransaction, isTransactionIntent, type TransactionActionResult } from '@/features/transactions/transaction-actions'
@@ -31,6 +33,8 @@ export const createStockLoader =
 
 export type StockDetailData = {
   lists: ListSummary[]
+  /** Not awaited either: the CEO history streams in beside it (ceo-style ADR-008). */
+  ceoYears: Promise<CeoYear[]>
   /** Not awaited: the page shows the stock first and the Thesis section streams in (thesis-log ADR-004). */
   theses: Promise<Thesis[]>
   /** Not awaited: the Position card and Transactions section stream in together (stock-shares T-005). */
@@ -56,6 +60,8 @@ export const createStockDetailLoader =
       .then((r) => r.items)
     // The page reads it later through `Await`; until then a rejection must not count as unhandled.
     theses.catch(() => undefined)
+    const ceoYears = api.get<{ items: CeoYear[] }>(`/stocks/${encodeURIComponent(params.id ?? '')}/ceo-years`).then((r) => r.items)
+    ceoYears.catch(() => undefined)
     const transactions = api.get<TransactionLog>(`/stocks/${encodeURIComponent(params.id ?? '')}/transactions`)
     transactions.catch(() => undefined)
     const portfolios = api.get<{ items: PortfolioChoice[] }>('/portfolios').then((r) => r.items)
@@ -63,7 +69,7 @@ export const createStockDetailLoader =
     const relations = api.get<StockRelations>(`/stocks/${encodeURIComponent(params.id ?? '')}/relations`)
     relations.catch(() => undefined)
     const lists = await api.get<{ items: ListSummary[] }>('/lists')
-    return { lists: lists.items, theses, transactions, portfolios, relations, relationReads: relationReads(api) }
+    return { lists: lists.items, theses, ceoYears, transactions, portfolios, relations, relationReads: relationReads(api) }
   }
 
 /** The reads of the relation dialogs: the saved stocks and outside companies, and the figures of a link. */
@@ -102,12 +108,13 @@ const isStatus = (error: unknown, status: number) => error instanceof ApiError &
  */
 export const createStockDetailAction =
   (api: ApiClient) =>
-  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HeldMarkResult | TransactionActionResult | ThesisActionResult | RelationActionResult | Response> => {
+  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HeldMarkResult | TransactionActionResult | ThesisActionResult | CeoActionResult | RelationActionResult | Response> => {
     const form = await request.formData()
     const intentName = text(form, 'intent')
     if (intentName === 'set-held-unknown' || intentName === 'clear-held-unknown') return changeHeldMark(api, params.id ?? '', intentName)
     if (isTransactionIntent(intentName)) return changeTransaction(api, params.id ?? '', intentName, form)
     if (isThesisIntent(intentName)) return changeThesis(api, params.id ?? '', intentName, form)
+    if (isCeoIntent(intentName)) return changeCeoYear(api, params.id ?? '', intentName, form)
     if (isRelationIntent(intentName)) return changeRelation(api, params.id ?? '', intentName, form)
     const stockId = encodeURIComponent(params.id ?? '')
     const listId = text(form, 'listId')

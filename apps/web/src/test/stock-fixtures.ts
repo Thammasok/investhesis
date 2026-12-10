@@ -1,5 +1,6 @@
 import { chainKey, type StockChain } from '@investhesis/domain'
 import type { ListSummary, Stock } from '@/features/stocks/types'
+import type { CeoYear } from '@/features/ceo/types'
 import type { Thesis } from '@/features/theses/types'
 
 const stamp = '2026-11-21T10:00:00.000Z'
@@ -75,6 +76,21 @@ export function makeThesis(overrides: Partial<Thesis> = {}): Thesis {
     note: 'A reason to hold.',
     targetPrice: null,
     invalidation: null,
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...overrides,
+  }
+}
+
+/** A CEO year of `stockId`; override what a test needs. `createdAt` equals `updatedAt`. */
+export function makeCeoYear(overrides: Partial<CeoYear> = {}): CeoYear {
+  return {
+    id: 'c-2024',
+    stockId: 's-AAPL',
+    year: 2024,
+    ceoName: 'Jane Doe',
+    style: 'turnaround',
+    note: null,
     createdAt: stamp,
     updatedAt: stamp,
     ...overrides,

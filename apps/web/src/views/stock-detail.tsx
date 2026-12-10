@@ -18,6 +18,7 @@ import { RelationsPanel } from '@/features/relations/components/relations-panel'
 import { PositionCard } from '@/features/transactions/components/position-card'
 import { TransactionsPanel } from '@/features/transactions/components/transactions-panel'
 import { TransactionsSection } from '@/features/transactions/components/transactions-section'
+import { CeoPanel } from '@/features/ceo/components/ceo-panel'
 import { ThesisPanel } from '@/features/theses/components/thesis-panel'
 import { STOCK_ROUTE_ID } from '@/routers/route-ids'
 
@@ -25,7 +26,7 @@ export function Component() {
   const { t } = useTranslation('stocks')
   // The `:id` route loads the stock (it also gives the breadcrumb its ticker); this page loads the lists.
   const stock = useRouteLoaderData(STOCK_ROUTE_ID) as Stock
-  const { lists, theses, transactions, portfolios, relations, relationReads } = useLoaderData() as StockDetailData
+  const { lists, theses, ceoYears, transactions, portfolios, relations, relationReads } = useLoaderData() as StockDetailData
   useBindOverlay(stock)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
@@ -81,6 +82,7 @@ export function Component() {
         <div className="flex flex-col gap-6">
           <PositionCard className="hidden lg:flex" />
           <StockListsCard stock={stock} lists={lists} />
+          <CeoPanel stock={stock} ceoYears={ceoYears} />
           <ThesisPanel stock={stock} theses={theses} onCount={setThesisCount} />
         </div>
       </div>

@@ -28,6 +28,7 @@ export default {
   "currency_mismatch": "This stock's trades are in a different currency from this portfolio.",
   "transaction_limit": "A stock can hold up to 1,000 trades.",
   "has_transactions": "This stock has trades, so its position comes from them.",
+  "ceo_year_exists": "This year already has a CEO entry.",
   "thesis_exists": "This thesis entry already exists.",
   "watch_point_limit": "This stock already has 20 watch points.",
   "watch_point_exists": "This watch point is already there.",
