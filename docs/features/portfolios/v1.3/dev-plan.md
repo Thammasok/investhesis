@@ -55,7 +55,7 @@ E2E specs are named `pt-*`.
   moved. Covers R-1..R-7.
 - agent: react-vite-developer
 - depends_on: []
-- status: review
+- status: done
 - tests:
   - TC-U-2300 readPortfolioTab: default, weights, bad values, case, repeated param, unknown params ignored
   - TC-U-2301 two tabs with a held stock, none when nothing is held; Stocks selected by default
@@ -78,7 +78,7 @@ E2E specs are named `pt-*`.
   (scripts/portfolio-tabs-report.mjs) and the CLAUDE.md bullet.
 - agent: software-tester-automation
 - depends_on: [T-001]
-- status: review
+- status: done
 - tests:
   - TC-E-2300 tabs by mouse and address: default, deep link, reload and back keep the tab, no request on a switch
   - TC-E-2301 hidden search and filters on Weights, restored on Stocks with their values
@@ -99,5 +99,5 @@ E2E specs are named `pt-*`.
   row, and post the feature gate report.
 - agent: software-tester-execution
 - depends_on: [T-002]
-- status: review
+- status: done
 ```
