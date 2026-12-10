@@ -78,7 +78,7 @@ E2E specs are named `pt-*`.
   (scripts/portfolio-tabs-report.mjs) and the CLAUDE.md bullet.
 - agent: software-tester-automation
 - depends_on: [T-001]
-- status: backlog
+- status: review
 - tests:
   - TC-E-2300 tabs by mouse and address: default, deep link, reload and back keep the tab, no request on a switch
   - TC-E-2301 hidden search and filters on Weights, restored on Stocks with their values
@@ -99,5 +99,5 @@ E2E specs are named `pt-*`.
   row, and post the feature gate report.
 - agent: software-tester-execution
 - depends_on: [T-002]
-- status: backlog
+- status: review
 ```
