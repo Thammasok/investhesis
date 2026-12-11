@@ -309,8 +309,13 @@ describe('Set currency, cards and header', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: /Delete…/ }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'Empty' })).not.toBeInTheDocument())
-    const args = vi.mocked(toast).mock.calls.at(-1)
-    ;(args?.[1] as unknown as { action: { onClick: () => void } }).action.onClick()
+    // The Undo toast is raised after the re-read, so wait for it instead of reading the last call at once.
+    const undo = await waitFor(() => {
+      const found = vi.mocked(toast).mock.calls.find((c) => (c[1] as { action?: unknown } | undefined)?.action !== undefined)
+      expect(found).toBeDefined()
+      return found
+    })
+    ;(undo?.[1] as unknown as { action: { onClick: () => void } }).action.onClick()
     expect(await screen.findByRole('heading', { level: 2, name: 'Empty' })).toBeInTheDocument()
     expect((stub.callsTo('POST /portfolios/restore')[0]?.body as { entry: { currency: unknown } }).entry.currency).toBe(currency)
     expect(document.querySelector('[data-portfolio-currency="e"]')).toHaveTextContent(currency ?? 'Currency not set')
