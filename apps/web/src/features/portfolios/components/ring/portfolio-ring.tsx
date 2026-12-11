@@ -14,6 +14,8 @@ export type PortfolioRingProps = {
 // The colours come straight from each datum (`var(--chart-N)`), so no per-series config is needed.
 const CONFIG = {} satisfies ChartConfig
 const RAISE = 6
+// Radius of the rounded slice ends, in px (owner request 2026-12-11).
+const RING_CORNER_RADIUS = 6
 
 function RingTooltip({ active, datum }: { active?: boolean | undefined; datum: RingDatum | undefined }) {
   if (!active || !datum) return null
@@ -44,6 +46,8 @@ export default function PortfolioRing({ data, activeKey, onActiveChange, reduced
           startAngle={90}
           endAngle={-270}
           paddingAngle={1}
+          // Rounded slice ends; Recharts shrinks the rounding on a slice too thin to hold it.
+          cornerRadius={RING_CORNER_RADIUS}
           stroke="var(--card)"
           strokeWidth={2}
           // The ring is a picture: the legend holds the tab stops (the Pie's own root defaults to a tab stop).

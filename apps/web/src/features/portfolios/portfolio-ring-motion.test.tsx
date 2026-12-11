@@ -28,6 +28,6 @@ describe('ring motion (portfolios v1.2 FR-014 motion, NFR-004)', () => {
     expect(pie.props.at(-1)?.['isAnimationActive']).toBe(false)
     render(<PortfolioRing data={DATA} activeKey={null} onActiveChange={() => {}} reducedMotion={false} />)
     expect(pie.props.at(-1)?.['isAnimationActive']).toBe('auto')
-    expect(pie.props.at(-1)).toMatchObject({ innerRadius: '62%', startAngle: 90, endAngle: -270, paddingAngle: 1, stroke: 'var(--card)' })
+    expect(pie.props.at(-1)).toMatchObject({ innerRadius: '62%', startAngle: 90, endAngle: -270, paddingAngle: 1, cornerRadius: 6, stroke: 'var(--card)' })
   })
 })
