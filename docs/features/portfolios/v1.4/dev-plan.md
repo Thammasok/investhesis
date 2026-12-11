@@ -55,7 +55,7 @@ E2E specs are named `pwl-*`.
   Covers R-1..R-6.
 - agent: react-vite-developer
 - depends_on: []
-- status: review
+- status: done
 - size: S
 - gate: full gate green on 4f53e73 + T-001 (2026-12-11 09:01-09:26); unrelated test fixes 1b9f2e2, 1c73438, 3ee0584, 6f310d3, d1abc69, 4f53e73
 ```
