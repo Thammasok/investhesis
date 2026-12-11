@@ -83,7 +83,7 @@ adds a fourth entry to `STOCK_TABS`; this slice only keeps room for it, R-9).
 | Address parameter | `tab`, values `transactions`, `ceo`; Overview is the default and never written by a switch |
 | Bad-tab note | `stocks:notes.badTab` with `{{raw}}`; one note however many bad values |
 | Panels | `role=tabpanel`, labelled by their tab, `data-state` active or inactive; inactive ones stay in the DOM and are hidden by CSS |
-| Overview columns | `lg:grid-cols-3`; main: Classification, Value chains, Relations; side: Lists, Thesis; below `lg` one column in the order Classification, Value chains, Lists, Relations, Thesis (rule R-2; see gap G-1) |
+| Overview columns | `lg:grid-cols-3`; main: Classification, Value chains, Relations; side: Lists, Thesis; below `lg` one column in the order Classification, Value chains, Relations, Lists, Thesis (rule R-2, G-1) |
 
 ## Step 3: Scenarios and test cases
 
@@ -98,7 +98,7 @@ Tailwind, so the landing cases stub `getClientRects` to say "has rects unless in
 | TC-C-2721 | the page header is the same on every tab | each of the three tabs | favorite star, ticker, name, identity line, Edit, More are present once and the same on each; `h1` count 1 | R-1 |
 | TC-C-2722 | tabs are always shown | a stock with no lists, no theses, no trades, no CEO rows; and an empty-data user | the three tabs show and can be selected | R-1 |
 | TC-C-2723 | Overview content | ST-A on Overview | Classification, Value chains, Relations, Lists, Thesis headings visible; Position, Transactions and CEO history headings are inside inactive panels | R-2 |
-| TC-C-2724 | Overview order below `lg` | `mediaAt(768)` | DOM order of the five cards is Classification, Value chains, Lists, Relations, Thesis | R-2 |
+| TC-C-2724 | Overview order below `lg` | `mediaAt(768)` | DOM order of the five cards is Classification, Value chains, Relations, Lists, Thesis | R-2 |
 | TC-C-2725 | Transactions content | `?tab=transactions`, held stock in two portfolios | Position card, then the Transactions card (Columns button, portfolio picker, table, pages), in that order, in one panel | R-2 |
 | TC-C-2726 | one Position card | `mediaAt(1280)` and `mediaAt(360)`, held and not held | exactly one heading "Position" in the document each time; no `lg:hidden` / `hidden lg:flex` copies | R-2 |
 | TC-C-2727 | CEO history content | `?tab=ceo` | the CEO section alone in its panel, full width; its Add year, rows and Current line unchanged | R-2 |
@@ -146,7 +146,7 @@ through `expect.poll`), not just the click.
 | TC-E-2730 | landing `#transactions` with a portfolio | open from the portfolio ring link with state, ST-A two portfolios | Transactions selected; picker shows that portfolio; heading focused | R-6 |
 | TC-E-2731 | the tab beats the hash | `?tab=ceo#position` | CEO history; `document.activeElement` is body or the `h1`; Position not focused | R-6 |
 | TC-E-2732 | the app's links | portfolio holdings ticker link, ring legend entry, Edit stock's Position link: click each | each lands on `?tab=transactions#position` with Transactions selected and the Position heading focused | R-6 |
-| TC-E-2733 | keyboard in the tab list | focus the Overview tab; ArrowRight, End, Home, ArrowLeft; then Tab | arrows and Home/End move and select (automatic); Tab from the list goes to the panel (the panel is a tab stop: see gap G-2) and the next Tab to its first control | R-7 |
+| TC-E-2733 | keyboard in the tab list | focus the Overview tab; ArrowRight, End, Home, ArrowLeft; then Tab | arrows and Home/End move and select (automatic); Tab from the list goes to the panel (the panel is a tab stop, R-7) and the next Tab to its first control | R-7 |
 | TC-E-2734 | focus stays after a switch | click a tab with the mouse, then press Tab | focus was on the tab after the click; the next stop is inside the shown panel, never inside a hidden one | R-7 |
 | TC-E-2735 | axe on `ST_STATES`, light | each state below | no axe violation | R-7 |
 | TC-E-2736 | axe, dark | same states | no violation | R-7 |
@@ -218,14 +218,11 @@ its preconditions in the dataset or the row, and the mock it needs (`StubApi` fo
 
 ## Gaps and risks
 
-- **G-1** R-2 says "Lists and Thesis in the side column from `lg`". The built page puts Lists first and Thesis second in the
-  side column, and Classification, Value chains, Relations in the main column, so below `lg` the DOM order is
-  Classification, Value chains, Relations, Lists, Thesis, not the order in R-2 (Classification, Value chains, Lists,
-  Relations, Thesis). `TC-C-2724` pins the order R-2 names. If the build does not match, T-004 records it as a finding
-  and pins the actual order with `test.fail` until the owner decides which is right.
-- **G-2** R-7 says Tab from the tab list reaches the panel's first control. Radix gives each `TabsContent` `tabIndex=0`,
-  so the panel itself is a tab stop between the tab list and its first control (seen in `sl-lists` TC-E-123). `TC-E-2733`
-  pins the real order (tab, panel, first control); if the owner wants no panel stop, the build changes, not the test.
+- **G-1** (resolved 2026-12-11) R-2 named the order Classification, Value chains, Lists, Relations, Thesis below `lg`; the
+  built DOM order is Classification, Value chains, Relations, Lists, Thesis. The owner chose to reword R-2 to the built
+  order, so `TC-C-2724` asserts that order.
+- **G-2** (resolved 2026-12-11) Radix gives each `TabsContent` `tabIndex=0`, so the panel is a tab stop between the tab list
+  and its first control. The owner chose to reword R-7 to that order; `TC-E-2733` asserts tab list, panel, first control.
 - **G-3** A modal dialog makes the tab list inert, so "switch with a dialog open" can only happen through the router or
   history; `TC-C-2733` and `TC-E-2727` do that and say so.
 - **G-4** `TC-C-2739` pins what the trade table does on a page past the end while it is hidden; the existing behaviour (a

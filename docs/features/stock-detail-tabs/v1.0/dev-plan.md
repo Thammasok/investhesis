@@ -29,7 +29,8 @@ Every task follows `.claude/rules/test-gate.md` (develop, full gate, commit, `re
   Edit, the More menu with Delete) stays above the tabs and is the same on every tab.
 - **R-2** Content per tab:
   - **Overview** (default): Classification, Value chains, Relations in the main column; Lists and Thesis in the side column
-    from `lg`; one column below `lg` in this order: Classification, Value chains, Lists, Relations, Thesis.
+    from `lg`; one column below `lg` in this order: Classification, Value chains, Relations, Lists, Thesis (the main column, then the
+    side column; owner decision 2026-12-11, the built order).
   - **Transactions**: the Position card, then the Transactions section (Columns button, portfolio picker, table, pages), full
     width. The `lg:hidden` / `hidden lg:flex` pair of Position cards becomes one card.
   - **CEO history**: the CEO history section, full width, unchanged inside.
@@ -52,7 +53,8 @@ Every task follows `.claude/rules/test-gate.md` (develop, full gate, commit, `re
   `transactions` together with one of those hashes follows the `tab` and does not land.
 - **R-7** Accessibility: shadcn `Tabs` (Radix), automatic activation; the `tablist` is named by a catalogue text ("Stock
   sections"); arrow keys, Home and End move between tabs; each panel is labelled by its tab; focus stays on the tab after a
-  switch, and Tab from the tab list reaches the panel's first control. axe-clean in light, dark, Thai light and Thai dark. No
+  switch, and Tab from the tab list reaches the panel (Radix makes it a tab stop), then its first control (owner decision
+  2026-12-11). axe-clean in light, dark, Thai light and Thai dark. No
   page overflow at 360 px: the tab list scrolls sideways inside its own box when the labels do not fit (Thai), never the
   page.
 - **R-8** Every text comes from the `stocks` catalogue (en, th): the tab list name, the three tab labels and the bad-tab note.
@@ -283,7 +285,7 @@ unit:
   CEO years, lists and chains).
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
