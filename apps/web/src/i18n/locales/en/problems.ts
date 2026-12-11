@@ -33,6 +33,7 @@ export default {
   "import_has_errors": "The files have problems, so nothing was imported. Go back and check them.",
   "financial_period_limit": "This statement has reached its limit of periods.",
   "financial_item_limit": "This statement has reached its limit of line items.",
+  "financial_period_exists": "This period is already there. Edit it instead.",
   "thesis_exists": "This thesis entry already exists.",
   "watch_point_limit": "This stock already has 20 watch points.",
   "watch_point_exists": "This watch point is already there.",

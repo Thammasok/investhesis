@@ -140,6 +140,53 @@ export default {
       "unknown": "ไฟล์นี้มีปัญหา"
     }
   },
+  "actions": { "addPeriod": "เพิ่มงวด" },
+  "menu": { "label": "การทำงานของ {{name}}", "edit": "แก้ไขงวด", "delete": "ลบงวด" },
+  "periodName": "{{statement}}{{frequency}} {{period}}",
+  "dialog": {
+    "addTitle": "เพิ่มงวด",
+    "editTitle": "แก้ไขงวด",
+    "description": "กรอกตัวเลขเป็นหน่วยเต็ม เว้นว่างไว้หากไม่มีตัวเลข",
+    "statement": "งบ",
+    "frequency": "ความถี่",
+    "period": "งวด",
+    "ending": "สิ้นสุด",
+    "ttm": "TTM",
+    "date": "วันสิ้นสุดงวด",
+    "fiscalLabel": "ป้ายกำกับ",
+    "currency": "สกุลเงิน",
+    "fullUnits": "ตัวเลขเป็นหน่วยเต็ม ไม่ใช่หน่วยพัน",
+    "find": "ค้นหารายการ",
+    "noMatch": "ไม่พบรายการที่ตรงกัน",
+    "items": "รายการในงบ",
+    "cancel": "ยกเลิก",
+    "add": "เพิ่มงวด",
+    "save": "บันทึก",
+    "ttmTaken": "งบนี้มีคอลัมน์ TTM แล้ว",
+    "ttmTakenError": "งบนี้มีคอลัมน์ TTM แล้ว ให้แก้ไขอันเดิมแทน",
+    "taken": "มีงวด {{date}} อยู่แล้ว ให้แก้ไขอันเดิมแทน",
+    "dateFuture": "งวดต้องไม่สิ้นสุดหลังวันนี้",
+    "valueFormat": "กรอกตัวเลข เช่น 1234.56 หรือ -1200",
+    "backToStocks": "กลับไปหุ้น"
+  },
+  "delete": {
+    "title": "ลบ{{name}}หรือไม่",
+    "body_other": "ตัวเลข {{count}} ค่าของงวดนี้จะถูกลบ และคุณยกเลิกการลบได้ในไม่กี่วินาที",
+    "cancel": "ยกเลิก",
+    "delete": "ลบ",
+    "deleting": "กำลังลบ…"
+  },
+  "results": {
+    "added": "เพิ่มงวดแล้ว",
+    "updated": "อัปเดตงวดแล้ว",
+    "deleted": "ลบงวดแล้ว",
+    "restored": "กู้คืนงวดแล้ว",
+    "saveFailed": "บันทึกงวดไม่ได้ ลองอีกครั้ง",
+    "deleteFailed": "ลบงวดไม่ได้ ลองอีกครั้ง",
+    "restoreFailed": "กู้คืนงวดไม่ได้",
+    "stockGone": "ไม่มีหุ้นนี้แล้ว",
+    "periodGone": "ไม่มีงวดนี้หรือหุ้นนี้แล้ว"
+  },
   "starter": {
     "totalRevenue": "รายได้รวม",
     "costOfRevenue": "ต้นทุนขาย",

@@ -36,6 +36,7 @@ export function Component() {
   const moreRef = useRef<HTMLButtonElement>(null)
   const [thesisCount, setThesisCount] = useState<number | null>(null)
   const [relationCount, setRelationCount] = useState<number | null>(null)
+  const [financialPeriodCount, setFinancialPeriodCount] = useState<number | null>(null)
   const [params, setParams] = useSearchParams()
   const { hash, key } = useLocation()
   const read = readStockTab(params)
@@ -139,11 +140,11 @@ export function Component() {
           <CeoPanel stock={stock} ceoYears={ceoYears} />
         </TabsContent>
         <TabsContent value="financials" forceMount className={panel}>
-          <FinancialsPanel financials={financials} />
+          <FinancialsPanel stock={stock} financials={financials} onCount={setFinancialPeriodCount} />
         </TabsContent>
       </Tabs>
       <Outlet />
-      <DeleteStockDialog stock={stock} thesisCount={thesisCount} relationCount={relationCount} open={confirmOpen} onOpenChange={setConfirmOpen} returnFocusTo={moreRef} />
+      <DeleteStockDialog stock={stock} thesisCount={thesisCount} relationCount={relationCount} financialPeriodCount={financialPeriodCount} open={confirmOpen} onOpenChange={setConfirmOpen} returnFocusTo={moreRef} />
     </section>
   )
 }

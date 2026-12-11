@@ -7,6 +7,7 @@ import { changeCeoYear, isCeoIntent, type CeoActionResult } from '@/features/ceo
 import type { CeoYear } from '@/features/ceo/types'
 import { changeThesis, isThesisIntent, type ThesisActionResult } from '@/features/theses/thesis-actions'
 import type { Thesis } from '@/features/theses/types'
+import { changePeriod, isPeriodIntent, type PeriodActionResult } from '@/features/financials/financials-actions'
 import type { FinancialsRead } from '@/features/financials/types'
 import { changeTransaction, isTransactionIntent, type TransactionActionResult } from '@/features/transactions/transaction-actions'
 import type { PortfolioChoice, TransactionLog } from '@/features/transactions/types'
@@ -115,7 +116,7 @@ const isStatus = (error: unknown, status: number) => error instanceof ApiError &
  */
 export const createStockDetailAction =
   (api: ApiClient) =>
-  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HeldMarkResult | TransactionActionResult | ThesisActionResult | CeoActionResult | RelationActionResult | Response> => {
+  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HeldMarkResult | TransactionActionResult | ThesisActionResult | CeoActionResult | RelationActionResult | PeriodActionResult | Response> => {
     const form = await request.formData()
     const intentName = text(form, 'intent')
     if (intentName === 'set-held-unknown' || intentName === 'clear-held-unknown') return changeHeldMark(api, params.id ?? '', intentName)
@@ -123,6 +124,7 @@ export const createStockDetailAction =
     if (isThesisIntent(intentName)) return changeThesis(api, params.id ?? '', intentName, form)
     if (isCeoIntent(intentName)) return changeCeoYear(api, params.id ?? '', intentName, form)
     if (isRelationIntent(intentName)) return changeRelation(api, params.id ?? '', intentName, form)
+    if (isPeriodIntent(intentName)) return changePeriod(api, params.id ?? '', intentName, form)
     const stockId = encodeURIComponent(params.id ?? '')
     const listId = text(form, 'listId')
     const listName = text(form, 'listName')
