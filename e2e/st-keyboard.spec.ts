@@ -47,3 +47,16 @@ test('TC-E-2734: focus stays on the tab after a click and Tab never lands in a h
   })
   expect(where.panel).toBe('active')
 })
+
+test('TC-E-2746: keys pressed back to back end on the last tab with the address in step (F-ST-1)', async ({ page }) => {
+  const { user, adbe } = await seedStA()
+  await openSt(page, user, adbe.id)
+  await tabOf(page, 'Overview').focus()
+  for (const key of ['ArrowRight', 'End', 'Home', 'ArrowLeft', 'Home']) await page.keyboard.press(key)
+  await expect(tabOf(page, 'Overview')).toBeFocused()
+  await expect(tabOf(page, 'Overview')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => tabParam(page)).toBeNull()
+  await expect(panelOf(page, 'Overview')).toHaveAttribute('data-state', 'active')
+  await page.reload()
+  await expect(tabOf(page, 'Overview')).toHaveAttribute('aria-selected', 'true')
+})

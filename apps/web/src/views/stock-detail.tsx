@@ -1,7 +1,7 @@
 import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useLoaderData, useLocation, useRouteLoaderData, useSearchParams } from 'react-router'
+import { Link, Outlet, useLoaderData, useLocation, useNavigation, useRouteLoaderData, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -36,15 +36,36 @@ export function Component() {
   const [thesisCount, setThesisCount] = useState<number | null>(null)
   const [relationCount, setRelationCount] = useState<number | null>(null)
   const [params, setParams] = useSearchParams()
-  const { hash } = useLocation()
+  const { hash, key } = useLocation()
   const read = readStockTab(params)
   const badTab = read.bad
   // Old `#position` / `#transactions` bookmarks with no `tab` open Transactions without writing the address (R-6).
-  const tab: StockTab = !params.has('tab') && (hash === '#position' || hash === '#transactions') ? 'transactions' : read.tab
+  const urlTab: StockTab = !params.has('tab') && (hash === '#position' || hash === '#transactions') ? 'transactions' : read.tab
+  // React Router does not queue address writes and a slower earlier one can land after a later one (F-ST-1), and Radix
+  // ignores a click on the tab it still thinks is selected. So the tab picked last shows at once (`picked`), the address
+  // catches up behind it (a pick made while a navigation runs waits for it; the last pick wins), and `picked` is dropped
+  // once the address agrees, or the history moved on its own (Back, Forward) and nothing of ours is waiting.
+  const [picked, setPicked] = useState<StockTab | null>(null)
+  const navigation = useNavigation()
+  const queued = useRef<StockTab | null>(null)
+  const pickedAt = useRef(key)
+  const tab: StockTab = picked ?? urlTab
+  const write = (next: StockTab) => setParams(new URLSearchParams(stockTabSearch(params, next)), { replace: true })
   const pickTab = (next: string) => {
     if (!(STOCK_TABS as readonly string[]).includes(next)) return
-    setParams(new URLSearchParams(stockTabSearch(params, next as StockTab)), { replace: true })
+    setPicked(next as StockTab)
+    pickedAt.current = key
+    if (navigation.state !== 'idle') queued.current = next as StockTab
+    else write(next as StockTab)
   }
+  useEffect(() => {
+    const settled = navigation.state === 'idle' && queued.current === null
+    if (picked !== null && (urlTab === picked || (settled && key !== pickedAt.current))) setPicked(null)
+    const next = queued.current
+    if (next === null || navigation.state !== 'idle') return
+    queued.current = null
+    if (next !== urlTab) write(next)
+  })
   // Every panel stays mounted (R-5): dialogs, Undo toasts and the delete counts outlive a switch.
   const panel = 'data-[state=inactive]:hidden'
 

@@ -12,7 +12,7 @@ Designed for T-003 and automated in T-004. This slice has no requirements or des
 (T-001, T-002) and are not repeated here; their automation status is in the last section. This file adds the `TC-C-`
 (component, jsdom) and `TC-E-` (Playwright) cases of the 27xx range. Every test title starts with its id. Ids with the same
 number but a different letter are different cases.
-Series used here: `TC-C-2720..2749`, `TC-E-2720..2749`.
+Series used here: `TC-C-2720..2749`, `TC-E-2720..2749`. `TC-E-2746` was added in T-004 for finding F-ST-1.
 
 ## Step 0: System under test
 
@@ -159,6 +159,7 @@ through `expect.poll`), not just the click.
 | TC-E-2743 | one Position card in a real browser | held stock at 360 and 1280 px | one visible Position heading; the page has one `h2` named Position in the DOM (not two copies) | R-2 |
 | TC-E-2744 | privacy | a switch with sentinel note text typed and kept | the address, title and storage never carry typed text; only `tab`, `tsort`, `tdir`, `tpage` appear | R-3 |
 | TC-E-2745 | the other spec families still reach their sections | the existing `ss-`, `ce-`, `pc-`, `dt-`, `tl-`, `sr-` and `hc-` specs | green with their openers writing `?tab=`; none relies on a hidden section | R-2 |
+| TC-E-2746 | fast keys end in step (finding F-ST-1) | focus Overview; ArrowRight, End, Home, ArrowLeft, Home with no wait | the last tab (Overview) is selected and focused, the address has no `tab` and a reload shows Overview; the UI and the address never disagree | R-3, R-7 |
 
 #### `ST_STATES` (axe, overflow, Thai; each is run in the four variants light, dark, Thai light, Thai dark)
 
@@ -189,11 +190,11 @@ through `expect.poll`), not just the click.
 |---|---|
 | R-1 | TC-U-2702, TC-C-2721, 2722, TC-E-2720 |
 | R-2 | TC-U-2702, 2707, TC-C-2723, 2724, 2725, 2726, 2727, TC-E-2720, 2741, 2743, 2745 |
-| R-3 | TC-U-2700, 2701, 2704, TC-C-2720, 2728, 2730, 2731, 2749, TC-E-2721, 2722, 2723, 2744 |
+| R-3 | TC-U-2700, 2701, 2704, TC-C-2720, 2728, 2730, 2731, 2749, TC-E-2721, 2722, 2723, 2744, 2746 |
 | R-4 | TC-U-2703, TC-C-2728, 2729, 2738, TC-E-2724, 2725 |
 | R-5 | TC-U-2705, 2706, TC-C-2732, 2733, 2734, 2735, 2736, 2737, 2738, 2739, TC-E-2725, 2726, 2727, 2728 |
 | R-6 | TC-U-2710, 2711, 2712, TC-C-2720, 2740, 2741, 2742, 2743, 2749, TC-E-2729, 2730, 2731, 2732 |
-| R-7 | TC-C-2744, 2745, TC-E-2733, 2734, 2735, 2736, 2737, 2738, 2739, 2740, 2741 |
+| R-7 | TC-C-2744, 2745, TC-E-2733, 2734, 2746, 2735, 2736, 2737, 2738, 2739, 2740, 2741 |
 | R-8 | TC-U-2708, TC-C-2746, 2747, TC-E-2737, 2738, 2740, 2742 |
 | R-9 | TC-U-2700, TC-C-2748 |
 
