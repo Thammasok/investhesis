@@ -26,8 +26,9 @@ Revised on 2026-12-11 for the full tree, TTM and the multi-file import.
 
 ## Screens in Scope
 
-- **Financials section** — on `/stocks/:id`, full width below the page grid
-  ([FR-005](requirements.md#fr-005)..[FR-008](requirements.md#fr-008)). (Changed 2026-12-11: if [Stock Detail Tabs v1.0](../../stock-detail-tabs/v1.0/dev-plan.md) is built first, this is a fourth **Financials** tab, `tab=financials`, added to `STOCK_TABS`, instead of a section below the grid.)
+- **Financials tab** — on `/stocks/:id?tab=financials`, the fourth tab of the stock page after
+  Overview, Transactions and CEO history ([Stock Detail Tabs v1.0](../../stock-detail-tabs/v1.0/dev-plan.md)), holding one full-width card
+  ([FR-005](requirements.md#fr-005)..[FR-008](requirements.md#fr-008)).
 - **Period menu** — Edit period and Delete period, in each period column header.
 - **Period dialog** — Add period and Edit period, with TTM ([FR-012](requirements.md#fr-012),
   [FR-014](requirements.md#fr-014)).
@@ -37,7 +38,26 @@ Revised on 2026-12-11 for the full tree, TTM and the multi-file import.
 
 ## Lo-fi Wireframes
 
-### Financials section (filled, desktop)
+### Stock page tab list
+
+<pre>
+┌──────────────────────────────────────────────────────────────────────┐
+│ ☆ ADBE Adobe Inc.                              [✎ Edit]  [⋯]         │
+│ US · NASDAQ · USD                                                    │
+├──────────────────────────────────────────────────────────────────────┤
+│  Overview   Transactions   CEO history  [ Financials ]               │  ← tablist "Stock sections"
+├──────────────────────────────────────────────────────────────────────┤
+│  the Financials card below (?tab=financials)                         │
+└──────────────────────────────────────────────────────────────────────┘
+</pre>
+
+- The tab list, its keyboard rules and its sideways scroll on a narrow Thai screen are those of
+  Stock Detail Tabs v1.0 (R-7). The label is "Financials" / "งบการเงิน", from the `stocks`
+  catalogue.
+- The panel is labelled by its tab; the card keeps its own `h2` "Financials" as the focus target
+  after a delete or an import.
+
+### Financials tab (filled, desktop)
 
 <pre>
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
@@ -65,7 +85,7 @@ Revised on 2026-12-11 for the full tree, TTM and the multi-file import.
   ▸/▾ = disclosure button   ⋯ = period menu   the box scrolls sideways; Breakdown stays
 </pre>
 
-- **Layout notes** — The card spans the page width. Row 1 of the toolbar holds the statement
+- **Layout notes** — The card spans the panel's width. Row 1 of the toolbar holds the statement
   switch, the frequency switch and Expand all; it wraps at 360 px. Row 2 is the unit and source
   line. Rows follow the tree and start collapsed, as on Yahoo. A section header (for example
   `Income Statement, Supplemental`) shows a disclosure button and empty cells. The margin rows
@@ -81,7 +101,9 @@ Revised on 2026-12-11 for the full tree, TTM and the multi-file import.
   and each period header shows its currency under the date.
 - **Provider marker** — A `provider` value shows a small dot with an sr-only "from provider".
   There are none in v1.0, but the marker is built and tested.
-- **User flow** — A switch updates the address (`fin`, `freq`) with no request. The expanded rows
+- **User flow** — A switch updates the address (`fin`, `freq`) with no request. Moving to
+  another tab and back keeps the statement, the frequency and the expanded rows (the panel stays
+  mounted). The expanded rows
   are kept per statement across a frequency switch. Expand all opens every row of the current
   statement, and the button then reads Collapse all.
 
@@ -99,7 +121,7 @@ Empty (this statement and frequency have no period):
 │                [⇪ Import]   [+ Add period]                   │
 └──────────────────────────────────────────────────────────────┘
 Loading:  the switches, then six skeleton rows (aria-busy)
-Error:    alert "Couldn't load the financials." [Retry]  (the rest of the page still works)
+Error:    alert "Couldn't load the financials." [Retry]  (the other tabs still work)
 </pre>
 
 - When the stock has no financials at all, the header actions move into the empty card, so each
@@ -201,7 +223,7 @@ Step 2 — review
 │              [Back] [Cancel] [Import] (disabled: fix errors) │
 └──────────────────────────────────────────────────────────────┘
 
-Step 3 — done:  the dialog closes, a toast "Imported 31 periods · 2,096 values", the section
+Step 3 — done:  the dialog closes, a toast "Imported 31 periods · 2,096 values", the tab
                 re-reads, and the view moves to the first imported statement.
 </pre>
 
@@ -223,7 +245,7 @@ out when N is 0 or unknown.
 
 ## Hi-fi Component Specs
 
-### Financials section
+### Financials tab
 
 #### Layout
 
@@ -265,7 +287,8 @@ out when N is 0 or unknown.
   `aria-level={depth + 1}`, so a screen reader announces the nesting. The switches are named
   groups ("Statement", "Period"). The skeleton is `aria-busy`, and the load error is
   `role="alert"`.
-- **Keyboard navigation** — Tab order: Import, Add period, statement switch, frequency switch,
+- **Keyboard navigation** — From the selected Financials tab, Tab reaches the panel. Tab order:
+  Import, Add period, statement switch, frequency switch,
   Expand all, the table box (when it overflows), each disclosure button in row order, then each
   period menu button. Enter or Space toggles a row, and focus stays on its button.
 
@@ -303,7 +326,7 @@ out when N is 0 or unknown.
 | Back / Cancel / Preview / Import | `Button` | outline / default | spinner `motion-reduce:animate-none`; Import `aria-disabled` with its reason in `aria-describedby` while errors exist | default, loading, disabled |
 
 - **Focus** — starts on Files. After Preview, focus goes to the summary (`tabIndex={-1}`). Back
-  returns focus to Files. After Import the dialog closes and focus goes to the section heading
+  returns focus to Files. After Import the dialog closes and focus goes to the card heading
   once the re-read is in.
 
 ## Design Review

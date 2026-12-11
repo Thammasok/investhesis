@@ -17,8 +17,8 @@ can fill gaps without overwriting what the investor entered.
 
 It answers the brief's [UC-010, FR-016 and FR-017](../../../../Multi-Market%20Stock%20Watchlist%20Brief.md)
 and builds on [Stock Lists v1.0](../../stock-lists/v1.0/requirements.md) (the stock page and the
-import conventions) and [Data Tables v1.0](../../data-tables/v1.0/requirements.md) (the shared
-table).
+import conventions), [Data Tables v1.0](../../data-tables/v1.0/requirements.md) (the shared
+table) and [Stock Detail Tabs v1.0](../../stock-detail-tabs/v1.0/dev-plan.md) (the tabbed stock page, built first: Financials is its fourth tab).
 
 ## Revision note (2026-12-11)
 
@@ -37,6 +37,14 @@ show what will really be imported:
 
 The owner then decided (2026-12-11) to **keep the full tree as in the file** and to **store
 TTM**. Every requirement below follows from that. Nothing had been built.
+
+## Revision note (2026-12-11, stock page tabs)
+
+The owner split the stock page into tabs ([Stock Detail Tabs v1.0](../../stock-detail-tabs/v1.0/dev-plan.md): Overview, Transactions, CEO
+history), which leaves room for a fourth. Financials is that **fourth tab** (`tab=financials`),
+not a section below the page grid. Stock Detail Tabs v1.0 is built first. Only the placement,
+the address and the counts in the Delete stock dialog change; the data, the API and the import
+do not.
 
 ## Decisions taken for this slice
 
@@ -140,7 +148,8 @@ string) or absent, and SHALL carry its source, `manual` or `provider`.
 
 ### FR-005
 
-The stock page SHALL show a **Financials** section with a statement switch (Income statement,
+The stock page SHALL show a **Financials** tab, the fourth after Overview, Transactions and CEO
+history, always shown whatever data the stock has. It holds a statement switch (Income statement,
 Balance sheet, Cash flow) and a frequency switch (Annual, Quarterly). Rows follow the tree: the
 top level is shown first, and a row with children has an expand control. There is also an
 **Expand all / Collapse all** control. Columns are TTM (when stored) and then each period,
@@ -164,9 +173,11 @@ A margin is absent when a figure is absent, or when revenue is zero or negative.
 
 ### FR-007
 
-The chosen statement and frequency SHALL live in the address (for example
-`?fin=balance&freq=quarterly`; the defaults are not written), and switching SHALL send no
-request. Which rows are expanded is not kept in the address.
+The Financials tab, the chosen statement and the chosen frequency SHALL live in the address (for
+example `?tab=financials&fin=balance&freq=quarterly`; the default statement and frequency are not
+written). Opening the tab, or switching statement or frequency, SHALL send no request. `fin` and
+`freq` are kept when the investor moves to another tab and back. Which rows are expanded is not
+kept in the address.
 
 ### FR-008
 
@@ -243,7 +254,7 @@ The JSON backup SHALL carry every line-item tree, period and value, with sources
 ### FR-016
 
 Deleting a stock SHALL delete its financials, and the Delete stock dialog SHALL count them
-("This also deletes its N financial periods").
+("This also deletes its N financial periods"), whichever tab it is opened from.
 
 ### FR-017
 
@@ -259,8 +270,8 @@ file keys and dates stay canonical.
 periods plus TTM for all three statements:
 
 - the read answers in p95 under 300 ms on the API;
-- switching statement or frequency, or expanding all rows, redraws in under 200 ms and sends no
-  request;
+- opening the Financials tab, switching statement or frequency, or expanding all rows, redraws
+  in under 200 ms and sends no request;
 - a preview of the three ADBE files together answers in under 1 s.
 
 ### NFR-002
@@ -271,7 +282,7 @@ no outbound call. (For v1.1: only the ticker goes to the provider, never holding
 
 ### NFR-003
 
-**Accessibility** — The section, its switches, the tree table and its expand controls, the
+**Accessibility** — The Financials tab and its panel, its switches, the tree table and its expand controls, the
 dialogs and the import meet WCAG AA in light and dark. They work by keyboard only and fit 360 px
 wide: the table scrolls in its own box with the line-item column pinned.
 
@@ -294,7 +305,9 @@ a button without a schema change.
   `@investhesis/domain`, shared by the API and the web.
 - Decimals follow the existing helpers (`parseDecimal`, BigInt, half up).
 - The three ADBE files are the reference fixtures for the import.
-- Test ids use the next free range, `TC-U/A/C/E-26xx`.
+- Test ids use the range `TC-U/A/C/E-26xx` (Stock Detail Tabs v1.0 holds 27xx).
+- The web part needs [Stock Detail Tabs v1.0](../../stock-detail-tabs/v1.0/dev-plan.md) built: its tab list (`STOCK_TABS`), its tab reader and its
+  panels kept mounted while hidden.
 
 ## Out of Scope
 

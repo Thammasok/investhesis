@@ -22,7 +22,7 @@ Revised on 2026-12-11 for the owner's example files and the full-tree and TTM de
 
 ```mermaid
 flowchart LR
-  Web["apps/web<br/>features/financials<br/>stock page section"] -->|"GET /stocks/:id/financials"| API["apps/api<br/>modules/financials"]
+  Web["apps/web<br/>features/financials<br/>stock page Financials tab"] -->|"GET /stocks/:id/financials"| API["apps/api<br/>modules/financials"]
   Web -->|"periods: POST / PATCH / DELETE / restore"| API
   Web -->|"import/preview, import (multipart, 1-3 files)"| API
   Web -->|"template.csv / .json (bearer)"| API
@@ -47,7 +47,7 @@ flowchart LR
 | `modules/exports` | `listFinancialsForUser` feeds `BackupV10`; the stock CSV is unchanged |
 | `lib/logger.ts` | Adds `values`, `value`, `label`, `fiscalLabel` and `sourceNote` to `SECRET_KEYS` |
 | `apps/web/src/features/financials/` | `FinancialsSection` (Suspense + Await keyed per read, skeleton, load error with Retry), `FinancialsPanel` (owns the dialogs, fetchers, Undo, focus and `onCount`), `StatementSwitch` and `FrequencySwitch`, `FinancialsTable` (shared `DataTable`, a pinned tree column with disclosure buttons, one column per period), `PeriodDialog` (add and edit, searchable item list), `PeriodDeleteDialog`, `FinancialsImportDialog` (files -> review -> done), `financials-model.ts` (`readFinancialsView`, `financialsSearch`, `treeRows(items, view, expanded)`, `formatFigure`) and `financials-actions.ts` |
-| Web wiring | The stock detail loader returns `financials: api.get('/stocks/:id/financials')` **unawaited**. Action intents are `add-period`, `edit-period`, `delete-period` and `restore-period`. The section sits full width below the stock page grid, or, once Stock Detail Tabs v1.0 is built, in its own Financials tab (`tab=financials`). `DeleteStockDialog` gains `financialPeriodCount`. The `financials` catalogue (en, th) holds the screen texts and the starter-tree names |
+| Web wiring | The stock detail loader returns `financials: api.get('/stocks/:id/financials')` **unawaited**. Action intents are `add-period`, `edit-period`, `delete-period` and `restore-period`. Financials is the fourth tab of the stock page ([Stock Detail Tabs v1.0](../../stock-detail-tabs/v1.0/dev-plan.md)): `financials` is appended to `STOCK_TABS`, its label goes in the `stocks` catalogue, and its panel is `forceMount` like the others. `DeleteStockDialog` gains `financialPeriodCount`. The `financials` catalogue (en, th) holds the screen texts and the starter-tree names |
 
 ## Data Model
 
@@ -318,11 +318,22 @@ first takes `lockFinancials(tx, stockId)`, an advisory transaction lock on
 
 ## Web
 
-- **Placement** — a full-width card below the stock page grid.
-- **Address** — `fin` (`income` by default, not written; `balance`, `cashflow`) and `freq`
-  (`annual` by default, not written; `quarterly`), both written with `replace`. A bad value gives
-  a note and the default. The stock routes already use `revalidateUnlessQueryOnly`, so a switch
-  reads nothing.
+- **Placement** — the fourth tab of the stock page, **Financials**, after Overview,
+  Transactions and CEO history ([Stock Detail Tabs v1.0](../../stock-detail-tabs/v1.0/dev-plan.md), R-9). It is always shown. Its panel holds one
+  full-width card and is `forceMount` and `hidden` while inactive (R-5), so:
+  - the streamed read starts with the page and opening the tab sends no request;
+  - an open dialog, a fetcher and an Undo toast survive a tab switch, and a focus request whose
+    target is on a hidden tab is dropped;
+  - `FinancialsPanel`'s `onCount` reaches `DeleteStockDialog` from any tab.
+- **Address** — `tab=financials` selects the tab (written by the tab list, with `replace`).
+  `fin` (`income` by default, not written; `balance`, `cashflow`) and `freq` (`annual` by
+  default, not written; `quarterly`) are written with `replace` and kept on a switch to another
+  tab (`stockTabSearch` keeps every other parameter), so coming back shows the same view. A bad
+  `fin` or `freq` gives a note inside the Financials panel and the default; it is read only for
+  that panel, so it never adds a note to another tab. The stock routes already use
+  `revalidateUnlessQueryOnly`, so a tab, statement or frequency switch reads nothing.
+- **Links** — the app links to the tab with `/stocks/:id?tab=financials` (for example from the
+  Delete stock dialog's count, if one is added later); no hash landing is needed.
 - **Rows** — `treeRows(items, block, expanded)` gives the visible rows in tree order, with
   `depth`, `hasChildren` and `expanded`. An item is shown in a frequency only when it, or one of
   its descendants, has a value there; section headers then show with empty cells. All rows start
@@ -367,6 +378,8 @@ first takes `lockFinancials(tx, stockId)`, an advisory transaction lock on
 
 ## Dependencies
 
+- **[Stock Detail Tabs v1.0](../../stock-detail-tabs/v1.0/dev-plan.md)** — built first. Financials adds an entry to its `STOCK_TABS` and a panel to its
+  tab layout; nothing in that slice is reworked.
 - **Zod, Drizzle on `pg`, Fastify, `@fastify/multipart`, `csv-parse`, shadcn `Dialog`,
   `AlertDialog`, `ToggleGroup`, `Input`, sonner, the shared `DataTable`** — all are already in the
   repo. v1.0 adds no new package.
@@ -385,7 +398,11 @@ first takes `lockFinancials(tx, stockId)`, an advisory transaction lock on
   that other tests read; the log tests must be checked.
 - **Multipart limits** — the per-route `files: 3` limit must not loosen the stock import's
   one-file rule.
-- **E2E states** — new walker states (`FIN_STATES`): empty, ADBE income annual collapsed,
+- **Stock page tabs** — adding `financials` to `STOCK_TABS` makes `tab=financials` a good
+  value, so the Stock Detail Tabs test that uses it as the bad value (TC-U-2704) must switch to
+  another bad value in the same task. The tab list gains a fourth label, so the Thai tab list at
+  360 px must still scroll in its own box (R-7).
+- **E2E states** — new walker states (`FIN_STATES`, each entered at `?tab=financials`): empty, ADBE income annual collapsed,
   expanded all, balance quarterly, add dialog, edit dialog with search, import review with
   errors, three-file review, delete confirm.
 - **Test ids and tooling** — `TC-U/A/C/E-26xx`, `pnpm test:report:fin`, and a `quick-map.json`

@@ -22,6 +22,13 @@ files (`docs/resources/ADBE_*.json`). T-002 copies them into
 
 Revised on 2026-12-11 for the full tree, TTM and the Yahoo file format. No task had started.
 
+Revised again on 2026-12-11 for the tabbed stock page: Financials is the fourth tab of
+[Stock Detail Tabs v1.0](../../stock-detail-tabs/v1.0/dev-plan.md), not a section below the
+page grid. That plan is built first: its T-001
+(the tab list, `STOCK_TABS` and panels kept mounted) is a prerequisite of
+[T-006](#t-006--web-financials-tab-switches-and-tree-table), so also of T-007, T-008 and T-010.
+T-001..T-005 (domain and API) do not depend on it.
+
 ## Tasks
 
 ### T-001 — Domain: tree, kinds, periods, margins and merge rules
@@ -39,7 +46,7 @@ Revised on 2026-12-11 for the full tree, TTM and the Yahoo file format. No task 
   detection), and normaliseFileTicker. Messages go in messages.ts. Export from index.ts.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: doing
 - size: L
 ```
 
@@ -449,12 +456,12 @@ unit:
       expected: absent
 ```
 
-### T-006 — Web: Financials section, switches and tree table
+### T-006 — Web: Financials tab, switches and tree table
 
 ```yaml
-- title: Web: Financials section, switches and tree table
+- title: Web: Financials tab, switches and tree table
 - description: >
-  Add apps/web/src/features/financials/ per ux-design.md "Financials section": the stock detail
+  Add apps/web/src/features/financials/ per ux-design.md "Financials tab": the stock detail
   loader returns financials (unawaited), FinancialsSection (Suspense + Await keyed per read,
   skeleton, load error with Retry), the statement and frequency ToggleGroups (fin and freq in
   the address with replace, readFinancialsView and financialsSearch, a note for bad values, no
@@ -463,9 +470,11 @@ unit:
   the frequency; one memoised column per period with TTM first; margin rows; -- for absent; the
   provider marker; mixed-currency headers; the unit and source line), formatFigure, and the
   empty states. Add the financials catalogue in en and th (screen texts and starter-tree
-  names). The section sits full width below the stock page grid; if Stock Detail Tabs v1.0
-  (docs/features/stock-detail-tabs/v1.0) is built first, it is a fourth Financials tab instead
-  (`financials` in STOCK_TABS, tab=financials, forceMount like the other panels).
+  names). Financials is the fourth tab of the stock page (Stock Detail Tabs v1.0, built
+  first): append `financials` to STOCK_TABS, add the tab label to the stocks catalogue (en,
+  th), and render FinancialsSection in a forceMount panel like the others (design.md Web,
+  Placement and Address). Change Stock Detail Tabs TC-U-2704, which uses tab=financials as the
+  bad value, to another bad value.
 - agent: react-vite-developer
 - depends_on: [T-001]
 - status: backlog
@@ -476,8 +485,10 @@ unit:
 
 - [ ] With the ADBE data in the stub API, the income annual view shows the top-level rows collapsed, TTM first, in thousands, with the unit and source line and the margins
 - [ ] Expanding a row shows its children indented; Expand all opens every row; the state survives a frequency switch
-- [ ] A switch changes the address with `replace` and sends no request; a bad `fin` or `freq` shows the default with a note
-- [ ] A financials load failure shows the section error with Retry, and the rest of the page renders
+- [ ] `?tab=financials` opens the Financials tab; opening it from another tab sends no request
+- [ ] A switch changes the address with `replace` and sends no request; a bad `fin` or `freq` shows the default with a note inside the Financials panel only
+- [ ] Moving to another tab and back keeps `fin`, `freq` and the expanded rows
+- [ ] A financials load failure shows the error with Retry in the Financials panel, and the other tabs render
 - [ ] The literal scan passes; in Thai the screen texts are Thai and only file labels stay English
 
 #### Test cases (TDD contract)
@@ -502,11 +513,11 @@ unit:
       expected: as stated
   - id: TC-U-2633
     scenario: Switch sends no request
-    given: the stock page with ADBE financials loaded
-    when: press Balance sheet, then Quarterly, then Expand all
-    then: the address has fin=balance&freq=quarterly; no new request; the 2026-08-31 column is first; Cash appears at depth 4
+    given: the stock page on Overview with ADBE financials loaded
+    when: press the Financials tab, then Balance sheet, then Quarterly, then Expand all, then the Overview tab and the Financials tab again
+    then: the address has tab=financials&fin=balance&freq=quarterly; no new request; the 2026-08-31 column is first; Cash appears at depth 4; after the round trip the balance quarterly view is still expanded
     test_data:
-      input: three presses
+      input: six presses
       expected: zero requests
   - id: TC-U-2634
     scenario: Margin row and TTM
@@ -519,8 +530,8 @@ unit:
   - id: TC-U-2635
     scenario: Section failure is contained
     given: GET /stocks/:id/financials rejects with 500
-    when: the stock page renders
-    then: "Couldn't load the financials." with Retry; the Thesis section still shows
+    when: the stock page renders at ?tab=financials, then the Overview tab is pressed
+    then: "Couldn't load the financials." with Retry in the Financials panel; the Overview tab shows the Thesis section
     test_data:
       input: 500
       expected: section alert only
@@ -555,7 +566,7 @@ unit:
 - [ ] The search filters by label and keeps ancestors visible
 - [ ] A taken period (dated or TTM) is refused before sending, and a 409 shows on the field
 - [ ] Delete with Undo restores the period; focus moves to the neighbour or to the heading
-- [ ] The Delete stock dialog names the financial period count
+- [ ] The Delete stock dialog names the financial period count, opened from any tab
 
 #### Test cases (TDD contract)
 
@@ -655,7 +666,7 @@ unit:
     scenario: Done
     given: a successful import whose first file is the balance sheet
     when: the import answers 200 with totals 9 periods, 890 values
-    then: toast "Imported 9 periods · 890 values"; address fin=balance; focus on the Financials heading
+    then: toast "Imported 9 periods · 890 values"; address tab=financials&fin=balance; focus on the Financials heading
     test_data:
       input: 200 answer
       expected: as then
@@ -675,7 +686,10 @@ unit:
   - TTM (unique, replaced, not counted, margins) and manual-wins;
   - limits and races, privacy and log sentinels;
   - accessibility (light, dark, Thai light, Thai dark), 360 px and keyboard walkers (FIN_STATES
-    from design.md Risks), and the Thai screen with English file labels;
+    from design.md Risks, entered at ?tab=financials), the Thai screen with English file labels;
+  - the tab: deep link, a switch from and back to another tab (no request, fin and freq and
+    the expanded rows kept), Undo after a tab switch, Delete stock counts from any tab, and the
+    Thai tab list with four labels at 360 px;
   - the migration on populated data, timing (NFR-001), and the existing-test updates named in
     design.md Risks.
   Output docs/features/financials/v1.0/test-cases.md in the Thesis log's format.
@@ -706,7 +720,8 @@ unit:
   Data API refusal, migration on populated data), web component cases, and E2E
   e2e/fin-{table,periods,import,privacy,a11y,responsive,keyboard,thai}.spec.ts with
   e2e/lib/fin.ts (seedFinA = the three ADBE files imported, FIN_STATES). Add the
-  e2e/quick-map.json entry for features/financials/, a pnpm test:report:fin script and the test
+  e2e/quick-map.json entry for features/financials/, the FIN_STATES enter at ?tab=financials
+  (the st-* tab walkers of Stock Detail Tabs gain the Financials tab), a pnpm test:report:fin script and the test
   report. Run the full gate (.claude/rules/test-gate.md), never beside an E2E run.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009]
