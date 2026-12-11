@@ -43,7 +43,7 @@ test.describe('stock detail tabs', () => {
 
   test('TC-E-2723: a bad value shows Overview with one note and is not rewritten', async ({ page }) => {
     const { user, adbe } = await seedStA()
-    for (const bad of ['financials', 'CEO']) {
+    for (const bad of ['dividends', 'CEO']) {
       await openSt(page, user, adbe.id, `?tab=${bad}`)
       await expect(tabOf(page, 'Overview')).toHaveAttribute('aria-selected', 'true')
       await expect(page.getByText(`"${bad}" isn't a section of this page, so Overview is shown.`)).toHaveCount(1)

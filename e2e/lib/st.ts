@@ -106,5 +106,5 @@ export const ST_STATES: StState[] = [
       await p.getByRole('alertdialog').waitFor()
     },
   },
-  { name: 'bad-tab', run: at('?tab=financials') },
+  { name: 'bad-tab', run: at('?tab=dividends') },
 ]
