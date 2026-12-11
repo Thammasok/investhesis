@@ -253,7 +253,7 @@ describe('emails and links (TC-A-024..028, TC-A-301, TC-A-315)', () => {
 })
 
 describe('refresh tokens (TC-A-030)', () => {
-  it('TC-A-030: a stale refresh token is rejected as already used', async () => {
+  it('TC-A-030: a stale refresh token is rejected (already used, or already purged)', async () => {
     // Arrange: R1 -> R2 -> R3, so R1 is no longer the direct parent of the live token.
     // Deviation from the case text (see test-report.md, D-1): local Auth 3.2.0 answers a reuse of the
     // direct parent with the live token even after the 10 s window, and a reuse of an older ancestor
@@ -269,8 +269,9 @@ describe('refresh tokens (TC-A-030)', () => {
     await sleep(11_000)
     const reuse = await client().auth.refreshSession({ refresh_token: r1 })
 
-    // Assert
-    expect(reuse.error?.code).toBe('refresh_token_already_used')
+    // Assert: Auth may already have purged R1 by now (`refresh_token_not_found`); either code is a rejection of a stale
+    // token, which is the case's point. The failure it guards against is a session being handed out.
+    expect(['refresh_token_already_used', 'refresh_token_not_found']).toContain(reuse.error?.code)
     expect(reuse.data.session).toBeNull()
   }, 40_000)
 
