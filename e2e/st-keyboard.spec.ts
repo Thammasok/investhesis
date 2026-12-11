@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openSt, panelOf, seedStA, tabOf, tabParam } from './lib/st.ts'
+import { openSt, panelOf, seedStA, tabOf, tabParam, type StTab } from './lib/st.ts'
 
 test.use({ locale: 'en-US' })
 
@@ -9,15 +9,16 @@ test('TC-E-2733: arrows, Home and End move between the tabs; Tab goes to the pan
   await tabOf(page, 'Overview').focus()
   // Each key waits for its own switch to land (selection and address). Two writes sent within a few milliseconds can
   // finish out of order (finding F-ST-1, test-report.md); a person does not press that fast.
-  const press = async (key: string, to: 'Overview' | 'Transactions' | 'CEO history', param: string | null) => {
+  const press = async (key: string, to: StTab, param: string | null) => {
     await page.keyboard.press(key)
     await expect(tabOf(page, to)).toBeFocused()
     await expect(tabOf(page, to)).toHaveAttribute('aria-selected', 'true')
     await expect.poll(() => tabParam(page)).toBe(param)
   }
   await press('ArrowRight', 'Transactions', 'transactions')
-  await press('End', 'CEO history', 'ceo')
+  await press('End', 'Financials', 'financials')
   await press('Home', 'Overview', null)
+  await press('ArrowLeft', 'Financials', 'financials')
   await press('ArrowLeft', 'CEO history', 'ceo')
   await press('Home', 'Overview', null)
   await expect(panelOf(page, 'Overview')).toHaveAttribute('data-state', 'active')

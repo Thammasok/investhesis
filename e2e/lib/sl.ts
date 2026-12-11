@@ -187,6 +187,20 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     patchCeoYear: (stockId: string, id: string, body: Seed) => must<CeoRow>('PATCH', `/stocks/${stockId}/ceo-years/${id}`, body),
     deleteCeoYear: async (stockId: string, id: string) => (await must<{ snapshot: CeoRow }>('DELETE', `/stocks/${stockId}/ceo-years/${id}`)).snapshot,
     restoreCeoYear: (stockId: string, entry: CeoRow) => must<CeoRow>('POST', `/stocks/${stockId}/ceo-years/restore`, { entry }),
+    /** Financials: the read, the import (multipart: `scale`, `currency`, then files) and the period writes. */
+    financials: (stockId: string) => must<Seed>('GET', `/stocks/${stockId}/financials`),
+    importFinancials: async (stockId: string, files: { name: string; text: string }[], fields: Record<string, string> = {}, preview = false) => {
+      const form = new FormData()
+      for (const [k, v] of Object.entries(fields)) form.append(k, v)
+      for (const f of files) form.append('file', new Blob([f.text], { type: f.name.endsWith('.csv') ? 'text/csv' : 'application/json' }), f.name)
+      const res = await fetch(`${origin}/stocks/${stockId}/financials/import${preview ? '/preview' : ''}`, { method: 'POST', headers: { authorization: `Bearer ${session.access_token}` }, body: form })
+      const text = await res.text()
+      return { status: res.status, body: (text ? JSON.parse(text) : undefined) as Seed }
+    },
+    addPeriod: (stockId: string, body: Seed) => call<Seed>('POST', `/stocks/${stockId}/financials/periods`, body),
+    patchPeriod: (stockId: string, id: string, body: Seed) => call<Seed>('PATCH', `/stocks/${stockId}/financials/periods/${id}`, body),
+    deletePeriod: (stockId: string, id: string) => call<{ snapshot: Seed }>('DELETE', `/stocks/${stockId}/financials/periods/${id}`),
+    restorePeriod: (stockId: string, entry: Seed) => call<Seed>('POST', `/stocks/${stockId}/financials/periods/restore`, { entry }),
     /** Value chains: the chains of the investor, in order. */
     chains: async () => (await must<{ chains: { id: string; name: string }[] }>('GET', '/chains')).chains,
     deleteChain: (id: string) => must<unknown>('DELETE', `/chains/${id}`),

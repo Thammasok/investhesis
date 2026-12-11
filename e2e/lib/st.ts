@@ -3,6 +3,8 @@ import { apiAs, newUser, openSignedIn, settled, us, type Api, type SavedPortfoli
 import { relApi } from './sr.ts'
 
 /** Dataset ST-A: one held stock with 55 trades in two portfolios, 3 thesis entries, 2 relations, 3 CEO years, 2 lists and a chain; KO has nothing. */
+export type StTab = 'Overview' | 'Transactions' | 'CEO history' | 'Financials'
+
 export type StSeed = {
   user: TestUser
   api: Api
@@ -47,8 +49,8 @@ export async function openSt(page: Page, user: TestUser, id: string, search = ''
 }
 
 export const tabList = (page: Page): Locator => page.getByRole('tablist', { name: /^(Stock sections|ส่วนของหุ้น)$/ })
-export const tabOf = (page: Page, name: 'Overview' | 'Transactions' | 'CEO history'): Locator => page.getByRole('tab', { name })
-export const panelOf = (page: Page, name: 'Overview' | 'Transactions' | 'CEO history'): Locator => page.getByRole('tabpanel', { name, includeHidden: true })
+export const tabOf = (page: Page, name: StTab): Locator => page.getByRole('tab', { name })
+export const panelOf = (page: Page, name: StTab): Locator => page.getByRole('tabpanel', { name, includeHidden: true })
 export const heading = (page: Page, name: string): Locator => page.getByRole('heading', { level: 2, name, exact: true })
 export const tabParam = (page: Page) => new URL(page.url()).searchParams.get('tab')
 export const pageOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -69,6 +71,7 @@ export const ST_STATES: StState[] = [
   { name: 'overview', run: at() },
   { name: 'transactions', run: at('?tab=transactions') },
   { name: 'ceo', run: at('?tab=ceo') },
+  { name: 'financials', run: at('?tab=financials') },
   {
     name: 'trade-dialog',
     modal: true,

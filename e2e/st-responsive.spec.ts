@@ -3,7 +3,7 @@ import { heading, openSt, pageOverflow, seedStA, tabList, tabOf } from './lib/st
 
 test.use({ locale: 'en-US' })
 
-const SEARCH = { Overview: '', Transactions: '?tab=transactions', 'CEO history': '?tab=ceo' } as const
+const SEARCH = { Overview: '', Transactions: '?tab=transactions', 'CEO history': '?tab=ceo', Financials: '?tab=financials' } as const
 
 for (const [width, height] of [[360, 740], [768, 900], [1280, 900]] as const) {
   test(`TC-E-2739: no page overflow on any tab at ${width} px`, async ({ page }) => {

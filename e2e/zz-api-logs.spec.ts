@@ -28,3 +28,12 @@ test('TC-E-2480: no CEO name or note typed by an E2E run reaches the API or dev-
     .join('\n')
   for (const sentinel of ['SENTINEL-CEO-NAME-E2E', 'SENTINEL-CEO-NOTE-E2E']) expect(log, sentinel).not.toContain(sentinel)
 })
+
+// Financials T-010: fin-privacy types these into an import and a period dialog; after every spec has run, no log line holds them.
+test('TC-E-2670: no financials label, source note or file name typed by an E2E run reaches the API or dev-server output', () => {
+  const log = readFileSync(join(__dirname, '.output/dev-server.log'), 'utf8')
+    .split('\n')
+    .filter((l) => !l.includes('[vite]'))
+    .join('\n')
+  for (const sentinel of ['SENTINEL-FIN-LABEL-E2E', 'SENTINEL-FIN-SOURCE-E2E', 'SENTINEL-FIN-FILE-E2E']) expect(log, sentinel).not.toContain(sentinel)
+})

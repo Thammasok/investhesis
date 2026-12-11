@@ -11,10 +11,10 @@ test.describe('stock detail tabs', () => {
   test('TC-E-2720: Overview by default, with its five cards and none of the other sections', async ({ page }) => {
     const { user, adbe } = await seedStA()
     await openSt(page, user, adbe.id)
-    await expect(page.getByRole('tab')).toHaveText(['Overview', 'Transactions', 'CEO history'])
+    await expect(page.getByRole('tab')).toHaveText(['Overview', 'Transactions', 'CEO history', 'Financials'])
     await expect(tabOf(page, 'Overview')).toHaveAttribute('aria-selected', 'true')
     for (const name of ['Classification', 'Value chains', 'Lists', 'Relations', 'Thesis']) await expect(heading(page, name)).toBeVisible()
-    for (const name of ['Position', 'Transactions', 'CEO history']) await expect(heading(page, name)).toBeHidden()
+    for (const name of ['Position', 'Transactions', 'CEO history', 'Financials']) await expect(heading(page, name)).toBeHidden()
   })
 
   test('TC-E-2721: a switch writes tab with replace and Overview removes it', async ({ page }) => {
@@ -55,7 +55,7 @@ test.describe('stock detail tabs', () => {
     const { user, adbe } = await seedStA()
     await openSt(page, user, adbe.id)
     const seen = apiRequests(page)
-    for (const name of ['Transactions', 'CEO history', 'Overview'] as const) {
+    for (const name of ['Transactions', 'CEO history', 'Financials', 'Overview'] as const) {
       await tabOf(page, name).click()
       await expect(tabOf(page, name)).toHaveAttribute('aria-selected', 'true')
     }
@@ -106,7 +106,7 @@ test.describe('stock detail tabs', () => {
   test('TC-E-2728: Delete stock names the thesis entries and relations from every tab', async ({ page }) => {
     const { user, adbe } = await seedStA()
     await openSt(page, user, adbe.id)
-    for (const name of ['Overview', 'Transactions', 'CEO history'] as const) {
+    for (const name of ['Overview', 'Transactions', 'CEO history', 'Financials'] as const) {
       await tabOf(page, name).click()
       await expect(tabOf(page, name)).toHaveAttribute('aria-selected', 'true')
       const more = page.getByRole('button', { name: 'More actions' })
@@ -134,7 +134,7 @@ test.describe('stock detail tabs', () => {
 
   test('TC-E-2745: each tab shows its own section and not the others', async ({ page }) => {
     const { user, adbe } = await seedStA()
-    const sections = { Overview: 'Classification', Transactions: 'Position', 'CEO history': 'CEO history' } as const
+    const sections = { Overview: 'Classification', Transactions: 'Position', 'CEO history': 'CEO history', Financials: 'Financials' } as const
     await openSt(page, user, adbe.id)
     for (const [tab, own] of Object.entries(sections) as [keyof typeof sections, string][]) {
       await tabOf(page, tab).click()
