@@ -1,0 +1,1475 @@
+{
+  "ticker": "ADBE",
+  "statement": "Income Statement",
+  "source": "https://finance.yahoo.com/quote/ADBE/financials/",
+  "retrievedAt": "2026-12-11T01:24:32.289Z",
+  "units": {
+    "default": "thousands (as shown in Yahoo \"K\" mode)",
+    "eps": "per share",
+    "shares": "thousands of shares"
+  },
+  "note": "Line items nested as Yahoo shows them with every row expanded. Signs as on Yahoo. null = \"--\". Section headers have values = null.",
+  "annual": {
+    "periods": [
+      "TTM",
+      "2025-11-30",
+      "2024-11-30",
+      "2023-11-30",
+      "2022-11-30"
+    ],
+    "items": [
+      {
+        "key": "totalRevenue",
+        "label": "Total Revenue",
+        "values": {
+          "TTM": 25970000,
+          "2025-11-30": 23769000,
+          "2024-11-30": 21505000,
+          "2023-11-30": 19409000,
+          "2022-11-30": 17606000
+        },
+        "children": [
+          {
+            "key": "businessRevenue",
+            "label": "Business Revenue",
+            "values": {
+              "TTM": 25970000,
+              "2025-11-30": 23769000,
+              "2024-11-30": 21505000,
+              "2023-11-30": 19409000,
+              "2022-11-30": 17606000
+            }
+          }
+        ]
+      },
+      {
+        "key": "costOfRevenue",
+        "label": "Cost of Revenue",
+        "values": {
+          "TTM": -2791000,
+          "2025-11-30": -2551000,
+          "2024-11-30": -2358000,
+          "2023-11-30": -2354000,
+          "2022-11-30": -2165000
+        },
+        "children": [
+          {
+            "key": "costOfGoodsAndServices",
+            "label": "Cost of Goods and Services",
+            "values": {
+              "TTM": -2791000,
+              "2025-11-30": -2551000,
+              "2024-11-30": -2358000,
+              "2023-11-30": -2354000,
+              "2022-11-30": -2165000
+            }
+          }
+        ]
+      },
+      {
+        "key": "grossProfit",
+        "label": "Gross Profit",
+        "values": {
+          "TTM": 23179000,
+          "2025-11-30": 21218000,
+          "2024-11-30": 19147000,
+          "2023-11-30": 17055000,
+          "2022-11-30": 15441000
+        }
+      },
+      {
+        "key": "sellingGeneralAndAdministrativeExpenses",
+        "label": "Selling, General and Administrative Expenses",
+        "values": {
+          "TTM": -9065000,
+          "2025-11-30": -8061000,
+          "2024-11-30": -7293000,
+          "2023-11-30": -6764000,
+          "2022-11-30": -6187000
+        },
+        "children": [
+          {
+            "key": "generalAndAdministrativeExpenses",
+            "label": "General and Administrative Expenses",
+            "values": {
+              "TTM": -1918000,
+              "2025-11-30": -1573000,
+              "2024-11-30": -1529000,
+              "2023-11-30": -1413000,
+              "2022-11-30": -1219000
+            }
+          },
+          {
+            "key": "sellingAndMarketingExpenses",
+            "label": "Selling and Marketing Expenses",
+            "values": {
+              "TTM": -7147000,
+              "2025-11-30": -6488000,
+              "2024-11-30": -5764000,
+              "2023-11-30": -5351000,
+              "2022-11-30": -4968000
+            }
+          }
+        ]
+      },
+      {
+        "key": "researchAndDevelopmentExpenses",
+        "label": "Research and Development Expenses",
+        "values": {
+          "TTM": -4694000,
+          "2025-11-30": -4294000,
+          "2024-11-30": -3944000,
+          "2023-11-30": -3473000,
+          "2022-11-30": -2987000
+        }
+      },
+      {
+        "key": "depreciationAmortizationAndDepletion",
+        "label": "Depreciation, Amortization and Depletion",
+        "values": {
+          "TTM": -149000,
+          "2025-11-30": -157000,
+          "2024-11-30": -169000,
+          "2023-11-30": -168000,
+          "2022-11-30": -169000
+        },
+        "children": [
+          {
+            "key": "depreciationAndAmortization",
+            "label": "Depreciation & amortization",
+            "values": {
+              "TTM": -149000,
+              "2025-11-30": -157000,
+              "2024-11-30": -169000,
+              "2023-11-30": -168000,
+              "2022-11-30": -169000
+            },
+            "children": [
+              {
+                "key": "amortization",
+                "label": "Amortization",
+                "values": {
+                  "TTM": -149000,
+                  "2025-11-30": -157000,
+                  "2024-11-30": -169000,
+                  "2023-11-30": -168000,
+                  "2022-11-30": -169000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "operatingIncomeExpenses",
+        "label": "Operating Income/Expenses",
+        "values": {
+          "TTM": -13908000,
+          "2025-11-30": -12512000,
+          "2024-11-30": -11406000,
+          "2023-11-30": -10405000,
+          "2022-11-30": -9343000
+        }
+      },
+      {
+        "key": "totalOperatingProfitLoss",
+        "label": "Total Operating Profit/Loss",
+        "values": {
+          "TTM": 9271000,
+          "2025-11-30": 8706000,
+          "2024-11-30": 7741000,
+          "2023-11-30": 6650000,
+          "2022-11-30": 6098000
+        }
+      },
+      {
+        "key": "totalNetFinanceIncomeExpense",
+        "label": "Total Net Finance Income/Expense",
+        "values": {
+          "TTM": 4000,
+          "2025-11-30": 1000,
+          "2024-11-30": 172000,
+          "2023-11-30": 156000,
+          "2022-11-30": -51000
+        },
+        "children": [
+          {
+            "key": "netInterestIncomeExpense",
+            "label": "Net Interest Income/Expense",
+            "values": {
+              "TTM": 4000,
+              "2025-11-30": 1000,
+              "2024-11-30": 172000,
+              "2023-11-30": 156000,
+              "2022-11-30": -51000
+            },
+            "children": [
+              {
+                "key": "interestExpenseNetOfCapitalizedInterest",
+                "label": "Interest Expense Net of Capitalized Interest",
+                "values": {
+                  "TTM": -260000,
+                  "2025-11-30": -263000,
+                  "2024-11-30": -169000,
+                  "2023-11-30": -113000,
+                  "2022-11-30": -112000
+                }
+              },
+              {
+                "key": "interestIncome",
+                "label": "Interest Income",
+                "values": {
+                  "TTM": 264000,
+                  "2025-11-30": 264000,
+                  "2024-11-30": 341000,
+                  "2023-11-30": 269000,
+                  "2022-11-30": 61000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "netInvestmentIncome",
+        "label": "Net Investment Income",
+        "values": {
+          "TTM": 40000,
+          "2025-11-30": 27000,
+          "2024-11-30": 18000,
+          "2023-11-30": -8000,
+          "2022-11-30": -40000
+        },
+        "children": [
+          {
+            "key": "gainLossOnInvestmentsAndOtherFinancialInstruments",
+            "label": "Gain/Loss on Investments and Other Financial Instruments",
+            "values": {
+              "TTM": 15000,
+              "2025-11-30": 15000,
+              "2024-11-30": 11000,
+              "2023-11-30": -1000,
+              "2022-11-30": 10000
+            }
+          },
+          {
+            "key": "fairValueOrUnrealizedGainLossOnFinancialAssets",
+            "label": "Fair Value or Unrealized Gain/Loss on Financial Assets",
+            "values": {
+              "TTM": 27000,
+              "2025-11-30": 27000,
+              "2024-11-30": 36000,
+              "2023-11-30": 10000,
+              "2022-11-30": -29000
+            }
+          },
+          {
+            "key": "gainLossOnForeignExchange",
+            "label": "Gain/Loss on Foreign Exchange",
+            "values": {
+              "TTM": -15000,
+              "2025-11-30": -15000,
+              "2024-11-30": -29000,
+              "2023-11-30": -17000,
+              "2022-11-30": -21000
+            }
+          }
+        ]
+      },
+      {
+        "key": "irregularIncomeExpenses",
+        "label": "Irregular Income/Expenses",
+        "values": {
+          "TTM": 0,
+          "2025-11-30": 0,
+          "2024-11-30": -1000000,
+          "2023-11-30": 0,
+          "2022-11-30": 0
+        },
+        "children": [
+          {
+            "key": "mergerAndAcquisitionIncomeExpense",
+            "label": "Merger and Acquisition Income/Expense",
+            "values": {
+              "TTM": 0,
+              "2025-11-30": 0,
+              "2024-11-30": -1000000,
+              "2023-11-30": 0,
+              "2022-11-30": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "otherIncomeExpenseNonOperating",
+        "label": "Other Income/Expense, Non-Operating",
+        "values": {
+          "TTM": -34000,
+          "2025-11-30": 0,
+          "2024-11-30": 0,
+          "2023-11-30": 1000,
+          "2022-11-30": 1000
+        }
+      },
+      {
+        "key": "nonOperatingIncomeExpensesTotal",
+        "label": "Non-Operating Income/Expenses, Total",
+        "values": {
+          "TTM": 10000,
+          "2025-11-30": 28000,
+          "2024-11-30": -810000,
+          "2023-11-30": 149000,
+          "2022-11-30": -90000
+        }
+      },
+      {
+        "key": "pretaxIncome",
+        "label": "Pretax Income",
+        "values": {
+          "TTM": 9281000,
+          "2025-11-30": 8734000,
+          "2024-11-30": 6931000,
+          "2023-11-30": 6799000,
+          "2022-11-30": 6008000
+        }
+      },
+      {
+        "key": "provisionForIncomeTax",
+        "label": "Provision for Income Tax",
+        "values": {
+          "TTM": -1997000,
+          "2025-11-30": -1604000,
+          "2024-11-30": -1371000,
+          "2023-11-30": -1371000,
+          "2022-11-30": -1252000
+        }
+      },
+      {
+        "key": "netIncomeFromContinuingOperations",
+        "label": "Net Income from Continuing Operations",
+        "values": {
+          "TTM": 7284000,
+          "2025-11-30": 7130000,
+          "2024-11-30": 5560000,
+          "2023-11-30": 5428000,
+          "2022-11-30": 4756000
+        }
+      },
+      {
+        "key": "netIncomeAfterExtraordinaryItemsAndDiscontinuedOperations",
+        "label": "Net Income after Extraordinary Items and Discontinued Operations",
+        "values": {
+          "TTM": 7284000,
+          "2025-11-30": 7130000,
+          "2024-11-30": 5560000,
+          "2023-11-30": 5428000,
+          "2022-11-30": 4756000
+        }
+      },
+      {
+        "key": "netIncomeAfterNonControllingMinorityInterests",
+        "label": "Net Income after Non-Controlling/Minority Interests",
+        "values": {
+          "TTM": 7284000,
+          "2025-11-30": 7130000,
+          "2024-11-30": 5560000,
+          "2023-11-30": 5428000,
+          "2022-11-30": 4756000
+        }
+      },
+      {
+        "key": "netIncomeAvailableToCommonStockholders",
+        "label": "Net Income Available to Common Stockholders",
+        "values": {
+          "TTM": 7284000,
+          "2025-11-30": 7130000,
+          "2024-11-30": 5560000,
+          "2023-11-30": 5428000,
+          "2022-11-30": 4756000
+        }
+      },
+      {
+        "key": "dilutedNetIncomeAvailableToCommonStockholders",
+        "label": "Diluted Net Income Available to Common Stockholders",
+        "values": {
+          "TTM": 7284000,
+          "2025-11-30": 7130000,
+          "2024-11-30": 5560000,
+          "2023-11-30": 5428000,
+          "2022-11-30": 4756000
+        }
+      },
+      {
+        "key": "basicEPS",
+        "label": "Basic EPS",
+        "values": {
+          "TTM": 17.93,
+          "2025-11-30": 16.73,
+          "2024-11-30": 12.43,
+          "2023-11-30": 11.87,
+          "2022-11-30": 10.13
+        },
+        "children": [
+          {
+            "key": "basicEPSFromContinuingOperations",
+            "label": "Basic EPS from Continuing Operations",
+            "values": {
+              "TTM": 17.93,
+              "2025-11-30": 16.73,
+              "2024-11-30": 12.43,
+              "2023-11-30": 11.87,
+              "2022-11-30": 10.13
+            }
+          }
+        ]
+      },
+      {
+        "key": "dilutedEPS",
+        "label": "Diluted EPS",
+        "values": {
+          "TTM": 17.92,
+          "2025-11-30": 16.7,
+          "2024-11-30": 12.36,
+          "2023-11-30": 11.82,
+          "2022-11-30": 10.1
+        },
+        "children": [
+          {
+            "key": "dilutedEPSFromContinuingOperations",
+            "label": "Diluted EPS from Continuing Operations",
+            "values": {
+              "TTM": 17.91,
+              "2025-11-30": 16.7,
+              "2024-11-30": 12.36,
+              "2023-11-30": 11.82,
+              "2022-11-30": 10.1
+            }
+          }
+        ]
+      },
+      {
+        "key": "basicWeightedAverageSharesOutstanding",
+        "label": "Basic Weighted Average Shares Outstanding",
+        "values": {
+          "TTM": 406500,
+          "2025-11-30": 426000,
+          "2024-11-30": 447000,
+          "2023-11-30": 457000,
+          "2022-11-30": 469500
+        }
+      },
+      {
+        "key": "dilutedWeightedAverageSharesOutstanding",
+        "label": "Diluted Weighted Average Shares Outstanding",
+        "values": {
+          "TTM": 406750,
+          "2025-11-30": 427000,
+          "2024-11-30": 450000,
+          "2023-11-30": 459000,
+          "2022-11-30": 470900
+        }
+      },
+      {
+        "key": "reportedNormalizedDilutedEPS",
+        "label": "Reported Normalized Diluted EPS",
+        "values": {
+          "TTM": 21.93,
+          "2025-11-30": 20.94,
+          "2024-11-30": 18.42,
+          "2023-11-30": 16.07,
+          "2022-11-30": 13.71
+        }
+      },
+      {
+        "key": "incomeStatementSupplemental",
+        "label": "Income Statement, Supplemental",
+        "values": null,
+        "children": [
+          {
+            "key": "reportedNormalizedAndOperatingIncomeExpenseSupplemental",
+            "label": "Reported Normalized and Operating Income/Expense, Supplemental",
+            "values": null,
+            "children": [
+              {
+                "key": "totalRevenueAsReportedSupplemental",
+                "label": "Total Revenue as Reported, Supplemental",
+                "values": {
+                  "TTM": 25970000,
+                  "2025-11-30": 23769000,
+                  "2024-11-30": 21505000,
+                  "2023-11-30": 19409000,
+                  "2022-11-30": 17606000
+                }
+              },
+              {
+                "key": "operatingExpenseAsReportedSupplemental",
+                "label": "Operating Expense as Reported, Supplemental",
+                "values": {
+                  "TTM": -13908000,
+                  "2025-11-30": -12512000,
+                  "2024-11-30": -12406000,
+                  "2023-11-30": -10405000,
+                  "2022-11-30": -9343000
+                }
+              },
+              {
+                "key": "totalOperatingProfitLossAsReportedSupplemental",
+                "label": "Total Operating Profit/Loss as Reported, Supplemental",
+                "values": {
+                  "TTM": 9271000,
+                  "2025-11-30": 8706000,
+                  "2024-11-30": 6741000,
+                  "2023-11-30": 6650000,
+                  "2022-11-30": 6098000
+                }
+              },
+              {
+                "key": "reportedNormalizedIncome",
+                "label": "Reported Normalized Income",
+                "values": {
+                  "TTM": 9522000,
+                  "2025-11-30": 8941000,
+                  "2024-11-30": 8281000,
+                  "2023-11-30": 7377000,
+                  "2022-11-30": 6457000
+                }
+              },
+              {
+                "key": "reportedEffectiveTaxRate",
+                "label": "Reported Effective Tax Rate",
+                "values": {
+                  "TTM": 0.18,
+                  "2025-11-30": 0.18,
+                  "2024-11-30": 0.2,
+                  "2023-11-30": 0.2,
+                  "2022-11-30": 0.21
+                }
+              },
+              {
+                "key": "reportedNormalizedOperatingProfit",
+                "label": "Reported Normalized Operating Profit",
+                "values": {
+                  "TTM": 11667000,
+                  "2025-11-30": 10986000,
+                  "2024-11-30": 10019000,
+                  "2023-11-30": 8918000,
+                  "2022-11-30": 7945000
+                }
+              }
+            ]
+          },
+          {
+            "key": "operatingIncomeExpensesSupplemental",
+            "label": "Operating Income/Expenses, Supplemental",
+            "values": null,
+            "children": [
+              {
+                "key": "depreciationAmortizationAndDepletionSupplemental",
+                "label": "Depreciation, Amortization and Depletion, Supplemental",
+                "values": {
+                  "TTM": -546000,
+                  "2025-11-30": -546000,
+                  "2024-11-30": -575000,
+                  "2023-11-30": -610000,
+                  "2022-11-30": -594000
+                },
+                "children": [
+                  {
+                    "key": "depreciationAndAmortizationSupplemental",
+                    "label": "Depreciation and Amortization, Supplemental",
+                    "values": {
+                      "TTM": -546000,
+                      "2025-11-30": -546000,
+                      "2024-11-30": -575000,
+                      "2023-11-30": -610000,
+                      "2022-11-30": -594000
+                    },
+                    "children": [
+                      {
+                        "key": "depreciationSupplemental",
+                        "label": "Depreciation, Supplemental",
+                        "values": {
+                          "TTM": -236000,
+                          "2025-11-30": -236000,
+                          "2024-11-30": -239000,
+                          "2023-11-30": -235000,
+                          "2022-11-30": -189000
+                        }
+                      },
+                      {
+                        "key": "amortizationSupplemental",
+                        "label": "Amortization, Supplemental",
+                        "values": {
+                          "TTM": -310000,
+                          "2025-11-30": -310000,
+                          "2024-11-30": -336000,
+                          "2023-11-30": -375000,
+                          "2022-11-30": -405000
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ebit",
+        "label": "EBIT",
+        "values": {
+          "TTM": 9277000,
+          "2025-11-30": 8733000,
+          "2024-11-30": 6759000,
+          "2023-11-30": 6643000,
+          "2022-11-30": 6059000
+        }
+      },
+      {
+        "key": "ebitda",
+        "label": "EBITDA",
+        "values": {
+          "TTM": 10043000,
+          "2025-11-30": 9279000,
+          "2024-11-30": 7334000,
+          "2023-11-30": 7253000,
+          "2022-11-30": 6653000
+        }
+      },
+      {
+        "key": "normalizedEBITDA",
+        "label": "Normalized EBITDA",
+        "values": {
+          "TTM": 12114000,
+          "2025-11-30": 11179000,
+          "2024-11-30": 10198000,
+          "2023-11-30": 8962000,
+          "2022-11-30": 8195000
+        }
+      },
+      {
+        "key": "normalizedIncome",
+        "label": "Normalized Income",
+        "values": {
+          "TTM": 8909380.86,
+          "2025-11-30": 8941000,
+          "2024-11-30": 8281000,
+          "2023-11-30": 7377000,
+          "2022-11-30": 6457000
+        }
+      },
+      {
+        "key": "totalUnusualItems",
+        "label": "Total Unusual Items",
+        "values": {
+          "TTM": 2071000,
+          "2025-11-30": 1900000,
+          "2024-11-30": 2864000,
+          "2023-11-30": 1709000,
+          "2022-11-30": 1542000
+        }
+      },
+      {
+        "key": "totalUnusualItemsExcludingGoodwill",
+        "label": "Total Unusual Items Excluding Goodwill",
+        "values": {
+          "TTM": 2071000,
+          "2025-11-30": 1900000,
+          "2024-11-30": 2864000,
+          "2023-11-30": 1709000,
+          "2022-11-30": 1542000
+        }
+      },
+      {
+        "key": "taxEffectOfUnusualItems",
+        "label": "Tax Effect of Unusual Items",
+        "values": {
+          "TTM": 445619.14,
+          "2025-11-30": 342000,
+          "2024-11-30": 572800,
+          "2023-11-30": 341800,
+          "2022-11-30": 323820
+        }
+      },
+      {
+        "key": "taxRateCalculated",
+        "label": "Tax Rate, Calculated",
+        "values": {
+          "TTM": 0.22,
+          "2025-11-30": 0.18,
+          "2024-11-30": 0.2,
+          "2023-11-30": 0.2,
+          "2022-11-30": 0.21
+        }
+      }
+    ]
+  },
+  "quarterly": {
+    "periods": [
+      "TTM",
+      "2026-08-31",
+      "2026-05-31",
+      "2026-02-28",
+      "2025-11-30",
+      "2025-08-31"
+    ],
+    "items": [
+      {
+        "key": "totalRevenue",
+        "label": "Total Revenue",
+        "values": {
+          "TTM": 25970000,
+          "2026-08-31": 6760000,
+          "2026-05-31": 6618000,
+          "2026-02-28": 6398000,
+          "2025-11-30": 6194000,
+          "2025-08-31": 5988000
+        },
+        "children": [
+          {
+            "key": "businessRevenue",
+            "label": "Business Revenue",
+            "values": {
+              "TTM": 25970000,
+              "2026-08-31": 6760000,
+              "2026-05-31": 6618000,
+              "2026-02-28": 6398000,
+              "2025-11-30": 6194000,
+              "2025-08-31": 5988000
+            }
+          }
+        ]
+      },
+      {
+        "key": "costOfRevenue",
+        "label": "Cost of Revenue",
+        "values": {
+          "TTM": -2791000,
+          "2026-08-31": -763000,
+          "2026-05-31": -715000,
+          "2026-02-28": -664000,
+          "2025-11-30": -649000,
+          "2025-08-31": -642000
+        },
+        "children": [
+          {
+            "key": "costOfGoodsAndServices",
+            "label": "Cost of Goods and Services",
+            "values": {
+              "TTM": -2791000,
+              "2026-08-31": -763000,
+              "2026-05-31": -715000,
+              "2026-02-28": -664000,
+              "2025-11-30": -649000,
+              "2025-08-31": -642000
+            }
+          }
+        ]
+      },
+      {
+        "key": "grossProfit",
+        "label": "Gross Profit",
+        "values": {
+          "TTM": 23179000,
+          "2026-08-31": 5997000,
+          "2026-05-31": 5903000,
+          "2026-02-28": 5734000,
+          "2025-11-30": 5545000,
+          "2025-08-31": 5346000
+        }
+      },
+      {
+        "key": "sellingGeneralAndAdministrativeExpenses",
+        "label": "Selling, General and Administrative Expenses",
+        "values": {
+          "TTM": -9065000,
+          "2026-08-31": -2315000,
+          "2026-05-31": -2430000,
+          "2026-02-28": -2171000,
+          "2025-11-30": -2149000,
+          "2025-08-31": -2047000
+        },
+        "children": [
+          {
+            "key": "generalAndAdministrativeExpenses",
+            "label": "General and Administrative Expenses",
+            "values": {
+              "TTM": -1918000,
+              "2026-08-31": -488000,
+              "2026-05-31": -546000,
+              "2026-02-28": -463000,
+              "2025-11-30": -421000,
+              "2025-08-31": -408000
+            }
+          },
+          {
+            "key": "sellingAndMarketingExpenses",
+            "label": "Selling and Marketing Expenses",
+            "values": {
+              "TTM": -7147000,
+              "2026-08-31": -1827000,
+              "2026-05-31": -1884000,
+              "2026-02-28": -1708000,
+              "2025-11-30": -1728000,
+              "2025-08-31": -1639000
+            }
+          }
+        ]
+      },
+      {
+        "key": "researchAndDevelopmentExpenses",
+        "label": "Research and Development Expenses",
+        "values": {
+          "TTM": -4694000,
+          "2026-08-31": -1288000,
+          "2026-05-31": -1198000,
+          "2026-02-28": -1110000,
+          "2025-11-30": -1098000,
+          "2025-08-31": -1088000
+        }
+      },
+      {
+        "key": "depreciationAmortizationAndDepletion",
+        "label": "Depreciation, Amortization and Depletion",
+        "values": {
+          "TTM": -149000,
+          "2026-08-31": -40000,
+          "2026-05-31": -37000,
+          "2026-02-28": -35000,
+          "2025-11-30": -37000,
+          "2025-08-31": -38000
+        },
+        "children": [
+          {
+            "key": "depreciationAndAmortization",
+            "label": "Depreciation & amortization",
+            "values": {
+              "TTM": -149000,
+              "2026-08-31": -40000,
+              "2026-05-31": -37000,
+              "2026-02-28": -35000,
+              "2025-11-30": -37000,
+              "2025-08-31": -38000
+            },
+            "children": [
+              {
+                "key": "amortization",
+                "label": "Amortization",
+                "values": {
+                  "TTM": -149000,
+                  "2026-08-31": -40000,
+                  "2026-05-31": -37000,
+                  "2026-02-28": -35000,
+                  "2025-11-30": -37000,
+                  "2025-08-31": -38000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "operatingIncomeExpenses",
+        "label": "Operating Income/Expenses",
+        "values": {
+          "TTM": -13908000,
+          "2026-08-31": -3643000,
+          "2026-05-31": -3665000,
+          "2026-02-28": -3316000,
+          "2025-11-30": -3284000,
+          "2025-08-31": -3173000
+        }
+      },
+      {
+        "key": "totalOperatingProfitLoss",
+        "label": "Total Operating Profit/Loss",
+        "values": {
+          "TTM": 9271000,
+          "2026-08-31": 2354000,
+          "2026-05-31": 2238000,
+          "2026-02-28": 2418000,
+          "2025-11-30": 2261000,
+          "2025-08-31": 2173000
+        }
+      },
+      {
+        "key": "totalNetFinanceIncomeExpense",
+        "label": "Total Net Finance Income/Expense",
+        "values": {
+          "TTM": 4000,
+          "2026-08-31": -66000,
+          "2026-05-31": -65000,
+          "2026-02-28": -63000,
+          "2025-11-30": 198000,
+          "2025-08-31": -67000
+        },
+        "children": [
+          {
+            "key": "netInterestIncomeExpense",
+            "label": "Net Interest Income/Expense",
+            "values": {
+              "TTM": 4000,
+              "2026-08-31": -66000,
+              "2026-05-31": -65000,
+              "2026-02-28": -63000,
+              "2025-11-30": 198000,
+              "2025-08-31": -67000
+            },
+            "children": [
+              {
+                "key": "interestExpenseNetOfCapitalizedInterest",
+                "label": "Interest Expense Net of Capitalized Interest",
+                "values": {
+                  "TTM": -260000,
+                  "2026-08-31": -66000,
+                  "2026-05-31": -65000,
+                  "2026-02-28": -63000,
+                  "2025-11-30": -66000,
+                  "2025-08-31": -67000
+                }
+              },
+              {
+                "key": "interestIncome",
+                "label": "Interest Income",
+                "values": {
+                  "TTM": 264000,
+                  "2026-08-31": null,
+                  "2026-05-31": null,
+                  "2026-02-28": null,
+                  "2025-11-30": null,
+                  "2025-08-31": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "netInvestmentIncome",
+        "label": "Net Investment Income",
+        "values": {
+          "TTM": 40000,
+          "2026-08-31": 21000,
+          "2026-05-31": 18000,
+          "2026-02-28": 5000,
+          "2025-11-30": -4000,
+          "2025-08-31": 23000
+        },
+        "children": [
+          {
+            "key": "gainLossOnInvestmentsAndOtherFinancialInstruments",
+            "label": "Gain/Loss on Investments and Other Financial Instruments",
+            "values": {
+              "TTM": 15000,
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": null,
+              "2025-08-31": null
+            }
+          },
+          {
+            "key": "fairValueOrUnrealizedGainLossOnFinancialAssets",
+            "label": "Fair Value or Unrealized Gain/Loss on Financial Assets",
+            "values": {
+              "TTM": 27000,
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": null,
+              "2025-08-31": null
+            }
+          },
+          {
+            "key": "gainLossOnForeignExchange",
+            "label": "Gain/Loss on Foreign Exchange",
+            "values": {
+              "TTM": -15000,
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": null,
+              "2025-08-31": null
+            }
+          },
+          {
+            "key": "otherInvestmentIncome",
+            "label": "Other Investment Income",
+            "values": {
+              "TTM": null,
+              "2026-08-31": 21000,
+              "2026-05-31": 18000,
+              "2026-02-28": 5000,
+              "2025-11-30": null,
+              "2025-08-31": 23000
+            }
+          }
+        ]
+      },
+      {
+        "key": "irregularIncomeExpenses",
+        "label": "Irregular Income/Expenses",
+        "values": {
+          "TTM": 0,
+          "2026-08-31": null,
+          "2026-05-31": null,
+          "2026-02-28": null,
+          "2025-11-30": 0,
+          "2025-08-31": 0
+        },
+        "children": [
+          {
+            "key": "mergerAndAcquisitionIncomeExpense",
+            "label": "Merger and Acquisition Income/Expense",
+            "values": {
+              "TTM": 0,
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": 0,
+              "2025-08-31": 0
+            }
+          }
+        ]
+      },
+      {
+        "key": "otherIncomeExpenseNonOperating",
+        "label": "Other Income/Expense, Non-Operating",
+        "values": {
+          "TTM": -34000,
+          "2026-08-31": 48000,
+          "2026-05-31": 47000,
+          "2026-02-28": 62000,
+          "2025-11-30": -191000,
+          "2025-08-31": 58000
+        }
+      },
+      {
+        "key": "nonOperatingIncomeExpensesTotal",
+        "label": "Non-Operating Income/Expenses, Total",
+        "values": {
+          "TTM": 10000,
+          "2026-08-31": 3000,
+          "2026-05-31": 0,
+          "2026-02-28": 4000,
+          "2025-11-30": 3000,
+          "2025-08-31": 14000
+        }
+      },
+      {
+        "key": "pretaxIncome",
+        "label": "Pretax Income",
+        "values": {
+          "TTM": 9281000,
+          "2026-08-31": 2357000,
+          "2026-05-31": 2238000,
+          "2026-02-28": 2422000,
+          "2025-11-30": 2264000,
+          "2025-08-31": 2187000
+        }
+      },
+      {
+        "key": "provisionForIncomeTax",
+        "label": "Provision for Income Tax",
+        "values": {
+          "TTM": -1997000,
+          "2026-08-31": -530000,
+          "2026-05-31": -526000,
+          "2026-02-28": -533000,
+          "2025-11-30": -408000,
+          "2025-08-31": -415000
+        }
+      },
+      {
+        "key": "netIncomeFromContinuingOperations",
+        "label": "Net Income from Continuing Operations",
+        "values": {
+          "TTM": 7284000,
+          "2026-08-31": 1827000,
+          "2026-05-31": 1712000,
+          "2026-02-28": 1889000,
+          "2025-11-30": 1856000,
+          "2025-08-31": 1772000
+        }
+      },
+      {
+        "key": "netIncomeAfterExtraordinaryItemsAndDiscontinuedOperations",
+        "label": "Net Income after Extraordinary Items and Discontinued Operations",
+        "values": {
+          "TTM": 7284000,
+          "2026-08-31": 1827000,
+          "2026-05-31": 1712000,
+          "2026-02-28": 1889000,
+          "2025-11-30": 1856000,
+          "2025-08-31": 1772000
+        }
+      },
+      {
+        "key": "netIncomeAfterNonControllingMinorityInterests",
+        "label": "Net Income after Non-Controlling/Minority Interests",
+        "values": {
+          "TTM": 7284000,
+          "2026-08-31": 1827000,
+          "2026-05-31": 1712000,
+          "2026-02-28": 1889000,
+          "2025-11-30": 1856000,
+          "2025-08-31": 1772000
+        }
+      },
+      {
+        "key": "netIncomeAvailableToCommonStockholders",
+        "label": "Net Income Available to Common Stockholders",
+        "values": {
+          "TTM": 7284000,
+          "2026-08-31": 1827000,
+          "2026-05-31": 1712000,
+          "2026-02-28": 1889000,
+          "2025-11-30": 1856000,
+          "2025-08-31": 1772000
+        }
+      },
+      {
+        "key": "dilutedNetIncomeAvailableToCommonStockholders",
+        "label": "Diluted Net Income Available to Common Stockholders",
+        "values": {
+          "TTM": 7284000,
+          "2026-08-31": 1827000,
+          "2026-05-31": 1712000,
+          "2026-02-28": 1889000,
+          "2025-11-30": 1856000,
+          "2025-08-31": 1772000
+        }
+      },
+      {
+        "key": "basicEPS",
+        "label": "Basic EPS",
+        "values": {
+          "TTM": 17.93,
+          "2026-08-31": 4.63,
+          "2026-05-31": 4.26,
+          "2026-02-28": 4.6,
+          "2025-11-30": 4.45,
+          "2025-08-31": 4.18
+        },
+        "children": [
+          {
+            "key": "basicEPSFromContinuingOperations",
+            "label": "Basic EPS from Continuing Operations",
+            "values": {
+              "TTM": 17.93,
+              "2026-08-31": 4.63,
+              "2026-05-31": 4.26,
+              "2026-02-28": 4.6,
+              "2025-11-30": 4.45,
+              "2025-08-31": 4.18
+            }
+          }
+        ]
+      },
+      {
+        "key": "dilutedEPS",
+        "label": "Diluted EPS",
+        "values": {
+          "TTM": 17.92,
+          "2026-08-31": 4.62,
+          "2026-05-31": 4.25,
+          "2026-02-28": 4.6,
+          "2025-11-30": 4.45,
+          "2025-08-31": 4.18
+        },
+        "children": [
+          {
+            "key": "dilutedEPSFromContinuingOperations",
+            "label": "Diluted EPS from Continuing Operations",
+            "values": {
+              "TTM": 17.91,
+              "2026-08-31": 4.62,
+              "2026-05-31": 4.25,
+              "2026-02-28": 4.6,
+              "2025-11-30": 4.44,
+              "2025-08-31": 4.18
+            }
+          }
+        ]
+      },
+      {
+        "key": "basicWeightedAverageSharesOutstanding",
+        "label": "Basic Weighted Average Shares Outstanding",
+        "values": {
+          "TTM": 406500,
+          "2026-08-31": 395000,
+          "2026-05-31": 402000,
+          "2026-02-28": 410000,
+          "2025-11-30": 417000,
+          "2025-08-31": 423000
+        }
+      },
+      {
+        "key": "dilutedWeightedAverageSharesOutstanding",
+        "label": "Diluted Weighted Average Shares Outstanding",
+        "values": {
+          "TTM": 406750,
+          "2026-08-31": 395000,
+          "2026-05-31": 402000,
+          "2026-02-28": 411000,
+          "2025-11-30": 418000,
+          "2025-08-31": 424000
+        }
+      },
+      {
+        "key": "reportedNormalizedDilutedEPS",
+        "label": "Reported Normalized Diluted EPS",
+        "values": {
+          "TTM": 21.93,
+          "2026-08-31": 6.13,
+          "2026-05-31": 5.96,
+          "2026-02-28": 6.06,
+          "2025-11-30": 5.5,
+          "2025-08-31": 5.31
+        }
+      },
+      {
+        "key": "incomeStatementSupplemental",
+        "label": "Income Statement, Supplemental",
+        "values": null,
+        "children": [
+          {
+            "key": "reportedNormalizedAndOperatingIncomeExpenseSupplemental",
+            "label": "Reported Normalized and Operating Income/Expense, Supplemental",
+            "values": null,
+            "children": [
+              {
+                "key": "totalRevenueAsReportedSupplemental",
+                "label": "Total Revenue as Reported, Supplemental",
+                "values": {
+                  "TTM": 25970000,
+                  "2026-08-31": 6760000,
+                  "2026-05-31": 6618000,
+                  "2026-02-28": 6398000,
+                  "2025-11-30": 6194000,
+                  "2025-08-31": 5988000
+                }
+              },
+              {
+                "key": "operatingExpenseAsReportedSupplemental",
+                "label": "Operating Expense as Reported, Supplemental",
+                "values": {
+                  "TTM": -13908000,
+                  "2026-08-31": -3643000,
+                  "2026-05-31": -3665000,
+                  "2026-02-28": -3316000,
+                  "2025-11-30": -3284000,
+                  "2025-08-31": -3173000
+                }
+              },
+              {
+                "key": "totalOperatingProfitLossAsReportedSupplemental",
+                "label": "Total Operating Profit/Loss as Reported, Supplemental",
+                "values": {
+                  "TTM": 9271000,
+                  "2026-08-31": 2354000,
+                  "2026-05-31": 2238000,
+                  "2026-02-28": 2418000,
+                  "2025-11-30": 2261000,
+                  "2025-08-31": 2173000
+                }
+              },
+              {
+                "key": "reportedNormalizedIncome",
+                "label": "Reported Normalized Income",
+                "values": {
+                  "TTM": 9522000,
+                  "2026-08-31": 2424000,
+                  "2026-05-31": 2400000,
+                  "2026-02-28": 2488000,
+                  "2025-11-30": 2294000,
+                  "2025-08-31": 2252000
+                }
+              },
+              {
+                "key": "reportedEffectiveTaxRate",
+                "label": "Reported Effective Tax Rate",
+                "values": {
+                  "TTM": 0.18,
+                  "2026-08-31": 0.23,
+                  "2026-05-31": 0.23,
+                  "2026-02-28": 0.22,
+                  "2025-11-30": null,
+                  "2025-08-31": 0.19
+                }
+              },
+              {
+                "key": "reportedNormalizedOperatingProfit",
+                "label": "Reported Normalized Operating Profit",
+                "values": {
+                  "TTM": 11667000,
+                  "2026-08-31": 2974000,
+                  "2026-05-31": 2945000,
+                  "2026-02-28": 3035000,
+                  "2025-11-30": 2824000,
+                  "2025-08-31": 2773000
+                }
+              }
+            ]
+          },
+          {
+            "key": "operatingIncomeExpensesSupplemental",
+            "label": "Operating Income/Expenses, Supplemental",
+            "values": null,
+            "children": [
+              {
+                "key": "depreciationAmortizationAndDepletionSupplemental",
+                "label": "Depreciation, Amortization and Depletion, Supplemental",
+                "values": {
+                  "TTM": -546000,
+                  "2026-08-31": null,
+                  "2026-05-31": null,
+                  "2026-02-28": null,
+                  "2025-11-30": null,
+                  "2025-08-31": null
+                },
+                "children": [
+                  {
+                    "key": "depreciationAndAmortizationSupplemental",
+                    "label": "Depreciation and Amortization, Supplemental",
+                    "values": {
+                      "TTM": -546000,
+                      "2026-08-31": null,
+                      "2026-05-31": null,
+                      "2026-02-28": null,
+                      "2025-11-30": -546000,
+                      "2025-08-31": null
+                    },
+                    "children": [
+                      {
+                        "key": "depreciationSupplemental",
+                        "label": "Depreciation, Supplemental",
+                        "values": {
+                          "TTM": -236000,
+                          "2026-08-31": null,
+                          "2026-05-31": null,
+                          "2026-02-28": null,
+                          "2025-11-30": -236000,
+                          "2025-08-31": null
+                        }
+                      },
+                      {
+                        "key": "amortizationSupplemental",
+                        "label": "Amortization, Supplemental",
+                        "values": {
+                          "TTM": -310000,
+                          "2026-08-31": null,
+                          "2026-05-31": null,
+                          "2026-02-28": null,
+                          "2025-11-30": -310000,
+                          "2025-08-31": null
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "ebit",
+        "label": "EBIT",
+        "values": {
+          "TTM": 9277000,
+          "2026-08-31": 2423000,
+          "2026-05-31": 2303000,
+          "2026-02-28": 2485000,
+          "2025-11-30": 2066000,
+          "2025-08-31": 2254000
+        }
+      },
+      {
+        "key": "ebitda",
+        "label": "EBITDA",
+        "values": {
+          "TTM": 10043000,
+          "2026-08-31": 2638000,
+          "2026-05-31": 2496000,
+          "2026-02-28": 2659000,
+          "2025-11-30": 2250000,
+          "2025-08-31": 2462000
+        }
+      },
+      {
+        "key": "normalizedEBITDA",
+        "label": "Normalized EBITDA",
+        "values": {
+          "TTM": 12114000,
+          "2026-08-31": 3177000,
+          "2026-05-31": 3030000,
+          "2026-02-28": 3168000,
+          "2025-11-30": 2739000,
+          "2025-08-31": 2959000
+        }
+      },
+      {
+        "key": "normalizedIncome",
+        "label": "Normalized Income",
+        "values": {
+          "TTM": 8909380.86,
+          "2026-08-31": 2424000,
+          "2026-05-31": 2400000,
+          "2026-02-28": 2488000,
+          "2025-11-30": 2294000,
+          "2025-08-31": 2252000
+        }
+      },
+      {
+        "key": "totalUnusualItems",
+        "label": "Total Unusual Items",
+        "values": {
+          "TTM": 2071000,
+          "2026-08-31": 539000,
+          "2026-05-31": 534000,
+          "2026-02-28": 509000,
+          "2025-11-30": 489000,
+          "2025-08-31": 497000
+        }
+      },
+      {
+        "key": "totalUnusualItemsExcludingGoodwill",
+        "label": "Total Unusual Items Excluding Goodwill",
+        "values": {
+          "TTM": 2071000,
+          "2026-08-31": 539000,
+          "2026-05-31": 534000,
+          "2026-02-28": 509000,
+          "2025-11-30": 489000,
+          "2025-08-31": 497000
+        }
+      },
+      {
+        "key": "taxEffectOfUnusualItems",
+        "label": "Tax Effect of Unusual Items",
+        "values": {
+          "TTM": 445619.14,
+          "2026-08-31": 121275,
+          "2026-05-31": 125490,
+          "2026-02-28": 111980,
+          "2025-11-30": 88123.67,
+          "2025-08-31": 94430
+        }
+      },
+      {
+        "key": "taxRateCalculated",
+        "label": "Tax Rate, Calculated",
+        "values": {
+          "TTM": 0.22,
+          "2026-08-31": 0.23,
+          "2026-05-31": 0.23,
+          "2026-02-28": 0.22,
+          "2025-11-30": 0.18,
+          "2025-08-31": 0.19
+        }
+      }
+    ]
+  }
+}

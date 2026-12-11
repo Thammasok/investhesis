@@ -32,6 +32,13 @@ export const MESSAGES = {
   thesisTargetPriceFormat: 'must be greater than 0, with at most 14 digits before and 4 after the decimal point',
   transactionTimeFormat: 'must be a time written as HH:mm',
   transactionNoteLength: 'must be at most 500 characters',
+  financialValueFormat: 'must be a number with at most 24 digits before and 4 after the decimal point',
+  financialPeriodEndMin: 'must be on or after 1900-01-01',
+  financialTtmNoEnd: 'must be empty for a TTM period',
+  financialFiscalLabelLength: 'must be 1-20 characters',
+  financialSourceNoteLength: 'must be 1-500 characters',
+  financialRetrievedAtFormat: 'must be a date and time written in ISO 8601',
+  financialKeyFormat: 'must be a camelCase key of 1-120 letters and digits',
   chainNotFound: 'This value chain no longer exists.',
   chainExists: (name: string, count: number) =>
     `A chain named "${name}" already exists with ${count} ${count === 1 ? 'stock' : 'stocks'}.`,

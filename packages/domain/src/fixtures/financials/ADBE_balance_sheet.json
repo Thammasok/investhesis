@@ -1,0 +1,2470 @@
+{
+  "ticker": "ADBE",
+  "statement": "Balance Sheet",
+  "source": "https://finance.yahoo.com/quote/ADBE/balance-sheet/",
+  "retrievedAt": "2026-12-11T01:26:13.329Z",
+  "units": {
+    "default": "thousands (as shown in Yahoo \"K\" mode)",
+    "eps": "per share",
+    "shares": "thousands of shares"
+  },
+  "note": "Line items nested as Yahoo shows them with every row expanded. Signs as on Yahoo. null = \"--\". Section headers have values = null.",
+  "annual": {
+    "periods": [
+      "2025-11-30",
+      "2024-11-30",
+      "2023-11-30",
+      "2022-11-30"
+    ],
+    "items": [
+      {
+        "key": "totalAssets",
+        "label": "Total Assets",
+        "values": {
+          "2025-11-30": 29496000,
+          "2024-11-30": 30230000,
+          "2023-11-30": 29779000,
+          "2022-11-30": 27165000
+        },
+        "children": [
+          {
+            "key": "totalCurrentAssets",
+            "label": "Total Current Assets",
+            "values": {
+              "2025-11-30": 10163000,
+              "2024-11-30": 11232000,
+              "2023-11-30": 11084000,
+              "2022-11-30": 8996000
+            },
+            "children": [
+              {
+                "key": "cashCashEquivalentsAndShortTermInvestments",
+                "label": "Cash, Cash Equivalents & Short Term Investments",
+                "values": {
+                  "2025-11-30": 6595000,
+                  "2024-11-30": 7886000,
+                  "2023-11-30": 7842000,
+                  "2022-11-30": 6096000
+                },
+                "children": [
+                  {
+                    "key": "cashAndCashEquivalents",
+                    "label": "Cash And Cash Equivalents",
+                    "values": {
+                      "2025-11-30": 5431000,
+                      "2024-11-30": 7613000,
+                      "2023-11-30": 7141000,
+                      "2022-11-30": 4236000
+                    },
+                    "children": [
+                      {
+                        "key": "cash",
+                        "label": "Cash",
+                        "values": {
+                          "2025-11-30": 711000,
+                          "2024-11-30": 787000,
+                          "2023-11-30": 618000,
+                          "2022-11-30": 657000
+                        }
+                      },
+                      {
+                        "key": "cashEquivalents",
+                        "label": "Cash Equivalents",
+                        "values": {
+                          "2025-11-30": 4720000,
+                          "2024-11-30": 6826000,
+                          "2023-11-30": 6523000,
+                          "2022-11-30": 3579000
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "key": "shortTermInvestments",
+                    "label": "Short Term Investments",
+                    "values": {
+                      "2025-11-30": 1164000,
+                      "2024-11-30": 273000,
+                      "2023-11-30": 701000,
+                      "2022-11-30": 1860000
+                    },
+                    "children": [
+                      {
+                        "key": "availableForSaleSecuritiesCurrent",
+                        "label": "Available for Sale Securities, Current",
+                        "values": {
+                          "2025-11-30": null,
+                          "2024-11-30": null,
+                          "2023-11-30": 701000,
+                          "2022-11-30": 1860000
+                        }
+                      },
+                      {
+                        "key": "otherShortTermInvestments",
+                        "label": "Other Short Term Investments",
+                        "values": {
+                          "2025-11-30": 1164000,
+                          "2024-11-30": 273000,
+                          "2023-11-30": 701000,
+                          "2022-11-30": null
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "tradeAndOtherReceivablesCurrent",
+                "label": "Trade and Other Receivables, Current",
+                "values": {
+                  "2025-11-30": 2344000,
+                  "2024-11-30": 2072000,
+                  "2023-11-30": 2224000,
+                  "2022-11-30": 2065000
+                },
+                "children": [
+                  {
+                    "key": "tradeAccountsReceivableCurrent",
+                    "label": "Trade/Accounts Receivable, Current",
+                    "values": {
+                      "2025-11-30": 2344000,
+                      "2024-11-30": 2072000,
+                      "2023-11-30": 2224000,
+                      "2022-11-30": 2065000
+                    },
+                    "children": [
+                      {
+                        "key": "grossTradeAccountsReceivableCurrent",
+                        "label": "Gross Trade Accounts Receivable, Current",
+                        "values": {
+                          "2025-11-30": 2357000,
+                          "2024-11-30": 2086000,
+                          "2023-11-30": 2240000,
+                          "2022-11-30": 2088000
+                        }
+                      },
+                      {
+                        "key": "allowanceAdjustmentsForTradeAccountsReceivableCurrent",
+                        "label": "Allowance Adjustments for Trade Accounts Receivable, Current",
+                        "values": {
+                          "2025-11-30": -13000,
+                          "2024-11-30": -14000,
+                          "2023-11-30": -16000,
+                          "2022-11-30": -23000
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "otherCurrentAssets",
+                "label": "Other Current Assets",
+                "values": {
+                  "2025-11-30": 1224000,
+                  "2024-11-30": 1274000,
+                  "2023-11-30": 1018000,
+                  "2022-11-30": 835000
+                }
+              }
+            ]
+          },
+          {
+            "key": "totalNonCurrentAssets",
+            "label": "Total non-current assets",
+            "values": {
+              "2025-11-30": 19333000,
+              "2024-11-30": 18998000,
+              "2023-11-30": 18695000,
+              "2022-11-30": 18169000
+            },
+            "children": [
+              {
+                "key": "netPropertyPlantAndEquipment",
+                "label": "Net Property, Plant and Equipment",
+                "values": {
+                  "2025-11-30": 2185000,
+                  "2024-11-30": 2217000,
+                  "2023-11-30": 2388000,
+                  "2022-11-30": 2315000
+                },
+                "children": [
+                  {
+                    "key": "grossPropertyPlantAndEquipment",
+                    "label": "Gross Property, Plant and Equipment",
+                    "values": {
+                      "2025-11-30": 3913000,
+                      "2024-11-30": 3872000,
+                      "2023-11-30": 4119000,
+                      "2022-11-30": 3884000
+                    },
+                    "children": [
+                      {
+                        "key": "properties",
+                        "label": "Properties",
+                        "values": {
+                          "2025-11-30": 2057000,
+                          "2024-11-30": 2013000,
+                          "2023-11-30": 2098000,
+                          "2022-11-30": 1305000
+                        },
+                        "children": [
+                          {
+                            "key": "landAndImprovements",
+                            "label": "Land And Improvements",
+                            "values": {
+                              "2025-11-30": 161000,
+                              "2024-11-30": 163000,
+                              "2023-11-30": 163000,
+                              "2022-11-30": 144000
+                            }
+                          },
+                          {
+                            "key": "buildingsAndImprovements",
+                            "label": "Buildings And Improvements",
+                            "values": {
+                              "2025-11-30": 1646000,
+                              "2024-11-30": 1628000,
+                              "2023-11-30": 1660000,
+                              "2022-11-30": 902000
+                            }
+                          },
+                          {
+                            "key": "leaseholdAndImprovements",
+                            "label": "Leasehold and Improvements",
+                            "values": {
+                              "2025-11-30": 250000,
+                              "2024-11-30": 222000,
+                              "2023-11-30": 275000,
+                              "2022-11-30": 259000
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "key": "machineryFurnitureAndEquipment",
+                        "label": "Machinery Furniture and Equipment",
+                        "values": {
+                          "2025-11-30": 1507000,
+                          "2024-11-30": 1551000,
+                          "2023-11-30": 1661000,
+                          "2022-11-30": 1497000
+                        },
+                        "children": [
+                          {
+                            "key": "furnitureFixturesAndOfficeEquipment",
+                            "label": "Furniture Fixtures and Office Equipment",
+                            "values": {
+                              "2025-11-30": 1507000,
+                              "2024-11-30": 1551000,
+                              "2023-11-30": 1661000,
+                              "2022-11-30": 1497000
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "key": "constructionInProgressAndAdvancePayments",
+                        "label": "Construction in Progress and Advance Payments",
+                        "values": {
+                          "2025-11-30": 37000,
+                          "2024-11-30": 27000,
+                          "2023-11-30": 2000,
+                          "2022-11-30": 675000
+                        }
+                      },
+                      {
+                        "key": "leasedPropertyPlantAndEquipment",
+                        "label": "Leased Property Plant and Equipment",
+                        "values": {
+                          "2025-11-30": 312000,
+                          "2024-11-30": 281000,
+                          "2023-11-30": 358000,
+                          "2022-11-30": 407000
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "key": "accumulatedDepreciationAndImpairment",
+                    "label": "Accumulated Depreciation and Impairment",
+                    "values": {
+                      "2025-11-30": -1728000,
+                      "2024-11-30": -1655000,
+                      "2023-11-30": -1731000,
+                      "2022-11-30": -1569000
+                    },
+                    "children": [
+                      {
+                        "key": "accumulatedDepreciation",
+                        "label": "Accumulated Depreciation",
+                        "values": {
+                          "2025-11-30": -1728000,
+                          "2024-11-30": -1655000,
+                          "2023-11-30": -1731000,
+                          "2022-11-30": -1569000
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "netIntangibleAssets",
+                "label": "Net Intangible Assets",
+                "values": {
+                  "2025-11-30": 13352000,
+                  "2024-11-30": 13570000,
+                  "2023-11-30": 13893000,
+                  "2022-11-30": 14236000
+                },
+                "children": [
+                  {
+                    "key": "grossGoodwillAndOtherIntangibleAssets",
+                    "label": "Gross Goodwill and Other Intangible Assets",
+                    "values": {
+                      "2025-11-30": 15378000,
+                      "2024-11-30": 15282000,
+                      "2023-11-30": 15391000,
+                      "2022-11-30": 15487000
+                    },
+                    "children": [
+                      {
+                        "key": "goodwill",
+                        "label": "Goodwill",
+                        "values": {
+                          "2025-11-30": 12857000,
+                          "2024-11-30": 12788000,
+                          "2023-11-30": 12805000,
+                          "2022-11-30": 12787000
+                        }
+                      },
+                      {
+                        "key": "intangiblesOtherThanGoodwill",
+                        "label": "Intangibles other than Goodwill",
+                        "values": {
+                          "2025-11-30": 2521000,
+                          "2024-11-30": 2494000,
+                          "2023-11-30": 2586000,
+                          "2022-11-30": 2700000
+                        },
+                        "children": [
+                          {
+                            "key": "trademarksAndPatents",
+                            "label": "Trademarks and Patents",
+                            "values": {
+                              "2025-11-30": 372000,
+                              "2024-11-30": 372000,
+                              "2023-11-30": 376000,
+                              "2022-11-30": 375000
+                            }
+                          },
+                          {
+                            "key": "softwareAndTechnology",
+                            "label": "Software and Technology",
+                            "values": {
+                              "2025-11-30": 881000,
+                              "2024-11-30": 877000,
+                              "2023-11-30": 984000,
+                              "2022-11-30": 1060000
+                            }
+                          },
+                          {
+                            "key": "customerRelationships",
+                            "label": "Customer Relationships",
+                            "values": {
+                              "2025-11-30": 1208000,
+                              "2024-11-30": 1203000,
+                              "2023-11-30": 1204000,
+                              "2022-11-30": 1204000
+                            }
+                          },
+                          {
+                            "key": "otherIntangibleAssets",
+                            "label": "Other Intangible Assets",
+                            "values": {
+                              "2025-11-30": 60000,
+                              "2024-11-30": 42000,
+                              "2023-11-30": 22000,
+                              "2022-11-30": 61000
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "accumulatedAmortizationAndImpairment",
+                    "label": "Accumulated Amortization and Impairment",
+                    "values": {
+                      "2025-11-30": -2026000,
+                      "2024-11-30": -1712000,
+                      "2023-11-30": -1498000,
+                      "2022-11-30": -1251000
+                    },
+                    "children": [
+                      {
+                        "key": "accumulatedAmortizationOfIntangibleAssets",
+                        "label": "Accumulated Amortization of Intangible Assets",
+                        "values": {
+                          "2025-11-30": -2026000,
+                          "2024-11-30": -1712000,
+                          "2023-11-30": -1498000,
+                          "2022-11-30": -1251000
+                        },
+                        "children": [
+                          {
+                            "key": "accumulatedAmortizationOfIntangiblesOtherThanGoodwill",
+                            "label": "Accumulated Amortization of Intangibles Other Than Goodwill",
+                            "values": {
+                              "2025-11-30": -2026000,
+                              "2024-11-30": -1712000,
+                              "2023-11-30": -1498000,
+                              "2022-11-30": -1251000
+                            },
+                            "children": [
+                              {
+                                "key": "accumulatedAmortizationOfTrademarksAndPatents",
+                                "label": "Accumulated Amortization of Trademarks and Patents",
+                                "values": {
+                                  "2025-11-30": -301000,
+                                  "2024-11-30": -258000,
+                                  "2023-11-30": -217000,
+                                  "2022-11-30": -172000
+                                }
+                              },
+                              {
+                                "key": "accumulatedAmortizationOfSoftwareAndTechnology",
+                                "label": "Accumulated Amortization of Software and Technology",
+                                "values": {
+                                  "2025-11-30": -853000,
+                                  "2024-11-30": -704000,
+                                  "2023-11-30": -647000,
+                                  "2022-11-30": -530000
+                                }
+                              },
+                              {
+                                "key": "accumulatedAmortizationOfCustomerRelationships",
+                                "label": "Accumulated Amortization of Customer Relationships",
+                                "values": {
+                                  "2025-11-30": -857000,
+                                  "2024-11-30": -742000,
+                                  "2023-11-30": -619000,
+                                  "2022-11-30": -495000
+                                }
+                              },
+                              {
+                                "key": "accumulatedAmortizationOfOtherIntangibleAssets",
+                                "label": "Accumulated Amortization of Other Intangible Assets",
+                                "values": {
+                                  "2025-11-30": -15000,
+                                  "2024-11-30": -8000,
+                                  "2023-11-30": -15000,
+                                  "2022-11-30": -54000
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "deferredTaxAssetsNonCurrent",
+                "label": "Deferred Tax Assets, Non-Current",
+                "values": {
+                  "2025-11-30": 2186000,
+                  "2024-11-30": 1657000,
+                  "2023-11-30": 1191000,
+                  "2022-11-30": 777000
+                }
+              },
+              {
+                "key": "otherNonCurrentAssets",
+                "label": "Other Non Current Assets",
+                "values": {
+                  "2025-11-30": 1610000,
+                  "2024-11-30": 1554000,
+                  "2023-11-30": 1223000,
+                  "2022-11-30": 841000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "totalLiabilities",
+        "label": "Total Liabilities",
+        "values": {
+          "2025-11-30": 17873000,
+          "2024-11-30": 16125000,
+          "2023-11-30": 13261000,
+          "2022-11-30": 13114000
+        },
+        "children": [
+          {
+            "key": "totalCurrentLiabilities",
+            "label": "Total Current Liabilities",
+            "values": {
+              "2025-11-30": 10200000,
+              "2024-11-30": 10521000,
+              "2023-11-30": 8251000,
+              "2022-11-30": 8128000
+            },
+            "children": [
+              {
+                "key": "payablesAndAccruedExpensesCurrent",
+                "label": "Payables and Accrued Expenses, Current",
+                "values": {
+                  "2025-11-30": 1022000,
+                  "2024-11-30": 851000,
+                  "2023-11-30": 1200000,
+                  "2022-11-30": 1214000
+                },
+                "children": [
+                  {
+                    "key": "tradeAndOtherPayablesCurrent",
+                    "label": "Trade and Other Payables, Current",
+                    "values": {
+                      "2025-11-30": 825000,
+                      "2024-11-30": 675000,
+                      "2023-11-30": 521000,
+                      "2022-11-30": 571000
+                    },
+                    "children": [
+                      {
+                        "key": "tradeAccountsPayableCurrent",
+                        "label": "Trade/Accounts Payable, Current",
+                        "values": {
+                          "2025-11-30": 417000,
+                          "2024-11-30": 361000,
+                          "2023-11-30": 314000,
+                          "2022-11-30": 379000
+                        }
+                      },
+                      {
+                        "key": "taxesPayableCurrent",
+                        "label": "Taxes Payable, Current",
+                        "values": {
+                          "2025-11-30": 408000,
+                          "2024-11-30": 314000,
+                          "2023-11-30": 207000,
+                          "2022-11-30": 192000
+                        },
+                        "children": [
+                          {
+                            "key": "incomeTaxPayableCurrent",
+                            "label": "Income Tax Payable, Current",
+                            "values": {
+                              "2025-11-30": 153000,
+                              "2024-11-30": 119000,
+                              "2023-11-30": 85000,
+                              "2022-11-30": 75000
+                            }
+                          },
+                          {
+                            "key": "otherTaxPayableCurrent",
+                            "label": "Other Tax Payable, Current",
+                            "values": {
+                              "2025-11-30": 255000,
+                              "2024-11-30": 195000,
+                              "2023-11-30": 122000,
+                              "2022-11-30": 117000
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "accruedExpensesCurrent",
+                    "label": "Accrued Expenses, Current",
+                    "values": {
+                      "2025-11-30": 197000,
+                      "2024-11-30": 176000,
+                      "2023-11-30": 679000,
+                      "2022-11-30": 643000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "financialLiabilitiesCurrent",
+                "label": "Financial Liabilities, Current",
+                "values": {
+                  "2025-11-30": 280000,
+                  "2024-11-30": 1751000,
+                  "2023-11-30": 123000,
+                  "2022-11-30": 587000
+                },
+                "children": [
+                  {
+                    "key": "currentDebtAndCapitalLeaseObligation",
+                    "label": "Current Debt And Capital Lease Obligation",
+                    "values": {
+                      "2025-11-30": 77000,
+                      "2024-11-30": 1574000,
+                      "2023-11-30": 73000,
+                      "2022-11-30": 587000
+                    },
+                    "children": [
+                      {
+                        "key": "currentPortionOfLongTermDebtAndCapitalLease",
+                        "label": "Current Portion of Long-Term Debt and Capital Lease",
+                        "values": {
+                          "2025-11-30": 77000,
+                          "2024-11-30": 1574000,
+                          "2023-11-30": 73000,
+                          "2022-11-30": 587000
+                        },
+                        "children": [
+                          {
+                            "key": "currentPortionOfLongTermDebt",
+                            "label": "Current Portion of Long-Term Debt",
+                            "values": {
+                              "2025-11-30": 0,
+                              "2024-11-30": 1499000,
+                              "2023-11-30": 0,
+                              "2022-11-30": 500000
+                            },
+                            "children": [
+                              {
+                                "key": "otherCurrentPortionOfLongTermDebt",
+                                "label": "Other Current Portion of Long-Term Debt",
+                                "values": {
+                                  "2025-11-30": 0,
+                                  "2024-11-30": 1499000,
+                                  "2023-11-30": 0,
+                                  "2022-11-30": 500000
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "key": "capitalLeaseObligationsCurrent",
+                            "label": "Capital Lease Obligations, Current",
+                            "values": {
+                              "2025-11-30": 77000,
+                              "2024-11-30": 75000,
+                              "2023-11-30": 73000,
+                              "2022-11-30": 87000
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "derivativeAndHedgingLiabilitiesCurrent",
+                    "label": "Derivative and Hedging Liabilities, Current",
+                    "values": {
+                      "2025-11-30": 203000,
+                      "2024-11-30": 177000,
+                      "2023-11-30": 50000,
+                      "2022-11-30": null
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "provisionsCurrent",
+                "label": "Provisions, Current",
+                "values": {
+                  "2025-11-30": 1482000,
+                  "2024-11-30": 1362000,
+                  "2023-11-30": 646000,
+                  "2022-11-30": 591000
+                },
+                "children": [
+                  {
+                    "key": "provisionForEmployeeEntitlementsCurrent",
+                    "label": "Provision for Employee Entitlements, Current",
+                    "values": {
+                      "2025-11-30": 1345000,
+                      "2024-11-30": 1221000,
+                      "2023-11-30": 535000,
+                      "2022-11-30": 485000
+                    }
+                  },
+                  {
+                    "key": "otherProvisionsCurrent",
+                    "label": "Other Provisions, Current",
+                    "values": {
+                      "2025-11-30": 137000,
+                      "2024-11-30": 141000,
+                      "2023-11-30": 111000,
+                      "2022-11-30": 106000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "deferredLiabilitiesCurrent",
+                "label": "Deferred Liabilities, Current",
+                "values": {
+                  "2025-11-30": 6905000,
+                  "2024-11-30": 6131000,
+                  "2023-11-30": 5837000,
+                  "2022-11-30": 5297000
+                },
+                "children": [
+                  {
+                    "key": "deferredIncomeCustomerAdvancesBillingsInExcessOfCostCurrent",
+                    "label": "Deferred Income Customer Advances Billings in Excess of Cost, Current",
+                    "values": {
+                      "2025-11-30": 6905000,
+                      "2024-11-30": 6131000,
+                      "2023-11-30": 5837000,
+                      "2022-11-30": 5297000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "otherCurrentLiabilities",
+                "label": "Other Current Liabilities",
+                "values": {
+                  "2025-11-30": 511000,
+                  "2024-11-30": 426000,
+                  "2023-11-30": 445000,
+                  "2022-11-30": 439000
+                }
+              }
+            ]
+          },
+          {
+            "key": "totalNonCurrentLiabilities",
+            "label": "Total Non-Current Liabilities",
+            "values": {
+              "2025-11-30": 7673000,
+              "2024-11-30": 5604000,
+              "2023-11-30": 5010000,
+              "2022-11-30": 4986000
+            },
+            "children": [
+              {
+                "key": "financialLiabilitiesNonCurrent",
+                "label": "Financial Liabilities, Non-Current",
+                "values": {
+                  "2025-11-30": 6571000,
+                  "2024-11-30": 4482000,
+                  "2023-11-30": 4007000,
+                  "2022-11-30": 4046000
+                },
+                "children": [
+                  {
+                    "key": "longTermDebtAndCapitalLeaseObligation",
+                    "label": "Long Term Debt And Capital Lease Obligation",
+                    "values": {
+                      "2025-11-30": 6571000,
+                      "2024-11-30": 4482000,
+                      "2023-11-30": 4007000,
+                      "2022-11-30": 4046000
+                    },
+                    "children": [
+                      {
+                        "key": "longTermDebt",
+                        "label": "Long Term Debt",
+                        "values": {
+                          "2025-11-30": 6210000,
+                          "2024-11-30": 4129000,
+                          "2023-11-30": 3634000,
+                          "2022-11-30": 3629000
+                        },
+                        "children": [
+                          {
+                            "key": "notesPayablesNonCurrent",
+                            "label": "Notes Payables, Non-Current",
+                            "values": {
+                              "2025-11-30": 6210000,
+                              "2024-11-30": 4129000,
+                              "2023-11-30": 3634000,
+                              "2022-11-30": 3629000
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "key": "capitalLeaseObligationsNonCurrent",
+                        "label": "Capital Lease Obligations, Non-Current",
+                        "values": {
+                          "2025-11-30": 361000,
+                          "2024-11-30": 353000,
+                          "2023-11-30": 373000,
+                          "2022-11-30": 417000
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "deferredLiabilitiesNonCurrent",
+                "label": "Deferred Liabilities, Non-Current",
+                "values": {
+                  "2025-11-30": 125000,
+                  "2024-11-30": 128000,
+                  "2023-11-30": 113000,
+                  "2022-11-30": 117000
+                },
+                "children": [
+                  {
+                    "key": "deferredIncomeCustomerAdvancesBillingsInExcessOfCostNonCurrent",
+                    "label": "Deferred Income Customer Advances Billings in Excess of Cost, Non-Current",
+                    "values": {
+                      "2025-11-30": 125000,
+                      "2024-11-30": 128000,
+                      "2023-11-30": 113000,
+                      "2022-11-30": 117000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "payablesAndAccruedExpensesNonCurrent",
+                "label": "Payables and Accrued Expenses, Non-Current",
+                "values": {
+                  "2025-11-30": 469000,
+                  "2024-11-30": 548000,
+                  "2023-11-30": 514000,
+                  "2022-11-30": 530000
+                },
+                "children": [
+                  {
+                    "key": "tradeAndOtherPayablesNonCurrent",
+                    "label": "Trade and Other Payables, Non-Current",
+                    "values": {
+                      "2025-11-30": 469000,
+                      "2024-11-30": 548000,
+                      "2023-11-30": 514000,
+                      "2022-11-30": 530000
+                    },
+                    "children": [
+                      {
+                        "key": "taxesPayableNonCurrent",
+                        "label": "Taxes Payable, Non-Current",
+                        "values": {
+                          "2025-11-30": 469000,
+                          "2024-11-30": 548000,
+                          "2023-11-30": 514000,
+                          "2022-11-30": 530000
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "otherNonCurrentLiabilities",
+                "label": "Other Non Current Liabilities",
+                "values": {
+                  "2025-11-30": 508000,
+                  "2024-11-30": 446000,
+                  "2023-11-30": 376000,
+                  "2022-11-30": 293000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "totalEquity",
+        "label": "Total Equity",
+        "values": {
+          "2025-11-30": 11623000,
+          "2024-11-30": 14105000,
+          "2023-11-30": 16518000,
+          "2022-11-30": 14051000
+        },
+        "children": [
+          {
+            "key": "equityAttributableToParentStockholders",
+            "label": "Equity Attributable to Parent Stockholders",
+            "values": {
+              "2025-11-30": 11623000,
+              "2024-11-30": 14105000,
+              "2023-11-30": 16518000,
+              "2022-11-30": 14051000
+            },
+            "children": [
+              {
+                "key": "paidInCapital",
+                "label": "Paid in Capital",
+                "values": {
+                  "2025-11-30": -33486000,
+                  "2024-11-30": -24164000,
+                  "2023-11-30": -16543000,
+                  "2022-11-30": -13975000
+                },
+                "children": [
+                  {
+                    "key": "capitalStock",
+                    "label": "Capital Stock",
+                    "values": {
+                      "2025-11-30": 15361000,
+                      "2024-11-30": 13419000,
+                      "2023-11-30": 11586000,
+                      "2022-11-30": 9868000
+                    },
+                    "children": [
+                      {
+                        "key": "commonStock",
+                        "label": "Common Stock",
+                        "values": {
+                          "2025-11-30": 0,
+                          "2024-11-30": 0,
+                          "2023-11-30": 0,
+                          "2022-11-30": 0
+                        }
+                      },
+                      {
+                        "key": "preferredStock",
+                        "label": "Preferred Stock",
+                        "values": {
+                          "2025-11-30": 0,
+                          "2024-11-30": 0,
+                          "2023-11-30": 0,
+                          "2022-11-30": 0
+                        }
+                      },
+                      {
+                        "key": "additionalPaidInCapitalSharePremium",
+                        "label": "Additional Paid in Capital/Share Premium",
+                        "values": {
+                          "2025-11-30": 15361000,
+                          "2024-11-30": 13419000,
+                          "2023-11-30": 11586000,
+                          "2022-11-30": 9868000
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "key": "treasuryStock",
+                    "label": "Treasury Stock",
+                    "values": {
+                      "2025-11-30": -48847000,
+                      "2024-11-30": -37583000,
+                      "2023-11-30": -28129000,
+                      "2022-11-30": -23843000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "retainedEarningsAccumulatedDeficit",
+                "label": "Retained Earnings/Accumulated Deficit",
+                "values": {
+                  "2025-11-30": 45354000,
+                  "2024-11-30": 38470000,
+                  "2023-11-30": 33346000,
+                  "2022-11-30": 28319000
+                }
+              },
+              {
+                "key": "reservesAccumulatedComprehensiveIncomeLosses",
+                "label": "Reserves/Accumulated Comprehensive Income/Losses",
+                "values": {
+                  "2025-11-30": -245000,
+                  "2024-11-30": -201000,
+                  "2023-11-30": -285000,
+                  "2022-11-30": -293000
+                },
+                "children": [
+                  {
+                    "key": "otherReservesAccumulatedComprehensiveIncome",
+                    "label": "Other Reserves Accumulated Comprehensive Income",
+                    "values": {
+                      "2025-11-30": -245000,
+                      "2024-11-30": -201000,
+                      "2023-11-30": -285000,
+                      "2022-11-30": -293000
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "balanceSheetSupplemental",
+        "label": "Balance Sheet, Supplemental",
+        "values": null,
+        "children": [
+          {
+            "key": "totalLiabilitiesAsReportedSupplemental",
+            "label": "Total Liabilities as Reported, Supplemental",
+            "values": {
+              "2025-11-30": 17873000,
+              "2024-11-30": 16125000,
+              "2023-11-30": 13261000,
+              "2022-11-30": 13114000
+            }
+          },
+          {
+            "key": "totalEquityAsReportedSupplemental",
+            "label": "Total Equity as Reported, Supplemental",
+            "values": {
+              "2025-11-30": 11623000,
+              "2024-11-30": 14105000,
+              "2023-11-30": 16518000,
+              "2022-11-30": 14051000
+            }
+          },
+          {
+            "key": "ordinarySharesNumber",
+            "label": "Ordinary Shares Number",
+            "values": {
+              "2025-11-30": 413000,
+              "2024-11-30": 441000,
+              "2023-11-30": 455000,
+              "2022-11-30": 462000
+            },
+            "children": [
+              {
+                "key": "commonSharesOutstanding",
+                "label": "Common Shares Outstanding",
+                "values": {
+                  "2025-11-30": 413000,
+                  "2024-11-30": 441000,
+                  "2023-11-30": 455000,
+                  "2022-11-30": 462000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "operatingLeaseObligationMaturityScheduleTotal",
+        "label": "Operating Lease Obligation Maturity Schedule Total",
+        "values": {
+          "2025-11-30": 438000,
+          "2024-11-30": 428000,
+          "2023-11-30": 446000,
+          "2022-11-30": 504000
+        },
+        "children": [
+          {
+            "key": "operatingLeaseDueInYear1",
+            "label": "Operating Lease Due in Year 1",
+            "values": {
+              "2025-11-30": 89000,
+              "2024-11-30": 85000,
+              "2023-11-30": 83000,
+              "2022-11-30": 95000
+            }
+          },
+          {
+            "key": "operatingLeaseDueInYear2",
+            "label": "Operating Lease Due in Year 2",
+            "values": {
+              "2025-11-30": 98000,
+              "2024-11-30": 83000,
+              "2023-11-30": 80000,
+              "2022-11-30": 78000
+            }
+          },
+          {
+            "key": "operatingLeaseDueInYear3",
+            "label": "Operating Lease Due in Year 3",
+            "values": {
+              "2025-11-30": 83000,
+              "2024-11-30": 83000,
+              "2023-11-30": 74000,
+              "2022-11-30": 74000
+            }
+          },
+          {
+            "key": "operatingLeaseDueInYear4",
+            "label": "Operating Lease Due in Year 4",
+            "values": {
+              "2025-11-30": 65000,
+              "2024-11-30": 70000,
+              "2023-11-30": 74000,
+              "2022-11-30": 67000
+            }
+          },
+          {
+            "key": "operatingLeaseDueInYear5",
+            "label": "Operating Lease Due in Year 5",
+            "values": {
+              "2025-11-30": 57000,
+              "2024-11-30": 52000,
+              "2023-11-30": 62000,
+              "2022-11-30": 67000
+            }
+          },
+          {
+            "key": "operatingLeaseDueBeyond",
+            "label": "Operating Lease Due Beyond",
+            "values": {
+              "2025-11-30": 93000,
+              "2024-11-30": 90000,
+              "2023-11-30": 111000,
+              "2022-11-30": 167000
+            }
+          },
+          {
+            "key": "operatingLeaseInterestsChargesAndOtherAdjustments",
+            "label": "Operating Lease - Interests Charges and Other Adjustments",
+            "values": {
+              "2025-11-30": -47000,
+              "2024-11-30": -35000,
+              "2023-11-30": -38000,
+              "2022-11-30": -44000
+            }
+          }
+        ]
+      },
+      {
+        "key": "totalDebt",
+        "label": "Total Debt",
+        "values": {
+          "2025-11-30": 6648000,
+          "2024-11-30": 6056000,
+          "2023-11-30": 4080000,
+          "2022-11-30": 4633000
+        }
+      },
+      {
+        "key": "netDebt",
+        "label": "Net Debt",
+        "values": {
+          "2025-11-30": 53000,
+          "2024-11-30": -1830000,
+          "2023-11-30": -3762000,
+          "2022-11-30": -1463000
+        }
+      },
+      {
+        "key": "workingCapital",
+        "label": "Working Capital",
+        "values": {
+          "2025-11-30": -37000,
+          "2024-11-30": 711000,
+          "2023-11-30": 2833000,
+          "2022-11-30": 868000
+        }
+      },
+      {
+        "key": "investedCapital",
+        "label": "Invested Capital",
+        "values": {
+          "2025-11-30": 18271000,
+          "2024-11-30": 20161000,
+          "2023-11-30": 20598000,
+          "2022-11-30": 18684000
+        }
+      },
+      {
+        "key": "tangibleBookValue",
+        "label": "Tangible Book Value",
+        "values": {
+          "2025-11-30": -1729000,
+          "2024-11-30": 535000,
+          "2023-11-30": 2625000,
+          "2022-11-30": -185000
+        }
+      },
+      {
+        "key": "commonEquityBookValue",
+        "label": "Common Equity Book Value",
+        "values": {
+          "2025-11-30": 11623000,
+          "2024-11-30": 14105000,
+          "2023-11-30": 16518000,
+          "2022-11-30": 14051000
+        }
+      }
+    ]
+  },
+  "quarterly": {
+    "periods": [
+      "2026-08-31",
+      "2026-05-31",
+      "2026-02-28",
+      "2025-11-30",
+      "2025-08-31"
+    ],
+    "items": [
+      {
+        "key": "totalAssets",
+        "label": "Total Assets",
+        "values": {
+          "2026-08-31": 29981000,
+          "2026-05-31": 29933000,
+          "2026-02-28": 29704000,
+          "2025-11-30": 29496000,
+          "2025-08-31": 28754000
+        },
+        "children": [
+          {
+            "key": "totalCurrentAssets",
+            "label": "Total Current Assets",
+            "values": {
+              "2026-08-31": 9158000,
+              "2026-05-31": 9068000,
+              "2026-02-28": 10386000,
+              "2025-11-30": 10163000,
+              "2025-08-31": 9412000
+            },
+            "children": [
+              {
+                "key": "cashCashEquivalentsAndShortTermInvestments",
+                "label": "Cash, Cash Equivalents & Short Term Investments",
+                "values": {
+                  "2026-08-31": 5639000,
+                  "2026-05-31": 5626000,
+                  "2026-02-28": 6890000,
+                  "2025-11-30": 6595000,
+                  "2025-08-31": 5940000
+                },
+                "children": [
+                  {
+                    "key": "cashAndCashEquivalents",
+                    "label": "Cash And Cash Equivalents",
+                    "values": {
+                      "2026-08-31": 4359000,
+                      "2026-05-31": 4919000,
+                      "2026-02-28": 6332000,
+                      "2025-11-30": 5431000,
+                      "2025-08-31": 4982000
+                    },
+                    "children": [
+                      {
+                        "key": "cash",
+                        "label": "Cash",
+                        "values": {
+                          "2026-08-31": 809000,
+                          "2026-05-31": 766000,
+                          "2026-02-28": 646000,
+                          "2025-11-30": 711000,
+                          "2025-08-31": 940000
+                        }
+                      },
+                      {
+                        "key": "cashEquivalents",
+                        "label": "Cash Equivalents",
+                        "values": {
+                          "2026-08-31": 3550000,
+                          "2026-05-31": 4153000,
+                          "2026-02-28": 5686000,
+                          "2025-11-30": 4720000,
+                          "2025-08-31": 4042000
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "key": "shortTermInvestments",
+                    "label": "Short Term Investments",
+                    "values": {
+                      "2026-08-31": 1280000,
+                      "2026-05-31": 707000,
+                      "2026-02-28": 558000,
+                      "2025-11-30": 1164000,
+                      "2025-08-31": 958000
+                    },
+                    "children": [
+                      {
+                        "key": "otherShortTermInvestments",
+                        "label": "Other Short Term Investments",
+                        "values": {
+                          "2026-08-31": 1280000,
+                          "2026-05-31": 707000,
+                          "2026-02-28": 558000,
+                          "2025-11-30": 1164000,
+                          "2025-08-31": 958000
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "tradeAndOtherReceivablesCurrent",
+                "label": "Trade and Other Receivables, Current",
+                "values": {
+                  "2026-08-31": 2081000,
+                  "2026-05-31": 1993000,
+                  "2026-02-28": 2092000,
+                  "2025-11-30": 2344000,
+                  "2025-08-31": 2093000
+                },
+                "children": [
+                  {
+                    "key": "tradeAccountsReceivableCurrent",
+                    "label": "Trade/Accounts Receivable, Current",
+                    "values": {
+                      "2026-08-31": 2081000,
+                      "2026-05-31": 1993000,
+                      "2026-02-28": 2092000,
+                      "2025-11-30": 2344000,
+                      "2025-08-31": 2093000
+                    },
+                    "children": [
+                      {
+                        "key": "grossTradeAccountsReceivableCurrent",
+                        "label": "Gross Trade Accounts Receivable, Current",
+                        "values": {
+                          "2026-08-31": 2093000,
+                          "2026-05-31": 2007000,
+                          "2026-02-28": 2104000,
+                          "2025-11-30": 2357000,
+                          "2025-08-31": 2107000
+                        }
+                      },
+                      {
+                        "key": "allowanceAdjustmentsForTradeAccountsReceivableCurrent",
+                        "label": "Allowance Adjustments for Trade Accounts Receivable, Current",
+                        "values": {
+                          "2026-08-31": -12000,
+                          "2026-05-31": -14000,
+                          "2026-02-28": -12000,
+                          "2025-11-30": -13000,
+                          "2025-08-31": -14000
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "otherCurrentAssets",
+                "label": "Other Current Assets",
+                "values": {
+                  "2026-08-31": 1438000,
+                  "2026-05-31": 1449000,
+                  "2026-02-28": 1404000,
+                  "2025-11-30": 1224000,
+                  "2025-08-31": 1379000
+                }
+              }
+            ]
+          },
+          {
+            "key": "totalNonCurrentAssets",
+            "label": "Total non-current assets",
+            "values": {
+              "2026-08-31": 20823000,
+              "2026-05-31": 20865000,
+              "2026-02-28": 19318000,
+              "2025-11-30": 19333000,
+              "2025-08-31": 19342000
+            },
+            "children": [
+              {
+                "key": "netPropertyPlantAndEquipment",
+                "label": "Net Property, Plant and Equipment",
+                "values": {
+                  "2026-08-31": 2156000,
+                  "2026-05-31": 2169000,
+                  "2026-02-28": 2157000,
+                  "2025-11-30": 2185000,
+                  "2025-08-31": 2215000
+                },
+                "children": [
+                  {
+                    "key": "grossPropertyPlantAndEquipment",
+                    "label": "Gross Property, Plant and Equipment",
+                    "values": {
+                      "2026-08-31": 2156000,
+                      "2026-05-31": 2169000,
+                      "2026-02-28": 2157000,
+                      "2025-11-30": 3913000,
+                      "2025-08-31": 2215000
+                    },
+                    "children": [
+                      {
+                        "key": "properties",
+                        "label": "Properties",
+                        "values": {
+                          "2026-08-31": null,
+                          "2026-05-31": null,
+                          "2026-02-28": null,
+                          "2025-11-30": 2057000,
+                          "2025-08-31": null
+                        },
+                        "children": [
+                          {
+                            "key": "landAndImprovements",
+                            "label": "Land And Improvements",
+                            "values": {
+                              "2026-08-31": null,
+                              "2026-05-31": null,
+                              "2026-02-28": null,
+                              "2025-11-30": 161000,
+                              "2025-08-31": null
+                            }
+                          },
+                          {
+                            "key": "buildingsAndImprovements",
+                            "label": "Buildings And Improvements",
+                            "values": {
+                              "2026-08-31": null,
+                              "2026-05-31": null,
+                              "2026-02-28": null,
+                              "2025-11-30": 1646000,
+                              "2025-08-31": null
+                            }
+                          },
+                          {
+                            "key": "leaseholdAndImprovements",
+                            "label": "Leasehold and Improvements",
+                            "values": {
+                              "2026-08-31": null,
+                              "2026-05-31": null,
+                              "2026-02-28": null,
+                              "2025-11-30": 250000,
+                              "2025-08-31": null
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "key": "machineryFurnitureAndEquipment",
+                        "label": "Machinery Furniture and Equipment",
+                        "values": {
+                          "2026-08-31": null,
+                          "2026-05-31": null,
+                          "2026-02-28": null,
+                          "2025-11-30": 1507000,
+                          "2025-08-31": null
+                        },
+                        "children": [
+                          {
+                            "key": "furnitureFixturesAndOfficeEquipment",
+                            "label": "Furniture Fixtures and Office Equipment",
+                            "values": {
+                              "2026-08-31": null,
+                              "2026-05-31": null,
+                              "2026-02-28": null,
+                              "2025-11-30": 1507000,
+                              "2025-08-31": null
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "key": "constructionInProgressAndAdvancePayments",
+                        "label": "Construction in Progress and Advance Payments",
+                        "values": {
+                          "2026-08-31": null,
+                          "2026-05-31": null,
+                          "2026-02-28": null,
+                          "2025-11-30": 37000,
+                          "2025-08-31": null
+                        }
+                      },
+                      {
+                        "key": "leasedPropertyPlantAndEquipment",
+                        "label": "Leased Property Plant and Equipment",
+                        "values": {
+                          "2026-08-31": 286000,
+                          "2026-05-31": 299000,
+                          "2026-02-28": 305000,
+                          "2025-11-30": 312000,
+                          "2025-08-31": 307000
+                        }
+                      },
+                      {
+                        "key": "otherPropertyPlantAndEquipment",
+                        "label": "Other Property Plant and Equipment",
+                        "values": {
+                          "2026-08-31": 1870000,
+                          "2026-05-31": 1870000,
+                          "2026-02-28": 1852000,
+                          "2025-11-30": null,
+                          "2025-08-31": 1908000
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "key": "accumulatedDepreciationAndImpairment",
+                    "label": "Accumulated Depreciation and Impairment",
+                    "values": {
+                      "2026-08-31": null,
+                      "2026-05-31": null,
+                      "2026-02-28": null,
+                      "2025-11-30": -1728000,
+                      "2025-08-31": null
+                    },
+                    "children": [
+                      {
+                        "key": "accumulatedDepreciation",
+                        "label": "Accumulated Depreciation",
+                        "values": {
+                          "2026-08-31": null,
+                          "2026-05-31": null,
+                          "2026-02-28": null,
+                          "2025-11-30": -1728000,
+                          "2025-08-31": null
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "netIntangibleAssets",
+                "label": "Net Intangible Assets",
+                "values": {
+                  "2026-08-31": 14993000,
+                  "2026-05-31": 15053000,
+                  "2026-02-28": 13323000,
+                  "2025-11-30": 13352000,
+                  "2025-08-31": 13417000
+                },
+                "children": [
+                  {
+                    "key": "grossGoodwillAndOtherIntangibleAssets",
+                    "label": "Gross Goodwill and Other Intangible Assets",
+                    "values": {
+                      "2026-08-31": 16139000,
+                      "2026-05-31": 16131000,
+                      "2026-02-28": 14351000,
+                      "2025-11-30": 15378000,
+                      "2025-08-31": 15382000
+                    },
+                    "children": [
+                      {
+                        "key": "goodwill",
+                        "label": "Goodwill",
+                        "values": {
+                          "2026-08-31": 14037000,
+                          "2026-05-31": 14041000,
+                          "2026-02-28": 12869000,
+                          "2025-11-30": 12857000,
+                          "2025-08-31": 12862000
+                        }
+                      },
+                      {
+                        "key": "intangiblesOtherThanGoodwill",
+                        "label": "Intangibles other than Goodwill",
+                        "values": {
+                          "2026-08-31": 2102000,
+                          "2026-05-31": 2090000,
+                          "2026-02-28": 1482000,
+                          "2025-11-30": 2521000,
+                          "2025-08-31": 2520000
+                        },
+                        "children": [
+                          {
+                            "key": "trademarksAndPatents",
+                            "label": "Trademarks and Patents",
+                            "values": {
+                              "2026-08-31": 402000,
+                              "2026-05-31": 402000,
+                              "2026-02-28": 342000,
+                              "2025-11-30": 372000,
+                              "2025-08-31": 372000
+                            }
+                          },
+                          {
+                            "key": "softwareAndTechnology",
+                            "label": "Software and Technology",
+                            "values": {
+                              "2026-08-31": 490000,
+                              "2026-05-31": 490000,
+                              "2026-02-28": 75000,
+                              "2025-11-30": 881000,
+                              "2025-08-31": 881000
+                            }
+                          },
+                          {
+                            "key": "customerRelationships",
+                            "label": "Customer Relationships",
+                            "values": {
+                              "2026-08-31": 1117000,
+                              "2026-05-31": 1117000,
+                              "2026-02-28": 1010000,
+                              "2025-11-30": 1208000,
+                              "2025-08-31": 1208000
+                            }
+                          },
+                          {
+                            "key": "otherIntangibleAssets",
+                            "label": "Other Intangible Assets",
+                            "values": {
+                              "2026-08-31": 93000,
+                              "2026-05-31": 81000,
+                              "2026-02-28": 55000,
+                              "2025-11-30": 60000,
+                              "2025-08-31": 59000
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "accumulatedAmortizationAndImpairment",
+                    "label": "Accumulated Amortization and Impairment",
+                    "values": {
+                      "2026-08-31": -1146000,
+                      "2026-05-31": -1078000,
+                      "2026-02-28": -1028000,
+                      "2025-11-30": -2026000,
+                      "2025-08-31": -1965000
+                    },
+                    "children": [
+                      {
+                        "key": "accumulatedAmortizationOfIntangibleAssets",
+                        "label": "Accumulated Amortization of Intangible Assets",
+                        "values": {
+                          "2026-08-31": -1146000,
+                          "2026-05-31": -1078000,
+                          "2026-02-28": -1028000,
+                          "2025-11-30": -2026000,
+                          "2025-08-31": -1965000
+                        },
+                        "children": [
+                          {
+                            "key": "accumulatedAmortizationOfIntangiblesOtherThanGoodwill",
+                            "label": "Accumulated Amortization of Intangibles Other Than Goodwill",
+                            "values": {
+                              "2026-08-31": -1146000,
+                              "2026-05-31": -1078000,
+                              "2026-02-28": -1028000,
+                              "2025-11-30": -2026000,
+                              "2025-08-31": -1965000
+                            },
+                            "children": [
+                              {
+                                "key": "accumulatedAmortizationOfTrademarksAndPatents",
+                                "label": "Accumulated Amortization of Trademarks and Patents",
+                                "values": {
+                                  "2026-08-31": -302000,
+                                  "2026-05-31": -291000,
+                                  "2026-02-28": -280000,
+                                  "2025-11-30": -301000,
+                                  "2025-08-31": -290000
+                                }
+                              },
+                              {
+                                "key": "accumulatedAmortizationOfSoftwareAndTechnology",
+                                "label": "Accumulated Amortization of Software and Technology",
+                                "values": {
+                                  "2026-08-31": -79000,
+                                  "2026-05-31": -60000,
+                                  "2026-02-28": -51000,
+                                  "2025-11-30": -853000,
+                                  "2025-08-31": -830000
+                                }
+                              },
+                              {
+                                "key": "accumulatedAmortizationOfCustomerRelationships",
+                                "label": "Accumulated Amortization of Customer Relationships",
+                                "values": {
+                                  "2026-08-31": -739000,
+                                  "2026-05-31": -711000,
+                                  "2026-02-28": -685000,
+                                  "2025-11-30": -857000,
+                                  "2025-08-31": -832000
+                                }
+                              },
+                              {
+                                "key": "accumulatedAmortizationOfOtherIntangibleAssets",
+                                "label": "Accumulated Amortization of Other Intangible Assets",
+                                "values": {
+                                  "2026-08-31": -26000,
+                                  "2026-05-31": -16000,
+                                  "2026-02-28": -12000,
+                                  "2025-11-30": -15000,
+                                  "2025-08-31": -13000
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "deferredTaxAssetsNonCurrent",
+                "label": "Deferred Tax Assets, Non-Current",
+                "values": {
+                  "2026-08-31": 1928000,
+                  "2026-05-31": 1998000,
+                  "2026-02-28": 2138000,
+                  "2025-11-30": 2186000,
+                  "2025-08-31": 2092000
+                }
+              },
+              {
+                "key": "otherNonCurrentAssets",
+                "label": "Other Non Current Assets",
+                "values": {
+                  "2026-08-31": 1746000,
+                  "2026-05-31": 1645000,
+                  "2026-02-28": 1700000,
+                  "2025-11-30": 1610000,
+                  "2025-08-31": 1618000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "totalLiabilities",
+        "label": "Total Liabilities",
+        "values": {
+          "2026-08-31": 18217000,
+          "2026-05-31": 18415000,
+          "2026-02-28": 18271000,
+          "2025-11-30": 17873000,
+          "2025-08-31": 16984000
+        },
+        "children": [
+          {
+            "key": "totalCurrentLiabilities",
+            "label": "Total Current Liabilities",
+            "values": {
+              "2026-08-31": 11888000,
+              "2026-05-31": 12078000,
+              "2026-02-28": 11390000,
+              "2025-11-30": 10200000,
+              "2025-08-31": 9239000
+            },
+            "children": [
+              {
+                "key": "payablesAndAccruedExpensesCurrent",
+                "label": "Payables and Accrued Expenses, Current",
+                "values": {
+                  "2026-08-31": 1046000,
+                  "2026-05-31": 947000,
+                  "2026-02-28": 1351000,
+                  "2025-11-30": 1022000,
+                  "2025-08-31": 805000
+                },
+                "children": [
+                  {
+                    "key": "tradeAndOtherPayablesCurrent",
+                    "label": "Trade and Other Payables, Current",
+                    "values": {
+                      "2026-08-31": 819000,
+                      "2026-05-31": 725000,
+                      "2026-02-28": 1172000,
+                      "2025-11-30": 825000,
+                      "2025-08-31": 614000
+                    },
+                    "children": [
+                      {
+                        "key": "tradeAccountsPayableCurrent",
+                        "label": "Trade/Accounts Payable, Current",
+                        "values": {
+                          "2026-08-31": 529000,
+                          "2026-05-31": 499000,
+                          "2026-02-28": 419000,
+                          "2025-11-30": 417000,
+                          "2025-08-31": 337000
+                        }
+                      },
+                      {
+                        "key": "taxesPayableCurrent",
+                        "label": "Taxes Payable, Current",
+                        "values": {
+                          "2026-08-31": 290000,
+                          "2026-05-31": 226000,
+                          "2026-02-28": 753000,
+                          "2025-11-30": 408000,
+                          "2025-08-31": 277000
+                        },
+                        "children": [
+                          {
+                            "key": "incomeTaxPayableCurrent",
+                            "label": "Income Tax Payable, Current",
+                            "values": {
+                              "2026-08-31": 63000,
+                              "2026-05-31": 38000,
+                              "2026-02-28": 506000,
+                              "2025-11-30": 153000,
+                              "2025-08-31": 154000
+                            }
+                          },
+                          {
+                            "key": "otherTaxPayableCurrent",
+                            "label": "Other Tax Payable, Current",
+                            "values": {
+                              "2026-08-31": 227000,
+                              "2026-05-31": 188000,
+                              "2026-02-28": 247000,
+                              "2025-11-30": 255000,
+                              "2025-08-31": 123000
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "accruedExpensesCurrent",
+                    "label": "Accrued Expenses, Current",
+                    "values": {
+                      "2026-08-31": 227000,
+                      "2026-05-31": 222000,
+                      "2026-02-28": 179000,
+                      "2025-11-30": 197000,
+                      "2025-08-31": 191000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "financialLiabilitiesCurrent",
+                "label": "Financial Liabilities, Current",
+                "values": {
+                  "2026-08-31": 1784000,
+                  "2026-05-31": 2066000,
+                  "2026-02-28": 1154000,
+                  "2025-11-30": 280000,
+                  "2025-08-31": 332000
+                },
+                "children": [
+                  {
+                    "key": "currentDebtAndCapitalLeaseObligation",
+                    "label": "Current Debt And Capital Lease Obligation",
+                    "values": {
+                      "2026-08-31": 1686000,
+                      "2026-05-31": 1934000,
+                      "2026-02-28": 933000,
+                      "2025-11-30": 77000,
+                      "2025-08-31": 74000
+                    },
+                    "children": [
+                      {
+                        "key": "currentPortionOfLongTermDebtAndCapitalLease",
+                        "label": "Current Portion of Long-Term Debt and Capital Lease",
+                        "values": {
+                          "2026-08-31": 1686000,
+                          "2026-05-31": 1934000,
+                          "2026-02-28": 933000,
+                          "2025-11-30": 77000,
+                          "2025-08-31": 74000
+                        },
+                        "children": [
+                          {
+                            "key": "currentPortionOfLongTermDebt",
+                            "label": "Current Portion of Long-Term Debt",
+                            "values": {
+                              "2026-08-31": 1597000,
+                              "2026-05-31": 1843000,
+                              "2026-02-28": 849000,
+                              "2025-11-30": 0,
+                              "2025-08-31": 0
+                            },
+                            "children": [
+                              {
+                                "key": "otherCurrentPortionOfLongTermDebt",
+                                "label": "Other Current Portion of Long-Term Debt",
+                                "values": {
+                                  "2026-08-31": 1597000,
+                                  "2026-05-31": 1843000,
+                                  "2026-02-28": 849000,
+                                  "2025-11-30": 0,
+                                  "2025-08-31": 0
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "key": "capitalLeaseObligationsCurrent",
+                            "label": "Capital Lease Obligations, Current",
+                            "values": {
+                              "2026-08-31": 89000,
+                              "2026-05-31": 91000,
+                              "2026-02-28": 84000,
+                              "2025-11-30": 77000,
+                              "2025-08-31": 74000
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "derivativeAndHedgingLiabilitiesCurrent",
+                    "label": "Derivative and Hedging Liabilities, Current",
+                    "values": {
+                      "2026-08-31": 98000,
+                      "2026-05-31": 132000,
+                      "2026-02-28": 221000,
+                      "2025-11-30": 203000,
+                      "2025-08-31": 258000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "provisionsCurrent",
+                "label": "Provisions, Current",
+                "values": {
+                  "2026-08-31": 1308000,
+                  "2026-05-31": 1345000,
+                  "2026-02-28": 1011000,
+                  "2025-11-30": 1482000,
+                  "2025-08-31": 1198000
+                },
+                "children": [
+                  {
+                    "key": "provisionForEmployeeEntitlementsCurrent",
+                    "label": "Provision for Employee Entitlements, Current",
+                    "values": {
+                      "2026-08-31": 1170000,
+                      "2026-05-31": 1223000,
+                      "2026-02-28": 891000,
+                      "2025-11-30": 1345000,
+                      "2025-08-31": 1074000
+                    }
+                  },
+                  {
+                    "key": "otherProvisionsCurrent",
+                    "label": "Other Provisions, Current",
+                    "values": {
+                      "2026-08-31": 138000,
+                      "2026-05-31": 122000,
+                      "2026-02-28": 120000,
+                      "2025-11-30": 137000,
+                      "2025-08-31": 124000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "deferredLiabilitiesCurrent",
+                "label": "Deferred Liabilities, Current",
+                "values": {
+                  "2026-08-31": 7094000,
+                  "2026-05-31": 7152000,
+                  "2026-02-28": 7275000,
+                  "2025-11-30": 6905000,
+                  "2025-08-31": 6385000
+                },
+                "children": [
+                  {
+                    "key": "deferredIncomeCustomerAdvancesBillingsInExcessOfCostCurrent",
+                    "label": "Deferred Income Customer Advances Billings in Excess of Cost, Current",
+                    "values": {
+                      "2026-08-31": 7094000,
+                      "2026-05-31": 7152000,
+                      "2026-02-28": 7275000,
+                      "2025-11-30": 6905000,
+                      "2025-08-31": 6385000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "otherCurrentLiabilities",
+                "label": "Other Current Liabilities",
+                "values": {
+                  "2026-08-31": 656000,
+                  "2026-05-31": 568000,
+                  "2026-02-28": 599000,
+                  "2025-11-30": 511000,
+                  "2025-08-31": 519000
+                }
+              }
+            ]
+          },
+          {
+            "key": "totalNonCurrentLiabilities",
+            "label": "Total Non-Current Liabilities",
+            "values": {
+              "2026-08-31": 6329000,
+              "2026-05-31": 6337000,
+              "2026-02-28": 6881000,
+              "2025-11-30": 7673000,
+              "2025-08-31": 7745000
+            },
+            "children": [
+              {
+                "key": "financialLiabilitiesNonCurrent",
+                "label": "Financial Liabilities, Non-Current",
+                "values": {
+                  "2026-08-31": 5076000,
+                  "2026-05-31": 5131000,
+                  "2026-02-28": 5723000,
+                  "2025-11-30": 6571000,
+                  "2025-08-31": 6562000
+                },
+                "children": [
+                  {
+                    "key": "longTermDebtAndCapitalLeaseObligation",
+                    "label": "Long Term Debt And Capital Lease Obligation",
+                    "values": {
+                      "2026-08-31": 5076000,
+                      "2026-05-31": 5131000,
+                      "2026-02-28": 5723000,
+                      "2025-11-30": 6571000,
+                      "2025-08-31": 6562000
+                    },
+                    "children": [
+                      {
+                        "key": "longTermDebt",
+                        "label": "Long Term Debt",
+                        "values": {
+                          "2026-08-31": 4766000,
+                          "2026-05-31": 4802000,
+                          "2026-02-28": 5379000,
+                          "2025-11-30": 6210000,
+                          "2025-08-31": 6200000
+                        },
+                        "children": [
+                          {
+                            "key": "notesPayablesNonCurrent",
+                            "label": "Notes Payables, Non-Current",
+                            "values": {
+                              "2026-08-31": 4766000,
+                              "2026-05-31": 4802000,
+                              "2026-02-28": 5379000,
+                              "2025-11-30": 6210000,
+                              "2025-08-31": 6200000
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "key": "capitalLeaseObligationsNonCurrent",
+                        "label": "Capital Lease Obligations, Non-Current",
+                        "values": {
+                          "2026-08-31": 310000,
+                          "2026-05-31": 329000,
+                          "2026-02-28": 344000,
+                          "2025-11-30": 361000,
+                          "2025-08-31": 362000
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "deferredLiabilitiesNonCurrent",
+                "label": "Deferred Liabilities, Non-Current",
+                "values": {
+                  "2026-08-31": 110000,
+                  "2026-05-31": 98000,
+                  "2026-02-28": 95000,
+                  "2025-11-30": 125000,
+                  "2025-08-31": 149000
+                },
+                "children": [
+                  {
+                    "key": "deferredIncomeCustomerAdvancesBillingsInExcessOfCostNonCurrent",
+                    "label": "Deferred Income Customer Advances Billings in Excess of Cost, Non-Current",
+                    "values": {
+                      "2026-08-31": 110000,
+                      "2026-05-31": 98000,
+                      "2026-02-28": 95000,
+                      "2025-11-30": 125000,
+                      "2025-08-31": 149000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "payablesAndAccruedExpensesNonCurrent",
+                "label": "Payables and Accrued Expenses, Non-Current",
+                "values": {
+                  "2026-08-31": 567000,
+                  "2026-05-31": 536000,
+                  "2026-02-28": 487000,
+                  "2025-11-30": 469000,
+                  "2025-08-31": 502000
+                },
+                "children": [
+                  {
+                    "key": "tradeAndOtherPayablesNonCurrent",
+                    "label": "Trade and Other Payables, Non-Current",
+                    "values": {
+                      "2026-08-31": 567000,
+                      "2026-05-31": 536000,
+                      "2026-02-28": 487000,
+                      "2025-11-30": 469000,
+                      "2025-08-31": 502000
+                    },
+                    "children": [
+                      {
+                        "key": "taxesPayableNonCurrent",
+                        "label": "Taxes Payable, Non-Current",
+                        "values": {
+                          "2026-08-31": 567000,
+                          "2026-05-31": 536000,
+                          "2026-02-28": 487000,
+                          "2025-11-30": 469000,
+                          "2025-08-31": 502000
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "key": "otherNonCurrentLiabilities",
+                "label": "Other Non Current Liabilities",
+                "values": {
+                  "2026-08-31": 576000,
+                  "2026-05-31": 572000,
+                  "2026-02-28": 576000,
+                  "2025-11-30": 508000,
+                  "2025-08-31": 532000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "totalEquity",
+        "label": "Total Equity",
+        "values": {
+          "2026-08-31": 11764000,
+          "2026-05-31": 11518000,
+          "2026-02-28": 11433000,
+          "2025-11-30": 11623000,
+          "2025-08-31": 11770000
+        },
+        "children": [
+          {
+            "key": "equityAttributableToParentStockholders",
+            "label": "Equity Attributable to Parent Stockholders",
+            "values": {
+              "2026-08-31": 11764000,
+              "2026-05-31": 11518000,
+              "2026-02-28": 11433000,
+              "2025-11-30": 11623000,
+              "2025-08-31": 11770000
+            },
+            "children": [
+              {
+                "key": "paidInCapital",
+                "label": "Paid in Capital",
+                "values": {
+                  "2026-08-31": -38627000,
+                  "2026-05-31": -37002000,
+                  "2026-02-28": -35442000,
+                  "2025-11-30": -33486000,
+                  "2025-08-31": -31405000
+                },
+                "children": [
+                  {
+                    "key": "capitalStock",
+                    "label": "Capital Stock",
+                    "values": {
+                      "2026-08-31": 16992000,
+                      "2026-05-31": 16416000,
+                      "2026-02-28": 15870000,
+                      "2025-11-30": 15361000,
+                      "2025-08-31": 14968000
+                    },
+                    "children": [
+                      {
+                        "key": "commonStock",
+                        "label": "Common Stock",
+                        "values": {
+                          "2026-08-31": 0,
+                          "2026-05-31": 0,
+                          "2026-02-28": 0,
+                          "2025-11-30": 0,
+                          "2025-08-31": 0
+                        }
+                      },
+                      {
+                        "key": "preferredStock",
+                        "label": "Preferred Stock",
+                        "values": {
+                          "2026-08-31": 0,
+                          "2026-05-31": 0,
+                          "2026-02-28": 0,
+                          "2025-11-30": 0,
+                          "2025-08-31": 0
+                        }
+                      },
+                      {
+                        "key": "additionalPaidInCapitalSharePremium",
+                        "label": "Additional Paid in Capital/Share Premium",
+                        "values": {
+                          "2026-08-31": 16992000,
+                          "2026-05-31": 16416000,
+                          "2026-02-28": 15870000,
+                          "2025-11-30": 15361000,
+                          "2025-08-31": 14968000
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "key": "treasuryStock",
+                    "label": "Treasury Stock",
+                    "values": {
+                      "2026-08-31": -55619000,
+                      "2026-05-31": -53418000,
+                      "2026-02-28": -51312000,
+                      "2025-11-30": -48847000,
+                      "2025-08-31": -46373000
+                    }
+                  }
+                ]
+              },
+              {
+                "key": "retainedEarningsAccumulatedDeficit",
+                "label": "Retained Earnings/Accumulated Deficit",
+                "values": {
+                  "2026-08-31": 50594000,
+                  "2026-05-31": 48767000,
+                  "2026-02-28": 47170000,
+                  "2025-11-30": 45354000,
+                  "2025-08-31": 43516000
+                }
+              },
+              {
+                "key": "reservesAccumulatedComprehensiveIncomeLosses",
+                "label": "Reserves/Accumulated Comprehensive Income/Losses",
+                "values": {
+                  "2026-08-31": -203000,
+                  "2026-05-31": -247000,
+                  "2026-02-28": -295000,
+                  "2025-11-30": -245000,
+                  "2025-08-31": -341000
+                },
+                "children": [
+                  {
+                    "key": "otherReservesAccumulatedComprehensiveIncome",
+                    "label": "Other Reserves Accumulated Comprehensive Income",
+                    "values": {
+                      "2026-08-31": -203000,
+                      "2026-05-31": -247000,
+                      "2026-02-28": -295000,
+                      "2025-11-30": -245000,
+                      "2025-08-31": -341000
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "balanceSheetSupplemental",
+        "label": "Balance Sheet, Supplemental",
+        "values": null,
+        "children": [
+          {
+            "key": "totalLiabilitiesAsReportedSupplemental",
+            "label": "Total Liabilities as Reported, Supplemental",
+            "values": {
+              "2026-08-31": 18217000,
+              "2026-05-31": 18415000,
+              "2026-02-28": 18271000,
+              "2025-11-30": 17873000,
+              "2025-08-31": 16984000
+            }
+          },
+          {
+            "key": "totalEquityAsReportedSupplemental",
+            "label": "Total Equity as Reported, Supplemental",
+            "values": {
+              "2026-08-31": 11764000,
+              "2026-05-31": 11518000,
+              "2026-02-28": 11433000,
+              "2025-11-30": 11623000,
+              "2025-08-31": 11770000
+            }
+          },
+          {
+            "key": "ordinarySharesNumber",
+            "label": "Ordinary Shares Number",
+            "values": {
+              "2026-08-31": 391000,
+              "2026-05-31": 399000,
+              "2026-02-28": 406000,
+              "2025-11-30": 413000,
+              "2025-08-31": 420000
+            },
+            "children": [
+              {
+                "key": "commonSharesOutstanding",
+                "label": "Common Shares Outstanding",
+                "values": {
+                  "2026-08-31": 391000,
+                  "2026-05-31": 399000,
+                  "2026-02-28": 406000,
+                  "2025-11-30": 413000,
+                  "2025-08-31": 420000
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "operatingLeaseObligationMaturityScheduleTotal",
+        "label": "Operating Lease Obligation Maturity Schedule Total",
+        "values": {
+          "2026-08-31": null,
+          "2026-05-31": null,
+          "2026-02-28": null,
+          "2025-11-30": 438000,
+          "2025-08-31": null
+        },
+        "children": [
+          {
+            "key": "operatingLeaseDueInYear1",
+            "label": "Operating Lease Due in Year 1",
+            "values": {
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": 89000,
+              "2025-08-31": null
+            }
+          },
+          {
+            "key": "operatingLeaseDueInYear2",
+            "label": "Operating Lease Due in Year 2",
+            "values": {
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": 98000,
+              "2025-08-31": null
+            }
+          },
+          {
+            "key": "operatingLeaseDueInYear3",
+            "label": "Operating Lease Due in Year 3",
+            "values": {
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": 83000,
+              "2025-08-31": null
+            }
+          },
+          {
+            "key": "operatingLeaseDueInYear4",
+            "label": "Operating Lease Due in Year 4",
+            "values": {
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": 65000,
+              "2025-08-31": null
+            }
+          },
+          {
+            "key": "operatingLeaseDueInYear5",
+            "label": "Operating Lease Due in Year 5",
+            "values": {
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": 57000,
+              "2025-08-31": null
+            }
+          },
+          {
+            "key": "operatingLeaseDueBeyond",
+            "label": "Operating Lease Due Beyond",
+            "values": {
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": 93000,
+              "2025-08-31": null
+            }
+          },
+          {
+            "key": "operatingLeaseInterestsChargesAndOtherAdjustments",
+            "label": "Operating Lease - Interests Charges and Other Adjustments",
+            "values": {
+              "2026-08-31": null,
+              "2026-05-31": null,
+              "2026-02-28": null,
+              "2025-11-30": -47000,
+              "2025-08-31": null
+            }
+          }
+        ]
+      },
+      {
+        "key": "totalDebt",
+        "label": "Total Debt",
+        "values": {
+          "2026-08-31": 6762000,
+          "2026-05-31": 7065000,
+          "2026-02-28": 6656000,
+          "2025-11-30": 6648000,
+          "2025-08-31": 6636000
+        }
+      },
+      {
+        "key": "netDebt",
+        "label": "Net Debt",
+        "values": {
+          "2026-08-31": 1123000,
+          "2026-05-31": 1439000,
+          "2026-02-28": -234000,
+          "2025-11-30": 53000,
+          "2025-08-31": 696000
+        }
+      },
+      {
+        "key": "workingCapital",
+        "label": "Working Capital",
+        "values": {
+          "2026-08-31": -2730000,
+          "2026-05-31": -3010000,
+          "2026-02-28": -1004000,
+          "2025-11-30": -37000,
+          "2025-08-31": 173000
+        }
+      },
+      {
+        "key": "investedCapital",
+        "label": "Invested Capital",
+        "values": {
+          "2026-08-31": 18526000,
+          "2026-05-31": 18583000,
+          "2026-02-28": 18089000,
+          "2025-11-30": 18271000,
+          "2025-08-31": 18406000
+        }
+      },
+      {
+        "key": "tangibleBookValue",
+        "label": "Tangible Book Value",
+        "values": {
+          "2026-08-31": -3229000,
+          "2026-05-31": -3535000,
+          "2026-02-28": -1890000,
+          "2025-11-30": -1729000,
+          "2025-08-31": -1647000
+        }
+      },
+      {
+        "key": "commonEquityBookValue",
+        "label": "Common Equity Book Value",
+        "values": {
+          "2026-08-31": 11764000,
+          "2026-05-31": 11518000,
+          "2026-02-28": 11433000,
+          "2025-11-30": 11623000,
+          "2025-08-31": 11770000
+        }
+      }
+    ]
+  }
+}
