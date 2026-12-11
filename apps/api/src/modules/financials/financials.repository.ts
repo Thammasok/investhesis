@@ -32,7 +32,7 @@ export type PeriodRow = {
 
 export type ValueRow = { periodId: string; lineItemId: string; value: string; source: ValueSource }
 
-export type PeriodChanges = Partial<Pick<PeriodRow, 'periodEnd' | 'currency' | 'fiscalLabel'>> & { updatedAt: Date }
+export type PeriodChanges = Partial<Pick<PeriodRow, 'periodEnd' | 'currency' | 'fiscalLabel' | 'sourceNote' | 'retrievedAt'>> & { updatedAt: Date }
 
 const itemColumns = {
   id: financialLineItems.id,
@@ -70,6 +70,15 @@ export async function findStockCurrency(db: DbOrTx, userId: string, stockId: str
   return row?.currency as FinancialCurrency | undefined
 }
 
+/** The stock's ticker and trading currency, or undefined when the stock is not the user's. */
+export async function findStockHead(db: DbOrTx, userId: string, stockId: string): Promise<{ ticker: string; currency: FinancialCurrency } | undefined> {
+  const [row] = await db
+    .select({ ticker: stocks.ticker, currency: stocks.currency })
+    .from(stocks)
+    .where(and(eq(stocks.id, stockId), eq(stocks.userId, userId)))
+  return row ? { ticker: row.ticker, currency: row.currency as FinancialCurrency } : undefined
+}
+
 export function listItems(db: DbOrTx, userId: string, stockId: string, statement?: Statement): Promise<ItemRow[]> {
   return db
     .select(itemColumns)
@@ -89,6 +98,18 @@ export async function insertItems(db: DbOrTx, userId: string, stockId: string, r
     .insert(financialLineItems)
     .values(rows.map((r) => ({ ...r, userId, stockId })))
     .returning(itemColumns)
+}
+
+export async function updateItem(
+  db: DbOrTx,
+  userId: string,
+  id: string,
+  changes: { label: string; parentKey: string | null; position: number },
+): Promise<void> {
+  await db
+    .update(financialLineItems)
+    .set(changes)
+    .where(and(eq(financialLineItems.userId, userId), eq(financialLineItems.id, id)))
 }
 
 export function listPeriods(db: DbOrTx, userId: string, stockId: string): Promise<PeriodRow[]> {

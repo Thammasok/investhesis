@@ -5,19 +5,9 @@ import { FINANCIAL_CURRENCIES, FREQUENCIES, LINE_ITEM_KINDS, STATEMENTS, VALUE_S
 import type { Db } from '../../db/client.ts'
 import { AppError } from '../../lib/app-error.ts'
 import { requireIdentity } from '../../plugins/authenticate.ts'
+import { ProblemOut } from './problem.ts'
+import { financialsImportRoutes } from './financials-import.routes.ts'
 import * as service from './financials.service.ts'
-
-const ProblemOut = z.object({
-  type: z.string(),
-  title: z.string(),
-  status: z.number().int(),
-  code: z.string(),
-  detail: z.string().optional(),
-  errors: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
-  existingId: z.string().optional(),
-  limit: z.number().int().optional(),
-  requestId: z.string().optional(),
-})
 
 const PeriodOut = z.object({
   id: z.uuid(),
@@ -74,6 +64,8 @@ export const financialsRoutes: FastifyPluginAsync<{ db: Db | undefined; now: () 
     if (!db) throw new AppError({ status: 503, code: 'db_unavailable' })
     return db
   }
+
+  await app.register(financialsImportRoutes, { db, now, repo: rp })
 
   r.get('/stocks/:stockId/financials', { schema: { tags, params: StockParams, response: { 200: ReadOut, 400: E[400], 401: E[401], 404: E[404] } } }, async (req) =>
     service.read(need(), requireIdentity(req).userId, req.params.stockId, rp),
