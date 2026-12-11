@@ -152,7 +152,8 @@
     "pc-*",
     "dt-*",
     "pw-*",
-    "pt-*"
+    "pt-*",
+    "pwl-*"
   ],
   "apps/api/src/modules/portfolios/": [
     "pf-portfolios*",

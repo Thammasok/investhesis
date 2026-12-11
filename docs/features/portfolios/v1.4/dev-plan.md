@@ -21,8 +21,11 @@ E2E specs are named `pwl-*`.
 
 ## Rules
 
-- **R-1** From 640 px (`sm`) up, at every wider width, the ring is on the left and the stock list on the right, in one row,
-  top-aligned. Below 640 px the ring is on top and the list below it, as today.
+- **R-1** Once the card content is at least 36rem (576 px) wide, the ring is on the left and the stock list on the right,
+  in one row, top-aligned; a narrower card puts the ring on top and the list below it. The breakpoint is the card's own
+  width (a container query), not the screen's: owner decision 2026-12-11, after T-002 measured a 192 px list (names cut
+  short, every weight wrapping) at 768 px with the sidebar open under the first rule ("from 640 px up"). A weight never
+  wraps onto a second line.
 - **R-2** The ring keeps its size (224 px, 256 px from `lg`) and never shrinks; the list takes the rest of the row
   (`flex-1 min-w-0`), its names still truncate and the weights stay right-aligned.
 - **R-3** Reading and tab order do not change: the figure comes first in the DOM, then the list, so the visual order
@@ -62,7 +65,7 @@ E2E specs are named `pwl-*`.
 
 #### Acceptance criteria
 
-- [ ] From 640 px up the ring is left of the list at 640, 1024 and 1440 px; below 640 px it is above the list (classes pinned by TC-U-2501; measured in a browser by T-002)
+- [x] Side by side once the card content is 36rem wide, stacked below (classes pinned by TC-U-2501; measured in a browser by T-002: TC-E-2500, TC-E-2501)
 - [x] The figure precedes the list in the DOM; the note is outside the ring/list row
 - [x] No catalogue, data or request change; the existing portfolios and ring tests pass
 
@@ -79,13 +82,14 @@ unit:
       input: /portfolios/<Dime>?tab=weights
       expected: row.children = [figure, ol]
   - id: TC-U-2501
-    scenario: the row is a column below sm and a row from sm up, with no lg stacking
+    scenario: the row is a column until the card content is 36rem wide and a row from there, with no screen breakpoint
     given: the ring card rendered
     when: the row element's class list is read
-    then: it has flex-col and sm:flex-row and no lg:flex-col; the list has flex-1 and min-w-0
+    then: its parent (the card content) is an @container; it has flex-col and @xl:flex-row and no sm/md/lg flex-row or
+      flex-col; the list has flex-1 and min-w-0
     test_data:
-      input: row.className, list.className
-      expected: contains 'sm:flex-row', not 'lg:flex-col'; list contains 'flex-1 min-w-0'
+      input: row.parentElement.className, row.className, list.className
+      expected: parent contains '@container'; row contains '@xl:flex-row'; list contains 'flex-1 min-w-0'
   - id: TC-U-2502
     scenario: the left-out note sits below the row, not inside it
     given: a portfolio with a USD holding and no saved rate (one stock left out)
@@ -117,29 +121,30 @@ unit:
   scripts/portfolio-weights-layout-report.mjs).
 - agent: software-tester-automation
 - depends_on: [T-001]
-- status: backlog
+- status: review
 - size: S
+- gate: full gate green on 059f9c3 + T-002 (2026-12-11 10:18-10:43, e2e 1553 passed)
 ```
 
 #### Acceptance criteria
 
-- [ ] All TC-E-25xx below automated and passing in the `parallel` project
-- [ ] Report script prints a pass/fail row per TC id
+- [x] All TC-E-25xx below automated and passing in the `parallel` project
+- [x] Report script prints a pass/fail row per TC id
 
 #### Test cases
 
 ```yaml
 e2e:
   - id: TC-E-2500
-    scenario: ring left, list right on wide screens
+    scenario: ring left, list right when the card has room
     given: PW-A, Dime, ?tab=weights
-    when: viewport 768 (sidebar open), 1024, 1280 and 1440 px
+    when: viewport 768 px with the sidebar closed, and 1024, 1280 and 1440 px with it open
     then: figure.right <= list.left and figure.top ≈ list.top (±4 px); the list is wider than 200 px
   - id: TC-E-2501
-    scenario: stacked on a phone
+    scenario: stacked when the card is narrow
     given: the same page
-    when: viewport 360 px
-    then: figure.bottom <= list.top; no sideways page scroll
+    when: viewport 360 px, and 768 px with the sidebar open
+    then: figure.bottom <= list.top; no sideways page scroll; no weight wraps onto a second line
   - id: TC-E-2502
     scenario: the note spans the card below the row
     given: Dime with a USD holding and no rate
