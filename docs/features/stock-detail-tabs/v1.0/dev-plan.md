@@ -283,7 +283,7 @@ unit:
   CEO years, lists and chains).
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
 ```
 
