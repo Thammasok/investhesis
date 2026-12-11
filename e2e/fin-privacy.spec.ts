@@ -97,6 +97,8 @@ test.describe('financials privacy and ownership', () => {
     await page.getByRole('dialog').getByLabel('Total Revenue', { exact: true }).fill('1')
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('dialog')).toBeHidden()
+    // Focus lands on the saved period's menu once the re-read has remounted the table; a menu opened earlier is detached.
+    await expect(periodMenu(page, '2025-11-30 annual income statement')).toBeFocused()
     await periodMenu(page, '2024-11-30 annual income statement').click()
     await page.getByRole('menuitem', { name: 'Delete period' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()

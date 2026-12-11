@@ -81,6 +81,8 @@ test.describe('financials keyboard', () => {
     await page.keyboard.press('Tab')
     await page.keyboard.press('Enter')
     await expect(page.getByText('Period deleted')).toBeVisible()
+    // The panel puts focus on the neighbour's menu once the re-read is in; wait for it, or it takes focus back from Undo.
+    await expect(periodMenu(page, '2024-11-30 annual income statement')).toBeFocused()
     await page.getByRole('button', { name: 'Undo' }).focus()
     await page.keyboard.press('Enter')
     await expect(page.getByText('Period restored')).toBeVisible()

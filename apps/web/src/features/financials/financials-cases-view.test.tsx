@@ -108,9 +108,9 @@ describe('Financials tab: figures and margins (TC-C-2653..2654)', () => {
     await press('Quarterly')
     expect(within(panel()).getByText('Gross margin')).toBeInTheDocument()
     await press('Balance sheet')
-    expect(within(panel()).queryByText('Gross margin')).not.toBeInTheDocument()
+    await waitFor(() => expect(within(panel()).queryByText('Gross margin')).not.toBeInTheDocument())
     await press('Cash flow')
-    expect(within(panel()).queryByText('Net margin')).not.toBeInTheDocument()
+    await waitFor(() => expect(within(panel()).queryByText('Net margin')).not.toBeInTheDocument())
   })
 
   it('TC-C-2654 zero or negative revenue, a missing figure and a loss', async () => {
