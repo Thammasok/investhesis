@@ -164,7 +164,7 @@ unit:
   make it the current Backup.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: test
+- status: review
 - size: M
 ```
 
@@ -250,7 +250,7 @@ unit:
   src/modules/financials/ in coverage at 85 %.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: test
+- status: review
 - size: L
 ```
 
@@ -343,7 +343,7 @@ unit:
   import_has_errors or 409 limits write nothing. AppDeps.financialsRepo is the fault seam.
 - agent: software-engineer-backend
 - depends_on: [T-002, T-003]
-- status: test
+- status: review
 - size: L
 ```
 
@@ -424,7 +424,7 @@ unit:
   tests that assert the version.
 - agent: software-engineer-backend
 - depends_on: [T-002, T-003]
-- status: test
+- status: review
 - size: S
 ```
 
@@ -555,7 +555,7 @@ unit:
   DeleteStockDialog gains financialPeriodCount.
 - agent: react-vite-developer
 - depends_on: [T-006]
-- status: test
+- status: review
 - size: M
 ```
 
@@ -623,7 +623,7 @@ unit:
   through problemText.
 - agent: react-vite-developer
 - depends_on: [T-006]
-- status: test
+- status: review
 - size: M
 ```
 
@@ -725,7 +725,7 @@ unit:
   report. Run the full gate (.claude/rules/test-gate.md), never beside an E2E run.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009]
-- status: doing
+- status: review
 - size: L
 ```
 
