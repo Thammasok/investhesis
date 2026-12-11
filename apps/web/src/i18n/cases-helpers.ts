@@ -58,6 +58,8 @@ export const BASE_ALLOWED: (string | RegExp)[] = [
   'Investhesis', 'English', 'USD', 'THB', 'CSV', 'XLSX', 'JSON', 'SET', 'NASDAQ', 'NYSE', 'GICS', 'AMEX', 'mai',
   // Names of other products or people, and a key name, kept in Latin on purpose by the approved Thai wording.
   'Excel', 'Peter', 'Lynch', 'Moat', 'Enter',
+  // Financials: the data source's name and the trailing-twelve-months column head (files and sources keep their English).
+  'Yahoo', 'TTM',
   // An email address (the signed-in user's, or the placeholder) is data, not UI text.
   /[\w.+-]+@[\w.-]+/g,
   // A file extension in the drop-zone hint.

@@ -103,7 +103,8 @@ export default {
       "label": "Stock sections",
       "overview": "Overview",
       "transactions": "Transactions",
-      "ceo": "CEO history"
+      "ceo": "CEO history",
+      "financials": "Financials"
     }
   },
   "classification": {

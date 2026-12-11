@@ -1,0 +1,93 @@
+export default {
+  "title": "งบการเงิน",
+  "section": {
+    "loading": "กำลังโหลดงบการเงิน",
+    "loadFailed": "โหลดงบการเงินไม่ได้"
+  },
+  "switch": {
+    "statement": "งบ",
+    "frequency": "ความถี่"
+  },
+  "statements": { "income": "งบกำไรขาดทุน", "balance": "งบดุล", "cashflow": "งบกระแสเงินสด" },
+  "statementsShort": { "income": "กำไรขาดทุน", "balance": "งบดุล", "cashflow": "เงินสด" },
+  "statementsLower": { "income": "งบกำไรขาดทุน", "balance": "งบดุล", "cashflow": "งบกระแสเงินสด" },
+  "frequencies": { "annual": "รายปี", "quarterly": "รายไตรมาส" },
+  "frequenciesLower": { "annual": "รายปี", "quarterly": "รายไตรมาส" },
+  "margins": { "gross": "อัตรากำไรขั้นต้น", "operating": "อัตรากำไรจากการดำเนินงาน", "net": "อัตรากำไรสุทธิ" },
+  "table": {
+    "caption": "{{statement}}{{frequency}}",
+    "breakdown": "รายการ",
+    "ttm": "TTM",
+    "absent": "--",
+    "percent": "{{value}} %",
+    "fromProvider": "จากผู้ให้บริการข้อมูล",
+    "expandAll": "ขยายทั้งหมด",
+    "collapseAll": "ย่อทั้งหมด"
+  },
+  "unit": {
+    "thousands": "หน่วยพัน ยกเว้นตัวเลขต่อหุ้นและอัตราส่วน",
+    "source": "{{source}}, {{day}}"
+  },
+  "empty": {
+    "title": "ยังไม่มี{{statement}}{{frequency}}",
+    "body": "นำเข้าไฟล์งบจาก Yahoo (JSON) หรือ CSV หรือเพิ่มงวดด้วยตนเอง"
+  },
+  "notes": {
+    "badStatement": "\"{{raw}}\" ไม่ใช่งบการเงิน จึงแสดงงบกำไรขาดทุน",
+    "badFrequency": "\"{{raw}}\" ไม่ใช่ความถี่ จึงแสดงรายปี"
+  },
+  "starter": {
+    "totalRevenue": "รายได้รวม",
+    "costOfRevenue": "ต้นทุนขาย",
+    "grossProfit": "กำไรขั้นต้น",
+    "sellingGeneralAndAdministrativeExpenses": "ค่าใช้จ่ายในการขายและบริหาร",
+    "researchAndDevelopmentExpenses": "ค่าใช้จ่ายด้านการวิจัยและพัฒนา",
+    "depreciationAmortizationAndDepletion": "ค่าเสื่อมราคา ค่าตัดจำหน่าย และค่าสึกหรอ",
+    "operatingIncomeExpenses": "รายได้/ค่าใช้จ่ายจากการดำเนินงาน",
+    "totalOperatingProfitLoss": "กำไร/ขาดทุนจากการดำเนินงานรวม",
+    "totalNetFinanceIncomeExpense": "รายได้/ค่าใช้จ่ายทางการเงินสุทธิรวม",
+    "netInvestmentIncome": "รายได้จากการลงทุนสุทธิ",
+    "irregularIncomeExpenses": "รายได้/ค่าใช้จ่ายที่ไม่เกิดขึ้นเป็นประจำ",
+    "otherIncomeExpenseNonOperating": "รายได้/ค่าใช้จ่ายอื่น นอกการดำเนินงาน",
+    "nonOperatingIncomeExpensesTotal": "รายได้/ค่าใช้จ่ายนอกการดำเนินงานรวม",
+    "pretaxIncome": "กำไรก่อนภาษี",
+    "provisionForIncomeTax": "ค่าใช้จ่ายภาษีเงินได้",
+    "netIncomeFromContinuingOperations": "กำไรสุทธิจากการดำเนินงานต่อเนื่อง",
+    "netIncomeAfterExtraordinaryItemsAndDiscontinuedOperations": "กำไรสุทธิหลังรายการพิเศษและการดำเนินงานที่ยกเลิก",
+    "netIncomeAfterNonControllingMinorityInterests": "กำไรสุทธิหลังส่วนได้เสียที่ไม่มีอำนาจควบคุม",
+    "netIncomeAvailableToCommonStockholders": "กำไรสุทธิส่วนที่เป็นของผู้ถือหุ้นสามัญ",
+    "dilutedNetIncomeAvailableToCommonStockholders": "กำไรสุทธิปรับลดส่วนที่เป็นของผู้ถือหุ้นสามัญ",
+    "basicEPS": "กำไรต่อหุ้นขั้นพื้นฐาน",
+    "dilutedEPS": "กำไรต่อหุ้นปรับลด",
+    "basicWeightedAverageSharesOutstanding": "จำนวนหุ้นถัวเฉลี่ยถ่วงน้ำหนักขั้นพื้นฐาน",
+    "dilutedWeightedAverageSharesOutstanding": "จำนวนหุ้นถัวเฉลี่ยถ่วงน้ำหนักปรับลด",
+    "reportedNormalizedDilutedEPS": "กำไรต่อหุ้นปรับลดที่ปรับให้เป็นปกติตามที่รายงาน",
+    "ebit": "กำไรก่อนดอกเบี้ยและภาษี (EBIT)",
+    "ebitda": "กำไรก่อนดอกเบี้ย ภาษี ค่าเสื่อมราคาและค่าตัดจำหน่าย (EBITDA)",
+    "normalizedEBITDA": "EBITDA ที่ปรับให้เป็นปกติ",
+    "normalizedIncome": "กำไรที่ปรับให้เป็นปกติ",
+    "totalUnusualItems": "รายการผิดปกติรวม",
+    "totalUnusualItemsExcludingGoodwill": "รายการผิดปกติรวม ไม่รวมค่าความนิยม",
+    "taxEffectOfUnusualItems": "ผลกระทบทางภาษีของรายการผิดปกติ",
+    "taxRateCalculated": "อัตราภาษีที่คำนวณได้",
+    "totalAssets": "สินทรัพย์รวม",
+    "totalLiabilities": "หนี้สินรวม",
+    "totalEquity": "ส่วนของผู้ถือหุ้นรวม",
+    "operatingLeaseObligationMaturityScheduleTotal": "ตารางครบกำหนดภาระผูกพันสัญญาเช่าดำเนินงานรวม",
+    "totalDebt": "หนี้รวม",
+    "netDebt": "หนี้สุทธิ",
+    "workingCapital": "เงินทุนหมุนเวียน",
+    "investedCapital": "เงินลงทุนรวม",
+    "tangibleBookValue": "มูลค่าตามบัญชีที่มีตัวตน",
+    "commonEquityBookValue": "มูลค่าตามบัญชีของส่วนผู้ถือหุ้นสามัญ",
+    "cashFlowFromOperatingActivitiesIndirect": "กระแสเงินสดจากกิจกรรมดำเนินงาน (วิธีทางอ้อม)",
+    "cashFlowFromInvestingActivities": "กระแสเงินสดจากกิจกรรมลงทุน",
+    "cashFlowFromFinancingActivities": "กระแสเงินสดจากกิจกรรมจัดหาเงิน",
+    "cashAndCashEquivalentsEndOfPeriod": "เงินสดและรายการเทียบเท่าเงินสด ณ สิ้นงวด",
+    "freeCashFlowToFirm": "กระแสเงินสดอิสระของกิจการ",
+    "capitalExpenditureCalculated": "รายจ่ายฝ่ายทุนที่คำนวณได้",
+    "issuanceOfCapitalStock": "การออกหุ้นทุน",
+    "repurchaseOfCapitalStock": "การซื้อคืนหุ้นทุน",
+    "freeCashFlowToCashFlowFromOperatingActivities": "กระแสเงินสดอิสระต่อกระแสเงินสดจากกิจกรรมดำเนินงาน"
+  }
+} as const

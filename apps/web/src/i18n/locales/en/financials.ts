@@ -1,0 +1,93 @@
+export default {
+  "title": "Financials",
+  "section": {
+    "loading": "Loading the financials",
+    "loadFailed": "Couldn't load the financials."
+  },
+  "switch": {
+    "statement": "Statement",
+    "frequency": "Frequency"
+  },
+  "statements": { "income": "Income statement", "balance": "Balance sheet", "cashflow": "Cash flow" },
+  "statementsShort": { "income": "Income", "balance": "Balance", "cashflow": "Cash flow" },
+  "statementsLower": { "income": "income statement", "balance": "balance sheet", "cashflow": "cash flow statement" },
+  "frequencies": { "annual": "Annual", "quarterly": "Quarterly" },
+  "frequenciesLower": { "annual": "annual", "quarterly": "quarterly" },
+  "margins": { "gross": "Gross margin", "operating": "Operating margin", "net": "Net margin" },
+  "table": {
+    "caption": "{{frequency}} {{statement}}",
+    "breakdown": "Breakdown",
+    "ttm": "TTM",
+    "absent": "--",
+    "percent": "{{value}} %",
+    "fromProvider": "from provider",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all"
+  },
+  "unit": {
+    "thousands": "in thousands, except per-share and ratio figures",
+    "source": "{{source}}, {{day}}"
+  },
+  "empty": {
+    "title": "No {{frequency}} {{statement}} yet",
+    "body": "Import Yahoo statement files (JSON) or a CSV, or add a period by hand."
+  },
+  "notes": {
+    "badStatement": "\"{{raw}}\" isn't a statement, so the income statement is shown.",
+    "badFrequency": "\"{{raw}}\" isn't a frequency, so annual is shown."
+  },
+  "starter": {
+    "totalRevenue": "Total Revenue",
+    "costOfRevenue": "Cost of Revenue",
+    "grossProfit": "Gross Profit",
+    "sellingGeneralAndAdministrativeExpenses": "Selling, General and Administrative Expenses",
+    "researchAndDevelopmentExpenses": "Research and Development Expenses",
+    "depreciationAmortizationAndDepletion": "Depreciation, Amortization and Depletion",
+    "operatingIncomeExpenses": "Operating Income/Expenses",
+    "totalOperatingProfitLoss": "Total Operating Profit/Loss",
+    "totalNetFinanceIncomeExpense": "Total Net Finance Income/Expense",
+    "netInvestmentIncome": "Net Investment Income",
+    "irregularIncomeExpenses": "Irregular Income/Expenses",
+    "otherIncomeExpenseNonOperating": "Other Income/Expense, Non-Operating",
+    "nonOperatingIncomeExpensesTotal": "Non-Operating Income/Expenses, Total",
+    "pretaxIncome": "Pretax Income",
+    "provisionForIncomeTax": "Provision for Income Tax",
+    "netIncomeFromContinuingOperations": "Net Income from Continuing Operations",
+    "netIncomeAfterExtraordinaryItemsAndDiscontinuedOperations": "Net Income after Extraordinary Items and Discontinued Operations",
+    "netIncomeAfterNonControllingMinorityInterests": "Net Income after Non-Controlling/Minority Interests",
+    "netIncomeAvailableToCommonStockholders": "Net Income Available to Common Stockholders",
+    "dilutedNetIncomeAvailableToCommonStockholders": "Diluted Net Income Available to Common Stockholders",
+    "basicEPS": "Basic EPS",
+    "dilutedEPS": "Diluted EPS",
+    "basicWeightedAverageSharesOutstanding": "Basic Weighted Average Shares Outstanding",
+    "dilutedWeightedAverageSharesOutstanding": "Diluted Weighted Average Shares Outstanding",
+    "reportedNormalizedDilutedEPS": "Reported Normalized Diluted EPS",
+    "ebit": "EBIT",
+    "ebitda": "EBITDA",
+    "normalizedEBITDA": "Normalized EBITDA",
+    "normalizedIncome": "Normalized Income",
+    "totalUnusualItems": "Total Unusual Items",
+    "totalUnusualItemsExcludingGoodwill": "Total Unusual Items Excluding Goodwill",
+    "taxEffectOfUnusualItems": "Tax Effect of Unusual Items",
+    "taxRateCalculated": "Tax Rate, Calculated",
+    "totalAssets": "Total Assets",
+    "totalLiabilities": "Total Liabilities",
+    "totalEquity": "Total Equity",
+    "operatingLeaseObligationMaturityScheduleTotal": "Operating Lease Obligation Maturity Schedule Total",
+    "totalDebt": "Total Debt",
+    "netDebt": "Net Debt",
+    "workingCapital": "Working Capital",
+    "investedCapital": "Invested Capital",
+    "tangibleBookValue": "Tangible Book Value",
+    "commonEquityBookValue": "Common Equity Book Value",
+    "cashFlowFromOperatingActivitiesIndirect": "Cash Flow from Operating Activities, Indirect",
+    "cashFlowFromInvestingActivities": "Cash Flow from Investing Activities",
+    "cashFlowFromFinancingActivities": "Cash Flow from Financing Activities",
+    "cashAndCashEquivalentsEndOfPeriod": "Cash and Cash Equivalents, End of Period",
+    "freeCashFlowToFirm": "Free Cash Flow to Firm",
+    "capitalExpenditureCalculated": "Capital Expenditure, Calculated",
+    "issuanceOfCapitalStock": "Issuance of Capital Stock",
+    "repurchaseOfCapitalStock": "Repurchase of Capital Stock",
+    "freeCashFlowToCashFlowFromOperatingActivities": "Free Cash Flow to Cash Flow from Operating Activities"
+  }
+} as const

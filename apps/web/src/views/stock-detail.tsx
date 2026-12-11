@@ -21,6 +21,7 @@ import { RelationsPanel } from '@/features/relations/components/relations-panel'
 import { PositionCard } from '@/features/transactions/components/position-card'
 import { TransactionsPanel } from '@/features/transactions/components/transactions-panel'
 import { TransactionsSection } from '@/features/transactions/components/transactions-section'
+import { FinancialsPanel } from '@/features/financials/components/financials-panel'
 import { CeoPanel } from '@/features/ceo/components/ceo-panel'
 import { ThesisPanel } from '@/features/theses/components/thesis-panel'
 import { STOCK_ROUTE_ID } from '@/routers/route-ids'
@@ -29,7 +30,7 @@ export function Component() {
   const { t } = useTranslation('stocks')
   // The `:id` route loads the stock (it also gives the breadcrumb its ticker); this page loads the lists.
   const stock = useRouteLoaderData(STOCK_ROUTE_ID) as Stock
-  const { lists, theses, ceoYears, transactions, portfolios, relations, relationReads } = useLoaderData() as StockDetailData
+  const { lists, theses, ceoYears, transactions, portfolios, relations, relationReads, financials } = useLoaderData() as StockDetailData
   useBindOverlay(stock)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
@@ -112,6 +113,7 @@ export function Component() {
             <TabsTrigger value="overview">{t('detail.tabs.overview')}</TabsTrigger>
             <TabsTrigger value="transactions">{t('detail.tabs.transactions')}</TabsTrigger>
             <TabsTrigger value="ceo">{t('detail.tabs.ceo')}</TabsTrigger>
+            <TabsTrigger value="financials">{t('detail.tabs.financials')}</TabsTrigger>
           </TabsList>
         </div>
         <TransactionsPanel stock={stock} transactions={transactions} portfolios={portfolios}>
@@ -135,6 +137,9 @@ export function Component() {
         </TransactionsPanel>
         <TabsContent value="ceo" forceMount className={panel}>
           <CeoPanel stock={stock} ceoYears={ceoYears} />
+        </TabsContent>
+        <TabsContent value="financials" forceMount className={panel}>
+          <FinancialsPanel financials={financials} />
         </TabsContent>
       </Tabs>
       <Outlet />

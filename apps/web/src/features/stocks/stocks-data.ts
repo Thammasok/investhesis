@@ -7,6 +7,7 @@ import { changeCeoYear, isCeoIntent, type CeoActionResult } from '@/features/ceo
 import type { CeoYear } from '@/features/ceo/types'
 import { changeThesis, isThesisIntent, type ThesisActionResult } from '@/features/theses/thesis-actions'
 import type { Thesis } from '@/features/theses/types'
+import type { FinancialsRead } from '@/features/financials/types'
 import { changeTransaction, isTransactionIntent, type TransactionActionResult } from '@/features/transactions/transaction-actions'
 import type { PortfolioChoice, TransactionLog } from '@/features/transactions/types'
 import { changeRelation, isRelationIntent, type RelationActionResult } from '@/features/relations/relations-actions'
@@ -45,6 +46,8 @@ export type StockDetailData = {
   relations: Promise<StockRelations>
   /** What the relation dialogs read on their own, bound to the API client. */
   relationReads: RelationReads
+  /** Not awaited: the Financials tab streams in; a failure is its own error, never the route's (financials ADR-011). */
+  financials: Promise<FinancialsRead>
 }
 
 /**
@@ -68,8 +71,10 @@ export const createStockDetailLoader =
     portfolios.catch(() => undefined)
     const relations = api.get<StockRelations>(`/stocks/${encodeURIComponent(params.id ?? '')}/relations`)
     relations.catch(() => undefined)
+    const financials = api.get<FinancialsRead>(`/stocks/${encodeURIComponent(params.id ?? '')}/financials`)
+    financials.catch(() => undefined)
     const lists = await api.get<{ items: ListSummary[] }>('/lists')
-    return { lists: lists.items, theses, ceoYears, transactions, portfolios, relations, relationReads: relationReads(api) }
+    return { lists: lists.items, theses, ceoYears, transactions, portfolios, relations, financials, relationReads: relationReads(api) }
   }
 
 /** The reads of the relation dialogs: the saved stocks and outside companies, and the figures of a link. */

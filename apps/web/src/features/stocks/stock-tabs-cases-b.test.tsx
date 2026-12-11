@@ -86,10 +86,10 @@ describe('TC-C-2721..2723 the shell', () => {
     }
   })
 
-  it('TC-C-2722: the three tabs show for a stock with no data', async () => {
+  it('TC-C-2722: the four tabs show for a stock with no data', async () => {
     renderApp(`/stocks/${stock.id}`, simple({ [`GET /stocks/${stock.id}/theses`]: { items: [] } }))
     await ready()
-    expect(screen.getAllByRole('tab')).toHaveLength(3)
+    expect(screen.getAllByRole('tab')).toHaveLength(4)
     await userEvent.click(tab('CEO history'))
     await waitFor(() => expect(stateOf('CEO history')).toBe('active'))
   })
@@ -192,10 +192,10 @@ describe('TC-C-2728..2731 the address', () => {
   })
 
   it('TC-C-2731: a bad value shows one note until a switch writes a tab', async () => {
-    const { router } = renderApp(`/stocks/${stock.id}?tab=financials`, simple())
+    const { router } = renderApp(`/stocks/${stock.id}?tab=nope`, simple())
     await ready()
     expect(noteCount()).toBe(1)
-    expect(router.state.location.search).toBe('?tab=financials')
+    expect(router.state.location.search).toBe('?tab=nope')
     await userEvent.click(tab('Transactions'))
     await waitFor(() => expect(noteCount()).toBe(0))
     await userEvent.click(tab('Overview'))
@@ -380,12 +380,12 @@ describe('TC-C-2740..2743 landings and links', () => {
   })
 })
 
-describe('TC-C-2744..2749 accessibility, words, room for Financials', () => {
+describe('TC-C-2744..2749 accessibility, words, Financials as the fourth tab', () => {
   it('TC-C-2744: each tab is wired to a labelled panel', async () => {
     renderApp(`/stocks/${stock.id}`, simple())
     await ready()
     expect(screen.getByRole('tablist', { name: 'Stock sections' })).toBeInTheDocument()
-    for (const name of ['Overview', 'Transactions', 'CEO history']) {
+    for (const name of ['Overview', 'Transactions', 'CEO history', 'Financials']) {
       const panel = panelOf(name)
       expect(panel).toHaveAttribute('role', 'tabpanel')
       expect(panel).toHaveAttribute('aria-labelledby', tab(name).id)
@@ -403,11 +403,11 @@ describe('TC-C-2744..2749 accessibility, words, room for Financials', () => {
     await waitFor(() => expect(tab('Transactions')).toHaveFocus())
     expect(tab('Transactions')).toHaveAttribute('aria-selected', 'true')
     await user.keyboard('{End}')
-    await waitFor(() => expect(tab('CEO history')).toHaveFocus())
+    await waitFor(() => expect(tab('Financials')).toHaveFocus())
     await user.keyboard('{ArrowRight}')
     await waitFor(() => expect(tab('Overview')).toHaveFocus())
     await user.keyboard('{ArrowLeft}')
-    await waitFor(() => expect(tab('CEO history')).toHaveFocus())
+    await waitFor(() => expect(tab('Financials')).toHaveFocus())
     await user.keyboard('{Home}')
     await waitFor(() => expect(tab('Overview')).toHaveFocus())
     expect(new URLSearchParams(router.state.location.search).has('tab')).toBe(false)
@@ -418,13 +418,13 @@ describe('TC-C-2744..2749 accessibility, words, room for Financials', () => {
     renderApp(`/stocks/${stock.id}?tab=x`, simple())
     await ready()
     expect(screen.getByRole('tablist', { name: th.detail.tabs.label })).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([th.detail.tabs.overview, th.detail.tabs.transactions, th.detail.tabs.ceo])
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([th.detail.tabs.overview, th.detail.tabs.transactions, th.detail.tabs.ceo, th.detail.tabs.financials])
     expect(screen.getByText(th.notes.badTab.replace('{{raw}}', 'x'))).toBeInTheDocument()
   })
 
-  it('TC-C-2747: both catalogues hold the five keys with the same shape', () => {
+  it('TC-C-2747: both catalogues hold the six keys with the same shape', () => {
     for (const lng of [en, th]) {
-      expect(Object.keys(lng.detail.tabs).sort()).toEqual(['ceo', 'label', 'overview', 'transactions'])
+      expect(Object.keys(lng.detail.tabs).sort()).toEqual(['ceo', 'financials', 'label', 'overview', 'transactions'])
       expect(lng.notes.badTab).toContain('{{raw}}')
     }
   })
@@ -432,7 +432,7 @@ describe('TC-C-2744..2749 accessibility, words, room for Financials', () => {
   it('TC-C-2748: the reader accepts every id of STOCK_TABS', () => {
     for (const id of STOCK_TABS) expect(readStockTab(new URLSearchParams({ tab: id }))).toEqual({ tab: id, bad: null })
     expect(STOCK_TABS[0]).toBe('overview')
-    expect(readStockTab(new URLSearchParams({ tab: 'financials' })).bad).toBe('financials')
+    expect(readStockTab(new URLSearchParams({ tab: 'nope' })).bad).toBe('nope')
   })
 
   it('TC-C-2749: the address never carries router state or a hash the user did not type', async () => {

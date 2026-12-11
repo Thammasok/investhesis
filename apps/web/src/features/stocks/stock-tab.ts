@@ -1,5 +1,5 @@
-/** The sections of the stock page (stock-detail-tabs R-3, R-9): financials v1.0 adds `financials` to this list. */
-export const STOCK_TABS = ['overview', 'transactions', 'ceo'] as const
+/** The sections of the stock page (stock-detail-tabs R-3, R-9): `financials` (financials v1.0) is the fourth. */
+export const STOCK_TABS = ['overview', 'transactions', 'ceo', 'financials'] as const
 export type StockTab = (typeof STOCK_TABS)[number]
 
 /** The tab asked for in the address: Overview is the default; any other value is a bad value (`bad`), first `tab` wins. */

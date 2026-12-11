@@ -1,3 +1,4 @@
+import { emptyFinancials } from './financials-fixtures'
 import { ApiError, type ApiClient, type DownloadedFile, type RequestOptions } from '@/lib/api-client'
 
 type Request = { method: string; path: string; body: unknown; params?: Record<string, string> }
@@ -45,6 +46,8 @@ export class StubApi {
     this.on('GET /stocks/:id/relations', { parties: {}, relations: [], watchPoints: [] })
     // Unless a test scripts it, a stock has no CEO history (so a page test does not meet a failed section).
     this.on('GET /stocks/:id/ceo-years', { items: [] })
+    // Unless a test scripts it, a stock has no financials (so a page test does not meet a failed section).
+    this.on('GET /stocks/:id/financials', emptyFinancials())
     // Unless a test scripts it, the investor has no relations between stocks (the /chains loader reads them with the page).
     this.on('GET /relations', { relations: [], outsideCounts: {} })
     for (const [key, value] of Object.entries(routes)) this.on(key, value)

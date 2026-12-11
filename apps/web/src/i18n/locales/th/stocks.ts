@@ -102,7 +102,8 @@ export default {
       "label": "ส่วนของหุ้น",
       "overview": "ภาพรวม",
       "transactions": "รายการซื้อขาย",
-      "ceo": "ประวัติซีอีโอ"
+      "ceo": "ประวัติซีอีโอ",
+      "financials": "งบการเงิน"
     }
   },
   "classification": {

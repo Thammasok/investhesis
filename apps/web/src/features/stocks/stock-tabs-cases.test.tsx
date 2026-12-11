@@ -25,11 +25,11 @@ const tab = (name: string) => screen.getByRole('tab', { name })
 const panelOf = (name: string) => document.getElementById(tab(name).getAttribute('aria-controls') as string) as HTMLElement
 
 describe('stock page tabs', () => {
-  it('TC-U-2702: three tabs, Overview selected, the other panels hidden', async () => {
+  it('TC-U-2702: four tabs, Overview selected, the other panels hidden', async () => {
     renderApp(`/stocks/${stock.id}`, api())
     await screen.findByRole('heading', { level: 1, name: /ADBE/ })
     expect(screen.getByRole('tablist', { name: 'Stock sections' })).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overview', 'Transactions', 'CEO history'])
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overview', 'Transactions', 'CEO history', 'Financials'])
     expect(tab('Overview')).toHaveAttribute('aria-selected', 'true')
     expect(panelOf('Overview')).toHaveAttribute('data-state', 'active')
     expect(panelOf('Transactions')).toHaveAttribute('data-state', 'inactive')
@@ -57,7 +57,7 @@ describe('stock page tabs', () => {
   })
 
   it('TC-U-2704: a bad value shows Overview and one note', async () => {
-    renderApp(`/stocks/${stock.id}?tab=financials`, api())
+    renderApp(`/stocks/${stock.id}?tab=nope`, api())
     await screen.findByRole('heading', { level: 1, name: /ADBE/ })
     expect(tab('Overview')).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByText(/isn't a section of this page/)).toHaveLength(1)
@@ -124,7 +124,7 @@ describe('stock page tabs', () => {
     renderApp(`/stocks/${stock.id}`, api())
     await screen.findByRole('heading', { level: 1, name: /ADBE/ })
     expect(screen.getByRole('tablist', { name: 'ส่วนของหุ้น' })).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['ภาพรวม', 'รายการซื้อขาย', 'ประวัติซีอีโอ'])
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['ภาพรวม', 'รายการซื้อขาย', 'ประวัติซีอีโอ', 'งบการเงิน'])
   })
 
   it('TC-U-2710: #position and #transactions with no tab open Transactions and land', async () => {

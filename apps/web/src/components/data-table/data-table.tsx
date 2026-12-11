@@ -19,7 +19,7 @@ export type DataTableRowProps = {
   /** Classes for this row's pinned cells (for example an opaque version of a row tint). */
   pinnedClassName?: string
   onClick?: () => void
-  attrs?: Record<`data-${string}`, string>
+  attrs?: Record<`data-${string}` | `aria-${string}`, string>
 }
 
 type DataTableProps<T extends RowData> = {
