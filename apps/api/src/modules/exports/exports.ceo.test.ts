@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs'
-import { BackupV9, EXPORT_COLUMNS } from '@investhesis/domain'
+import { BackupV10, EXPORT_COLUMNS } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
@@ -30,8 +30,8 @@ describe('backup v9 and the CSV carry the CEO rows', () => {
     const res = await t.app.inject({ method: 'GET', url: '/exports/backup.json' })
     expect(res.statusCode).toBe(200)
     expect(res.payload).not.toContain('SENTINEL-V-NAME')
-    const body = BackupV9.parse(res.json())
-    expect(body.formatVersion).toBe(9)
+    const body = BackupV10.parse(res.json())
+    expect(body.formatVersion).toBe(10)
     expect(body.ceoYears.map((r) => [r.stockId, r.year])).toEqual(
       [...[nvda, ptt].sort().flatMap((s) => (s === nvda ? [2024, 2023, 2021] : [2022]).map((y) => [s, y]))],
     )
@@ -43,7 +43,7 @@ describe('backup v9 and the CSV carry the CEO rows', () => {
     expect(body.stocks.map((s) => s.id)).toContain(aapl)
     // a user with no rows
     const empty = await (await t.appFor(newUserId())).inject({ method: 'GET', url: '/exports/backup.json' })
-    expect(BackupV9.parse(empty.json()).ceoYears).toEqual([])
+    expect(BackupV10.parse(empty.json()).ceoYears).toEqual([])
   })
 
   it('TC-A-2479 the CSV has 27 columns with ceo_style once, canonical keys, BOM and CRLF, quoting intact', async () => {

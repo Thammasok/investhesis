@@ -1,4 +1,4 @@
-import { BackupV6, BackupV9, applyStockFilters, positionOf } from '@investhesis/domain'
+import { BackupV6, BackupV10, applyStockFilters, positionOf } from '@investhesis/domain'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
@@ -352,9 +352,9 @@ describe('summaries and compatibility', () => {
     const dime = await make(app, 'Dime')
     const s = await seedStock(t.handle, id, 'BK1927')
     await tx(app, s, { portfolioId: dime.id })
-    const body = BackupV9.parse((await call(app, 'GET', '/exports/backup.json')).json())
-    expect([body.formatVersion, body.portfolios.map((x) => x.name), body.transactions[0]?.portfolioId]).toEqual([9, ['Dime'], dime.id])
-    const v6 = { ...body, formatVersion: 6, portfolios: undefined, ceoYears: undefined, transactions: body.transactions.map(({ portfolioId: _p, ...rest }) => rest) }
+    const body = BackupV10.parse((await call(app, 'GET', '/exports/backup.json')).json())
+    expect([body.formatVersion, body.portfolios.map((x) => x.name), body.transactions[0]?.portfolioId]).toEqual([10, ['Dime'], dime.id])
+    const v6 = { ...body, formatVersion: 6, portfolios: undefined, ceoYears: undefined, financials: undefined, transactions: body.transactions.map(({ portfolioId: _p, ...rest }) => rest) }
     expect(BackupV6.safeParse(JSON.parse(JSON.stringify(v6))).success).toBe(true)
   })
 

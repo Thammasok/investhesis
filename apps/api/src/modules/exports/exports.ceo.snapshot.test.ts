@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { BackupV9 } from '@investhesis/domain'
+import { BackupV10 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 
@@ -35,12 +35,12 @@ describe('backup snapshot with CEO rows', () => {
       await t.handle.pool.query("insert into app.ceo_years (user_id, stock_id, year, ceo_name, style) values ($1,$2,2021,'late new stock','other')", [user, late])
       await t.handle.pool.query("insert into app.ceo_years (user_id, stock_id, year, ceo_name, style) values ($1,$2,2022,'late old stock','other')", [user, early])
     }
-    const body = BackupV9.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const body = BackupV10.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(late).not.toBe('')
     const stockIds = new Set(body.stocks.map((s) => s.id))
     for (const r of body.ceoYears) expect(stockIds.has(r.stockId), `${r.ceoName} has no stock in the file`).toBe(true)
     expect(body.ceoYears.map((r) => r.ceoName)).toEqual(['early'])
-    const next = BackupV9.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const next = BackupV10.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(next.ceoYears.map((r) => r.ceoName).sort()).toEqual(['early', 'late new stock', 'late old stock'])
   })
 })
