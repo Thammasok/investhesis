@@ -60,7 +60,7 @@ test('TC-E-2130: the last page of each paged table scrolls without a console err
     [`/portfolios/${seed.main.id}`, 'page', /^Pages of Stocks held in /],
     [`/stocks/${seed.trader.id}`, 'tpage', null],
   ] as const) {
-    await openDt(page, seed.user, `${path}?${param}=3`)
+    await openDt(page, seed.user, `${path}?${param}=3${path.startsWith('/stocks/') ? '&tab=transactions' : ''}`)
     await bars(caption).getByRole('button', { name: 'First page' }).click()
     await bars(caption).getByRole('button', { name: 'Last page' }).click()
   }
