@@ -170,5 +170,11 @@
   ],
   "apps/api/src/modules/ceo/": [
     "ce-*"
+  ],
+  "apps/web/src/features/financials/": [
+    "fin-*"
+  ],
+  "apps/api/src/modules/financials/": [
+    "fin-*"
   ]
 }

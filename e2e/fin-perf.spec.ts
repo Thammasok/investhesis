@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test'
+import { adbeFiles, apiRequests, finPanel, finTab, freqBtn, openFin, seedFinB, seedFinC, statementBtn } from './lib/fin.ts'
+import { tabOf } from './lib/st.ts'
+import { apiAs } from './lib/sl.ts'
+
+test.use({ locale: 'en-US', viewport: { width: 1280, height: 800 } })
+
+const p95 = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.ceil(xs.length * 0.95) - 1] as number
+const frame = (page: import('@playwright/test').Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))))
+
+// NFR-001 in a real browser (wall-clock, so it runs in the final project after the other workers).
+test('TC-E-2673: opening the tab and switching statement, frequency or Expand all redraw within 200 ms (p95) with no request', async ({ page }) => {
+  test.setTimeout(300_000)
+  const { user, adbe } = await seedFinC()
+  await openFin(page, user, adbe.id, '')
+  const timed = async (act: () => Promise<void>) => {
+    const t0 = Date.now()
+    await act()
+    await frame(page)
+    return Date.now() - t0
+  }
+  const seen = apiRequests(page)
+  const before = seen().length
+  const opens: number[] = []
+  const statements: number[] = []
+  const frequencies: number[] = []
+  const expands: number[] = []
+  for (let i = 0; i < 20; i++) {
+    await tabOf(page, 'Overview').click()
+    opens.push(await timed(() => finTab(page).click()))
+  }
+  await expect(finPanel(page).getByRole('button', { name: 'Expand all' })).toBeVisible()
+  const names = ['Balance sheet', 'Cash flow', 'Income statement'] as const
+  for (let i = 0; i < 20; i++) statements.push(await timed(() => statementBtn(page, names[i % 3]!).click()))
+  for (let i = 0; i < 20; i++) frequencies.push(await timed(() => freqBtn(page, i % 2 ? 'Annual' : 'Quarterly').click()))
+  for (let i = 0; i < 20; i++) expands.push(await timed(() => finPanel(page).getByRole('button', { name: i % 2 ? 'Collapse all' : 'Expand all' }).click()))
+  console.log(`TC-E-2673 p95 open ${p95(opens)} ms, statement ${p95(statements)} ms, frequency ${p95(frequencies)} ms, expand ${p95(expands)} ms`)
+  for (const [name, xs] of Object.entries({ opens, statements, frequencies, expands })) expect(p95(xs), name).toBeLessThan(200)
+  expect(seen().length).toBe(before)
+})
+
+test('TC-E-2673 the API read of the performance set is under 300 ms (p95) from the browser, and the three-file preview round trip under 1 s', async () => {
+  test.setTimeout(300_000)
+  const { user, adbe } = await seedFinC()
+  const api = await apiAs(user)
+  const reads: number[] = []
+  for (let i = 0; i < 20; i++) {
+    const t0 = Date.now()
+    await api.financials(adbe.id)
+    reads.push(Date.now() - t0)
+  }
+  console.log(`TC-E-2673 read p95 ${p95(reads)} ms`)
+  expect(p95(reads)).toBeLessThan(300)
+  const other = await seedFinB()
+  const t0 = Date.now()
+  const res = await other.api.importFinancials(other.adbe.id, adbeFiles(), {}, true)
+  const ms = Date.now() - t0
+  console.log(`TC-E-2673 three-file preview ${ms} ms`)
+  expect(res.status).toBe(200)
+  expect(ms).toBeLessThan(1000)
+})

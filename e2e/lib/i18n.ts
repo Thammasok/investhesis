@@ -84,7 +84,7 @@ export type Leak = { where: string; text: string }
 /** Latin words of 3+ letters in visible text and in aria-label, title, placeholder and alt, minus the allowed words. */
 export async function englishLeaks(page: Page, allowed: (string | RegExp)[] = []): Promise<Leak[]> {
   // Product, code and file-format words, names of other products or people and a key name that the approved Thai wording keeps in Latin.
-  const base = ['Investhesis', 'English', 'USD', 'THB', 'CSV', 'XLSX', 'JSON', 'SET', 'NASDAQ', 'NYSE', 'GICS', 'AMEX', 'mai', 'Excel', 'Peter', 'Lynch', 'Moat', 'Enter', '.csv', '.xlsx']
+  const base = ['Investhesis', 'English', 'USD', 'THB', 'CSV', 'XLSX', 'JSON', 'SET', 'NASDAQ', 'NYSE', 'GICS', 'AMEX', 'mai', 'Excel', 'Peter', 'Lynch', 'Moat', 'Enter', 'Yahoo', '.csv', '.xlsx']
   // Whole phrases first (longest first), so a short allowed word cannot eat part of a longer allowed phrase.
   const words = [...base, ...allowed.filter((a): a is string => typeof a === 'string')].sort((x, y) => y.length - x.length)
   // An email address (the signed-in user's, a placeholder) is data, not UI text.
