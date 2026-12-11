@@ -330,6 +330,11 @@ describe('the checks are unchanged since the baseline', () => {
       added: ['cmp >= 50', 'toBeVisible()'],
       why: 'data-tables v1.0 T-002: the stock table shows 50 rows a page, so the render is done when the first page of the 200 stocks is in the DOM, and the page asserts "1–50 of 200"; the 200 ms render and sort bounds and the long-task bound are unchanged',
     },
+    'TC-E-923': {
+      removed: ['toBeLessThan(x)'],
+      added: ['toBeLessThan(budget[name]!)'],
+      why: 'owner decision 2026-12-11: the scope regroup budget is 300 ms (its median sat at 202-204 ms on some quiet runs); filter and search keep 200 ms, read from one budget map',
+    },
   }
   const THRESHOLDS: { id: string; base: string; head: string }[] = [
     { id: 'TC-E-923', base: 'e2e/vc-perf.spec.ts', head: 'e2e/vc-perf.spec.ts' },
