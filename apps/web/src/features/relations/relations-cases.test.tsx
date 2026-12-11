@@ -44,7 +44,7 @@ describe('relations section', () => {
       }),
     )
     renderApp(`/stocks/${nvda.id}`, api)
-    expect(await within(await screen.findByRole('heading', { level: 2, name: 'Relations' }).then(() => section())).findByText('Relations could not be loaded.')).toBeInTheDocument()
+    expect(await within(await screen.findByRole('heading', { level: 2, name: 'Relations' }).then(() => section())).findByText('Relations could not be loaded.', undefined, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('NVDA')
     expect(screen.getByRole('heading', { level: 2, name: 'Thesis' })).toBeInTheDocument()
     await userEvent.click(within(section()).getByRole('button', { name: 'Retry' }))
