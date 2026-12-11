@@ -42,11 +42,13 @@ describe('weights layout (portfolios v1.4)', () => {
     expect([...row.children]).toEqual([figure, list])
   })
 
-  it('TC-U-2501 the row stacks below sm and is a row from sm up with no lg stacking; the list takes the rest', () => {
+  it('TC-U-2501 the row stacks until the card content is 36rem wide, then is a row with no lg stacking; the list takes the rest', () => {
     show([held('NVDA', '412.0000'), held('AAPL', '220.0000')])
     const { list, row } = parts()
-    expect(row).toHaveClass('flex', 'flex-col', 'sm:flex-row', 'sm:items-start')
-    expect(row.className).not.toMatch(/lg:flex-col/)
+    // The breakpoint is the card content's own width (a container query), not the screen's (owner decision 2026-12-11).
+    expect(row.parentElement).toHaveClass('@container')
+    expect(row).toHaveClass('flex', 'flex-col', '@xl:flex-row', '@xl:items-start')
+    expect(row.className).not.toMatch(/(^|\s)(sm|md|lg):flex-(row|col)/)
     expect(list).toHaveClass('flex-1', 'min-w-0')
   })
 

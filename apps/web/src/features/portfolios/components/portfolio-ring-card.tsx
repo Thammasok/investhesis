@@ -97,8 +97,9 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
     }
     return (
       <>
-        {/* portfolios v1.4: ring on the left, the list on the right from sm up; stacked on a phone. */}
-        <div className="flex w-full flex-col items-center gap-6 sm:flex-row sm:items-start">
+        {/* portfolios v1.4: ring on the left, the list on the right once the card is 36rem wide (a container query on the
+            card content, owner decision 2026-12-11: the open sidebar at 768 px left the list 192 px); stacked below. */}
+        <div className="flex w-full flex-col items-center gap-6 @xl:flex-row @xl:items-start">
           <figure aria-labelledby={titleId} aria-describedby={summaryId} className="relative size-56 shrink-0 lg:size-64">
             <p id={summaryId} className="sr-only">
               {t('ring.summary', { count: slices.reduce((n, s) => n + (s.stockId === null ? s.members.length : 1), 0), ticker: largest?.ticker ?? '', weight: largest?.weight ?? '' })}
@@ -169,7 +170,7 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
                         <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 transition-transform data-[state=open]:rotate-90 motion-reduce:transition-none" data-state={otherOpen ? 'open' : 'closed'} />
                         <span aria-hidden="true" className="size-3 shrink-0 rounded-sm bg-muted-foreground" />
                         <span className="font-medium">{t('ring.other', { count: s.members.length })}</span>{' '}
-                        <span className="ms-auto tabular-nums">{s.weight} %</span>
+                        <span className="ms-auto whitespace-nowrap tabular-nums">{s.weight} %</span>
                       </Button>
                     </CollapsibleTrigger>
                     <CollapsibleContent id={otherId}>
@@ -179,7 +180,7 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
                             <Link to={stockHref(m.stock.id)} className={ROW}>
                               <span className="font-medium">{m.stock.ticker}</span>{' '}
                               <span className="min-w-0 truncate text-muted-foreground">{m.stock.name}</span>{' '}
-                              <span className="ms-auto tabular-nums">{m.weight} %</span>
+                              <span className="ms-auto whitespace-nowrap tabular-nums">{m.weight} %</span>
                             </Link>
                           </li>
                         ))}
@@ -193,7 +194,7 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
                     <span aria-hidden="true" className="size-3 shrink-0 rounded-sm" style={{ background: swatch(s) }} />
                     <span className="font-medium">{s.ticker}</span>{' '}
                     <span className="min-w-0 truncate text-muted-foreground">{s.name}</span>{' '}
-                    <span className="ms-auto tabular-nums">{s.weight} %</span>
+                    <span className="ms-auto whitespace-nowrap tabular-nums">{s.weight} %</span>
                   </Link>
                 </li>
               ),
@@ -220,7 +221,7 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
         </CardTitle>
         <CardDescription>{t('ring.description')}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">{body}</CardContent>
+      <CardContent className="@container flex flex-col gap-4">{body}</CardContent>
     </Card>
   )
 }
