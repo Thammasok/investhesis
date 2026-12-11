@@ -19,6 +19,8 @@ import { portfoliosRoutes } from './modules/portfolios/portfolios.routes.ts'
 import { transactionsRoutes } from './modules/transactions/transactions.routes.ts'
 import type { TransactionsRepo } from './modules/transactions/transactions.repository.ts'
 import { thesesRoutes } from './modules/theses/theses.routes.ts'
+import { financialsRoutes } from './modules/financials/financials.routes.ts'
+import type { FinancialsRepo } from './modules/financials/financials.service.ts'
 import { ceoRoutes } from './modules/ceo/ceo.routes.ts'
 import { stocksRoutes } from './modules/stocks/stocks.routes.ts'
 import { meRoutes } from './modules/me/me.routes.ts'
@@ -43,6 +45,8 @@ export type AppDeps = {
   /** Test seam: replaces repository calls of the chain rename to inject failures. */
   chainsRepo?: Partial<ChainsRepo>
   portfoliosRepo?: Partial<PortfoliosRepo>
+  /** Test seam: replaces repository calls of the financials module to inject failures. */
+  financialsRepo?: Partial<FinancialsRepo>
   /** Test seam: replaces repository calls of the transactions module to inject failures. */
   transactionsRepo?: Partial<TransactionsRepo>
   db?: DbHealth & { close?(): Promise<void>; db?: Db }
@@ -86,6 +90,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(importsRoutes, { db: deps.db?.db, repo: deps.importRepo })
   await app.register(thesesRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()) })
   await app.register(ceoRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()) })
+  await app.register(financialsRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()), repo: deps.financialsRepo })
   await app.register(portfoliosRoutes, { db: deps.db?.db, repo: deps.portfoliosRepo })
   await app.register(transactionsRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()), repo: deps.transactionsRepo })
   await app.register(chainsRoutes, { db: deps.db?.db, repo: deps.chainsRepo })
