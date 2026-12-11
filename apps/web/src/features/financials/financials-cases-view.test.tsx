@@ -11,7 +11,13 @@ import { formatFigure } from './financials-model'
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
 const search = (router: { state: { location: { search: string } } }) => router.state.location.search
-const press = async (name: string) => userEvent.click(within(panel()).getByRole('button', { name }))
+const press = async (name: string) => {
+  await userEvent.click(within(panel()).getByRole('button', { name }))
+  // The router applies the address change a few ticks after the click; let it settle before the caller reads it.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+}
 
 describe('Financials tab: the page (TC-C-2650..2652)', () => {
   it('TC-C-2650 the tab list has four tabs, Financials last, whatever data the stock has', async () => {
@@ -247,8 +253,8 @@ describe('Financials tab: the address (TC-C-2659..2662, 2688)', () => {
     expect(within(panel()).getByRole('status').querySelectorAll('p')).toHaveLength(2)
     expect(search(router)).toBe('?tab=financials&fin=BALANCE&freq=monthly')
     await press('Balance sheet')
-    expect(search(router)).toBe('?tab=financials&fin=balance&freq=monthly')
-    expect(within(panel()).getAllByRole('status')[0]?.querySelectorAll('p')).toHaveLength(1)
+    await waitFor(() => expect(search(router)).toBe('?tab=financials&fin=balance&freq=monthly'))
+    await waitFor(() => expect(within(panel()).getAllByRole('status')[0]?.querySelectorAll('p')).toHaveLength(1))
   })
 
   it('TC-C-2661 fin=equity alone is one note; fin on the Overview tab adds no note', async () => {
