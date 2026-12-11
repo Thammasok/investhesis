@@ -47,7 +47,7 @@ test.describe('TC-E-2021 keyboard only', () => {
 
   test('TC-E-2021: Escape closes only the nested Set currency dialog', async ({ page }) => {
     const { user, stocks } = await seedPcA()
-    await openPc(page, user, `/stocks/${stocks.NVDA.id}`)
+    await openPc(page, user, `/stocks/${stocks.NVDA.id}?tab=transactions`)
     await page.getByRole('button', { name: /^Add (trade|buy)$/ }).first().click()
     const trade = page.getByRole('dialog')
     await trade.getByRole('combobox', { name: 'Portfolio' }).focus()

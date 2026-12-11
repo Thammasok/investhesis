@@ -20,7 +20,7 @@ test.describe('keyboard only', () => {
     test.setTimeout(180_000)
     const seed = await seedBare('e2e-ce-key')
     await trackPointer(page)
-    await openSignedIn(page, seed.user, `/stocks/${seed.stocks['NVDA']!.id}`)
+    await openSignedIn(page, seed.user, `/stocks/${seed.stocks['NVDA']!.id}?tab=ceo`)
     await expect(cardHeading(page)).toBeVisible()
     await cardHeading(page).focus()
 

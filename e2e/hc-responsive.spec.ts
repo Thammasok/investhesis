@@ -99,7 +99,7 @@ test.describe('360 px layout rules of holdings and concentration', () => {
     const big = await ctx.api.stock(th('BIGHOLD', { holding: { shares: '99999999999999.9999', averageCost: '99999999999999.9999', costCurrency: 'THB' } }))
 
     // Act
-    await openSignedIn(page, ctx.user, `/stocks/${big.id}`)
+    await openSignedIn(page, ctx.user, `/stocks/${big.id}?tab=transactions`)
     await settled(page)
 
     // Assert

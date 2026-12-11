@@ -22,7 +22,7 @@ describe('thesis section: loading', () => {
     open(api(() => pending.promise))
 
     expect(await screen.findByRole('heading', { name: 'Classification' })).toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { name: 'Position' })[0]).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Position' })).toBeInTheDocument()
     const card = within(section())
     expect(card.getByText('Loading thesis entries')).toBeInTheDocument()
     expect(section().querySelector('[aria-busy="true"]')).not.toBeNull()

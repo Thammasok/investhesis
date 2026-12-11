@@ -1,9 +1,12 @@
 import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useLoaderData, useRouteLoaderData } from 'react-router'
+import { Link, Outlet, useLoaderData, useLocation, useRouteLoaderData, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { AddressNotes } from '@/features/stock-filters/address-notes'
+import { readStockTab, stockTabSearch, STOCK_TABS, type StockTab } from '@/features/stocks/stock-tab'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { FavoriteButton } from '@/features/favorites/favorite-button'
 import { useBindOverlay } from '@/features/favorites/use-favorite-overlay'
@@ -32,6 +35,18 @@ export function Component() {
   const moreRef = useRef<HTMLButtonElement>(null)
   const [thesisCount, setThesisCount] = useState<number | null>(null)
   const [relationCount, setRelationCount] = useState<number | null>(null)
+  const [params, setParams] = useSearchParams()
+  const { hash } = useLocation()
+  const read = readStockTab(params)
+  const badTab = read.bad
+  // Old `#position` / `#transactions` bookmarks with no `tab` open Transactions without writing the address (R-6).
+  const tab: StockTab = !params.has('tab') && (hash === '#position' || hash === '#transactions') ? 'transactions' : read.tab
+  const pickTab = (next: string) => {
+    if (!(STOCK_TABS as readonly string[]).includes(next)) return
+    setParams(new URLSearchParams(stockTabSearch(params, next as StockTab)), { replace: true })
+  }
+  // Every panel stays mounted (R-5): dialogs, Undo toasts and the delete counts outlive a switch.
+  const panel = 'data-[state=inactive]:hidden'
 
   return (
     <section className="space-y-6">
@@ -69,24 +84,38 @@ export function Component() {
           </>
         }
       />
-      <TransactionsPanel stock={stock} transactions={transactions} portfolios={portfolios}>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-          <ClassificationCard stock={stock} />
-          {/* Below lg Position follows Classification; from lg it sits at the top of the right column. */}
-          <PositionCard className="lg:hidden" />
-          <StockChainsCard stock={stock} />
-          <RelationsPanel stock={stock} relations={relations} reads={relationReads} onCount={setRelationCount} />
-          <TransactionsSection />
+      {badTab !== null ? <AddressNotes notes={[t('notes.badTab', { raw: badTab })]} /> : null}
+      <Tabs value={tab} onValueChange={pickTab}>
+        <div className="max-w-full overflow-x-auto">
+          <TabsList aria-label={t('detail.tabs.label')}>
+            <TabsTrigger value="overview">{t('detail.tabs.overview')}</TabsTrigger>
+            <TabsTrigger value="transactions">{t('detail.tabs.transactions')}</TabsTrigger>
+            <TabsTrigger value="ceo">{t('detail.tabs.ceo')}</TabsTrigger>
+          </TabsList>
         </div>
-        <div className="flex flex-col gap-6">
-          <PositionCard className="hidden lg:flex" />
-          <StockListsCard stock={stock} lists={lists} />
+        <TransactionsPanel stock={stock} transactions={transactions} portfolios={portfolios}>
+          <TabsContent value="overview" forceMount className={panel}>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+                <ClassificationCard stock={stock} />
+                <StockChainsCard stock={stock} />
+                <RelationsPanel stock={stock} relations={relations} reads={relationReads} onCount={setRelationCount} />
+              </div>
+              <div className="flex flex-col gap-6">
+                <StockListsCard stock={stock} lists={lists} />
+                <ThesisPanel stock={stock} theses={theses} onCount={setThesisCount} />
+              </div>
+            </div>
+          </TabsContent>
+          <TabsContent value="transactions" forceMount className={`${panel} space-y-6`}>
+            <PositionCard />
+            <TransactionsSection />
+          </TabsContent>
+        </TransactionsPanel>
+        <TabsContent value="ceo" forceMount className={panel}>
           <CeoPanel stock={stock} ceoYears={ceoYears} />
-          <ThesisPanel stock={stock} theses={theses} onCount={setThesisCount} />
-        </div>
-      </div>
-      </TransactionsPanel>
+        </TabsContent>
+      </Tabs>
       <Outlet />
       <DeleteStockDialog stock={stock} thesisCount={thesisCount} relationCount={relationCount} open={confirmOpen} onOpenChange={setConfirmOpen} returnFocusTo={moreRef} />
     </section>

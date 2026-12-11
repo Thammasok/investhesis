@@ -80,7 +80,7 @@ test.describe('holdings in the stock UI', () => {
     const byTicker = Object.fromEntries((await api.stocks()).map((s) => [s.ticker, s]))
     expect(byTicker['NVDA']).toMatchObject({ style: 'Growth', holding: { shares: '10.0000', averageCost: '100.0000', costCurrency: 'USD' } })
     expect([byTicker['NEW1']?.holding, byTicker['NEW2']?.holding]).toEqual([null, null])
-    await page.goto(`/stocks/${nvda.id}`)
+    await page.goto(`/stocks/${nvda.id}?tab=transactions`)
     await expect(positionCard(page)).toContainText('$100')
     await page.goto('/concentration')
     await expect(page.getByRole('combobox', { name: 'Scope' })).toHaveText(/All stocks \(3\)/)

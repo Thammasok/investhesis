@@ -39,7 +39,9 @@ export async function must<T extends { status: number; body: unknown }>(res: Pro
 }
 
 export async function openStock(page: Page, user: TestUser, id: string, path = '') {
-  await openSignedIn(page, user, `/stocks/${id}${path}`)
+  // Position and the trade log are on the Transactions tab (stock-detail-tabs R-2).
+  const url = path.startsWith('?') ? `/stocks/${id}?tab=transactions&${path.slice(1)}` : `/stocks/${id}?tab=transactions${path}`
+  await openSignedIn(page, user, url)
   await settled(page)
 }
 
@@ -116,7 +118,7 @@ export function runMigrationInsert(userId: string) {
 
 export type SsState = { name: string; fresh?: boolean; run: (page: Page, c: SsSeed) => Promise<void> }
 
-const stockUrl = (c: SsSeed, t: keyof SsSeed['stocks']) => `/stocks/${c.stocks[t].id}`
+const stockUrl = (c: SsSeed, t: keyof SsSeed['stocks']) => `/stocks/${c.stocks[t].id}?tab=transactions`
 const go = (path: (c: SsSeed) => string) => async (page: Page, c: SsSeed) => {
   await page.goto(path(c))
   await settled(page)

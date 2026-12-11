@@ -93,7 +93,7 @@ export function writes(page: Page): () => string[] {
 export type PcState = { name: string; fresh?: boolean; modal?: boolean; run: (page: Page, c: PcSeed) => Promise<void> }
 
 const tradeBase = async (page: Page, c: PcSeed, stock: keyof PcSeed['stocks'] = 'NVDA') => {
-  await openPc(page, c.user, `/stocks/${c.stocks[stock].id}`)
+  await openPc(page, c.user, `/stocks/${c.stocks[stock].id}?tab=transactions`)
   await page.getByRole('button', { name: /^Add (trade|buy)$/ }).first().click()
   await page.getByRole('dialog').waitFor()
 }

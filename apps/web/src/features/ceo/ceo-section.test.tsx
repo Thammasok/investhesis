@@ -25,13 +25,13 @@ describe('CEO section', () => {
     expect(within(rows[0]!).getByRole('button', { name: 'Delete 2024 CEO entry' })).toBeInTheDocument()
   })
 
-  it('TC-C-2460: the card sits after Relations and before Thesis, with the rows in an ol of articles', async () => {
+  it('TC-C-2460: the card sits on its own tab, after Relations and Thesis, with the rows in an ol of articles', async () => {
     open(ceoServer().api)
     await screen.findByText('Current: Turnaround · 3 years')
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     const at = (name: string) => headings.findIndex((h) => h === name)
     expect(at('CEO history')).toBeGreaterThan(at('Relations'))
-    expect(at('CEO history')).toBeLessThan(at('Thesis'))
+    expect(at('CEO history')).toBeGreaterThan(at('Thesis'))
     const list = within(section()).getByRole('list', { name: 'CEO history' })
     expect(within(list).getAllByRole('article')).toHaveLength(3)
     expect(within(section()).getAllByText(/^\d{4}$/).map((t) => t.getAttribute('datetime'))).toEqual(['2024', '2023', '2021'])

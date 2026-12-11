@@ -42,7 +42,7 @@ test.describe('data tables: pages and sorts in a real browser', () => {
     await expect.poll(() => url(page).search).toBe('')
     await range(page, '1–25 of 313')
     expect((await prefs(page))?.pageSize).toBe(25)
-    await page.goto(`/stocks/${seed.trader.id}`)
+    await page.goto(`/stocks/${seed.trader.id}?tab=transactions`)
     await expect(paginationOf(page).getByText('1–25 of 60')).toBeVisible()
   })
 
@@ -82,7 +82,7 @@ test.describe('data tables: pages and sorts in a real browser', () => {
     await page.getByRole('button', { name: 'Columns' }).click()
     await page.getByRole('menuitemcheckbox', { name: 'Sector' }).click()
     await page.keyboard.press('Escape')
-    await openDt(page, seed.user, `/stocks/${seed.trader.id}`).catch(() => undefined)
+    await openDt(page, seed.user, `/stocks/${seed.trader.id}?tab=transactions`).catch(() => undefined)
     await expect(page.getByRole('heading', { name: 'Transactions' })).toBeVisible()
     const before = seen().length
     await sortBy(page, 'Price').click()
@@ -120,13 +120,13 @@ test.describe('data tables: pages and sorts in a real browser', () => {
 
   test('TC-E-2112: deleting the only trade of the last page shows the previous page and focuses a row menu', async ({ page }) => {
     const seed = await seedDt({ stocks: 3, trades: 51, held: false })
-    await openDt(page, seed.user, `/stocks/${seed.trader.id}?tpage=2`)
+    await openDt(page, seed.user, `/stocks/${seed.trader.id}?tab=transactions&tpage=2`)
     const rows = page.locator('[data-transaction-menu]')
     await expect(rows).toHaveCount(1)
     await rows.first().click()
     await page.getByRole('menuitem', { name: 'Delete…' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
-    await expect.poll(() => url(page).search).toBe('')
+    await expect.poll(() => url(page).search).toBe('?tab=transactions')
     await expect(page.locator('[data-transaction-menu]')).toHaveCount(50)
     await expect(page.getByText(/does not exist/)).toHaveCount(0)
     await expect.poll(() => page.evaluate(() => document.activeElement?.hasAttribute('data-transaction-menu'))).toBe(true)
@@ -164,11 +164,11 @@ test.describe('data tables: pages and sorts in a real browser', () => {
   test('TC-E-2116: at 360 px the transactions are a table with the date pinned, and each of the five sorts writes its address', async ({ page }) => {
     const seed = await seedDt({ stocks: 3, trades: 30, held: false })
     await page.setViewportSize({ width: 360, height: 800 })
-    await openDt(page, seed.user, `/stocks/${seed.trader.id}`)
+    await openDt(page, seed.user, `/stocks/${seed.trader.id}?tab=transactions`)
     const box = boxOf(page)
     await expect(headOf(box, /Date/)).toBeVisible()
     expect(await headOf(box, /Date/).evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
-    expect(url(page).search).toBe('')
+    expect(url(page).search).toBe('?tab=transactions')
     const seen: string[] = []
     for (const [c, param] of [['Type', 'type'], ['Shares', 'shares'], ['Price', 'price'], ['Value', 'value']] as const) {
       await sortBy(page, c).click()
@@ -184,7 +184,7 @@ test.describe('data tables: pages and sorts in a real browser', () => {
 
   test('TC-E-2117: a saved trade that sorts onto page 3 moves the table there and takes focus; the picker returns to page 1', async ({ page }) => {
     const seed = await seedDt({ stocks: 3, trades: 120, held: false })
-    await openDt(page, seed.user, `/stocks/${seed.trader.id}`)
+    await openDt(page, seed.user, `/stocks/${seed.trader.id}?tab=transactions`)
     await page.getByRole('button', { name: /^Add (trade|buy)$/ }).first().click()
     const dialog = page.getByRole('dialog')
     await fillTrade(dialog, { date: '2020-01-01', shares: '1', price: '5' })

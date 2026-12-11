@@ -5,7 +5,7 @@ import { pickDate, addTradeButton, positionCard, seedSsA, tradeDialog } from './
 test('TC-E-1654: add a trade with the keyboard only, focus returns to the row menu', async ({ page }) => {
   const { user, stocks } = await seedSsA()
   await storeSession(page, user)
-  await page.goto(`/stocks/${stocks.MSFT.id}`)
+  await page.goto(`/stocks/${stocks.MSFT.id}?tab=transactions`)
   await page.waitForLoadState('networkidle')
   await addTradeButton(page).focus()
   await page.keyboard.press('Enter')
@@ -25,7 +25,7 @@ test('TC-E-1654: add a trade with the keyboard only, focus returns to the row me
 test('TC-E-1655: Escape closes the dialog and returns focus to Add trade', async ({ page }) => {
   const { user, stocks } = await seedSsA()
   await storeSession(page, user)
-  await page.goto(`/stocks/${stocks.AAPL.id}`)
+  await page.goto(`/stocks/${stocks.AAPL.id}?tab=transactions`)
   await page.waitForLoadState('networkidle')
   const opener = addTradeButton(page)
   await opener.focus()

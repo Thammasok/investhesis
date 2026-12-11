@@ -70,7 +70,7 @@ test.describe('Thai', () => {
     const { user, api } = await userWithLanguage(null, 'e2e-ce-th')
     const nvda = await api.stock(us('NVDA', { name: 'NVIDIA Corporation' }))
     await api.addCeoYear(nvda.id, { year: 2024, ceoName: 'Jane Doe', style: 'turnaround' })
-    await openSignedIn(page, user, `/stocks/${nvda.id}`)
+    await openSignedIn(page, user, `/stocks/${nvda.id}?tab=ceo`)
     await expect(card(page).getByRole('heading', { level: 2 })).toHaveText('CEO history')
     await addYear(page).click()
     await fillRow(page, { year: '2024' })

@@ -38,7 +38,7 @@ export function WeightCell({ row }: { row: HoldingRow }) {
 
 export function TickerCell({ row }: { row: HoldingRow }) {
   return (
-    <Link to={`/stocks/${row.stock.id}#position`} className="underline-offset-4 hover:underline">
+    <Link to={`/stocks/${row.stock.id}?tab=transactions#position`} className="underline-offset-4 hover:underline">
       {row.stock.ticker}
     </Link>
   )

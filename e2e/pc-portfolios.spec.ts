@@ -191,7 +191,7 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
     const dialog = await openEdit(page, 'Main')
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(editDialog(page)).toHaveCount(0)
-    await openPc(page, user, `/stocks/${stocks.AAPL.id}`)
+    await openPc(page, user, `/stocks/${stocks.AAPL.id}?tab=transactions`)
     const more = writes(page)
     await page.getByRole('button', { name: /^Add (trade|buy)$/ }).first().click()
     const trade = page.getByRole('dialog')

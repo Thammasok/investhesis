@@ -39,7 +39,7 @@ test('TC-E-1651: the Buy and Sell badges and the position figures measure at lea
   const { user, stocks } = await seedSsA()
   for (const scheme of SCHEMES) {
     await storeSession(page, user)
-    await page.goto(`/stocks/${stocks.AAPL.id}`)
+    await page.goto(`/stocks/${stocks.AAPL.id}?tab=transactions`)
     await page.waitForLoadState('networkidle')
     await applyTheme(page, scheme)
     for (const text of ['Buy', 'Sell']) {

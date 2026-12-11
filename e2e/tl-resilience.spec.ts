@@ -93,7 +93,7 @@ test.describe('failures', () => {
     const alert = page.getByRole('alert').filter({ hasText: "Couldn't load the thesis entries." })
     await expect(alert).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Classification' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Position' })).toBeVisible()
+    await expect(page.getByRole('tablist', { name: 'Stock sections' })).toBeVisible()
     await alert.getByRole('button', { name: 'Retry' }).click()
     await expect(entryCards(page)).toHaveCount(3)
 

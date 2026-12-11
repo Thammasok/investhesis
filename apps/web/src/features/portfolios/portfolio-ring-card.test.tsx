@@ -73,7 +73,7 @@ describe('ring card (portfolios v1.2 FR-002..FR-008)', () => {
     const members = within(screen.getByRole('list', { name: 'Stocks in Other' })).getAllByRole('link')
     expect(members).toHaveLength(3)
     expect(members[0]).toHaveAccessibleName('SI SI Corporation 2.1 %')
-    expect(members[0]).toHaveAttribute('href', '/stocks/id-SI#position')
+    expect(members[0]).toHaveAttribute('href', '/stocks/id-SI?tab=transactions#position')
     await userEvent.keyboard('{Enter}')
     expect(other).toHaveAttribute('aria-expanded', 'false')
   })
@@ -82,7 +82,7 @@ describe('ring card (portfolios v1.2 FR-002..FR-008)', () => {
     show(rowsOf([held('NVDA', '412.0000'), held('AAPL', '220.0000')]))
     const figure = screen.getByRole('figure', { name: 'Weights' })
     expect(figure).toHaveAccessibleDescription('Weights of 2 stocks at cost. Largest: NVDA 65.2 %.')
-    expect(screen.getByRole('link', { name: /^NVDA/ })).toHaveAttribute('href', '/stocks/id-NVDA#position')
+    expect(screen.getByRole('link', { name: /^NVDA/ })).toHaveAttribute('href', '/stocks/id-NVDA?tab=transactions#position')
   })
 
   it('a USD stock without a rate is named in the left-out note while the rest is drawn', () => {

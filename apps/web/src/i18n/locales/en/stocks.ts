@@ -92,10 +92,19 @@ export default {
     "search": "Search or type a new chain",
     "noMatch": "No chains match."
   },
+  "notes": {
+    "badTab": "\"{{raw}}\" isn't a section of this page, so Overview is shown."
+  },
   "detail": {
     "edit": "Edit",
     "moreActions": "More actions",
-    "delete": "Delete"
+    "delete": "Delete",
+    "tabs": {
+      "label": "Stock sections",
+      "overview": "Overview",
+      "transactions": "Transactions",
+      "ceo": "CEO history"
+    }
   },
   "classification": {
     "title": "Classification",

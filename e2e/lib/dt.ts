@@ -147,7 +147,7 @@ export type DtState = { name: string; fresh?: boolean; modal?: boolean; run: (pa
 
 const stocksAt = (search = '') => (p: Page, c: DtSeed) => openDt(p, c.user, `/stocks${search}`)
 const holdingsAt = (search = '') => (p: Page, c: DtSeed) => openDt(p, c.user, `/portfolios/${c.main.id}${search}`)
-const tradesAt = (search = '') => (p: Page, c: DtSeed) => openDt(p, c.user, `/stocks/${c.trader.id}${search}`)
+const tradesAt = (search = '') => (p: Page, c: DtSeed) => openDt(p, c.user, `/stocks/${c.trader.id}?tab=transactions${search ? `&${search.slice(1)}` : ''}`)
 const scrolled = (inner: (p: Page, c: DtSeed) => Promise<void>, box: (p: Page) => Locator = boxOf) => async (p: Page, c: DtSeed) => {
   await inner(p, c)
   await scrollBoxTo(box(p), 400)

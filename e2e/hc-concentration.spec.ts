@@ -343,7 +343,7 @@ test.describe('concentration page', () => {
 
     // Act + Assert 4: the largest holding on its page
     const big = await api.stock(th('BIG', { holding: { shares: '99999999999999.9999', averageCost: '99999999999999.9999', costCurrency: 'THB' } }))
-    await page.goto(`/stocks/${big.id}`)
+    await page.goto(`/stocks/${big.id}?tab=transactions`)
     await expect(page.getByText('฿9,999,999,999,999,999,980,000,000,000.00').filter({ visible: true }).first()).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)
     expect((await api.getStock(big.id)).holding).toEqual({ shares: '99999999999999.9999', averageCost: '99999999999999.9999', costCurrency: 'THB' })

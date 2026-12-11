@@ -41,7 +41,7 @@ class RingBoundary extends Component<{ fallback: (reset: () => void) => ReactNod
 
 const swatch = (slice: RingSlice) => (slice.colorIndex === 0 ? 'var(--muted-foreground)' : `var(--chart-${slice.colorIndex})`)
 const ROW = 'flex items-center gap-2 rounded-md px-2 py-1.5 outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[active=true]:bg-muted'
-const stockHref = (id: string) => `/stocks/${id}#position`
+const stockHref = (id: string) => `/stocks/${id}?tab=transactions#position`
 
 /** The Weights card of the portfolio page: the ring, its legend, Other, and the notes (portfolios v1.2 FR-002..FR-008). */
 export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {

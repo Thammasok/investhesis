@@ -52,7 +52,7 @@ test.describe('data tables by keyboard', () => {
   test('TC-E-2121: a transactions row menu scrolled out of view is scrolled into view clear of the pinned date when it gets focus', async ({ page }) => {
     const seed = await seedDt({ stocks: 3, trades: 60, held: false })
     await page.setViewportSize({ width: 360, height: 800 })
-    await openDt(page, seed.user, `/stocks/${seed.trader.id}`)
+    await openDt(page, seed.user, `/stocks/${seed.trader.id}?tab=transactions`)
     const box = boxOf(page)
     const menu = page.locator('[data-transaction-menu]').first()
     await menu.focus()

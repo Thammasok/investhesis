@@ -33,7 +33,7 @@ export const answer = (log: Transaction[], heldUnknown = false) => ({
 })
 export const api = (read: unknown, extra: Record<string, unknown> = {}) =>
   new StubApi({ 'GET /lists': { items: [makeList('core', 'Core')] }, 'GET /stocks': { items: [stock] }, [`GET /stocks/${stock.id}`]: stock, [route]: read, ...extra })
-export const position = () => screen.getAllByRole('heading', { name: 'Position' })[0]!.closest('[data-slot="card"]') as HTMLElement
+export const position = () => screen.getByRole('heading', { name: 'Position' }).closest('[data-slot="card"]') as HTMLElement
 export const section = () => screen.getByRole('heading', { name: 'Transactions' }).closest('[data-slot="card"]') as HTMLElement
 export const open = (stubs: StubApi) => renderApp(`/stocks/${stock.id}`, stubs)
 

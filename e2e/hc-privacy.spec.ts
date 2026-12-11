@@ -122,6 +122,7 @@ test.describe('privacy and isolation in the browser', () => {
     await page.getByLabel('Price per share').fill(COST)
     await saveStock(page).click()
     await expect(toast(page, 'PRIV added')).toBeVisible()
+    await page.getByRole('tab', { name: 'Transactions' }).click()
     await expect(positionCard(page)).toContainText(/7,?351\.2468/)
     await snapshot()
     await page.getByRole('link', { name: 'Edit', exact: true }).click()

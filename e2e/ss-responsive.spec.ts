@@ -19,7 +19,7 @@ for (const width of [320, 360, 768]) {
     const { user, stocks } = await seedSsA()
     await page.setViewportSize({ width, height: 740 })
     await storeSession(page, user)
-    await page.goto(`/stocks/${stocks.AAPL.id}`)
+    await page.goto(`/stocks/${stocks.AAPL.id}?tab=transactions`)
     await page.waitForLoadState('networkidle')
     expect(await noHorizontalScroll(page)).toBe(true)
     expect(await overflowing(page)).toEqual([])

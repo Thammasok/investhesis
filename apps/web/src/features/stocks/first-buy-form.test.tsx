@@ -139,7 +139,7 @@ describe('stock form: edit stock points to the stock page', () => {
     expect(screen.queryByRole('textbox', { name: /^Shares/ })).not.toBeInTheDocument()
     expect(screen.getByText('Shares are now tracked as trades.')).toBeInTheDocument()
     const link = screen.getByRole('link', { name: /Go to Position on the stock page/ })
-    expect(link).toHaveAttribute('href', `/stocks/${stock.id}#position`)
+    expect(link).toHaveAttribute('href', `/stocks/${stock.id}?tab=transactions#position`)
     await user.clear(screen.getByRole('textbox', { name: /^Company name/ }))
     await user.type(screen.getByRole('textbox', { name: /^Company name/ }), 'The Coca-Cola Company')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))

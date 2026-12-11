@@ -176,6 +176,11 @@ test.describe('lists', () => {
     await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: 'More actions' })).toBeFocused()
+    // The Stock sections tab list sits between the header and the cards (stock-detail-tabs R-7): one tab stop, then the panel.
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('tab', { name: 'Overview' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('tabpanel', { name: 'Overview' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(page.getByRole('link', { name: 'Edit chains' })).toBeFocused()
     await page.getByRole('button', { name: 'Add to list' }).focus()

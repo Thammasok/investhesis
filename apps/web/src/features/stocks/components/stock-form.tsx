@@ -466,7 +466,7 @@ export function StockForm(props: StockFormProps) {
           {props.mode === 'edit' ? (
             <div className="space-y-2 text-sm">
               <p>{t('form.heldNowTrades')}</p>
-              <Link to={`/stocks/${encodeURIComponent(props.stock.id)}#position`} className="underline">
+              <Link to={`/stocks/${encodeURIComponent(props.stock.id)}?tab=transactions#position`} className="underline">
                 {t('form.goToPosition')} →
               </Link>
             </div>

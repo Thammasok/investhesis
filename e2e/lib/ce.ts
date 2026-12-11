@@ -84,7 +84,7 @@ export const currentLine = (page: Page) => card(page).getByText(/^(Current: |ป
 export const yearsOf = async (page: Page) => (await rowsOf(page).locator('time').allTextContents()).map((t) => t.trim())
 
 export async function openStock(page: Page, seed: { user: TestUser; stocks: Record<string, SavedStock> }, ticker = 'NVDA') {
-  await openSignedIn(page, seed.user, `/stocks/${(seed.stocks[ticker] as SavedStock).id}`)
+  await openSignedIn(page, seed.user, `/stocks/${(seed.stocks[ticker] as SavedStock).id}?tab=ceo`)
   await expect(cardHeading(page)).toBeVisible()
   await expect(card(page).locator('[aria-busy="true"]')).toHaveCount(0)
   await settled(page)
@@ -165,7 +165,7 @@ export const CE_STATES: CeState[] = [
     name: 'section-loading',
     run: async (p, c) => {
       await NEVER(p, stockOf(c, 'NVDA'), 'hold')
-      await openSignedIn(p, c.user, `/stocks/${stockOf(c, 'NVDA')}`)
+      await openSignedIn(p, c.user, `/stocks/${stockOf(c, 'NVDA')}?tab=ceo`)
       await expect(cardHeading(p)).toBeVisible()
       await expect(card(p).locator('[aria-busy="true"]')).toBeVisible()
     },
@@ -174,7 +174,7 @@ export const CE_STATES: CeState[] = [
     name: 'section-error',
     run: async (p, c) => {
       await NEVER(p, stockOf(c, 'NVDA'), 'abort')
-      await openSignedIn(p, c.user, `/stocks/${stockOf(c, 'NVDA')}`)
+      await openSignedIn(p, c.user, `/stocks/${stockOf(c, 'NVDA')}?tab=ceo`)
       await expect(card(p).getByRole('alert')).toBeVisible()
     },
   },
