@@ -129,7 +129,7 @@ describe('stock form: first buy (create)', () => {
 })
 
 describe('stock form: edit stock points to the stock page', () => {
-  it('TC-U-1684 no holding fields, a link to #position, and a save sends no holding', async () => {
+  it('TC-U-1684, TC-U-2712 no holding fields, a link to #position, and a save sends no holding', async () => {
     const stock = makeStock({ ticker: 'KO', name: 'Coca-Cola', holding: { shares: '10', averageCost: '50', costCurrency: 'USD' } })
     const user = userEvent.setup()
     const api = new StubApi({ [`GET /stocks/${stock.id}`]: stock, [`PATCH /stocks/${stock.id}`]: stock, 'GET /stocks': { items: [stock] }, 'GET /lists': { items: [] } })

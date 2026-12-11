@@ -78,7 +78,7 @@ describe('ring card (portfolios v1.2 FR-002..FR-008)', () => {
     expect(other).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('the figure has a name and a description; a stock link goes to its position', () => {
+  it('TC-U-2712 the figure has a name and a description; a stock link goes to its position', () => {
     show(rowsOf([held('NVDA', '412.0000'), held('AAPL', '220.0000')]))
     const figure = screen.getByRole('figure', { name: 'Weights' })
     expect(figure).toHaveAccessibleDescription('Weights of 2 stocks at cost. Largest: NVDA 65.2 %.')

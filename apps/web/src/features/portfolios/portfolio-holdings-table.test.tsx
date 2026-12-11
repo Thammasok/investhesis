@@ -35,6 +35,14 @@ describe('portfolio holdings on the data table (data-tables FR-020)', () => {
     expect(head('Name').style.position).toBe('')
   })
 
+  it('TC-U-2712 the holdings ticker link opens the Transactions tab on the Position card', async () => {
+    const stocks = held(2)
+    await open('/portfolios/dime', stocks)
+    const link = within(screen.getAllByRole('table')[0] as HTMLElement).getByRole('link', { name: 'T001' })
+    expect(link).toHaveAttribute('href', `/stocks/${stocks[0]!.id}?tab=transactions#position`)
+    // The ring legend (portfolio-ring-card.test.tsx) and the Edit stock form (first-buy-form.test.tsx) assert the same href shape.
+  })
+
   it('TC-U-2144 120 holdings page 50 a time; Last page writes page=3', async () => {
     const { router } = await open('/portfolios/dime', held(120))
     expect(bodyRows()).toHaveLength(50)
