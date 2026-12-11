@@ -110,7 +110,7 @@ export function Component() {
       {badTab !== null ? <AddressNotes notes={[t('notes.badTab', { raw: badTab })]} /> : null}
       <Tabs value={tab} onValueChange={pickTab}>
         <div className="max-w-full overflow-x-auto">
-          <TabsList aria-label={t('detail.tabs.label')}>
+          <TabsList aria-label={t('detail.tabs.label')} className="max-w-full justify-start overflow-x-auto">
             <TabsTrigger value="overview">{t('detail.tabs.overview')}</TabsTrigger>
             <TabsTrigger value="transactions">{t('detail.tabs.transactions')}</TabsTrigger>
             <TabsTrigger value="ceo">{t('detail.tabs.ceo')}</TabsTrigger>
