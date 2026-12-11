@@ -36,6 +36,117 @@ export default {
     "badStatement": "\"{{raw}}\" isn't a statement, so the income statement is shown.",
     "badFrequency": "\"{{raw}}\" isn't a frequency, so annual is shown."
   },
+  "import": {
+    "button": "Import",
+    "title": "Import financials",
+    "description": "Choose up to 3 statement files, check them, then import.",
+    "files": {
+      "label": "Files",
+      "choose": "Choose files",
+      "hint": "Up to 3 Yahoo statement files (JSON) or CSV files, 1 MB each.",
+      "max": "Choose up to 3 files",
+      "remove": "Remove {{name}}",
+      "list": "Chosen files"
+    },
+    "csv": {
+      "statement": "Statement of {{name}}",
+      "frequency": "Frequency of {{name}}",
+      "title": "{{name}}:"
+    },
+    "units": {
+      "legend": "Figures in",
+      "1": "Units",
+      "1000": "Thousands",
+      "1000000": "Millions",
+      "hint": "JSON files carry their own unit; per-share and ratio rows are never scaled."
+    },
+    "currency": { "legend": "Currency" },
+    "templates": {
+      "label": "Templates",
+      "statement": "Template for",
+      "json": "JSON",
+      "csv": "CSV",
+      "download": "Download {{format}} template",
+      "failed": "Couldn't download the template. Try again."
+    },
+    "actions": {
+      "preview": "Preview",
+      "checking": "Checking the files…",
+      "back": "Back",
+      "import": "Import",
+      "importing": "Importing…",
+      "fixErrors": "Fix the errors to import."
+    },
+    "review": {
+      "totals": "{{periods}} · {{values}} · {{changed}} · {{items}}",
+      "periods_one": "{{n}} new period",
+      "periods_other": "{{n}} new periods",
+      "values_one": "{{n}} new value",
+      "values_other": "{{n}} new values",
+      "changed_one": "{{n}} changed",
+      "changed_other": "{{n}} changed",
+      "items_one": "{{n}} new row",
+      "items_other": "{{n}} new rows",
+      "file": "{{statement}} — {{name}}",
+      "fileUnknown": "{{name}}",
+      "fileLine": "{{periods}} · {{values}} · {{changed}}",
+      "ttmReplaced_one": "{{n}} TTM replaced",
+      "ttmReplaced_other": "{{n}} TTM replaced",
+      "errors": "Errors",
+      "errorLine": "{{file}}: {{message}}",
+      "errorLineBare": "{{message}}",
+      "more": "and {{n}} more",
+      "changes": "Changed values (re-import)",
+      "changesMore": "and {{n}} more changed values in this file",
+      "changeGroup": "{{statement}} · {{frequency}} · {{period}}",
+      "changeSr": "from {{from}} to {{to}}",
+      "warnings": "Warnings: {{count}}",
+      "showWarnings": "show",
+      "hideWarnings": "hide"
+    },
+    "place": {
+      "csv": "row {{row}}, column {{column}}",
+      "path": "at {{path}}",
+      "key": "item {{key}}"
+    },
+    "toast": {
+      "done": "Imported {{periods}} · {{values}}",
+      "periods_one": "{{n}} period",
+      "periods_other": "{{n}} periods",
+      "values_one": "{{n}} value",
+      "values_other": "{{n}} values"
+    },
+    "issues": {
+      "invalid_json": "this is not valid JSON.",
+      "not_object": "the file must hold one JSON object.",
+      "unknown_statement": "the statement must be income, balance or cashflow.",
+      "missing_ticker": "the file has no ticker.",
+      "bad_units": "the units are not valid.",
+      "bad_frequency": "this frequency is not annual or quarterly.",
+      "bad_period_header": "this period is not a date or TTM.",
+      "duplicate_period": "this period appears twice.",
+      "bad_item": "this line item is not valid.",
+      "missing_key": "a line item has no key.",
+      "bad_key": "this key is not valid.",
+      "missing_label": "a line item has no label, or its label is too long.",
+      "duplicate_line_item": "this line item appears twice.",
+      "bad_values": "the values are not valid.",
+      "bad_number": "this figure is not a number.",
+      "bad_provenance": "the source or retrieval time is not valid.",
+      "no_data": "the file has no figures.",
+      "missing_columns": "the file needs a label or key column.",
+      "unknown_field": "this field is not known and was skipped.",
+      "unlisted_period": "this period is not in the period list and was skipped.",
+      "ticker_mismatch": "this file is for {{ticker}}, not {{stock}}.",
+      "duplicate_statement": "more than one file holds the same statement.",
+      "too_many_values": "the files hold too many values for one import (5,000 at most).",
+      "tree_cycle": "the tree of line items loops back on itself.",
+      "unknown_parent": "a line item names a parent that is not in the tree.",
+      "financial_period_limit": "this statement has reached its limit of periods.",
+      "financial_item_limit": "this statement has reached its limit of line items.",
+      "unknown": "this file has a problem."
+    }
+  },
   "starter": {
     "totalRevenue": "Total Revenue",
     "costOfRevenue": "Cost of Revenue",

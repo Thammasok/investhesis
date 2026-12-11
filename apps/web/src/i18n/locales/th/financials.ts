@@ -36,6 +36,110 @@ export default {
     "badStatement": "\"{{raw}}\" ไม่ใช่งบการเงิน จึงแสดงงบกำไรขาดทุน",
     "badFrequency": "\"{{raw}}\" ไม่ใช่ความถี่ จึงแสดงรายปี"
   },
+  "import": {
+    "button": "นำเข้า",
+    "title": "นำเข้างบการเงิน",
+    "description": "เลือกไฟล์งบไม่เกิน 3 ไฟล์ ตรวจสอบ แล้วนำเข้า",
+    "files": {
+      "label": "ไฟล์",
+      "choose": "เลือกไฟล์",
+      "hint": "ไฟล์งบจาก Yahoo (JSON) หรือไฟล์ CSV ไม่เกิน 3 ไฟล์ ไฟล์ละไม่เกิน 1 MB",
+      "max": "เลือกได้ไม่เกิน 3 ไฟล์",
+      "remove": "เอา {{name}} ออก",
+      "list": "ไฟล์ที่เลือก"
+    },
+    "csv": {
+      "statement": "งบของ {{name}}",
+      "frequency": "ความถี่ของ {{name}}",
+      "title": "{{name}}:"
+    },
+    "units": {
+      "legend": "ตัวเลขในหน่วย",
+      "1": "หน่วย",
+      "1000": "พัน",
+      "1000000": "ล้าน",
+      "hint": "ไฟล์ JSON ระบุหน่วยของตัวเอง ส่วนตัวเลขต่อหุ้นและอัตราส่วนจะไม่ถูกปรับหน่วย"
+    },
+    "currency": { "legend": "สกุลเงิน" },
+    "templates": {
+      "label": "แม่แบบ",
+      "statement": "แม่แบบของ",
+      "json": "JSON",
+      "csv": "CSV",
+      "download": "ดาวน์โหลดแม่แบบ {{format}}",
+      "failed": "ดาวน์โหลดแม่แบบไม่ได้ ลองอีกครั้ง"
+    },
+    "actions": {
+      "preview": "ดูตัวอย่าง",
+      "checking": "กำลังตรวจไฟล์…",
+      "back": "ย้อนกลับ",
+      "import": "นำเข้า",
+      "importing": "กำลังนำเข้า…",
+      "fixErrors": "แก้ข้อผิดพลาดก่อนจึงจะนำเข้าได้"
+    },
+    "review": {
+      "totals": "{{periods}} · {{values}} · {{changed}} · {{items}}",
+      "periods_other": "งวดใหม่ {{n}} งวด",
+      "values_other": "ค่าใหม่ {{n}} ค่า",
+      "changed_other": "เปลี่ยน {{n}} ค่า",
+      "items_other": "แถวใหม่ {{n}} แถว",
+      "file": "{{statement}} — {{name}}",
+      "fileUnknown": "{{name}}",
+      "fileLine": "{{periods}} · {{values}} · {{changed}}",
+      "ttmReplaced_other": "แทนที่ TTM {{n}} งวด",
+      "errors": "ข้อผิดพลาด",
+      "errorLine": "{{file}}: {{message}}",
+      "errorLineBare": "{{message}}",
+      "more": "และอีก {{n}} รายการ",
+      "changes": "ค่าที่เปลี่ยน (นำเข้าซ้ำ)",
+      "changesMore": "และมีค่าที่เปลี่ยนในไฟล์นี้อีก {{n}} ค่า",
+      "changeGroup": "{{statement}} · {{frequency}} · {{period}}",
+      "changeSr": "จาก {{from}} เป็น {{to}}",
+      "warnings": "คำเตือน: {{count}}",
+      "showWarnings": "แสดง",
+      "hideWarnings": "ซ่อน"
+    },
+    "place": {
+      "csv": "แถว {{row}} คอลัมน์ {{column}}",
+      "path": "ที่ {{path}}",
+      "key": "รายการ {{key}}"
+    },
+    "toast": {
+      "done": "นำเข้า {{periods}} · {{values}} แล้ว",
+      "periods_other": "{{n}} งวด",
+      "values_other": "{{n}} ค่า"
+    },
+    "issues": {
+      "invalid_json": "ไม่ใช่ JSON ที่ถูกต้อง",
+      "not_object": "ไฟล์ต้องเป็นออบเจ็กต์ JSON หนึ่งรายการ",
+      "unknown_statement": "งบต้องเป็น income, balance หรือ cashflow",
+      "missing_ticker": "ไฟล์ไม่มีสัญลักษณ์หุ้น",
+      "bad_units": "หน่วยไม่ถูกต้อง",
+      "bad_frequency": "ความถี่นี้ไม่ใช่รายปีหรือรายไตรมาส",
+      "bad_period_header": "งวดนี้ไม่ใช่วันที่หรือ TTM",
+      "duplicate_period": "งวดนี้ซ้ำกัน",
+      "bad_item": "รายการนี้ไม่ถูกต้อง",
+      "missing_key": "มีรายการที่ไม่มีคีย์",
+      "bad_key": "คีย์นี้ไม่ถูกต้อง",
+      "missing_label": "มีรายการที่ไม่มีชื่อ หรือชื่อยาวเกินไป",
+      "duplicate_line_item": "รายการนี้ซ้ำกัน",
+      "bad_values": "ค่าไม่ถูกต้อง",
+      "bad_number": "ตัวเลขนี้ไม่ใช่ตัวเลข",
+      "bad_provenance": "แหล่งที่มาหรือเวลาที่ดึงข้อมูลไม่ถูกต้อง",
+      "no_data": "ไฟล์ไม่มีตัวเลข",
+      "missing_columns": "ไฟล์ต้องมีคอลัมน์ชื่อรายการหรือคีย์",
+      "unknown_field": "ไม่รู้จักฟิลด์นี้ จึงข้ามไป",
+      "unlisted_period": "งวดนี้ไม่อยู่ในรายการงวด จึงข้ามไป",
+      "ticker_mismatch": "ไฟล์นี้เป็นของ {{ticker}} ไม่ใช่ {{stock}}",
+      "duplicate_statement": "มีมากกว่าหนึ่งไฟล์ที่เป็นงบเดียวกัน",
+      "too_many_values": "ไฟล์มีค่ามากเกินไปสำหรับการนำเข้าครั้งเดียว (ไม่เกิน 5,000 ค่า)",
+      "tree_cycle": "โครงสร้างรายการวนกลับมาที่ตัวเอง",
+      "unknown_parent": "มีรายการที่ระบุรายการแม่ซึ่งไม่อยู่ในโครงสร้าง",
+      "financial_period_limit": "งบนี้ถึงจำนวนงวดสูงสุดแล้ว",
+      "financial_item_limit": "งบนี้ถึงจำนวนรายการสูงสุดแล้ว",
+      "unknown": "ไฟล์นี้มีปัญหา"
+    }
+  },
   "starter": {
     "totalRevenue": "รายได้รวม",
     "costOfRevenue": "ต้นทุนขาย",

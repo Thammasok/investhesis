@@ -48,6 +48,8 @@ export type StockDetailData = {
   relationReads: RelationReads
   /** Not awaited: the Financials tab streams in; a failure is its own error, never the route's (financials ADR-011). */
   financials: Promise<FinancialsRead>
+  /** The API client for the Financials import dialog, which calls its routes directly with multipart bodies. */
+  financialsApi: ApiClient
 }
 
 /**
@@ -74,7 +76,7 @@ export const createStockDetailLoader =
     const financials = api.get<FinancialsRead>(`/stocks/${encodeURIComponent(params.id ?? '')}/financials`)
     financials.catch(() => undefined)
     const lists = await api.get<{ items: ListSummary[] }>('/lists')
-    return { lists: lists.items, theses, ceoYears, transactions, portfolios, relations, financials, relationReads: relationReads(api) }
+    return { lists: lists.items, theses, ceoYears, transactions, portfolios, relations, financials, financialsApi: api, relationReads: relationReads(api) }
   }
 
 /** The reads of the relation dialogs: the saved stocks and outside companies, and the figures of a link. */
