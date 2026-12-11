@@ -32,6 +32,7 @@
     "test:report:pc": "node scripts/portfolio-currency-report.mjs",
     "test:report:pw": "node scripts/portfolio-weights-report.mjs",
     "test:report:pt": "node scripts/portfolio-tabs-report.mjs",
+    "test:report:st": "node scripts/stock-detail-tabs-report.mjs",
     "test:report:pwl": "node scripts/portfolio-weights-layout-report.mjs",
     "test:report:dt": "node scripts/data-tables-report.mjs",
     "test:report:ss": "node scripts/stock-shares-report.mjs",

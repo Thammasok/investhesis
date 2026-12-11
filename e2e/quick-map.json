@@ -35,7 +35,8 @@
   "apps/web/src/features/stocks/": [
     "sl-stocks*",
     "hc-holdings*",
-    "dt-*"
+    "dt-*",
+    "st-*"
   ],
   "apps/web/src/features/relations/": [
     "sr-entries*",
@@ -78,7 +79,8 @@
     "sl-stocks*",
     "hc-holdings*",
     "tl-entries*",
-    "ss-*"
+    "ss-*",
+    "st-*"
   ],
   "apps/web/src/views/stock-new.tsx": [
     "sl-stocks*"
