@@ -124,9 +124,21 @@ export async function laneTickers(card: Locator, lane: string): Promise<string[]
 // ---- Scope select and filters (the same controls as /concentration) -------------------------
 
 export const scopeBox = (page: Page) => page.getByRole('combobox', { name: 'Scope' })
-export async function pickScope(page: Page, option: string | RegExp) {
+/**
+ * Picks a scope. A Radix Select can swallow a click on an option that lands while its list is still opening (seen at
+ * 60 ms on a busy run: the list stayed open on the old pick), so by default this waits for the open animation to end
+ * and then for the list to close. The timing specs pass `settle: false`: their clock starts at the pointerdown that
+ * opens the list, and the wait would count against the budget.
+ */
+export async function pickScope(page: Page, option: string | RegExp, { settle = true }: { settle?: boolean } = {}) {
   await scopeBox(page).click()
+  const list = page.getByRole('listbox')
+  if (settle) {
+    await expect(list).toBeVisible()
+    await expect.poll(() => list.evaluate((el) => el.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'))).toBe(true)
+  }
   await page.getByRole('option', { name: option }).click()
+  if (settle) await expect(list).toBeHidden()
 }
 
 /** The id of the chain whose name is `name`, read from a stock the API derived it for (the API names it by the first membership). */

@@ -50,10 +50,10 @@ test('TC-E-923: 200 stocks in 20 chains regroup in under 200 ms with no request,
   const times: Record<string, number[]> = { scope: [], filter: [], search: [] }
   for (let i = 0; i < 5; i++) {
     let read = await arm(page, 100)
-    await pickScope(page, /^Held stocks/)
+    await pickScope(page, /^Held stocks/, { settle: false })
     times.scope!.push(await read())
     read = await arm(page, 200)
-    await pickScope(page, /^All stocks/)
+    await pickScope(page, /^All stocks/, { settle: false })
     await read()
 
     await openSheet(page)

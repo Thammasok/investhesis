@@ -78,10 +78,10 @@ test('TC-E-1117: redraws of a 200-stock portfolio stay under 300 ms with no requ
     times.pick!.push(await read())
     const held = inChain('Chain 02').filter((s) => s.holding).length
     read = await arm(page, 'Chain 02', held)
-    await pickScope(page, /^Held stocks/)
+    await pickScope(page, /^Held stocks/, { settle: false })
     times.scope!.push(await read())
     read = await arm(page, 'Chain 02', 10)
-    await pickScope(page, /^All stocks/)
+    await pickScope(page, /^All stocks/, { settle: false })
     await read()
     const upstream = inChain('Chain 02').filter((s) => s.chainPosition === 'Upstream').length
     await openSheet(page)
