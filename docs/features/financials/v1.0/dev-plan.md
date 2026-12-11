@@ -343,7 +343,7 @@ unit:
   import_has_errors or 409 limits write nothing. AppDeps.financialsRepo is the fault seam.
 - agent: software-engineer-backend
 - depends_on: [T-002, T-003]
-- status: doing
+- status: test
 - size: L
 ```
 
@@ -424,7 +424,7 @@ unit:
   tests that assert the version.
 - agent: software-engineer-backend
 - depends_on: [T-002, T-003]
-- status: doing
+- status: test
 - size: S
 ```
 
@@ -477,7 +477,7 @@ unit:
   bad value, to another bad value.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: doing
+- status: test
 - size: L
 ```
 
@@ -555,7 +555,7 @@ unit:
   DeleteStockDialog gains financialPeriodCount.
 - agent: react-vite-developer
 - depends_on: [T-006]
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -623,7 +623,7 @@ unit:
   through problemText.
 - agent: react-vite-developer
 - depends_on: [T-006]
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -695,7 +695,7 @@ unit:
   Output docs/features/financials/v1.0/test-cases.md in the Thesis log's format.
 - agent: software-tester-design
 - depends_on: []
-- status: doing
+- status: review
 - size: M
 ```
 
