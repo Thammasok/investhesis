@@ -172,8 +172,9 @@ advice (brief constraint), as the concentration page does.
 
 ### NFR-001
 
-**Performance** — With 200 stocks in 20 chains, changing the scope, a filter or the search
-regroups the page within 200 ms in the browser and sends **no request** (brief NFR-001), as on
+**Performance** — With 200 stocks in 20 chains, changing a filter or the search regroups the
+page within 200 ms in the browser, and changing the scope within 300 ms (owner decision
+2026-12-11), and sends **no request** (brief NFR-001), as on
 `/concentration`. The page reads its data once per visit and after a rename.
 
 ### NFR-002

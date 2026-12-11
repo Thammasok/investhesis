@@ -956,7 +956,8 @@ recorded.
 **Pre** VC-C (200 stocks, 20 chains) seeded in one batch. **Input** time in the page (`performance.now`
 around the click and a `MutationObserver` on the chains container) the change of scope, one filter
 toggle and one search letter, 5 times each; then rename a 10-stock chain, and rename all 200 into
-one name by merge. **Expected** median regroup time under 200 ms and no API request; the rename
+one name by merge. **Expected** median regroup time under 300 ms for the scope and under 200 ms for the filter and the
+search (owner decision 2026-12-11), and no API request; the rename
 requests finish within 500 ms each as measured by the browser's response timing (soft bound 1 s in
 E2E, the p95 bound is TC-A-924); the page shows the final state without a full reload.
 

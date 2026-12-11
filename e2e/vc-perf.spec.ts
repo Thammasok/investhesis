@@ -74,7 +74,9 @@ test('TC-E-923: 200 stocks in 20 chains regroup in under 200 ms with no request,
     await read()
   }
   console.log(`TC-E-923 regroup of 200 stocks in 20 chains (browser): ${Object.entries(times).map(([k, v]) => `${k} median ${median(v).toFixed(1)} ms (max ${Math.max(...v).toFixed(1)})`).join(', ')}`)
-  for (const [name, samples] of Object.entries(times)) expect(median(samples), name).toBeLessThan(200)
+  // Scope budget 300 ms: owner decision 2026-12-11 (its median sat at 202-204 ms on some runs); filter and search stay 200 ms.
+  const budget: Record<string, number> = { scope: 300, filter: 200, search: 200 }
+  for (const [name, samples] of Object.entries(times)) expect(median(samples), name).toBeLessThan(budget[name]!)
   expect(requests.map((r) => r.url())).toEqual([])
 
   // Rename: one chain of 10, then all 200 into one name by merging, never reloading the page

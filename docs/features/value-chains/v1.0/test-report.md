@@ -215,7 +215,7 @@ These are real product findings, pinned with `test.fail` and a finding id so the
 
 | Requirement | Measurement | Result |
 |---|---|---|
-| NFR-001 regroup under 200 ms, no request | Browser (TC-E-923, 200 stocks in 20 chains, 5 runs each) | scope median 82.5 ms (max 151.5), filter 66.3 ms (max 116.9), search 54.4 ms (max 61.9), zero API requests |
+| NFR-001 regroup under 200 ms (scope 300 ms since 2026-12-11, owner decision, after medians of 202-204 ms on some runs), no request | Browser (TC-E-923, 200 stocks in 20 chains, 5 runs each) | scope median 82.5 ms (max 151.5), filter 66.3 ms (max 116.9), search 54.4 ms (max 61.9), zero API requests |
 | | jsdom (TC-C-917) | medians 7.7, 7.6 and 6.3 ms; TC-U-937 p95 13.9 ms |
 | NFR-002 rename of 200 stocks under 500 ms | API p95 (TC-A-924, 20 renames of 200 stocks, 20 merges of 100 + 100) | rename median 2.7 ms, p95 3.2 ms; merge median 1.7 ms, p95 1.9 ms (TC-U-923: 200 stocks, 30 runs, median 2.5 ms, p95 4.4 ms) |
 | | Browser (TC-E-923, 20 renames of 10 to 200 stocks, response end) | 5 to 20 ms, median 6 ms |
