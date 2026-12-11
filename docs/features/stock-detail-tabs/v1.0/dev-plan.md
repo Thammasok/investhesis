@@ -116,7 +116,7 @@ Every task follows `.claude/rules/test-gate.md` (develop, full gate, commit, `re
   `getAllBy` Position-card queries become `getBy` now that there is one copy). Covers R-1..R-5, R-7..R-9.
 - agent: react-vite-developer
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -226,7 +226,7 @@ existing component tests keep working; E2E helpers that open a trade dialog or t
   tests of those links (portfolio holdings, ring legend, stock form) and the transactions landing tests.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: S
 ```
 
