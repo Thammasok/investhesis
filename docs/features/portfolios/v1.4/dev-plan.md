@@ -172,7 +172,7 @@ e2e:
   docs/todo.md row, and post the feature gate report.
 - agent: software-tester-execution
 - depends_on: [T-002]
-- status: backlog
+- status: review
 - size: S
 ```
 
