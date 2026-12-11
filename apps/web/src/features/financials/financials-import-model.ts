@@ -88,10 +88,11 @@ const PLACELESS = new Set<string>(['ticker_mismatch', 'duplicate_statement', 'to
 export const issueCode = (issue: ImportIssue): string => ((KNOWN_ISSUES as readonly string[]).includes(issue.code) ? issue.code : 'unknown')
 
 export type IssuePlace = { kind: 'csv'; row: number; column: string } | { kind: 'path'; path: string } | { kind: 'key'; key: string } | null
+const KEYED = new Set<string>(['tree_cycle', 'unknown_parent'])
 export function issuePlace(issue: ImportIssue): IssuePlace {
   if (PLACELESS.has(issue.code)) return null
   if (issue.row !== undefined) return { kind: 'csv', row: issue.row, column: issue.column ?? '' }
-  if (issue.code === 'tree_cycle' || issue.code === 'unknown_parent') return issue.path ? { kind: 'key', key: issue.path } : null
+  if (KEYED.has(issue.code)) return issue.path ? { kind: 'key', key: issue.path } : null
   return issue.path ? { kind: 'path', path: issue.path } : null
 }
 
