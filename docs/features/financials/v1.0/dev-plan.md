@@ -463,7 +463,9 @@ unit:
   the frequency; one memoised column per period with TTM first; margin rows; -- for absent; the
   provider marker; mixed-currency headers; the unit and source line), formatFigure, and the
   empty states. Add the financials catalogue in en and th (screen texts and starter-tree
-  names). The section sits full width below the stock page grid.
+  names). The section sits full width below the stock page grid; if Stock Detail Tabs v1.0
+  (docs/features/stock-detail-tabs/v1.0) is built first, it is a fourth Financials tab instead
+  (`financials` in STOCK_TABS, tab=financials, forceMount like the other panels).
 - agent: react-vite-developer
 - depends_on: [T-001]
 - status: backlog

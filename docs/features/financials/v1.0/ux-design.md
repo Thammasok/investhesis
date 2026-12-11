@@ -27,7 +27,7 @@ Revised on 2026-12-11 for the full tree, TTM and the multi-file import.
 ## Screens in Scope
 
 - **Financials section** — on `/stocks/:id`, full width below the page grid
-  ([FR-005](requirements.md#fr-005)..[FR-008](requirements.md#fr-008)).
+  ([FR-005](requirements.md#fr-005)..[FR-008](requirements.md#fr-008)). (Changed 2026-12-11: if [Stock Detail Tabs v1.0](../../stock-detail-tabs/v1.0/dev-plan.md) is built first, this is a fourth **Financials** tab, `tab=financials`, added to `STOCK_TABS`, instead of a section below the grid.)
 - **Period menu** — Edit period and Delete period, in each period column header.
 - **Period dialog** — Add period and Edit period, with TTM ([FR-012](requirements.md#fr-012),
   [FR-014](requirements.md#fr-014)).

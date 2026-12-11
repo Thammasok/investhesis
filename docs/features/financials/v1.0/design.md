@@ -47,7 +47,7 @@ flowchart LR
 | `modules/exports` | `listFinancialsForUser` feeds `BackupV10`; the stock CSV is unchanged |
 | `lib/logger.ts` | Adds `values`, `value`, `label`, `fiscalLabel` and `sourceNote` to `SECRET_KEYS` |
 | `apps/web/src/features/financials/` | `FinancialsSection` (Suspense + Await keyed per read, skeleton, load error with Retry), `FinancialsPanel` (owns the dialogs, fetchers, Undo, focus and `onCount`), `StatementSwitch` and `FrequencySwitch`, `FinancialsTable` (shared `DataTable`, a pinned tree column with disclosure buttons, one column per period), `PeriodDialog` (add and edit, searchable item list), `PeriodDeleteDialog`, `FinancialsImportDialog` (files -> review -> done), `financials-model.ts` (`readFinancialsView`, `financialsSearch`, `treeRows(items, view, expanded)`, `formatFigure`) and `financials-actions.ts` |
-| Web wiring | The stock detail loader returns `financials: api.get('/stocks/:id/financials')` **unawaited**. Action intents are `add-period`, `edit-period`, `delete-period` and `restore-period`. The section sits full width below the stock page grid. `DeleteStockDialog` gains `financialPeriodCount`. The `financials` catalogue (en, th) holds the screen texts and the starter-tree names |
+| Web wiring | The stock detail loader returns `financials: api.get('/stocks/:id/financials')` **unawaited**. Action intents are `add-period`, `edit-period`, `delete-period` and `restore-period`. The section sits full width below the stock page grid, or, once Stock Detail Tabs v1.0 is built, in its own Financials tab (`tab=financials`). `DeleteStockDialog` gains `financialPeriodCount`. The `financials` catalogue (en, th) holds the screen texts and the starter-tree names |
 
 ## Data Model
 
