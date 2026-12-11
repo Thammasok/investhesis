@@ -164,7 +164,7 @@ unit:
   make it the current Backup.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -250,7 +250,7 @@ unit:
   src/modules/financials/ in coverage at 85 %.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: backlog
+- status: doing
 - size: L
 ```
 
@@ -695,7 +695,7 @@ unit:
   Output docs/features/financials/v1.0/test-cases.md in the Thesis log's format.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 
