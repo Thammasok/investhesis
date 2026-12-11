@@ -15,7 +15,7 @@ beforeAll(async () => {
 afterAll(() => t.cleanup())
 
 describe('financials import timing', () => {
-  it('TC-U-2623 the preview of the three ADBE files answers in under 1 s', async () => {
+  it('TC-U-2623 TC-A-2699 the preview of the three ADBE files answers in under 1 s (median of 5)', async () => {
     const s = await seedStock(t.handle, U, 'ADBE')
     const m = multipart(names.map((n) => filePart(readFileSync(new URL(n, dir), 'utf8'), n)))
     const run = async () => {
@@ -25,9 +25,10 @@ describe('financials import timing', () => {
       return performance.now() - started
     }
     await run()
-    const times = [await run(), await run(), await run()]
-    const worst = Math.max(...times)
-    console.log(`financials preview, 3 ADBE files: ${times.map((x) => x.toFixed(0)).join(', ')} ms`)
-    expect(worst).toBeLessThan(1000)
+    const times = [await run(), await run(), await run(), await run(), await run()]
+    const median = [...times].sort((a, b) => a - b)[2] as number
+    console.log(`financials preview, 3 ADBE files: ${times.map((x) => x.toFixed(0)).join(', ')} ms, median ${median.toFixed(0)} ms`)
+    expect(median).toBeLessThan(1000)
+    expect(Math.max(...times)).toBeLessThan(1000)
   })
 })
