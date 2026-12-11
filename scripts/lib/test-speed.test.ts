@@ -366,12 +366,19 @@ describe('the checks are unchanged since the baseline', () => {
 })
 
 describe('auth config and timer cases (FR-003)', () => {
-  it('TC-A-1210: supabase/config.toml and the auth timer test files are unchanged since the baseline', () => {
+  it('TC-A-1210: supabase/config.toml and the auth timer test files are unchanged since the baseline, but the reviewed TC-A-030 rejection', () => {
     // Act
-    const diff = git('diff', '--stat', `${BASE}..HEAD`, '--', 'supabase/config.toml', 'scripts/auth-integration.test.ts', 'scripts/supabase-auth.test.ts')
+    const diff = git('diff', '--stat', `${BASE}..HEAD`, '--', 'supabase/config.toml', 'scripts/supabase-auth.test.ts')
+    const changed = git('diff', '-U0', `${BASE}..HEAD`, '--', 'scripts/auth-integration.test.ts')
+      .split('\n')
+      .filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---)/.test(line))
 
     // Assert
     expect(diff).toBe('')
+    // One reviewed change (owner decision 2026-12-11, stock-detail-tabs): TC-A-030 also accepts `refresh_token_not_found`,
+    // since Auth can purge the stale token before the reuse; the 11 s wait and the "no session" check are untouched.
+    for (const line of changed) expect(line, 'only the TC-A-030 rejection may differ').toMatch(/TC-A-030|\/\/ Assert|guards against|refresh_token_(already_used|not_found)|Assert: Auth may already have purged|either code is a rejection|token, which is the case|toContain\(reuse|toBe\('refresh_token_already_used'\)/)
+    expect(changed.some((line) => /11_000|sleep/.test(line))).toBe(false)
   })
 })
 
