@@ -110,11 +110,11 @@ export function Component() {
       {badTab !== null ? <AddressNotes notes={[t('notes.badTab', { raw: badTab })]} /> : null}
       <Tabs value={tab} onValueChange={pickTab}>
         <div className="max-w-full overflow-x-auto">
-          <TabsList aria-label={t('detail.tabs.label')} className="max-w-full justify-start overflow-x-auto">
-            <TabsTrigger value="overview">{t('detail.tabs.overview')}</TabsTrigger>
-            <TabsTrigger value="transactions">{t('detail.tabs.transactions')}</TabsTrigger>
-            <TabsTrigger value="ceo">{t('detail.tabs.ceo')}</TabsTrigger>
-            <TabsTrigger value="financials">{t('detail.tabs.financials')}</TabsTrigger>
+          <TabsList aria-label={t('detail.tabs.label')}>
+            <TabsTrigger value="overview" className="min-w-0 px-1 text-xs sm:px-1.5 sm:text-sm">{t('detail.tabs.overview')}</TabsTrigger>
+            <TabsTrigger value="transactions" className="min-w-0 px-1 text-xs sm:px-1.5 sm:text-sm">{t('detail.tabs.transactions')}</TabsTrigger>
+            <TabsTrigger value="ceo" className="min-w-0 px-1 text-xs sm:px-1.5 sm:text-sm">{t('detail.tabs.ceo')}</TabsTrigger>
+            <TabsTrigger value="financials" className="min-w-0 px-1 text-xs sm:px-1.5 sm:text-sm">{t('detail.tabs.financials')}</TabsTrigger>
           </TabsList>
         </div>
         <TransactionsPanel stock={stock} transactions={transactions} portfolios={portfolios}>
