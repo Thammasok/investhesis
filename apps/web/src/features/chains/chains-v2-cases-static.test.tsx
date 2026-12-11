@@ -98,7 +98,8 @@ describe('TC-C-1340 sources and dependencies', () => {
 // Entry chunk of the build at the start of the slice was 134,880 B gzip (v1.1 TC-C-1142). Measured at T-012: 132,929 B,
 // with a budget of 134,500 B for later text. Later slices' catalogue text (both languages load with the entry) used that
 // margin: data-tables v1.0 T-001 measured 134,502 B. Owner decision 2026-12-09: the budget is the pre-slice size it guards.
-const ENTRY_BUDGET = 134_880
+// Owner decision 2026-12-12: raised from 134,880 B for the financials catalogues (financials v1.0 T-006).
+const ENTRY_BUDGET = 135_000
 
 describe('TC-C-1341 the production build', () => {
   let out = ''

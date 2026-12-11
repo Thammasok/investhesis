@@ -75,7 +75,8 @@ describe('static scans of the graph sources', () => {
 })
 
 // pre-T-001 build (commit 153307d, the parent of d8f3805), measured with the same command: gzipped bytes of the entry chunk
-const BASELINE_ENTRY_GZIP = 134_880
+// Owner decision 2026-12-12: raised from 134,880 B for the financials catalogues (financials v1.0 T-006).
+const BASELINE_ENTRY_GZIP = 135_000
 
 describe('TC-C-1142 the production build', () => {
   let out = ''

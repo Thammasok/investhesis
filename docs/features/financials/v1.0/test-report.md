@@ -31,7 +31,7 @@ Generated from real runs: `pnpm test:report:unit`, a Playwright run of the whole
 
 ## Open items for the owner (not fixed here)
 
-1. TC-C-1142 and TC-C-1341 (entry chunk 134,880 B gzip) fail by about 41 B because of the financials catalogues; the ceiling was not raised.
+1. TC-C-1142 and TC-C-1341: the entry chunk is 134,936 B gzip, 56 B over 134,880 B because of the financials catalogues. Owner decision 2026-12-12: the ceiling is now 135,000 B, and the 60 kB catalogue ceiling is confirmed.
 2. The catalogue-size ceiling in `bundles.test.ts` and `build-cases.test.ts` was raised 52 to 60 kB in T-006 ("owner to confirm").
 3. Design questions pinned as current behaviour: TTM is replaced as a whole (G-5); "today" is UTC now + 14 h (G-1); a second file in a stock import is ignored; a value equal to the provider's is "unchanged" in the preview but is rewritten as manual (G-4).
 4. Regression from the fourth tab (found by the whole-suite run, not fixed): at 360 px the tab list reaches x=366 (past the 360 px viewport) and ten older specs fail their "nothing past the edge" check: `ce-responsive` TC-E-2482, `hc-responsive` TC-E-417 (4), `sr-responsive` TC-E-1516 and 1517, `ss-responsive` TC-E-1652 (320 and 360 px), `tl-responsive` TC-E-714 section-long-entries.

@@ -477,7 +477,7 @@ unit:
   bad value, to another bad value.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: test
+- status: review
 - size: L
 ```
 
