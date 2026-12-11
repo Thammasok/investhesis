@@ -121,7 +121,7 @@ unit:
   scripts/portfolio-weights-layout-report.mjs).
 - agent: software-tester-automation
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: S
 - gate: full gate green on 059f9c3 + T-002 (2026-12-11 10:18-10:43, e2e 1553 passed)
 ```
@@ -172,7 +172,7 @@ e2e:
   docs/todo.md row, and post the feature gate report.
 - agent: software-tester-execution
 - depends_on: [T-002]
-- status: review
+- status: done
 - size: S
 ```
 
