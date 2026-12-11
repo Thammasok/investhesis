@@ -55,15 +55,16 @@ E2E specs are named `pwl-*`.
   Covers R-1..R-6.
 - agent: react-vite-developer
 - depends_on: []
-- status: backlog
+- status: review
 - size: S
+- gate: full gate green on 4f53e73 + T-001 (2026-12-11 09:01-09:26); unrelated test fixes 1b9f2e2, 1c73438, 3ee0584, 6f310d3, d1abc69, 4f53e73
 ```
 
 #### Acceptance criteria
 
-- [ ] From 640 px up the ring is left of the list at 640, 1024 and 1440 px; below 640 px it is above the list
-- [ ] The figure precedes the list in the DOM; the note is outside the ring/list row
-- [ ] No catalogue, data or request change; the existing portfolios and ring tests pass
+- [ ] From 640 px up the ring is left of the list at 640, 1024 and 1440 px; below 640 px it is above the list (classes pinned by TC-U-2501; measured in a browser by T-002)
+- [x] The figure precedes the list in the DOM; the note is outside the ring/list row
+- [x] No catalogue, data or request change; the existing portfolios and ring tests pass
 
 #### Test cases (TDD contract)
 

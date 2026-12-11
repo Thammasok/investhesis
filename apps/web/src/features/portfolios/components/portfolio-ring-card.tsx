@@ -97,106 +97,109 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
     }
     return (
       <>
-        <figure aria-labelledby={titleId} aria-describedby={summaryId} className="relative size-56 shrink-0 lg:size-64 lg:self-center">
-          <p id={summaryId} className="sr-only">
-            {t('ring.summary', { count: slices.reduce((n, s) => n + (s.stockId === null ? s.members.length : 1), 0), ticker: largest?.ticker ?? '', weight: largest?.weight ?? '' })}
-          </p>
-          <RingBoundary
-            fallback={(reset) => (
-              <Alert className="absolute inset-0 overflow-auto">
-                <TriangleAlertIcon aria-hidden="true" className="text-destructive" />
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-foreground">{t('ring.loadFailed')}</p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      reloadRing()
-                      reset()
-                    }}
-                  >
-                    {t('ring.retry')}
-                  </Button>
-                </div>
-              </Alert>
-            )}
-          >
-            <Suspense
-              fallback={
-                <div aria-busy="true" role="status" aria-label={t('ring.loading')} className="size-full">
-                  <Skeleton aria-hidden="true" className="size-full rounded-full motion-reduce:animate-none" />
-                </div>
-              }
-            >
-              <Ring data={data} activeKey={activeKey} onActiveChange={setActiveKey} reducedMotion={reducedMotion} />
-            </Suspense>
-          </RingBoundary>
-          <div className="pointer-events-none absolute inset-0 grid place-content-center text-center" data-testid="ring-centre">
-            {active ? (
-              <>
-                <span className="font-heading text-lg font-semibold">{label(active)}</span>
-                <span className="text-sm tabular-nums">{active.weight} %</span>
-                <span className="text-xs tabular-nums text-muted-foreground">{cost(active.value)}</span>
-              </>
-            ) : (
-              <>
-                <span className="font-heading text-lg font-semibold tabular-nums">{cost(total)}</span>
-                <span className="text-xs text-muted-foreground">{t('ring.centreStocks', { count: model.heldCount })}</span>
-              </>
-            )}
-          </div>
-          <p className="sr-only" aria-live="polite" data-testid="ring-live">
-            {active ? t('ring.announce', { ticker: label(active), weight: active.weight, cost: cost(active.value) }) : ''}
-          </p>
-        </figure>
-        <ol className="w-full min-w-0 space-y-0.5 text-sm">
-          {slices.map((s) =>
-            s.stockId === null ? (
-              <li key={s.key}>
-                <Collapsible open={otherOpen} onOpenChange={setOtherOpen}>
-                  <CollapsibleTrigger asChild>
+        {/* portfolios v1.4: ring on the left, the list on the right from sm up; stacked on a phone. */}
+        <div className="flex w-full flex-col items-center gap-6 sm:flex-row sm:items-start">
+          <figure aria-labelledby={titleId} aria-describedby={summaryId} className="relative size-56 shrink-0 lg:size-64">
+            <p id={summaryId} className="sr-only">
+              {t('ring.summary', { count: slices.reduce((n, s) => n + (s.stockId === null ? s.members.length : 1), 0), ticker: largest?.ticker ?? '', weight: largest?.weight ?? '' })}
+            </p>
+            <RingBoundary
+              fallback={(reset) => (
+                <Alert className="absolute inset-0 overflow-auto">
+                  <TriangleAlertIcon aria-hidden="true" className="text-destructive" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-foreground">{t('ring.loadFailed')}</p>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
-                      aria-controls={otherId}
-                      className="h-auto w-full justify-start gap-2 px-2 py-1.5 font-normal data-[active=true]:bg-muted"
-                      {...activeProps(s.key)}
+                      onClick={() => {
+                        reloadRing()
+                        reset()
+                      }}
                     >
-                      <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 transition-transform data-[state=open]:rotate-90 motion-reduce:transition-none" data-state={otherOpen ? 'open' : 'closed'} />
-                      <span aria-hidden="true" className="size-3 shrink-0 rounded-sm bg-muted-foreground" />
-                      <span className="font-medium">{t('ring.other', { count: s.members.length })}</span>{' '}
-                      <span className="ms-auto tabular-nums">{s.weight} %</span>
+                      {t('ring.retry')}
                     </Button>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent id={otherId}>
-                    <ul aria-label={t('ring.otherMembers')} className="ms-7 space-y-0.5 text-sm">
-                      {s.members.map((m) => (
-                        <li key={m.stock.id}>
-                          <Link to={stockHref(m.stock.id)} className={ROW}>
-                            <span className="font-medium">{m.stock.ticker}</span>{' '}
-                            <span className="min-w-0 truncate text-muted-foreground">{m.stock.name}</span>{' '}
-                            <span className="ms-auto tabular-nums">{m.weight} %</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </CollapsibleContent>
-                </Collapsible>
-              </li>
-            ) : (
-              <li key={s.key}>
-                <Link to={stockHref(s.stockId)} className={ROW} {...activeProps(s.key)}>
-                  <span aria-hidden="true" className="size-3 shrink-0 rounded-sm" style={{ background: swatch(s) }} />
-                  <span className="font-medium">{s.ticker}</span>{' '}
-                  <span className="min-w-0 truncate text-muted-foreground">{s.name}</span>{' '}
-                  <span className="ms-auto tabular-nums">{s.weight} %</span>
-                </Link>
-              </li>
-            ),
-          )}
-        </ol>
+                  </div>
+                </Alert>
+              )}
+            >
+              <Suspense
+                fallback={
+                  <div aria-busy="true" role="status" aria-label={t('ring.loading')} className="size-full">
+                    <Skeleton aria-hidden="true" className="size-full rounded-full motion-reduce:animate-none" />
+                  </div>
+                }
+              >
+                <Ring data={data} activeKey={activeKey} onActiveChange={setActiveKey} reducedMotion={reducedMotion} />
+              </Suspense>
+            </RingBoundary>
+            <div className="pointer-events-none absolute inset-0 grid place-content-center text-center" data-testid="ring-centre">
+              {active ? (
+                <>
+                  <span className="font-heading text-lg font-semibold">{label(active)}</span>
+                  <span className="text-sm tabular-nums">{active.weight} %</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{cost(active.value)}</span>
+                </>
+              ) : (
+                <>
+                  <span className="font-heading text-lg font-semibold tabular-nums">{cost(total)}</span>
+                  <span className="text-xs text-muted-foreground">{t('ring.centreStocks', { count: model.heldCount })}</span>
+                </>
+              )}
+            </div>
+            <p className="sr-only" aria-live="polite" data-testid="ring-live">
+              {active ? t('ring.announce', { ticker: label(active), weight: active.weight, cost: cost(active.value) }) : ''}
+            </p>
+          </figure>
+          <ol className="w-full min-w-0 flex-1 space-y-0.5 text-sm">
+            {slices.map((s) =>
+              s.stockId === null ? (
+                <li key={s.key}>
+                  <Collapsible open={otherOpen} onOpenChange={setOtherOpen}>
+                    <CollapsibleTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-controls={otherId}
+                        className="h-auto w-full justify-start gap-2 px-2 py-1.5 font-normal data-[active=true]:bg-muted"
+                        {...activeProps(s.key)}
+                      >
+                        <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 transition-transform data-[state=open]:rotate-90 motion-reduce:transition-none" data-state={otherOpen ? 'open' : 'closed'} />
+                        <span aria-hidden="true" className="size-3 shrink-0 rounded-sm bg-muted-foreground" />
+                        <span className="font-medium">{t('ring.other', { count: s.members.length })}</span>{' '}
+                        <span className="ms-auto tabular-nums">{s.weight} %</span>
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent id={otherId}>
+                      <ul aria-label={t('ring.otherMembers')} className="ms-7 space-y-0.5 text-sm">
+                        {s.members.map((m) => (
+                          <li key={m.stock.id}>
+                            <Link to={stockHref(m.stock.id)} className={ROW}>
+                              <span className="font-medium">{m.stock.ticker}</span>{' '}
+                              <span className="min-w-0 truncate text-muted-foreground">{m.stock.name}</span>{' '}
+                              <span className="ms-auto tabular-nums">{m.weight} %</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </CollapsibleContent>
+                  </Collapsible>
+                </li>
+              ) : (
+                <li key={s.key}>
+                  <Link to={stockHref(s.stockId)} className={ROW} {...activeProps(s.key)}>
+                    <span aria-hidden="true" className="size-3 shrink-0 rounded-sm" style={{ background: swatch(s) }} />
+                    <span className="font-medium">{s.ticker}</span>{' '}
+                    <span className="min-w-0 truncate text-muted-foreground">{s.name}</span>{' '}
+                    <span className="ms-auto tabular-nums">{s.weight} %</span>
+                  </Link>
+                </li>
+              ),
+            )}
+          </ol>
+        </div>
         {leftOut.length > 0 ? (
           <p role="note" className="flex items-start gap-2 text-sm text-muted-foreground">
             <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -208,7 +211,7 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
   })()
 
   return (
-    <Card aria-labelledby={titleId} className="min-w-0 lg:col-span-2">
+    <Card aria-labelledby={titleId} className="min-w-0">
       <CardHeader>
         <CardTitle>
           <h2 id={titleId} tabIndex={-1}>
@@ -217,7 +220,7 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
         </CardTitle>
         <CardDescription>{t('ring.description')}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:items-start lg:flex-col lg:items-stretch">{body}</CardContent>
+      <CardContent className="flex flex-col gap-4">{body}</CardContent>
     </Card>
   )
 }
