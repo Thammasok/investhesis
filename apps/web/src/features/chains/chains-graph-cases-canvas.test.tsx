@@ -281,6 +281,8 @@ describe('TC-C-1125 tab order', () => {
   it('TC-C-1125: Tab walks switch, list, header (Add stocks, Stocks, menu), stocks, Set position, controls, attribution', async () => {
     await openChains('/chains?view=graph', apiOf(vcgD(), RATE_SETTINGS))
     await canvas('Wide')
+    // Zoom out is disabled at the minimum zoom, where the canvas sits until its first fit lands; walk the tabs after it.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Zoom out' })).toBeEnabled())
     const user = userEvent.setup()
     const group = screen.getByRole('group', { name: 'View' })
     act(() => within(group).getByRole('button', { name: 'Graph' }).focus())
