@@ -164,7 +164,7 @@ unit:
   make it the current Backup.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: doing
+- status: test
 - size: M
 ```
 
@@ -250,7 +250,7 @@ unit:
   src/modules/financials/ in coverage at 85 %.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: doing
+- status: test
 - size: L
 ```
 
@@ -343,7 +343,7 @@ unit:
   import_has_errors or 409 limits write nothing. AppDeps.financialsRepo is the fault seam.
 - agent: software-engineer-backend
 - depends_on: [T-002, T-003]
-- status: backlog
+- status: doing
 - size: L
 ```
 
@@ -424,7 +424,7 @@ unit:
   tests that assert the version.
 - agent: software-engineer-backend
 - depends_on: [T-002, T-003]
-- status: backlog
+- status: doing
 - size: S
 ```
 
@@ -477,7 +477,7 @@ unit:
   bad value, to another bad value.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: doing
 - size: L
 ```
 
