@@ -310,7 +310,7 @@ unit:
   copies render in jsdom" note), run the full gate and write test-report.md with the real numbers.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003]
-- status: backlog
+- status: review
 - size: M
 ```
 
