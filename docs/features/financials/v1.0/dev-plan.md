@@ -555,7 +555,7 @@ unit:
   DeleteStockDialog gains financialPeriodCount.
 - agent: react-vite-developer
 - depends_on: [T-006]
-- status: doing
+- status: test
 - size: M
 ```
 
@@ -623,7 +623,7 @@ unit:
   through problemText.
 - agent: react-vite-developer
 - depends_on: [T-006]
-- status: doing
+- status: test
 - size: M
 ```
 
@@ -725,7 +725,7 @@ unit:
   report. Run the full gate (.claude/rules/test-gate.md), never beside an E2E run.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009]
-- status: backlog
+- status: doing
 - size: L
 ```
 
