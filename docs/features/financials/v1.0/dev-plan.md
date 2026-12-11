@@ -46,7 +46,7 @@ T-001..T-005 (domain and API) do not depend on it.
   detection), and normaliseFileTicker. Messages go in messages.ts. Export from index.ts.
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: review
 - size: L
 ```
 
