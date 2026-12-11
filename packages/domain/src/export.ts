@@ -5,6 +5,15 @@ import { rejectUnknownKeys } from './stock-schema.ts'
 import { formatChainCell } from './chains.ts'
 import { CEO_STYLES } from './ceo.ts'
 import { THESIS_TYPES } from './theses.ts'
+import {
+  FINANCIAL_CURRENCIES,
+  FREQUENCIES,
+  LINE_ITEM_KEY_PATTERN,
+  LINE_ITEM_KINDS,
+  STATEMENTS,
+  VALUE_SOURCES,
+  isFinancialValue,
+} from './financials.ts'
 import { TEMPLATE_COLUMNS } from './template.ts'
 
 /** Columns written by the export that the import recognises and skips (FR-014). */
@@ -305,6 +314,53 @@ export const BackupV9 = z.strictObject({
 })
 export type BackupV9 = z.output<typeof BackupV9>
 
+// Financials v1.0: format version 10 is version 9 plus the statement trees and periods. Values are
+// keyed by line item key; `source` says whether a figure was typed or came from a provider.
+const backupLineItemShape = {
+  stockId: z.uuid(),
+  statement: z.enum(STATEMENTS),
+  key: z.string().regex(LINE_ITEM_KEY_PATTERN),
+  label: z.string(),
+  parentKey: z.string().nullable(),
+  position: z.number().int(),
+  kind: z.enum(LINE_ITEM_KINDS),
+}
+const BackupLineItem = z.looseObject(backupLineItemShape).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(backupLineItemShape), ctx)
+})
+const backupFinancialValueShape = { value: z.string().refine(isFinancialValue), source: z.enum(VALUE_SOURCES) }
+const BackupFinancialValue = z.looseObject(backupFinancialValueShape).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(backupFinancialValueShape), ctx)
+})
+const backupFinancialPeriodShape = {
+  id: z.uuid(),
+  stockId: z.uuid(),
+  statement: z.enum(STATEMENTS),
+  frequency: z.enum(FREQUENCIES),
+  ttm: z.boolean(),
+  periodEnd: z.string().nullable(),
+  currency: z.enum(FINANCIAL_CURRENCIES),
+  fiscalLabel: z.string().nullable(),
+  sourceNote: z.string().nullable(),
+  retrievedAt: iso.nullable(),
+  createdAt: iso,
+  updatedAt: iso,
+  values: z.record(z.string(), BackupFinancialValue),
+}
+const BackupFinancialPeriod = z.looseObject(backupFinancialPeriodShape).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(backupFinancialPeriodShape), ctx)
+})
+const BackupFinancials = z.strictObject({
+  lineItems: z.array(BackupLineItem),
+  periods: z.array(BackupFinancialPeriod),
+})
+export const BackupV10 = z.strictObject({
+  ...BackupV9.shape,
+  formatVersion: z.literal(10),
+  financials: BackupFinancials,
+})
+export type BackupV10 = z.output<typeof BackupV10>
+
 /** The current backup version. */
-export const Backup = BackupV9
-export type Backup = BackupV9
+export const Backup = BackupV10
+export type Backup = BackupV10

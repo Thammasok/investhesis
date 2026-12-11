@@ -27,7 +27,7 @@ export type {
   LensFilterKey,
   StockFilter,
 } from './filters.ts'
-export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, BackupV6, BackupV7, BackupV8, BackupV9, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
+export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, BackupV6, BackupV7, BackupV8, BackupV9, BackupV10, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
 export type { ExportableStock } from './export.ts'
 export {
   THESIS_INVALIDATION_MAX,
@@ -209,3 +209,14 @@ export type {
   TreeMergeResult,
   ValueSource,
 } from './financials.ts'
+export { keyFromLabel, readStatementCsv, readStatementJson } from './financials-file.ts'
+export type {
+  CsvReadOptions,
+  FileIssue,
+  FileIssueCode,
+  JsonReadOptions,
+  ReadFrequency,
+  ReadItem,
+  ReadPeriod,
+  StatementFile,
+} from './financials-file.ts'
