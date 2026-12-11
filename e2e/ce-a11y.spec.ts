@@ -55,6 +55,9 @@ test.describe('the markup the states rely on', () => {
     await run('toast-undo')
     const undo = page.locator('[data-sonner-toast]').getByRole('button', { name: 'Undo' })
     await expect(undo).toBeVisible()
+    // After the re-read the panel moves focus to the neighbour's Edit; wait for that, or it takes focus from Undo.
+    await expect(card(page).locator('article')).toHaveCount(2)
+    await expect.poll(() => card(page).evaluate((el) => el.contains(document.activeElement))).toBe(true)
     await undo.focus()
     await expect(undo).toBeFocused()
     await run('dialog-add-errors')
