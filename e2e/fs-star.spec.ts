@@ -44,10 +44,12 @@ test.describe('favorite stars', () => {
   })
 
   test('TC-E-1776: the stock page header has the star, and the row follows', async ({ page }) => {
-    const { user, stocks } = await seedFsA()
+    const { user, api, stocks } = await seedFsA()
     await openFs(page, user, `/stocks/${stocks.AAPL.id}`)
     await starOf(page, 'AAPL').click()
     await expect(starOf(page, 'AAPL')).toHaveAttribute('aria-pressed', 'true')
+    // The pressed star is the request in flight; a full load now would cancel it, so wait until it is saved.
+    await expect.poll(async () => (await api.getStock(stocks.AAPL.id))['favorite']).toBe(true)
     await page.goto('/stocks')
     await expect(starOf(page, 'AAPL')).toHaveAttribute('aria-pressed', 'true')
   })
