@@ -23,6 +23,7 @@ import { TransactionsPanel } from '@/features/transactions/components/transactio
 import { TransactionsSection } from '@/features/transactions/components/transactions-section'
 import { FinancialsPanel } from '@/features/financials/components/financials-panel'
 import { CeoPanel } from '@/features/ceo/components/ceo-panel'
+import { NotesPanel } from '@/features/notes/components/notes-panel'
 import { ThesisPanel } from '@/features/theses/components/thesis-panel'
 import { STOCK_ROUTE_ID } from '@/routers/route-ids'
 
@@ -30,12 +31,13 @@ export function Component() {
   const { t } = useTranslation('stocks')
   // The `:id` route loads the stock (it also gives the breadcrumb its ticker); this page loads the lists.
   const stock = useRouteLoaderData(STOCK_ROUTE_ID) as Stock
-  const { lists, theses, ceoYears, transactions, portfolios, relations, relationReads, financials } = useLoaderData() as StockDetailData
+  const { lists, theses, ceoYears, transactions, portfolios, relations, relationReads, financials, notes, noteReads } = useLoaderData() as StockDetailData
   useBindOverlay(stock)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const [thesisCount, setThesisCount] = useState<number | null>(null)
   const [relationCount, setRelationCount] = useState<number | null>(null)
+  const [noteCount, setNoteCount] = useState<number | null>(null)
   const [financialPeriodCount, setFinancialPeriodCount] = useState<number | null>(null)
   const [params, setParams] = useSearchParams()
   const { hash, key } = useLocation()
@@ -124,6 +126,7 @@ export function Component() {
                 <ClassificationCard stock={stock} />
                 <StockChainsCard stock={stock} />
                 <RelationsPanel stock={stock} relations={relations} reads={relationReads} onCount={setRelationCount} />
+                <NotesPanel stock={stock} notes={notes} reads={noteReads} onCount={setNoteCount} />
               </div>
               <div className="flex flex-col gap-6">
                 <StockListsCard stock={stock} lists={lists} />
@@ -144,7 +147,7 @@ export function Component() {
         </TabsContent>
       </Tabs>
       <Outlet />
-      <DeleteStockDialog stock={stock} thesisCount={thesisCount} relationCount={relationCount} financialPeriodCount={financialPeriodCount} open={confirmOpen} onOpenChange={setConfirmOpen} returnFocusTo={moreRef} />
+      <DeleteStockDialog stock={stock} thesisCount={thesisCount} relationCount={relationCount} noteCount={noteCount} financialPeriodCount={financialPeriodCount} open={confirmOpen} onOpenChange={setConfirmOpen} returnFocusTo={moreRef} />
     </section>
   )
 }

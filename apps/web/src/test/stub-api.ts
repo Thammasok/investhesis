@@ -44,6 +44,8 @@ export class StubApi {
     this.on('GET /portfolios/:id/transactions', { transactions: [] })
     // Unless a test scripts it, a stock has no relations (so a page test does not meet a second failed section).
     this.on('GET /stocks/:id/relations', { parties: {}, relations: [], watchPoints: [] })
+    // Unless a test scripts it, a stock has no notes (so a page test does not meet a failed section).
+    this.on('GET /stocks/:id/notes', { items: [] })
     // Unless a test scripts it, a stock has no CEO history (so a page test does not meet a failed section).
     this.on('GET /stocks/:id/ceo-years', { items: [] })
     // Unless a test scripts it, a stock has no financials (so a page test does not meet a failed section).

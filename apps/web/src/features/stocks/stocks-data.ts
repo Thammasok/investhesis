@@ -12,6 +12,8 @@ import type { FinancialsRead } from '@/features/financials/types'
 import { changeTransaction, isTransactionIntent, type TransactionActionResult } from '@/features/transactions/transaction-actions'
 import type { PortfolioChoice, TransactionLog } from '@/features/transactions/types'
 import { changeRelation, isRelationIntent, type RelationActionResult } from '@/features/relations/relations-actions'
+import { changeNote, isNoteIntent, type NoteActionResult } from '@/features/notes/note-actions'
+import type { Note, NoteReads, NoteSummary } from '@/features/notes/types'
 import type { PastePreview, RelationReads, SavedStock, StockRelations } from '@/features/relations/types'
 import type { ListSummary, Stock } from './types'
 
@@ -47,6 +49,10 @@ export type StockDetailData = {
   relations: Promise<StockRelations>
   /** What the relation dialogs read on their own, bound to the API client. */
   relationReads: RelationReads
+  /** Not awaited: the Notes section streams in beside the others; a failure is its own error (stock-notes). */
+  notes: Promise<NoteSummary[]>
+  /** What the note sheet reads on its own, bound to the API client. */
+  noteReads: NoteReads
   /** Not awaited: the Financials tab streams in; a failure is its own error, never the route's (financials ADR-011). */
   financials: Promise<FinancialsRead>
   /** The API client for the Financials import dialog, which calls its routes directly with multipart bodies. */
@@ -76,8 +82,10 @@ export const createStockDetailLoader =
     relations.catch(() => undefined)
     const financials = api.get<FinancialsRead>(`/stocks/${encodeURIComponent(params.id ?? '')}/financials`)
     financials.catch(() => undefined)
+    const notes = api.get<{ items: NoteSummary[] }>(`/stocks/${encodeURIComponent(params.id ?? '')}/notes`).then((r) => r.items)
+    notes.catch(() => undefined)
     const lists = await api.get<{ items: ListSummary[] }>('/lists')
-    return { lists: lists.items, theses, ceoYears, transactions, portfolios, relations, financials, financialsApi: api, relationReads: relationReads(api) }
+    return { lists: lists.items, theses, notes, noteReads: { get: (id) => api.get<Note>(`/notes/${encodeURIComponent(id)}`) }, ceoYears, transactions, portfolios, relations, financials, financialsApi: api, relationReads: relationReads(api) }
   }
 
 /** The reads of the relation dialogs: the saved stocks and outside companies, and the figures of a link. */
@@ -116,7 +124,7 @@ const isStatus = (error: unknown, status: number) => error instanceof ApiError &
  */
 export const createStockDetailAction =
   (api: ApiClient) =>
-  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HeldMarkResult | TransactionActionResult | ThesisActionResult | CeoActionResult | RelationActionResult | PeriodActionResult | Response> => {
+  async ({ request, params }: ActionFunctionArgs): Promise<DetailActionResult | HeldMarkResult | TransactionActionResult | ThesisActionResult | CeoActionResult | RelationActionResult | PeriodActionResult | NoteActionResult | Response> => {
     const form = await request.formData()
     const intentName = text(form, 'intent')
     if (intentName === 'set-held-unknown' || intentName === 'clear-held-unknown') return changeHeldMark(api, params.id ?? '', intentName)
@@ -124,6 +132,7 @@ export const createStockDetailAction =
     if (isThesisIntent(intentName)) return changeThesis(api, params.id ?? '', intentName, form)
     if (isCeoIntent(intentName)) return changeCeoYear(api, params.id ?? '', intentName, form)
     if (isRelationIntent(intentName)) return changeRelation(api, params.id ?? '', intentName, form)
+    if (isNoteIntent(intentName)) return changeNote(api, params.id ?? '', intentName, form)
     if (isPeriodIntent(intentName)) return changePeriod(api, params.id ?? '', intentName, form)
     const stockId = encodeURIComponent(params.id ?? '')
     const listId = text(form, 'listId')
