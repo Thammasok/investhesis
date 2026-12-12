@@ -75,7 +75,7 @@ test.describe('financials privacy and ownership', () => {
     await expect(dialog).toBeHidden()
     await expect(finPanel(page).getByText(FIN_SENTINELS.label).first()).toBeVisible()
     await finPanel(page).getByRole('button', { name: 'Add period' }).first().click()
-    await page.getByRole('dialog').getByLabel('Label', { exact: true }).fill(FIN_SENTINELS.label)
+    await page.getByRole('dialog').getByLabel('Label (optional)', { exact: true }).fill(FIN_SENTINELS.label)
     await pickPeriodDate(page.getByRole('dialog'), '2010-11-30')
     await nextStep(page.getByRole('dialog'))
     await page.getByRole('dialog').getByRole('button', { name: 'Add period' }).click()

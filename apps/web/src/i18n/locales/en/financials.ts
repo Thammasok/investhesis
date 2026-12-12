@@ -161,7 +161,7 @@ export default {
     "ending": "Ending",
     "ttm": "TTM",
     "date": "Period end date",
-    "fiscalLabel": "Label",
+    "fiscalLabel": "Label (optional)",
     "currency": "Currency",
     "fullUnits": "Values in full units, not thousands",
     "find": "Find a line item",
