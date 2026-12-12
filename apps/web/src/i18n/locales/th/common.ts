@@ -63,6 +63,7 @@ export default {
     "concentration": "การกระจุกตัว",
     "chains": "ห่วงโซ่คุณค่า",
     "lists": "รายการ",
+    "notes": "บันทึก",
     "portfolios": "พอร์ต",
     "importExport": "นำเข้า/ส่งออก"
   },
@@ -73,6 +74,7 @@ export default {
     "newStock": "หุ้นใหม่",
     "edit": "แก้ไข",
     "lists": "รายการ",
+    "notes": "บันทึก",
     "portfolios": "พอร์ต",
     "importExport": "นำเข้า / ส่งออก",
     "import": "นำเข้า",

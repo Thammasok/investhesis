@@ -63,6 +63,7 @@ export default {
     "concentration": "Concentration",
     "chains": "Value chains",
     "lists": "Lists",
+    "notes": "Notes",
     "portfolios": "Portfolios",
     "importExport": "Import / export"
   },
@@ -73,6 +74,7 @@ export default {
     "newStock": "New stock",
     "edit": "Edit",
     "lists": "Lists",
+    "notes": "Notes",
     "portfolios": "Portfolios",
     "importExport": "Import / export",
     "import": "Import",

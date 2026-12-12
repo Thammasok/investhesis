@@ -3,3 +3,6 @@ export const APP_ROUTE_ID = 'app'
 
 /** Route id of `/stocks/:id`: its loader holds the stock, read by the detail and edit pages. */
 export const STOCK_ROUTE_ID = 'stock'
+
+/** Route id of `/notes/:noteId`: its loader holds the open note (the detail pane and the breadcrumb). */
+export const NOTE_ROUTE_ID = 'note'

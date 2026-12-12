@@ -4,12 +4,13 @@ import {
   ChartPieIcon,
   LineChartIcon,
   ListIcon,
+  NotebookTextIcon,
   NetworkIcon,
   StarIcon,
   type LucideIcon,
 } from "lucide-react"
 
-export type NavItem = { to: string; label: 'stocks' | 'favorites' | 'concentration' | 'chains' | 'lists' | 'portfolios' | 'importExport'; icon: LucideIcon }
+export type NavItem = { to: string; label: 'stocks' | 'favorites' | 'concentration' | 'chains' | 'lists' | 'notes' | 'portfolios' | 'importExport'; icon: LucideIcon }
 
 /** The signed-in area's pages, in sidebar order; `label` is a key of `common:nav`. */
 export const navItems: NavItem[] = [
@@ -19,5 +20,6 @@ export const navItems: NavItem[] = [
   { to: "/concentration", label: 'concentration', icon: ChartPieIcon },
   { to: "/chains", label: 'chains', icon: NetworkIcon },
   { to: "/lists", label: 'lists', icon: ListIcon },
+  { to: "/notes", label: 'notes', icon: NotebookTextIcon },
   { to: "/import-export", label: 'importExport', icon: ArrowDownUpIcon },
 ]

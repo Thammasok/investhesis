@@ -11,6 +11,7 @@ import { chainsRoute } from '@/features/chains/chains-routes'
 import { concentrationRoute } from '@/features/concentration/concentration-routes'
 import { importExportRoute } from '@/features/imports/imports-routes'
 import { portfoliosRoutes } from '@/features/portfolios/portfolios-routes'
+import { notesRoutes } from '@/features/notes/notes-routes'
 import { listsRoutes } from '@/features/lists/lists-routes'
 import { stocksRoutes } from '@/features/stocks/stocks-routes'
 import { AccountSaverProvider } from '@/lib/account-saver'
@@ -20,6 +21,8 @@ import { ConfirmFailed, ConfirmingScreen } from '@/features/auth/components/conf
 import { RouteError } from '@/views/route-error'
 import type { RouteHandle } from './route-handle'
 import { APP_ROUTE_ID } from './route-ids'
+
+const NOTES_AREA = /^\/notes(\/|$)/
 
 /**
  * The route table. Each page lives in `src/views/` and exports `Component`, so `lazy` makes
@@ -98,8 +101,11 @@ export function createRoutes(
       },
       // The menu's email changes only with the session, so a navigation within one page (a regroup on
       // /concentration changes only the query) does not read /me again; forms and page changes still do.
+      // Picking another note on /notes (a path change inside the Notes page) reads nothing but that note either.
       shouldRevalidate: ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }) =>
-        !formMethod && currentUrl.pathname === nextUrl.pathname ? false : defaultShouldRevalidate,
+        !formMethod && (currentUrl.pathname === nextUrl.pathname || (NOTES_AREA.test(currentUrl.pathname) && NOTES_AREA.test(nextUrl.pathname)))
+          ? false
+          : defaultShouldRevalidate,
       Component: AppShell,
       // The first paint, while this loader and the page's own run in parallel (ux-design.md: Loading).
       HydrateFallback: PageSkeleton,
@@ -115,6 +121,7 @@ export function createRoutes(
         concentrationRoute(apiClient),
         chainsRoute(apiClient),
         listsRoutes(apiClient),
+        notesRoutes(apiClient),
         portfoliosRoutes(apiClient),
         importExportRoute(apiClient),
         {
