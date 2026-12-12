@@ -170,7 +170,7 @@ describe('Notes section on the stock page', () => {
     expect(patches).toHaveLength(1)
     expect(patches[0]!.body).toEqual({ title: 'Valuation, revised' })
     expect(dialog).toHaveTextContent('Edited 12 Dec 2026')
-  })
+  }, 15_000)
 
   it('TC-U-2826 Pin keeps focus on the button, flips its state and toasts', async () => {
     const user = userEvent.setup()

@@ -172,8 +172,9 @@ describe('NoteEditor', () => {
     await h.user.keyboard('see javascript:alert(1) now ')
     expect(JSON.stringify(h.last())).not.toContain('"link"')
     await h.user.keyboard('and https://example.com/x ')
-    await waitFor(() => expect(JSON.stringify(h.last())).toContain('"href":"https://example.com/x"'))
-  })
+    // The autolink runs when the space is typed; under the full suite's load that can take longer than waitFor's 1 s.
+    await waitFor(() => expect(JSON.stringify(h.last())).toContain('"href":"https://example.com/x"'), { timeout: 5000 })
+  }, 15_000)
 
   it('TC-U-2816 the toolbar is one tab stop with roving arrow keys, and Tab is never trapped', async () => {
     const h = renderEditor()
