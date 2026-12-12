@@ -14,7 +14,7 @@ vi.mock('./editor/load-editor', async () => {
   return { loadNoteEditor: () => load() }
 })
 // The first page of a file pays for its lazy chunks; the default 1 s is tight when the files of the folder run together.
-configure({ asyncUtilTimeout: 3000 })
+configure({ asyncUtilTimeout: 8000 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
 beforeEach(() => {

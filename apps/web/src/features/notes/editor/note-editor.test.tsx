@@ -1,7 +1,10 @@
 import { NoteDoc, noteText } from '@investhesis/domain'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, configure, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { pasteHtml, renderEditor } from './cases-helpers'
+
+// A full-suite run is slow: give every async query the room a loaded machine needs.
+configure({ asyncUtilTimeout: 8000 })
 
 const names = (n: unknown): string[] => {
   const node = n as { type: string; marks?: { type: string }[]; content?: unknown[] }

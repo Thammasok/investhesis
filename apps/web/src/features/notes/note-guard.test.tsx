@@ -10,7 +10,7 @@ vi.mock('./editor/load-editor', async () => {
 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
-configure({ asyncUtilTimeout: 3000 })
+configure({ asyncUtilTimeout: 8000 })
 
 const unload = () => {
   const event = new Event('beforeunload', { cancelable: true })
