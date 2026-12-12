@@ -106,3 +106,20 @@ Element.prototype.scrollIntoView = () => {}
 Element.prototype.hasPointerCapture = () => false
 Element.prototype.setPointerCapture = () => {}
 Element.prototype.releasePointerCapture = () => {}
+
+// ProseMirror (the note editor, Tiptap) measures text through ranges and hit-tests points; jsdom has no layout, so a
+// Range has no rects and `document.elementFromPoint` is missing. Empty answers are what it needs to carry on (proved in
+// `features/notes/editor/prosemirror-shims.test.tsx`). Defined only when absent, so a test that stubs its own keeps it.
+const emptyRect = { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0, toJSON: () => ({}) }
+if (!('getClientRects' in Range.prototype)) {
+  Object.defineProperty(Range.prototype, 'getClientRects', {
+    configurable: true,
+    value: () => Object.assign([], { item: () => null }) as unknown as DOMRectList,
+  })
+}
+if (!('getBoundingClientRect' in Range.prototype)) {
+  Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => emptyRect as DOMRect })
+}
+if (typeof document.elementFromPoint !== 'function') {
+  Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => null })
+}

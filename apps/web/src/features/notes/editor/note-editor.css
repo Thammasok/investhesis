@@ -1,0 +1,63 @@
+/* The note's text rules (editor and, later, the read view): the theme tokens only, so light and dark follow .dark. */
+.note-prose > * + * {
+  margin-top: 0.75rem;
+}
+.note-prose h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+}
+.note-prose h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+.note-prose ul {
+  list-style: disc;
+  padding-inline-start: 1.5rem;
+}
+.note-prose ol {
+  list-style: decimal;
+  padding-inline-start: 1.5rem;
+}
+.note-prose li > p {
+  margin: 0;
+}
+.note-prose blockquote {
+  border-inline-start: 3px solid var(--border);
+  padding-inline-start: 0.75rem;
+  color: var(--muted-foreground);
+}
+.note-prose code {
+  border-radius: 0.25rem;
+  background: var(--muted);
+  padding: 0.1rem 0.3rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.875em;
+}
+.note-prose pre {
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--muted);
+  padding: 0.75rem;
+}
+.note-prose pre code {
+  background: transparent;
+  padding: 0;
+}
+.note-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.note-prose a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.note-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}

@@ -50,6 +50,12 @@
             ],
             "allowTypeImports": true,
             "message": "React Flow is imported only by the graph files under features/chains/graph/."
+          },
+          {
+            "group": [
+              "@tiptap/*"
+            ],
+            "message": "Tiptap is imported only under features/notes/editor/, so it stays in the lazy note-editor chunk."
           }
         ]
       }
@@ -78,6 +84,14 @@
         "src/features/chains/graph/stage-group-node.tsx",
         "src/features/chains/graph/stock-node.tsx",
         "src/test/react-flow-shims.test.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "src/features/notes/editor/**"
       ],
       "rules": {
         "no-restricted-imports": "off"

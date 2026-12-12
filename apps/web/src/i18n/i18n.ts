@@ -16,6 +16,7 @@ import enShares from '@/i18n/locales/en/shares'
 import enStocks from '@/i18n/locales/en/stocks'
 import enCeo from '@/i18n/locales/en/ceo'
 import enFinancials from '@/i18n/locales/en/financials'
+import enNotes from '@/i18n/locales/en/notes'
 import enTheses from '@/i18n/locales/en/theses'
 import enValidation from '@/i18n/locales/en/validation'
 import thAuth from '@/i18n/locales/th/auth'
@@ -34,6 +35,7 @@ import thShares from '@/i18n/locales/th/shares'
 import thStocks from '@/i18n/locales/th/stocks'
 import thCeo from '@/i18n/locales/th/ceo'
 import thFinancials from '@/i18n/locales/th/financials'
+import thNotes from '@/i18n/locales/th/notes'
 import thTheses from '@/i18n/locales/th/theses'
 import thValidation from '@/i18n/locales/th/validation'
 
@@ -59,6 +61,7 @@ export const resources = {
     concentration: enConcentration,
     chains: enChains,
     theses: enTheses,
+    notes: enNotes,
     ceo: enCeo,
     financials: enFinancials,
     relations: enRelations,
@@ -79,6 +82,7 @@ export const resources = {
     concentration: thConcentration,
     chains: thChains,
     theses: thTheses,
+    notes: thNotes,
     ceo: thCeo,
     financials: thFinancials,
     relations: thRelations,
