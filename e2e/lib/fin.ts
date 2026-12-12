@@ -100,6 +100,12 @@ export async function pickPeriodDate(dialog: Locator, date: string) {
   await page.getByRole('grid').waitFor({ state: 'detached' })
 }
 
+/** Add period step 1 -> 2: presses Next and waits for the line items. */
+export async function nextStep(dialog: Locator) {
+  await dialog.getByRole('button', { name: 'Next' }).click()
+  await expect(dialog.getByRole('searchbox', { name: 'Find a line item' })).toBeVisible()
+}
+
 export const statementBtn = (page: Page, name: 'Income statement' | 'Balance sheet' | 'Cash flow') => finPanel(page).getByRole('button', { name, exact: true })
 export const freqBtn = (page: Page, name: 'Annual' | 'Quarterly') => finPanel(page).getByRole('button', { name, exact: true })
 export const periodMenu = (page: Page, name: string) => finPanel(page).getByRole('button', { name: `Actions for ${name}`, exact: true })

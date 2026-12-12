@@ -168,6 +168,7 @@ export default {
     "noMatch": "No line item matches",
     "items": "Line items",
     "cancel": "Cancel",
+    "next": "Next",
     "add": "Add period",
     "save": "Save",
     "ttmTaken": "This statement already has a TTM column",

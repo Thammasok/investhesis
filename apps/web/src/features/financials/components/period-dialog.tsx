@@ -131,6 +131,11 @@ function PeriodForm({
   })
   const [form, setForm] = useState<FormValues>(() => original?.form ?? emptyValues(initial.statement, initial.frequency, defaultCurrency))
   const [query, setQuery] = useState('')
+  // Add is two steps (the period, then the line items); Edit opens on the values and stays one page.
+  const split = !editing
+  const [step, setStep] = useState<'details' | 'values'>('details')
+  const onDetails = !split || step === 'details'
+  const onValues = !split || step === 'values'
   const [clientErrors, setClientErrors] = useState<FieldErrors>(emptyErrors)
   const pending = fetcher.state !== 'idle'
   const result = fetcher.data
@@ -194,9 +199,19 @@ function PeriodForm({
         else if (e.path === 'fiscalLabel') found.fiscalLabel = e.message
         else if (e.path.startsWith('values.')) found.values[e.path.slice(7)] = e.message
       }
+      if (found.period || found.fiscalLabel) setStep('details')
       setTimeout(() => focusFirst(found), 0)
     }
   })
+
+  // Step 2 starts at the find box; Back returns to the date.
+  const stepped = useRef(false)
+  useEffect(() => {
+    if (!split) return
+    if (step === 'values') document.getElementById('fin-find')?.focus()
+    else if (stepped.current) periodRef.current?.focus()
+    stepped.current = true
+  }, [split, step])
 
   const setField = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -223,13 +238,28 @@ function PeriodForm({
     })
   }
 
+  /** Step 1 -> 2: only the period and the label are checked here; the values are checked on Add. */
+  const next = () => {
+    const checked = checkValues({ ...form, ttm }, { today, block, ...(exceptId ? { exceptId } : {}) })
+    const found = checked.ok ? emptyErrors() : { ...checked.errors, values: {} }
+    if (found.period || found.fiscalLabel) {
+      setClientErrors(found)
+      setTimeout(() => focusFirst(found), 0)
+      return
+    }
+    setClientErrors(emptyErrors())
+    setStep('values')
+  }
+
   const submit = () => {
     if (pending || sending.current) return
+    if (split && step === 'details') return next()
     const current: FormValues = { ...form, ttm }
     // Only the items of the chosen statement are sent (typed values of another statement were cleared with the switch).
     const checked = checkValues(current, { today, block, ...(exceptId ? { exceptId } : {}) })
     if (!checked.ok) {
       setClientErrors(checked.errors)
+      if (split && (checked.errors.period || checked.errors.fiscalLabel)) setStep('details')
       setQuery('')
       setTimeout(() => focusFirst(checked.errors), 0)
       return
@@ -283,7 +313,7 @@ function PeriodForm({
         </Alert>
       ) : null}
 
-      <div className="space-y-3">
+      <div className="space-y-3" hidden={!onDetails}>
         {editing ? (
           <p className="text-sm">
             <span className="font-medium">{statementText(form.statement)}</span> · {frequencyText(form.frequency)}
@@ -409,14 +439,19 @@ function PeriodForm({
         </Field>
       </div>
 
-      <FieldDescription>{t('dialog.fullUnits')}</FieldDescription>
-      <InputGroup>
+      {split && step === 'values' ? (
+        <p className="text-sm">
+          <span className="font-medium">{statementText(form.statement)}</span> · {frequencyText(form.frequency)} · {ttm ? t('dialog.ttm') : form.periodEnd} · {form.currency}
+        </p>
+      ) : null}
+      <FieldDescription hidden={!onValues}>{t('dialog.fullUnits')}</FieldDescription>
+      <InputGroup hidden={!onValues}>
         <InputGroupAddon>
           <SearchIcon aria-hidden="true" />
         </InputGroupAddon>
-        <InputGroupInput type="search" aria-label={t('dialog.find')} placeholder={t('dialog.find')} value={query} onChange={(event) => setQuery(event.target.value)} />
+        <InputGroupInput id="fin-find" type="search" aria-label={t('dialog.find')} placeholder={t('dialog.find')} value={query} onChange={(event) => setQuery(event.target.value)} />
       </InputGroup>
-      <div role="group" aria-label={t('dialog.items')} className="min-h-40 flex-1 space-y-2 overflow-y-auto border-y py-2 pe-1">
+      <div role="group" hidden={!onValues} aria-label={t('dialog.items')} className="min-h-40 flex-1 space-y-2 overflow-y-auto border-y py-2 pe-1">
         {shown.length === 0 ? (
           <p role="status" className="py-4 text-center text-sm text-muted-foreground">
             {t('dialog.noMatch')}
@@ -427,12 +462,17 @@ function PeriodForm({
       </div>
 
       <DialogFooter className="gap-2">
+        {split && step === 'values' ? (
+          <Button type="button" variant="outline" aria-disabled={pending} onClick={() => setStep('details')}>
+            {t('import.actions.back')}
+          </Button>
+        ) : null}
         <Button type="button" variant="outline" onClick={onCancel}>
           {t('dialog.cancel')}
         </Button>
         <Button type="submit" aria-disabled={pending}>
           {pending ? <Loader2Icon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-          {mode === 'add' ? t('dialog.add') : t('dialog.save')}
+          {split && step === 'details' ? t('dialog.next') : mode === 'add' ? t('dialog.add') : t('dialog.save')}
         </Button>
       </DialogFooter>
     </form>

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { EXPORT_COLUMNS } from '../packages/domain/src/index.ts'
 import { WEB_ORIGIN } from './lib/kit.ts'
-import { ADBE_FILES, adbeFiles, financialCounts, finPanel, fixtureText, openFin, periodMenu, pickPeriodDate, seedFinA, seedFinB } from './lib/fin.ts'
+import { ADBE_FILES, adbeFiles, financialCounts, finPanel, fixtureText, nextStep, openFin, periodMenu, pickPeriodDate, seedFinA, seedFinB } from './lib/fin.ts'
 import { apiAs, newUser, openSignedIn, us } from './lib/sl.ts'
 import { openSt, tabOf } from './lib/st.ts'
 
@@ -77,6 +77,7 @@ test.describe('financials privacy and ownership', () => {
     await finPanel(page).getByRole('button', { name: 'Add period' }).first().click()
     await page.getByRole('dialog').getByLabel('Label', { exact: true }).fill(FIN_SENTINELS.label)
     await pickPeriodDate(page.getByRole('dialog'), '2010-11-30')
+    await nextStep(page.getByRole('dialog'))
     await page.getByRole('dialog').getByRole('button', { name: 'Add period' }).click()
     await expect(page.getByRole('dialog')).toBeHidden()
     const log = logWithoutBrowser()

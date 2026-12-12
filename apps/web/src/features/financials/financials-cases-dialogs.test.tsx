@@ -10,7 +10,7 @@ import { adbeFinancials } from '@/test/financials-fixtures'
 import { renderApp } from '@/test/render-app'
 import { makeStock } from '@/test/stock-fixtures'
 import { StubApi } from '@/test/stub-api'
-import { apiOf, bare, FIN, menuOf, open, panel, PERIODS, pickPeriodDate, serverApi, stock, tab } from './cases-helpers'
+import { apiOf, bare, FIN, menuOf, open, panel, PERIODS, pickPeriodDate, serverApi, stock, tab, toValues } from './cases-helpers'
 import { localToday } from './financials-form-model'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
@@ -84,20 +84,63 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     const user = userEvent.setup()
     const { stub } = await open('?tab=financials', serverApi())
     const dialog = await addDialog(user)
-    const save = () => user.click(within(dialog).getByRole('button', { name: 'Add period' }))
+    const next = () => user.click(within(dialog).getByRole('button', { name: 'Next' }))
     const posts = () => stub.callsTo(`POST ${PERIODS}`).length
 
-    await save()
+    // Step 1 refuses an empty and a taken date on Next, before the line items are shown or anything is sent.
+    await next()
     expect(dateButton(dialog)).toHaveAttribute('aria-invalid', 'true')
     expect(posts()).toBe(0)
     await setDate(user, dialog, '2025-11-30')
-    await save()
+    await next()
     expect(await within(dialog).findByText('2025-11-30 is already there. Edit it instead.')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Add period' })).not.toBeInTheDocument()
     expect(posts()).toBe(0)
     await user.click(within(dialog).getByRole('radio', { name: 'Balance sheet' }))
     await setDate(user, dialog, localToday())
-    await save()
+    await toValues(user, dialog)
+    await user.click(within(dialog).getByRole('button', { name: 'Add period' }))
     await waitFor(() => expect(posts()).toBe(1))
+  })
+
+  it('TC-C-2676a Add is two steps: the period first, the line items second; Back keeps what was typed; a taken date from the server returns to step 1; Edit is one page', async () => {
+    const user = userEvent.setup()
+    const stub = serverApi({
+      [`POST ${PERIODS}`]: () => {
+        throw new ApiError(409, { code: 'financial_period_exists', detail: 'x' })
+      },
+    })
+    await open('?tab=financials', stub)
+    const dialog = await addDialog(user)
+    const find = () => within(dialog).getByRole('searchbox', { name: 'Find a line item', hidden: true })
+    // Step 1: the period fields and Next; the line items are not shown.
+    expect(within(dialog).getByRole('button', { name: 'Next' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Add period' })).not.toBeInTheDocument()
+    expect(find()).not.toBeVisible()
+    await setDate(user, dialog, '2014-11-30')
+    await toValues(user, dialog)
+    // Step 2: a summary of step 1, Back, Add period; the period fields are hidden.
+    expect(within(dialog).getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Income statement · Annual · 2014-11-30 · USD')).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    expect(find()).toHaveFocus()
+    await user.type(within(dialog).getByLabelText('Total Revenue'), '5')
+    await user.click(within(dialog).getByRole('button', { name: 'Back' }))
+    expect(dateButton(dialog)).toBeVisible()
+    await toValues(user, dialog)
+    expect(within(dialog).getByLabelText('Total Revenue')).toHaveValue('5')
+    // The server says the date is taken: back to step 1, with the error on the Period.
+    await user.click(within(dialog).getByRole('button', { name: 'Add period' }))
+    expect(await within(dialog).findByText('2014-11-30 is already there. Edit it instead.')).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Next' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    cleanup()
+    await open('?tab=financials', serverApi())
+    const edit = await editDialog(user)
+    expect(within(edit).queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    expect(within(edit).getByRole('button', { name: 'Save' })).toBeInTheDocument()
+    expect(within(edit).getByRole('searchbox', { name: 'Find a line item' })).toBeVisible()
   })
 
   it('TC-C-2670 values: four places pass; five places, an exponent, letters and a comma show the number message and focus the field', async () => {
@@ -105,6 +148,7 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     const { stub } = await open('?tab=financials', serverApi())
     const dialog = await addDialog(user)
     await setDate(user, dialog, '2020-11-30')
+    await toValues(user, dialog)
     const revenue = within(dialog).getByLabelText('Total Revenue')
     for (const bad of ['1.23456', '1e5', '12abc', '1,234']) {
       await user.clear(revenue)
@@ -139,6 +183,7 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     const dialog = await addDialog(user)
     await setDate(user, dialog, '2019-11-30')
     await user.type(within(dialog).getByLabelText('Label'), 'FY19')
+    await toValues(user, dialog)
     await user.type(within(dialog).getByLabelText('Total Revenue'), '1000')
     await user.type(within(dialog).getByLabelText('Cost of Revenue'), '7')
     await user.clear(within(dialog).getByLabelText('Cost of Revenue'))
@@ -202,6 +247,7 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     await open('?tab=financials', serverApi())
     const dialog = await addDialog(user)
     await setDate(user, dialog, '2018-11-30')
+    await toValues(user, dialog)
     await user.type(within(dialog).getByLabelText('Total Revenue'), '12abc')
     await user.type(within(dialog).getByRole('searchbox', { name: 'Find a line item' }), 'zzzz')
     await user.click(within(dialog).getByRole('button', { name: 'Add period' }))
@@ -248,6 +294,7 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
       await open('?tab=financials', stub)
       const dialog = await addDialog(user)
       await setDate(user, dialog, '2017-11-30')
+      await toValues(user, dialog)
       await user.type(within(dialog).getByLabelText('Total Revenue'), '1')
       await user.click(within(dialog).getByRole('button', { name: 'Add period' }))
       if (name === 'value') await waitFor(() => expect(within(dialog).getByLabelText('Total Revenue')).toHaveAttribute('aria-invalid', 'true'))
@@ -267,6 +314,7 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     await open('?tab=financials', stub)
     const dialog = await addDialog(user)
     await setDate(user, dialog, '2017-11-30')
+    await toValues(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Add period' }))
     expect(await within(dialog).findByText(/40/)).toBeInTheDocument()
   })
@@ -278,6 +326,7 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     await open('?tab=financials', stub)
     const dialog = await addDialog(user)
     await setDate(user, dialog, '2016-11-30')
+    await toValues(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Add period' }))
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Add period' })).toHaveAttribute('aria-disabled', 'true'))
     expect(dialog.querySelector('svg.animate-spin')).toHaveClass('motion-reduce:animate-none')
@@ -418,6 +467,7 @@ describe('Financials delete, Undo and the Delete stock sentence (TC-C-2676..2679
     const { stub } = await open('?tab=financials', serverApi())
     const dialog = await addDialog(user)
     await setDate(user, dialog, '2015-11-30')
+    await toValues(user, dialog)
     const typed: [string, string][] = [['Total Revenue', '0.1'], ['Cost of Revenue', '0.2'], ['Gross Profit', '123456789012345678'], ['Selling, General and Administrative Expenses', '-0.0001']]
     for (const [label, text] of typed) await user.type(within(dialog).getByLabelText(label), text)
     await user.click(within(dialog).getByRole('button', { name: 'Add period' }))

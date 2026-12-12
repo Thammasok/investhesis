@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { finPanel, openFin, periodMenu, pickPeriodDate, rowOf, seedFinA, seedFinB } from './lib/fin.ts'
+import { finPanel, nextStep, openFin, periodMenu, pickPeriodDate, rowOf, seedFinA, seedFinB } from './lib/fin.ts'
 import { tabOf } from './lib/st.ts'
 import { type apiAs } from './lib/sl.ts'
 
@@ -18,6 +18,7 @@ test.describe('financials periods', () => {
     const add = dialog(page, 'Add period')
     await pickPeriodDate(add, '2025-11-30')
     await add.getByLabel('Label').fill('FY25')
+    await nextStep(add)
     await add.getByLabel('Total Revenue', { exact: true }).fill('23769000000')
     await add.getByLabel('Gross Profit', { exact: true }).fill('21218000000')
     await add.getByRole('button', { name: 'Add period' }).click()
@@ -27,9 +28,10 @@ test.describe('financials periods', () => {
 
     await finPanel(page).getByRole('button', { name: 'Add period' }).first().click()
     await pickPeriodDate(add, '2025-11-30')
-    await add.getByRole('button', { name: 'Add period' }).click()
+    await add.getByRole('button', { name: 'Next' }).click()
     await expect(add.getByText('2025-11-30 is already there. Edit it instead.')).toBeVisible()
     await add.getByRole('radio', { name: 'TTM' }).click()
+    await nextStep(add)
     await add.getByLabel('Total Revenue', { exact: true }).fill('1000')
     await add.getByRole('button', { name: 'Add period' }).click()
     await expect(add).toBeHidden()
@@ -79,10 +81,13 @@ test.describe('financials periods', () => {
     await finPanel(page).getByRole('button', { name: 'Add period' }).first().click()
     const add = dialog(page, 'Add period')
     await pickPeriodDate(add, '2020-12-31')
+    await nextStep(add)
     await add.getByLabel('Total Revenue', { exact: true }).fill('1')
     await add.getByRole('button', { name: 'Add period' }).click()
     await expect(add.getByText('This statement has reached its limit of periods.')).toBeVisible()
+    await add.getByRole('button', { name: 'Back' }).click()
     await add.getByRole('radio', { name: 'TTM' }).click()
+    await nextStep(add)
     await add.getByRole('button', { name: 'Add period' }).click()
     await expect(add).toBeHidden()
     await expect(finPanel(page).getByRole('columnheader', { name: 'TTM' })).toBeVisible()
@@ -141,6 +146,7 @@ test.describe('financials periods', () => {
         await finPanel(p).getByRole('button', { name: 'Add period' }).first().click()
         const d = dialog(p, 'Add period')
         await pickPeriodDate(d, '2024-11-30')
+        await nextStep(d)
         await d.getByLabel('Total Revenue', { exact: true }).fill('5')
         return d
       }

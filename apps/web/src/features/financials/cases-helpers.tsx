@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import { expect } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { adbeFinancials, emptyFinancials } from '@/test/financials-fixtures'
 import { renderApp } from '@/test/render-app'
@@ -29,6 +30,11 @@ export async function pickPeriodDate(user: ReturnType<typeof userEvent.setup>, d
   await user.selectOptions(await screen.findByLabelText('Choose the Year'), String(year))
   await user.selectOptions(screen.getByLabelText('Choose the Month'), String(month - 1))
   await user.click(screen.getByRole('button', { name: new RegExp(`${MONTH_NAMES[month - 1]} ${day}(st|nd|rd|th), ${year}$`) }))
+}
+/** Add period step 1 -> 2: presses Next and waits for the line items. */
+export async function toValues(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
+  await user.click(within(dialog).getByRole('button', { name: 'Next' }))
+  await waitFor(() => expect(within(dialog).getByRole('searchbox', { name: 'Find a line item' })).toBeVisible())
 }
 export const bare = () => apiOf(emptyFinancials())
 
