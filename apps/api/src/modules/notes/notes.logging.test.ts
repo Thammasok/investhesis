@@ -31,3 +31,28 @@ describe('note privacy in logs', () => {
     expect(logs.filter((l) => l.includes('"statusCode"')).length).toBeGreaterThanOrEqual(6)
   })
 })
+
+describe('note privacy in logs, every path (TC-A-2859)', () => {
+  it('TC-A-2859: failures log no title, body, excerpt or search text, and every ?q= is redacted', async () => {
+    const s = await seedStock(t.handle, t.userId, 'NT2859')
+    const call = (method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, payload?: unknown) =>
+      t.app.inject({ method, url, ...(payload !== undefined && { payload: payload as object }) })
+    logs.length = 0
+    const made = (await call('POST', `/stocks/${s}/notes`, { title: 'SENTINEL_T', body: doc('SENTINEL_B') })).json()
+    const rows = [
+      await call('POST', `/stocks/${s}/notes`, { title: 'SENTINEL_T'.padEnd(130, 'x'), body: doc('SENTINEL_B') }),
+      await call('PATCH', `/notes/${made.id}`, { title: 'SENTINEL_T', pinned: true }),
+      await call('GET', '/notes/00000000-0000-4000-8000-0000000000aa'),
+      await call('GET', '/notes?q=SENTINEL_Q'),
+      await call('GET', '/notes?q='),
+      await call('GET', '/stocks?q=SENTINEL_Q'),
+      await call('POST', '/notes/restore', { entry: { ...made, title: 'SENTINEL_T\n', extra: 'SENTINEL_B' } }),
+    ]
+    expect(rows.map((r) => r.statusCode).slice(0, 4)).toEqual([400, 400, 404, 200])
+    const text = logs.join('\n')
+    for (const sentinel of ['SENTINEL_T', 'SENTINEL_B', 'SENTINEL_Q']) expect(text).not.toContain(sentinel)
+    expect(text).toContain('q=[redacted]')
+    expect(text).not.toMatch(/[?&]q=(?!\[redacted\])/)
+    for (const r of rows.filter((x) => x.statusCode >= 400)) expect(r.json().requestId).toBeTruthy()
+  })
+})
