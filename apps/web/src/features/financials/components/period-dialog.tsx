@@ -1,9 +1,9 @@
 import { FINANCIAL_CURRENCIES, FREQUENCIES, STATEMENTS, type FinancialCurrency, type Frequency, type Statement } from '@investhesis/domain'
-import { Loader2Icon, SearchIcon, TriangleAlertIcon } from 'lucide-react'
+import { InfoIcon, Loader2Icon, SearchIcon, TriangleAlertIcon } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useFetcher } from 'react-router'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { DatePicker } from '@/components/date-picker'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -440,9 +440,15 @@ function PeriodForm({
       </div>
 
       {split && step === 'values' ? (
-        <p className="text-sm">
-          <span className="font-medium">{statementText(form.statement)}</span> · {frequencyText(form.frequency)} · {ttm ? t('dialog.ttm') : form.periodEnd} · {form.currency}
-        </p>
+        <Alert role="status">
+          <InfoIcon aria-hidden="true" />
+          <AlertTitle>
+            {statementText(form.statement)} · {frequencyText(form.frequency)}
+          </AlertTitle>
+          <AlertDescription>
+            {ttm ? t('dialog.ttm') : form.periodEnd} · {form.currency}
+          </AlertDescription>
+        </Alert>
       ) : null}
       <FieldDescription hidden={!onValues}>{t('dialog.fullUnits')}</FieldDescription>
       <InputGroup hidden={!onValues}>

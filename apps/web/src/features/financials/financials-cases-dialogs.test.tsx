@@ -120,7 +120,7 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     await setDate(user, dialog, '2014-11-30')
     await toValues(user, dialog)
     // Step 2: a summary of step 1, Back, Add period; the period fields are hidden.
-    expect(within(dialog).getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Income statement · Annual · 2014-11-30 · USD')).toBeVisible()
+    expect(within(dialog).getByRole('status')).toHaveTextContent('Income statement · Annual2014-11-30 · USD')
     expect(within(dialog).getByRole('button', { name: 'Back' })).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
     expect(find()).toHaveFocus()
