@@ -613,7 +613,7 @@ unit:
   The Notes section's "View all in Notes" and the sheet's "Open in Notes" point here.
 - agent: react-vite-developer
 - depends_on: [T-005]
-- status: doing
+- status: test
 - size: L
 ```
 
