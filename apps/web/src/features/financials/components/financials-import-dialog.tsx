@@ -146,25 +146,15 @@ function ImportBody({ api, stock, onClose, onImported }: BodyProps) {
       ) : step === 'review' && preview ? (
         <FinancialsImportReview preview={preview} stock={stock.ticker} summaryRef={summaryRef} />
       ) : step === 'done' && result ? (
-        <div className="space-y-4">
-          <Alert ref={doneRef} role="status" tabIndex={-1} className="outline-none">
-            <CircleCheckIcon aria-hidden="true" />
-            <AlertTitle>
-              {lt('import.toast.done', {
-                periods: lt('import.toast.periods', { count: result.periodsAdded, n: result.periodsAdded.toLocaleString('en-US') }),
-                values: lt('import.toast.values', { count: result.valuesAdded, n: result.valuesAdded.toLocaleString('en-US') }),
-              })}
-            </AlertTitle>
-          </Alert>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" className="w-full sm:w-auto" onClick={onClose}>
-              {t('imports:headings.done')}
-            </Button>
-            <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={another}>
-              {t('imports:summary.another')}
-            </Button>
-          </div>
-        </div>
+        <Alert ref={doneRef} role="status" tabIndex={-1} className="outline-none">
+          <CircleCheckIcon aria-hidden="true" />
+          <AlertTitle>
+            {lt('import.toast.done', {
+              periods: lt('import.toast.periods', { count: result.periodsAdded, n: result.periodsAdded.toLocaleString('en-US') }),
+              values: lt('import.toast.values', { count: result.valuesAdded, n: result.valuesAdded.toLocaleString('en-US') }),
+            })}
+          </AlertTitle>
+        </Alert>
       ) : null}
       {failure ? (
         <Alert variant="destructive">
@@ -172,43 +162,54 @@ function ImportBody({ api, stock, onClose, onImported }: BodyProps) {
           <AlertDescription>{callProblem(failure)}</AlertDescription>
         </Alert>
       ) : null}
-      {step === 'done' ? null : (
       <DialogFooter>
-        {step === 'review' ? (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setFailure(null)
-              setStep('files')
-            }}
-          >
-            {t('financials:import.actions.back')}
-          </Button>
-        ) : null}
-        <Button type="button" variant="outline" onClick={onClose}>
-          {t('common:cancel')}
-        </Button>
-        {step === 'files' ? (
-          <Button type="button" aria-disabled={busy !== null || files.length === 0} onClick={() => void runPreview()}>
-            {busy === 'previewing' ? spinner : null}
-            {t('financials:import.actions.preview')}
-          </Button>
+        {step === 'done' ? (
+          <>
+            <Button type="button" variant="outline" onClick={another}>
+              {t('imports:summary.another')}
+            </Button>
+            <Button type="button" onClick={onClose}>
+              {t('imports:headings.done')}
+            </Button>
+          </>
         ) : (
           <>
-            <Button type="button" aria-disabled={blocked || busy !== null} aria-describedby={blocked ? 'fin-import-blocked' : undefined} onClick={() => void runImport()}>
-              {busy === 'importing' ? spinner : null}
-              {t('financials:import.actions.import')}
-            </Button>
-            {blocked ? (
-              <span id="fin-import-blocked" className="sr-only">
-                {t('financials:import.actions.fixErrors')}
-              </span>
+            {step === 'review' ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setFailure(null)
+                  setStep('files')
+                }}
+              >
+                {t('financials:import.actions.back')}
+              </Button>
             ) : null}
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('common:cancel')}
+            </Button>
+            {step === 'files' ? (
+              <Button type="button" aria-disabled={busy !== null || files.length === 0} onClick={() => void runPreview()}>
+                {busy === 'previewing' ? spinner : null}
+                {t('financials:import.actions.preview')}
+              </Button>
+            ) : (
+              <>
+                <Button type="button" aria-disabled={blocked || busy !== null} aria-describedby={blocked ? 'fin-import-blocked' : undefined} onClick={() => void runImport()}>
+                  {busy === 'importing' ? spinner : null}
+                  {t('financials:import.actions.import')}
+                </Button>
+                {blocked ? (
+                  <span id="fin-import-blocked" className="sr-only">
+                    {t('financials:import.actions.fixErrors')}
+                  </span>
+                ) : null}
+              </>
+            )}
           </>
         )}
       </DialogFooter>
-      )}
       {step === 'review' && blocked ? <p className="text-end text-xs text-muted-foreground">{t('financials:import.actions.fixErrors')}</p> : null}
     </>
   )
