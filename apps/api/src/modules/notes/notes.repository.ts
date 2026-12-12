@@ -103,7 +103,7 @@ export async function listNotes(db: DbOrTx, userId: string, opts: { q?: string |
   return rows.map(toSummary)
 }
 
-/** Every note of the user for the backup: by stock id, then last edit, then id. */
+/** Every note of the user for the backup: by stock id, then last edit (pinned does not matter), then id. */
 export function listNotesForUser(db: DbOrTx, userId: string) {
   return db
     .select({
@@ -118,7 +118,7 @@ export function listNotesForUser(db: DbOrTx, userId: string) {
     })
     .from(notes)
     .where(eq(notes.userId, userId))
-    .orderBy(notes.stockId, ...order.slice(1))
+    .orderBy(notes.stockId, desc(notes.updatedAt), desc(notes.id))
 }
 
 export async function findNote(db: DbOrTx, userId: string, id: string): Promise<NoteRow | undefined> {

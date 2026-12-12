@@ -47,7 +47,7 @@ describe('financials templates and OpenAPI (TC-A-2690)', () => {
     expect([fromCsv.errors, fromCsv.files[0].errors, fromCsv.totals.valuesAdded]).toEqual([[], [], 0])
   })
 
-  it('TC-A-2690 /openapi.json lists the seven financials operations, the two templates and BackupV10', async () => {
+  it('TC-A-2690 /openapi.json lists the seven financials operations, the two templates and BackupV11', async () => {
     const doc = (await get('/openapi.json')).json()
     const ops: [string, string][] = [
       ['/stocks/{stockId}/financials', 'get'],
@@ -67,7 +67,7 @@ describe('financials templates and OpenAPI (TC-A-2690)', () => {
     const backup = resolve(doc.paths['/exports/backup.json'].get.responses['200'].content['application/json'].schema)
     expect(Object.keys(backup.properties)).toEqual(expect.arrayContaining(['financials', 'formatVersion']))
     const version = resolve(backup.properties['formatVersion'] as Schema)
-    expect(version.const ?? version.enum?.[0]).toBe(10)
+    expect(version.const ?? version.enum?.[0]).toBe(11)
     expect(Object.keys(resolve(backup.properties['financials'] as Schema).properties)).toEqual(['lineItems', 'periods'])
   })
 })

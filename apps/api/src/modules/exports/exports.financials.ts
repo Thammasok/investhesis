@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm'
-import { FREQUENCIES, STATEMENTS, canonicalValue, type BackupV10 } from '@investhesis/domain'
+import { FREQUENCIES, STATEMENTS, canonicalValue, type BackupV11 } from '@investhesis/domain'
 import type { DbOrTx } from '../../db/client.ts'
 import { financialLineItems, financialPeriods, financialValues } from '../../db/schema/index.ts'
 
-type Financials = BackupV10['financials']
+type Financials = BackupV11['financials']
 
 const rank = <T extends string>(list: readonly T[], v: T) => list.indexOf(v)
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)

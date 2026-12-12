@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { BackupV10, EXPORT_COLUMNS, STATEMENTS, kindOfKey, readStatementJson, type Statement } from '@investhesis/domain'
+import { BackupV11, EXPORT_COLUMNS, STATEMENTS, kindOfKey, readStatementJson, type Statement } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
@@ -63,15 +63,15 @@ async function load(userId: string, stockId: string) {
 }
 
 describe('backup v10 carries the financials', () => {
-  it('TC-U-2629 formatVersion 10, 232 line items, 31 periods, every value manual, parses with BackupV10', async () => {
+  it('TC-U-2629 formatVersion 11, 232 line items, 31 periods, every value manual, parses with BackupV11', async () => {
     const user = newUserId()
     const app = await t.appFor(user)
     const adbe = await seedStock(t.handle, user, 'FB2629')
     const counts = await load(user, adbe)
     const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
     expect(res.statusCode).toBe(200)
-    const body = BackupV10.parse(res.json())
-    expect(body.formatVersion).toBe(10)
+    const body = BackupV11.parse(res.json())
+    expect(body.formatVersion).toBe(11)
     expect([body.financials.lineItems.length, body.financials.periods.length]).toEqual([counts.items, counts.periods])
     expect([body.financials.lineItems.length, body.financials.periods.length]).toEqual([232, 31])
     const sources = new Set(body.financials.periods.flatMap((p) => Object.values(p.values).map((v) => v.source)))
@@ -106,18 +106,18 @@ describe('backup v10 carries the financials', () => {
     const sa = await seedStock(t.handle, a, 'FB2630')
     const sb = await seedStock(t.handle, b, 'FB2630')
     await load(b, sb)
-    const empty = BackupV10.parse((await appA.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const empty = BackupV11.parse((await appA.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(empty.financials).toEqual({ lineItems: [], periods: [] })
     const csvBefore = (await appA.inject({ method: 'GET', url: '/exports/backup.csv' })).payload
     await load(a, sa)
-    const mine = BackupV10.parse((await appA.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const mine = BackupV11.parse((await appA.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(mine.financials.lineItems.every((i) => i.stockId === sa)).toBe(true)
     expect(mine.financials.periods.every((p) => p.stockId === sa)).toBe(true)
     expect(mine.financials.periods).toHaveLength(31)
     const csvAfter = (await appA.inject({ method: 'GET', url: '/exports/backup.csv' })).payload
     expect(csvAfter).toBe(csvBefore)
     expect(csvAfter.split('\r\n')[0]?.replace('﻿', '').split(',')).toEqual([...EXPORT_COLUMNS])
-    const theirs = BackupV10.parse((await appB.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const theirs = BackupV11.parse((await appB.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(theirs.financials.periods.every((p) => p.stockId === sb)).toBe(true)
   })
 })

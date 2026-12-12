@@ -109,10 +109,10 @@ test.describe('financials privacy and ownership', () => {
     expect(foreign).toEqual([])
   })
 
-  test('TC-E-2672: the backup carries formatVersion 10 with the three files, sources and no user id; the stock CSV keeps its columns', async () => {
+  test('TC-E-2672: the backup carries formatVersion 11 with the three files, sources and no user id; the stock CSV keeps its columns', async () => {
     const { api, adbe } = await seedFinA()
     const backup = (await api.backupJson()) as unknown as { formatVersion: number; financials: { lineItems: unknown[]; periods: { values: Record<string, { source: string }> }[] } }
-    expect(backup.formatVersion).toBe(10)
+    expect(backup.formatVersion).toBe(11)
     expect(backup.financials.lineItems).toHaveLength(232)
     expect(backup.financials.periods).toHaveLength(31)
     const values = backup.financials.periods.flatMap((p) => Object.values(p.values))

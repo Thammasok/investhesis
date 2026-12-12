@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV10 } from '@investhesis/domain'
+import { BackupV11 } from '@investhesis/domain'
 import { buildApp } from '../../app.ts'
 import { AppError } from '../../lib/app-error.ts'
 import { loadConfig } from '../../config/env.ts'
@@ -132,7 +132,7 @@ describe('language setting', () => {
     expect(total.rows.map((r) => r.user_id).sort()).toEqual([U, V].sort())
   })
 
-  it('TC-A-1008 the backup holds no language key, validates as BackupV10 and does not depend on the language', async () => {
+  it('TC-A-1008 the backup holds no language key, validates as BackupV11 and does not depend on the language', async () => {
     const u = newUserId()
     const w = newUserId()
     const a = await t.appFor(u)
@@ -156,8 +156,8 @@ describe('language setting', () => {
     const csvNull = (await b.inject({ method: 'GET', url: '/exports/backup.csv' })).payload
     const parsed = JSON.parse(jsonTh)
 
-    expect(BackupV10.safeParse(parsed).success).toBe(true)
-    expect(parsed.formatVersion).toBe(10)
+    expect(BackupV11.safeParse(parsed).success).toBe(true)
+    expect(parsed.formatVersion).toBe(11)
     expect(Object.keys(parsed.settings).sort()).toEqual(['concentrationThreshold', 'usdThbRate', 'usdThbRateUpdatedAt'])
     expect(jsonTh).not.toMatch(/"language"/)
     expect(jsonTh).toBe(jsonEn)
@@ -188,7 +188,7 @@ describe('language setting', () => {
       '/stocks/{stockId}/relations/paste/preview', '/stocks/{stockId}/theses',
       '/stocks/{stockId}/theses/restore', '/stocks/{stockId}/theses/{thesisId}', '/stocks/{stockId}/transactions', '/stocks/{stockId}/transactions/restore', '/stocks/{stockId}/transactions/{id}', '/stocks/{stockId}/watch-points', '/stocks/{stockId}/watch-points/restore', '/watch-points/{id}',
       '/stocks/{stockId}/financials/import', '/stocks/{stockId}/financials/import/preview',
-      '/watch-points/{id}/move',
+      '/watch-points/{id}/move', '/notes', '/notes/{id}', '/notes/{id}/pin', '/notes/restore', '/stocks/{stockId}/notes',
     ].sort())
   })
 

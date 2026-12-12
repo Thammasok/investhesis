@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { BackupV10, EXPORT_COLUMNS } from '@investhesis/domain'
+import { BackupV11, EXPORT_COLUMNS } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { confirmOf, importAdbe, threeFiles } from '../../../test/financials.ts'
 import { seedStock } from '../../../test/seed.ts'
@@ -41,9 +41,9 @@ describe('backup v10 with imported financials (TC-A-2694)', () => {
     await t.handle.pool.query("update app.financial_values set source = 'provider' where period_id = (select id from app.financial_periods where stock_id = $1 and statement = 'income' and frequency = 'annual' and is_ttm limit 1) and line_item_id = (select id from app.financial_line_items where stock_id = $1 and key = 'totalRevenue')", [adbe])
 
     const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
-    const body = BackupV10.parse(res.json())
+    const body = BackupV11.parse(res.json())
 
-    expect(body.formatVersion).toBe(10)
+    expect(body.formatVersion).toBe(11)
     const own = body.financials.periods.filter((p) => p.stockId === adbe)
     expect([body.financials.lineItems.filter((i) => i.stockId === adbe).length, own.length]).toEqual([232, 31])
     expect(own.reduce((n, p) => n + Object.keys(p.values).length, 0)).toBe(2096)
@@ -78,7 +78,7 @@ describe('backup v10 with imported financials (TC-A-2694)', () => {
     const app = await t.appFor(user)
     const early = await seedStock(t.handle, user, 'ADBE')
     await confirmOf(app, early, threeFiles().slice(0, 1))
-    const before = BackupV10.parse(await backup(app)).financials.periods.length
+    const before = BackupV11.parse(await backup(app)).financials.periods.length
     let late = ''
     midway.run = async () => {
       midway.run = undefined
@@ -87,12 +87,12 @@ describe('backup v10 with imported financials (TC-A-2694)', () => {
       await t.handle.pool.query("insert into app.financial_periods (user_id, stock_id, statement, frequency, period_end, currency) values ($1, $2, 'income', 'annual', '2019-01-01', 'USD')", [user, early])
     }
     logs.length = 0
-    const mid = BackupV10.parse(await backup(app))
+    const mid = BackupV11.parse(await backup(app))
     expect(late).not.toBe('')
     expect(mid.financials.periods).toHaveLength(before)
     const stockIds = new Set(mid.stocks.map((s) => s.id))
     for (const p of mid.financials.periods) expect(stockIds.has(p.stockId)).toBe(true)
-    expect(BackupV10.parse(await backup(app)).financials.periods).toHaveLength(before + 2)
+    expect(BackupV11.parse(await backup(app)).financials.periods).toHaveLength(before + 2)
     const text = logs.join('\n')
     expect(text).not.toContain('25970000')
     expect(text).not.toContain('Total Revenue')

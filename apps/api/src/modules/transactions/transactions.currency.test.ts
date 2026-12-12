@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { BackupV10 } from '@investhesis/domain'
+import { BackupV11 } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
@@ -116,8 +116,8 @@ describe('trade currency from the portfolio', () => {
     await makePortfolio(app, 'P', 'USD')
     await unsetPortfolio(id, 'M')
     const res = await call(app, 'GET', '/exports/backup.json')
-    const body = BackupV10.parse(res.json())
-    expect(body.formatVersion).toBe(10)
+    const body = BackupV11.parse(res.json())
+    expect(body.formatVersion).toBe(11)
     expect(body.portfolios.map((p) => [p.name, p.currency])).toEqual([['M', null], ['P', 'USD']])
   })
 })
