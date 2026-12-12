@@ -115,7 +115,8 @@ describe('Financials import dialog', () => {
     await choose(user, [jsonFile('ADBE_balance_sheet.json'), csv])
     await user.click(await screen.findByRole('radio', { name: 'Quarterly' }))
     await user.click(screen.getByRole('radio', { name: 'Millions' }))
-    await user.click(screen.getByRole('radio', { name: 'THB' }))
+    await user.click(screen.getByRole('combobox', { name: 'Currency' }))
+    await user.click(await screen.findByRole('option', { name: 'THB' }))
     await user.click(screen.getByRole('button', { name: 'Preview' }))
     await screen.findByRole('button', { name: 'Import' })
     expect(entries(stub.callsTo(PREVIEW)[0]!.body).map(([k, v]) => [k, v instanceof File ? v.name : v])).toEqual([

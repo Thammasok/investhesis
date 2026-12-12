@@ -190,7 +190,7 @@ export function FinancialsImportFiles({ api, files, refused, options, onPick, on
           )}
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-x-8 gap-y-3">
+      <div className="space-y-1.5">
         <fieldset className="space-y-1.5">
           <legend className="text-sm font-medium">{t('import.units.legend')}</legend>
           <RadioGroup className="flex gap-3" orientation="horizontal" value={options.scale} onValueChange={(value) => onOptions({ ...options, scale: value as ImportScale })}>
@@ -202,19 +202,25 @@ export function FinancialsImportFiles({ api, files, refused, options, onPick, on
             ))}
           </RadioGroup>
         </fieldset>
-        <fieldset className="space-y-1.5">
-          <legend className="text-sm font-medium">{t('import.currency.legend')}</legend>
-          <RadioGroup className="flex gap-3" orientation="horizontal" value={options.currency} onValueChange={(value) => onOptions({ ...options, currency: value as FinancialCurrency })}>
-            {FINANCIAL_CURRENCIES.map((c) => (
-              <div key={c} className="flex items-center gap-1.5">
-                <RadioGroupItem id={radio(`currency-${c}`)} value={c} />
-                <Label htmlFor={radio(`currency-${c}`)}>{c}</Label>
-              </div>
-            ))}
-          </RadioGroup>
-        </fieldset>
+        <p className="text-xs text-muted-foreground">{t('import.units.hint')}</p>
       </div>
-      <p className="text-xs text-muted-foreground">{t('import.units.hint')}</p>
+      <div className="space-y-1.5">
+        <Label htmlFor={radio('currency')} className="font-medium">
+          {t('import.currency.legend')}
+        </Label>
+        <Select value={options.currency} onValueChange={(value) => onOptions({ ...options, currency: value as FinancialCurrency })}>
+          <SelectTrigger id={radio('currency')} size="sm" className="w-32">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {FINANCIAL_CURRENCIES.map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
     </div>
   )
 }

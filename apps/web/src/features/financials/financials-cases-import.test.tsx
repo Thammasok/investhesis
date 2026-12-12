@@ -55,7 +55,7 @@ describe('Financials import dialog (TC-C-2680..2683)', () => {
     expect(within(screen.getByRole('list', { name: 'Chosen files' })).getAllByRole('listitem')).toHaveLength(2)
     await choose(user, [new File(['label,TTM\nx,1'], 'y.csv', { type: 'text/csv' })])
     expect(await screen.findByRole('radio', { name: 'Thousands' })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'THB' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveTextContent('USD')
     expect(screen.getByRole('radio', { name: 'Quarterly' })).toBeInTheDocument()
   })
 
