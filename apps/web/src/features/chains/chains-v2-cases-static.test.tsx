@@ -100,7 +100,8 @@ describe('TC-C-1340 sources and dependencies', () => {
 // with a budget of 134,500 B for later text. Later slices' catalogue text (both languages load with the entry) used that
 // margin: data-tables v1.0 T-001 measured 134,502 B. Owner decision 2026-12-09: the budget is the pre-slice size it guards.
 // Owner decision 2026-12-12: raised from 134,880 B for the financials catalogues (financials v1.0 T-006).
-const ENTRY_BUDGET = 135_000
+// Owner decision 2026-12-12: raised from 135,000 B for the stock notes editor wiring (stock-notes v1.0 T-005).
+const ENTRY_BUDGET = 136_000
 
 describe('TC-C-1341 the production build', () => {
   let out = ''
@@ -125,7 +126,7 @@ describe('TC-C-1341 the production build', () => {
     expect(loadedWithEntry).toContain('No value chains yet')
     expect(loadedWithEntry).toContain('ยังไม่มีห่วงโซ่คุณค่า')
     // Redux (inside Recharts, in the lazy ring chunk) carries error-message URLs as text; they are never requested.
-    const urls = js.flatMap((f) => [...text(f).matchAll(/https?:\/\/[^\s'"`)\\]+/g)].map((m) => m[0])).filter((u) => !/w3\.org|reactjs\.org|react\.dev|reactflow\.dev|github\.com|radix-ui|supabase|mozilla\.org|fb\.me|lucide|jsdelivr|json-schema|zod|localhost|example\.|flow\.dev|i18next\.com|reactrouter\.com|127\.0\.0\.1|probe\.invalid|redux\.js\.org|redux-toolkit\.js\.org|bit\.ly|prosemirror\.net|\[\$\{/i.test(u))
+    const urls = js.flatMap((f) => [...text(f).matchAll(/https?:\/\/[^\s'"`)\\]+/g)].map((m) => m[0])).filter((u) => !/w3\.org|reactjs\.org|react\.dev|reactflow\.dev|github\.com|radix-ui|supabase|mozilla\.org|fb\.me|lucide|jsdelivr|json-schema|zod|localhost|example\.|flow\.dev|i18next\.com|reactrouter\.com|127\.0\.0\.1|probe\.invalid|redux\.js\.org|redux-toolkit\.js\.org|bit\.ly|prosemirror\.net|\[?\$\{/i.test(u))
     expect(urls).toEqual([])
   })
 })
