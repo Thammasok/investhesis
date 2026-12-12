@@ -13,6 +13,11 @@ import { problemText } from './messages'
 import { i18n, resources } from './i18n'
 import { THAI } from './cases-helpers'
 
+/** The button of the Thesis card by name; the Notes card has Thai buttons with the same words. The card is looked up on every try because it is replaced once its entries load. */
+const thesisButton = (title: string, name: string | RegExp) =>
+  waitFor(() => within(screen.getByRole('heading', { level: 2, name: title }).closest('[data-slot="card"]') as HTMLElement).getByRole('button', { name }))
+
+
 // TC-C-1034, 1035 (i18n v2.0 T-008): validation messages by rule and API problems by code, in both languages.
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 configure({ asyncUtilTimeout: 4000 })
@@ -131,7 +136,7 @@ describe('validation messages by rule', () => {
     })
     await open('th', `/stocks/${stock.id}`, api)
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: th.theses.section.addFirst }))
+    await user.click(await thesisButton(th.theses.title, th.theses.section.addFirst))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('radio', { name: th.lenses.thesisTypes.buy }))
     fireEvent.change(within(dialog).getByRole('textbox', { name: label('theses:fields.note') }), { target: { value: 'note' } })
@@ -234,7 +239,7 @@ describe('API problems by code', () => {
     api.on(`PATCH /stocks/${stock.id}/theses/t1`, failing(404, 'not_found'))
     await open('th', `/stocks/${stock.id}`, api)
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: new RegExp(th.theses.section.add) }))
+    await user.click(await thesisButton(th.theses.title, new RegExp(th.theses.section.add)))
     let dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('radio', { name: th.lenses.thesisTypes.buy }))
     fireEvent.change(within(dialog).getByRole('textbox', { name: label('theses:fields.note') }), { target: { value: 'note' } })

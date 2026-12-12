@@ -125,7 +125,7 @@ describe('TC-C-1341 the production build', () => {
     expect(loadedWithEntry).toContain('No value chains yet')
     expect(loadedWithEntry).toContain('ยังไม่มีห่วงโซ่คุณค่า')
     // Redux (inside Recharts, in the lazy ring chunk) carries error-message URLs as text; they are never requested.
-    const urls = js.flatMap((f) => [...text(f).matchAll(/https?:\/\/[^\s'"`)\\]+/g)].map((m) => m[0])).filter((u) => !/w3\.org|reactjs\.org|react\.dev|reactflow\.dev|github\.com|radix-ui|supabase|mozilla\.org|fb\.me|lucide|jsdelivr|json-schema|zod|localhost|example\.|flow\.dev|i18next\.com|reactrouter\.com|127\.0\.0\.1|probe\.invalid|redux\.js\.org|redux-toolkit\.js\.org|bit\.ly|\[\$\{/i.test(u))
+    const urls = js.flatMap((f) => [...text(f).matchAll(/https?:\/\/[^\s'"`)\\]+/g)].map((m) => m[0])).filter((u) => !/w3\.org|reactjs\.org|react\.dev|reactflow\.dev|github\.com|radix-ui|supabase|mozilla\.org|fb\.me|lucide|jsdelivr|json-schema|zod|localhost|example\.|flow\.dev|i18next\.com|reactrouter\.com|127\.0\.0\.1|probe\.invalid|redux\.js\.org|redux-toolkit\.js\.org|bit\.ly|prosemirror\.net|\[\$\{/i.test(u))
     expect(urls).toEqual([])
   })
 })

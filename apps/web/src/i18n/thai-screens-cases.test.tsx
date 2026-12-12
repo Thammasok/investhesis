@@ -13,6 +13,11 @@ import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 import { expectNoEnglish, renderRoutes } from './cases-helpers'
 import { resources } from './i18n'
 
+/** The button of the Thesis card by name; the Notes card has Thai buttons with the same words. The card is looked up on every try because it is replaced once its entries load. */
+const thesisButton = (title: string, name: string | RegExp) =>
+  waitFor(() => within(screen.getByRole('heading', { level: 2, name: title }).closest('[data-slot="card"]') as HTMLElement).getByRole('button', { name }))
+
+
 // TC-C-1015, 1017..1028 (i18n v2.0 T-008): every screen in Thai, with the English-leak scan of TC-C-1028.
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 configure({ asyncUtilTimeout: 4000 })
@@ -298,7 +303,7 @@ describe('imports, filters, concentration, chains, theses in Thai', () => {
 
   it('TC-C-1026 the thesis dialog, its validation text and the delete confirmation are Thai', async () => {
     await inThai(`/stocks/${ptt.id}`)
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(th.theses.section.add) }))
+    await userEvent.click(await thesisButton(th.theses.title, new RegExp(th.theses.section.add)))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent(th.theses.dialog.addTitle)
     await userEvent.click(within(dialog).getByRole('button', { name: new RegExp(th.theses.dialog.save) }))

@@ -12,6 +12,11 @@ import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 import { i18n, resources } from './i18n'
 import { useLanguage } from './use-language'
 
+/** The button of the Thesis card by name; the Notes card has Thai buttons with the same words. The card is looked up on every try because it is replaced once its entries load. */
+const thesisButton = (title: string, name: string | RegExp) =>
+  waitFor(() => within(screen.getByRole('heading', { level: 2, name: title }).closest('[data-slot="card"]') as HTMLElement).getByRole('button', { name }))
+
+
 // TC-C-1029..1033, 1036, 1037, 1045 (i18n v2.0 T-008): what the language must not change.
 const saveFile = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/save-file', () => ({ saveFile }))
@@ -170,7 +175,7 @@ describe('requests and files are the same in both languages', () => {
     api.on(`POST /stocks/${aapl.id}/theses`, makeThesis({ stockId: aapl.id }))
     view = renderApp(`/stocks/${aapl.id}`, api)
     user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: t('theses:section.addFirst') }))
+    await user.click(await thesisButton(t('theses:title'), t('theses:section.addFirst')))
     const td = await screen.findByRole('dialog')
     await user.click(within(td).getByRole('radio', { name: t('lenses:thesisTypes.buy') }))
     fireEvent.change(within(td).getByRole('textbox', { name: new RegExp(`^${t('theses:fields.note')}`) }), { target: { value: 'because' } })
