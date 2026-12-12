@@ -28,7 +28,7 @@ function Switch<T extends string>({ label, value, ids, text, short, onChange }: 
       {ids.map((id) => {
         const pressed = id === value
         return (
-          <Button key={id} type="button" variant="outline" size="sm" aria-pressed={pressed} className={pressed ? 'bg-accent text-foreground' : undefined} onClick={() => (pressed ? undefined : onChange(id))}>
+          <Button key={id} type="button" variant={pressed ? 'default' : 'outline'} size="sm" aria-pressed={pressed} onClick={() => (pressed ? undefined : onChange(id))}>
             {short ? (
               <>
                 <span aria-hidden="true" className="sm:hidden">
