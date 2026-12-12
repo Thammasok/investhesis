@@ -57,9 +57,10 @@ describe('Financials tab', () => {
     await user.click(within(panel()).getByRole('button', { name: 'Balance sheet' }))
     await user.click(within(panel()).getByRole('button', { name: 'Quarterly' }))
     await user.click(within(panel()).getByRole('button', { name: 'Expand all' }))
-    expect(headers()[1]).toBe('2026-08-31')
+    // The switches redraw the table; a loaded machine reads it before the redraw, so wait for it.
+    await waitFor(() => expect(headers()[1]).toBe('2026-08-31'))
     const cash = within(panel()).getAllByText('Cash')[0]!.closest('tr') as HTMLElement
-    expect(cash).toHaveAttribute('data-depth', '4')
+    await waitFor(() => expect(cash).toHaveAttribute('data-depth', '4'))
     expect(within(panel()).getByRole('button', { name: 'Collapse all' })).toBeInTheDocument()
     await user.click(tab('Overview'))
     await waitFor(() => expect(panel()).toHaveAttribute('data-state', 'inactive'))
