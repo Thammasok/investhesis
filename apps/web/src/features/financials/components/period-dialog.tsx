@@ -329,7 +329,7 @@ function PeriodForm({
                       <FieldContent>
                         <FieldTitle>{statementText(s)}</FieldTitle>
                       </FieldContent>
-                      <RadioGroupItem value={s} id={`fin-statement-${s}`} />
+                      <RadioGroupItem value={s} id={`fin-statement-${s}`} aria-label={statementText(s)} />
                     </Field>
                   </FieldLabel>
                 ))}

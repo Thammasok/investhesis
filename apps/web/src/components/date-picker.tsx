@@ -36,7 +36,7 @@ type Props = {
 }
 
 /** shadcn's Date Picker: a button that opens a Calendar in a Popover. The value stays the `YYYY-MM-DD` text. */
-export function DatePicker({ id, value, onChange, max, disabled, triggerRef, captionLayout = 'label', ...aria }: Props) {
+export function DatePicker({ id, value, onChange, max, disabled, triggerRef, captionLayout = 'label', 'aria-label': ariaLabel, ...aria }: Props) {
   const { i18n } = useTranslation()
   const lng = isLanguage(i18n.language) ? i18n.language : 'en'
   const [open, setOpen] = useState(false)
@@ -51,6 +51,8 @@ export function DatePicker({ id, value, onChange, max, disabled, triggerRef, cap
           type="button"
           variant="outline"
           disabled={disabled}
+          // The name keeps the visible day in it (WCAG 2.5.3), so an `aria-label` is the label followed by the day.
+          {...(ariaLabel ? { 'aria-label': selected ? `${ariaLabel}, ${formatDay(value, lng)}` : ariaLabel } : {})}
           data-empty={selected ? undefined : true}
           className={cn('w-full justify-start gap-2 font-normal tabular-nums', !selected && 'text-muted-foreground')}
           {...aria}

@@ -150,6 +150,17 @@ export const FIN_STATES: FinState[] = [
     },
   },
   {
+    name: 'add-dialog-values',
+    modal: true,
+    run: async (p, c) => {
+      await at('?tab=financials')(p, c)
+      await finPanel(p).getByRole('button', { name: 'Add period' }).click()
+      const dialog = p.getByRole('dialog', { name: 'Add period' })
+      await pickPeriodDate(dialog, '2012-11-30')
+      await nextStep(dialog)
+    },
+  },
+  {
     name: 'edit-dialog-search',
     modal: true,
     run: async (p, c) => {
@@ -182,6 +193,20 @@ export const FIN_STATES: FinState[] = [
       await dialog.getByLabel('Files').setInputFiles(adbeFiles().map((f) => ({ name: f.name, mimeType: 'application/json', buffer: Buffer.from(f.text.replace('"ADBE"', '"BARE"')) })))
       await dialog.getByRole('button', { name: 'Preview' }).click()
       await dialog.getByRole('button', { name: 'Import' }).waitFor()
+    },
+  },
+  {
+    name: 'import-done',
+    fresh: true,
+    modal: true,
+    run: async (p, c) => {
+      await at('?tab=financials', 'bare')(p, c)
+      await finPanel(p).getByRole('button', { name: 'Import' }).click()
+      const dialog = p.getByRole('dialog')
+      await dialog.getByLabel('Files').setInputFiles(adbeFiles().map((f) => ({ name: f.name, mimeType: 'application/json', buffer: Buffer.from(f.text.replace('"ADBE"', '"BARE"')) })))
+      await dialog.getByRole('button', { name: 'Preview' }).click()
+      await dialog.getByRole('button', { name: 'Import' }).click()
+      await dialog.getByRole('button', { name: 'Done' }).waitFor()
     },
   },
   {

@@ -31,7 +31,7 @@ const editDialog = async (user: ReturnType<typeof userEvent.setup>, name = INCOM
   return screen.findByRole('dialog', { name: 'Edit period' })
 }
 const setDate = pickPeriodDate
-const dateButton = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: 'Period end date' })
+const dateButton = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: /^Period end date/ })
 
 describe('Financials period dialogs (TC-C-2668..2675)', () => {
   it('TC-C-2668 the period menu opens by keyboard with Edit and Delete and returns focus to its trigger on close', async () => {
