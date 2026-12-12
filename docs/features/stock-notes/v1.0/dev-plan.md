@@ -484,7 +484,7 @@ unit:
   Catalogue notes (en, th) and the stocks delete sentence.
 - agent: react-vite-developer
 - depends_on: [T-001, T-002, T-004]
-- status: doing
+- status: test
 - size: L
 ```
 
