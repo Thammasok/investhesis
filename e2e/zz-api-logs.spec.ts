@@ -37,3 +37,12 @@ test('TC-E-2670: no financials label, source note or file name typed by an E2E r
     .join('\n')
   for (const sentinel of ['SENTINEL-FIN-LABEL-E2E', 'SENTINEL-FIN-SOURCE-E2E', 'SENTINEL-FIN-FILE-E2E']) expect(log, sentinel).not.toContain(sentinel)
 })
+
+// Stock notes T-008: nt-privacy types these into notes and the search box; after every spec has run, no log line holds them.
+test('TC-E-2863: no note title, body or search text typed by an E2E run reaches the API or dev-server output', () => {
+  const log = readFileSync(join(__dirname, '.output/dev-server.log'), 'utf8')
+    .split('\n')
+    .filter((l) => !l.includes('[vite]'))
+    .join('\n')
+  for (const sentinel of ['SENTINEL-NT-TITLE-E2E', 'SENTINEL-NT-BODY-E2E', 'SENTINEL-NT-QUERY-E2E']) expect(log, sentinel).not.toContain(sentinel)
+})

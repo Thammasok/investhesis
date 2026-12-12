@@ -20,6 +20,9 @@ export type SavedList = { id: string; name: string; stockCount: number }
 export type CeoRow = { id: string; stockId: string; year: number; ceoName: string; style: string; note: string | null; createdAt: string; updatedAt: string }
 
 export type TestUser = { id: string; email: string; password: string }
+export type NoteDoc = { type: 'doc'; content: Seed[] }
+export type SavedNoteSummary = { id: string; stockId: string; stock: { ticker: string; name: string; market: 'US' | 'TH' }; title: string; excerpt: string; pinned: boolean; createdAt: string; updatedAt: string }
+export type SavedNote = SavedNoteSummary & { body: NoteDoc }
 
 /** A confirmed `@example.test` user (admin API, no email) with its own prefix. */
 export const newUser = (prefix = 'e2e-sl'): Promise<TestUser> => adminCreateUser(newEmail(prefix))
@@ -201,6 +204,15 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     patchPeriod: (stockId: string, id: string, body: Seed) => call<Seed>('PATCH', `/stocks/${stockId}/financials/periods/${id}`, body),
     deletePeriod: (stockId: string, id: string) => call<{ snapshot: Seed }>('DELETE', `/stocks/${stockId}/financials/periods/${id}`),
     restorePeriod: (stockId: string, entry: Seed) => call<Seed>('POST', `/stocks/${stockId}/financials/periods/restore`, { entry }),
+    /** Stock notes (stock-notes T-008): the reads and the writes, answering the raw status and body so a test can assert 400, 404 and 409. */
+    notes: async (query = '') => (await must<{ items: SavedNoteSummary[]; total: number }>('GET', `/notes${query}`)),
+    stockNotes: async (stockId: string) => (await must<{ items: SavedNoteSummary[] }>('GET', `/stocks/${stockId}/notes`)).items,
+    note: (id: string) => call<SavedNote & { code?: string }>('GET', `/notes/${id}`),
+    addNote: (stockId: string, body: Seed) => call<SavedNote & { code?: string; scope?: string; limit?: number }>('POST', `/stocks/${stockId}/notes`, body),
+    patchNote: (id: string, body: Seed) => call<SavedNote & { code?: string }>('PATCH', `/notes/${id}`, body),
+    pinNote: (id: string, pinned: boolean) => call<{ id: string; pinned: boolean; code?: string }>('PUT', `/notes/${id}/pin`, { pinned }),
+    deleteNote: (id: string) => call<{ snapshot: SavedNote; code?: string }>('DELETE', `/notes/${id}`),
+    restoreNote: (entry: Seed) => call<SavedNote & { code?: string }>('POST', '/notes/restore', { entry }),
     /** Value chains: the chains of the investor, in order. */
     chains: async () => (await must<{ chains: { id: string; name: string }[] }>('GET', '/chains')).chains,
     deleteChain: (id: string) => must<unknown>('DELETE', `/chains/${id}`),
@@ -224,7 +236,7 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     /** The JSON backup, parsed (use `backup` for the raw bytes). */
     backupJson: async () => {
       const res = await fetch(`${origin}/exports/backup.json`, { headers: { authorization: `Bearer ${session.access_token}` } })
-      return (await res.json()) as { formatVersion: number; stocks: SavedStock[]; theses: Thesis[]; ceoYears: CeoRow[] }
+      return (await res.json()) as { formatVersion: number; stocks: SavedStock[]; theses: Thesis[]; ceoYears: CeoRow[]; notes: (SavedNote & { text: string })[] }
     },
   }
 }
