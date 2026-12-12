@@ -59,5 +59,14 @@ export default {
   "portfolioNameLength": "ต้องยาว 1-60 ตัวอักษร",
   "portfolioDescriptionLength": "ต้องยาวไม่เกิน 500 ตัวอักษร",
   "usdThbRateFormat": "ต้องมากกว่า 0 โดยมีหลักก่อนจุดทศนิยมไม่เกิน 12 หลักและหลังจุดทศนิยมไม่เกิน 6 หลัก",
+  "noteTitleLength": "ต้องมีความยาว 1-120 ตัวอักษรในบรรทัดเดียว",
+  "noteNodeType": "ไม่ใช่องค์ประกอบของบันทึกที่รองรับ",
+  "noteMarkType": "ไม่ใช่รูปแบบข้อความของบันทึกที่รองรับ",
+  "noteBadDoc": "ไม่ใช่เอกสารบันทึกที่ถูกต้อง",
+  "noteBadAttrs": "ไม่ใช่ค่าคุณสมบัติที่รองรับ",
+  "noteLinkHref": "ต้องเป็นที่อยู่แบบ http, https หรือ mailto",
+  "noteTooDeep": "ซ้อนกันลึกเกินไป",
+  "noteTooLong": "ต้องมีข้อความไม่เกิน 50,000 ตัวอักษร",
+  "noteTooLarge": "ต้องมีขนาดไม่เกิน 200 KB",
   "invalid": "ไม่ถูกต้อง"
 } as const
