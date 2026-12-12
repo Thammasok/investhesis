@@ -30,6 +30,21 @@ export type {
 export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, BackupV6, BackupV7, BackupV8, BackupV9, BackupV10, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
 export type { ExportableStock } from './export.ts'
 export {
+  LINK_PROTOCOLS,
+  NOTE_LIMITS,
+  NOTE_MARKS,
+  NOTE_NODES,
+  NoteDoc,
+  NoteInput,
+  NotePatch,
+  NotePin,
+  emptyNoteDoc,
+  isAllowedHref,
+  noteExcerpt,
+  noteText,
+} from './notes.ts'
+export type { Note, NoteDocType, NoteSummary } from './notes.ts'
+export {
   THESIS_INVALIDATION_MAX,
   THESIS_NOTE_MAX,
   THESIS_TYPES,

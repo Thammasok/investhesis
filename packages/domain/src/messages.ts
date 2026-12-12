@@ -64,6 +64,15 @@ export const MESSAGES = {
   portfolioNameLength: 'must be 1-60 characters',
   portfolioDescriptionLength: 'must be at most 500 characters',
   usdThbRateFormat: 'must be greater than 0, with at most 12 digits before and 6 after the decimal point',
+  noteTitleLength: 'must be 1-120 characters, on one line',
+  noteNodeType: 'is not an accepted note node',
+  noteMarkType: 'is not an accepted note mark',
+  noteBadDoc: 'is not a valid note document',
+  noteBadAttrs: 'is not an accepted attribute value',
+  noteLinkHref: 'must be an http, https or mailto address',
+  noteTooDeep: 'is too deeply nested',
+  noteTooLong: 'must be at most 50,000 characters of text',
+  noteTooLarge: 'must be at most 200 KB',
 } as const
 
 /** Lens names shown in the concentration page, in FR-006 order. */
