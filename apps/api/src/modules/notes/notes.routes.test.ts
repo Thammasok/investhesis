@@ -217,7 +217,7 @@ describe('notes routes', () => {
       )
       const results = await Promise.all([1, 2, 3, 4, 5].map((i) => post(s, `p${i}`, 'x', own.app)))
       expect(results.map((r) => r.statusCode).sort()).toEqual([201, 409, 409, 409, 409])
-      const lost = (results.find((r) => r.statusCode === 409) ?? results[0]).json()
+      const lost = results.filter((r) => r.statusCode === 409).map((r) => r.json())[0]
       expect(lost).toMatchObject({ code: 'note_limit', scope: 'stock', limit: 500 })
       const { rows } = await own.handle.pool.query('select count(*)::int n from app.notes where stock_id = $1', [s])
       expect(rows[0].n).toBe(500)
