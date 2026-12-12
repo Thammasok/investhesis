@@ -305,7 +305,12 @@ function PeriodForm({
                 ))}
               </RadioGroup>
             </FieldSet>
-            <FieldSet>
+          </>
+        )}
+
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+          {editing ? null : (
+            <FieldSet className="min-w-0 flex-1">
               <FieldLegend variant="label">{t('dialog.frequency')}</FieldLegend>
               <RadioGroup value={form.frequency} onValueChange={(v) => setField('frequency', v as Frequency)} disabled={pending} className="flex flex-wrap gap-x-4 gap-y-2">
                 {FREQUENCIES.map((f) => (
@@ -318,61 +323,7 @@ function PeriodForm({
                 ))}
               </RadioGroup>
             </FieldSet>
-          </>
-        )}
-
-        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-          <FieldSet data-invalid={errors.period ? true : undefined} className="min-w-0 flex-1">
-            <FieldLegend variant="label">{t('dialog.period')}</FieldLegend>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {editing && target.period.ttm ? (
-                <p className="text-sm">{t('dialog.ttm')}</p>
-              ) : (
-                <>
-                  {editing ? null : (
-                    <RadioGroup
-                      value={ttm ? 'ttm' : 'ending'}
-                      onValueChange={(v) => setField('ttm', v === 'ttm')}
-                      disabled={pending}
-                      aria-label={t('dialog.period')}
-                      className="flex flex-wrap gap-x-4 gap-y-2"
-                    >
-                      <Field orientation="horizontal" className="w-auto">
-                        <RadioGroupItem value="ending" id="fin-period-ending" autoFocus />
-                        <FieldLabel htmlFor="fin-period-ending" className="font-normal">
-                          {t('dialog.ending')}
-                        </FieldLabel>
-                      </Field>
-                      <Field orientation="horizontal" className="w-auto">
-                        <RadioGroupItem value="ttm" id="fin-period-ttm" disabled={ttmTaken} aria-describedby={ttmTaken ? 'fin-ttm-taken' : undefined} />
-                        <FieldLabel htmlFor="fin-period-ttm" className="font-normal">
-                          {t('dialog.ttm')}
-                        </FieldLabel>
-                      </Field>
-                    </RadioGroup>
-                  )}
-                  <div className="w-52">
-                    <DatePicker
-                      id="fin-period-date"
-                      triggerRef={periodRef}
-                      aria-label={t('dialog.date')}
-                      captionLayout="dropdown"
-                      max={today}
-                      value={form.periodEnd}
-                      disabled={pending || ttm}
-                      onChange={(value) => setField('periodEnd', value)}
-                      aria-invalid={errors.period ? true : undefined}
-                      aria-describedby={errors.period ? 'fin-period-error' : undefined}
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-            {!editing && ttmTaken ? (
-              <FieldDescription id="fin-ttm-taken">{t('dialog.ttmTaken')}</FieldDescription>
-            ) : null}
-            {errors.period ? <FieldError id="fin-period-error">{errors.period}</FieldError> : null}
-          </FieldSet>
+          )}
           <Field className="w-36">
             <FieldLabel htmlFor="fin-currency">{t('dialog.currency')}</FieldLabel>
             <Select value={form.currency} onValueChange={(v) => setField('currency', v as FinancialCurrency)} disabled={pending}>
@@ -389,6 +340,58 @@ function PeriodForm({
             </Select>
           </Field>
         </div>
+
+        <FieldSet data-invalid={errors.period ? true : undefined}>
+          <FieldLegend variant="label">{t('dialog.period')}</FieldLegend>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {editing && target.period.ttm ? (
+              <p className="text-sm">{t('dialog.ttm')}</p>
+            ) : (
+              <>
+                {editing ? null : (
+                  <RadioGroup
+                    value={ttm ? 'ttm' : 'ending'}
+                    onValueChange={(v) => setField('ttm', v === 'ttm')}
+                    disabled={pending}
+                    aria-label={t('dialog.period')}
+                    className="flex flex-wrap gap-x-4 gap-y-2"
+                  >
+                    <Field orientation="horizontal" className="w-auto">
+                      <RadioGroupItem value="ending" id="fin-period-ending" autoFocus />
+                      <FieldLabel htmlFor="fin-period-ending" className="font-normal">
+                        {t('dialog.ending')}
+                      </FieldLabel>
+                    </Field>
+                    <Field orientation="horizontal" className="w-auto">
+                      <RadioGroupItem value="ttm" id="fin-period-ttm" disabled={ttmTaken} aria-describedby={ttmTaken ? 'fin-ttm-taken' : undefined} />
+                      <FieldLabel htmlFor="fin-period-ttm" className="font-normal">
+                        {t('dialog.ttm')}
+                      </FieldLabel>
+                    </Field>
+                  </RadioGroup>
+                )}
+                <div className="w-52">
+                  <DatePicker
+                    id="fin-period-date"
+                    triggerRef={periodRef}
+                    aria-label={t('dialog.date')}
+                    captionLayout="dropdown"
+                    max={today}
+                    value={form.periodEnd}
+                    disabled={pending || ttm}
+                    onChange={(value) => setField('periodEnd', value)}
+                    aria-invalid={errors.period ? true : undefined}
+                    aria-describedby={errors.period ? 'fin-period-error' : undefined}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+          {!editing && ttmTaken ? (
+            <FieldDescription id="fin-ttm-taken">{t('dialog.ttmTaken')}</FieldDescription>
+          ) : null}
+          {errors.period ? <FieldError id="fin-period-error">{errors.period}</FieldError> : null}
+        </FieldSet>
 
         <Field data-invalid={errors.fiscalLabel ? true : undefined}>
           <FieldLabel htmlFor="fin-label">{t('dialog.fiscalLabel')}</FieldLabel>
