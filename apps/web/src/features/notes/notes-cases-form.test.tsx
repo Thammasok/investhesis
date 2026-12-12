@@ -78,7 +78,8 @@ describe('Note form (cases)', () => {
     await user.type(titleOf(dialog), '  Valuation notes ')
     fireEvent.change(await bodyOf(dialog), { target: { value: 'FCF yield 4.1%' } })
     await user.click(save(dialog))
-    await waitFor(() => expect(within(dialog).getByRole('heading', { level: 2, name: 'Valuation notes' })).toBeInTheDocument())
+    // The new-note dialog hands over to the sheet, which shows the saved note.
+    await screen.findByRole('heading', { level: 2, name: 'Valuation notes' })
     const posts = api.callsTo(`POST ${base}`)
     expect(posts).toHaveLength(1)
     expect(posts[0]!.body).toEqual({ title: 'Valuation notes', body: docOf('FCF yield 4.1%') })
@@ -161,7 +162,7 @@ describe('Note form (cases)', () => {
     await user.click(save(dialog))
     await waitFor(() => expect(api.callsTo(`POST ${base}`)).toHaveLength(1))
     expect(api.callsTo(`POST ${base}`)[0]!.body).toEqual({ title: 'Just a title', body: { type: 'doc', content: [{ type: 'paragraph' }] } })
-    await waitFor(() => expect(within(dialog).getByText('No text in this note.')).toBeInTheDocument())
+    expect(await screen.findByText('No text in this note.')).toBeInTheDocument()
   })
 
   it.each([

@@ -84,13 +84,14 @@ describe('Notes section on the stock page', () => {
     await user.type(within(dialog).getByRole('textbox', { name: 'Title' }), 'Valuation notes')
     await user.type(await within(dialog).findByRole('textbox', { name: 'Note' }), 'FCF yield 4.1%')
     await user.click(within(dialog).getByRole('button', { name: 'Save note' }))
-    await waitFor(() => expect(within(dialog).getByRole('heading', { level: 2, name: 'Valuation notes' })).toBeInTheDocument())
+    // The new-note dialog hands over to the sheet, which shows the saved note.
+    const sheet = (await screen.findByRole('heading', { level: 2, name: 'Valuation notes' })).closest('[role="dialog"]') as HTMLElement
     const posts = api.callsTo(`POST ${base}`)
     expect(posts).toHaveLength(1)
     expect(posts[0]!.body).toEqual({ title: 'Valuation notes', body: docOf('FCF yield 4.1%') })
     expect(NoteInput.safeParse(posts[0]!.body).success).toBe(true)
     expect(toast.success).toHaveBeenCalledWith('Note saved')
-    expect(dialog).toHaveTextContent('FCF yield 4.1%')
+    expect(sheet).toHaveTextContent('FCF yield 4.1%')
     await waitFor(() => within(section()).getByRole('button', { name: /Valuation notes/, hidden: true }))
     expect(api.calls.filter((c) => c.method === 'GET' && c.path.startsWith('/notes/'))).toHaveLength(0)
   })
