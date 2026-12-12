@@ -26,6 +26,7 @@ export default {
   "negative_position": "A sell can't take the total shares below 0.",
   "portfolio_currency_unset": "This portfolio has no currency yet.",
   "currency_mismatch": "This stock's trades are in a different currency from this portfolio.",
+  "note_limit": "You have reached the note limit.",
   "transaction_limit": "A stock can hold up to 1,000 trades.",
   "has_transactions": "This stock has trades, so its position comes from them.",
   "ceo_year_exists": "This year already has a CEO entry.",

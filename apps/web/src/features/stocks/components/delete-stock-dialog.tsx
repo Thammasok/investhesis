@@ -26,6 +26,8 @@ type DeleteStockDialogProps = {
   relationCount: number | null
   /** Financial periods of the stock once loaded; `null` while loading or after a failed read (nothing is said then). */
   financialPeriodCount?: number | null
+  /** Notes of the stock once loaded; `null` while loading or after a failed read (nothing is said then). */
+  noteCount?: number | null
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Focus returns here when the dialog closes (the menu button that opened it). */
@@ -33,7 +35,7 @@ type DeleteStockDialogProps = {
 }
 
 /** Confirms deleting a stock; focus starts on Cancel. Success redirects to /stocks from the action. */
-export function DeleteStockDialog({ stock, thesisCount, relationCount, financialPeriodCount = null, open, onOpenChange, returnFocusTo }: DeleteStockDialogProps) {
+export function DeleteStockDialog({ stock, thesisCount, relationCount, financialPeriodCount = null, noteCount = null, open, onOpenChange, returnFocusTo }: DeleteStockDialogProps) {
   const { t } = useTranslation(['stocks', 'common'])
   const fetcher = useFetcher<DetailActionResult>()
   const submitted = useRef(false)
@@ -66,6 +68,7 @@ export function DeleteStockDialog({ stock, thesisCount, relationCount, financial
               lists > 0 ? t('delete.fromLists', { count: lists }) : '',
               thesisSentence(thesisCount, t),
               relationCount ? t('delete.relations', { count: relationCount }) : '',
+              noteCount ? t('delete.notes', { count: noteCount }) : '',
               financialPeriodCount ? t('delete.financialPeriods', { count: financialPeriodCount }) : '',
               t('delete.cantUndo'),
             ]

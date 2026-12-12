@@ -192,6 +192,8 @@ export default {
     "theses_other": "This also deletes its {{count}} thesis entries.",
     "relations_one": "This also deletes its {{count}} relation.",
     "relations_other": "This also deletes its {{count}} relations.",
+    "notes_one": "This also deletes its {{count}} note.",
+    "notes_other": "This also deletes its {{count}} notes.",
     "financialPeriods_one": "This also deletes its {{count}} financial period.",
     "financialPeriods_other": "This also deletes its {{count}} financial periods.",
     "cantUndo": "This can't be undone.",
