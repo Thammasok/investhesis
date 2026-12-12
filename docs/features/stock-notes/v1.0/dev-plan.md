@@ -613,7 +613,7 @@ unit:
   The Notes section's "View all in Notes" and the sheet's "Open in Notes" point here.
 - agent: react-vite-developer
 - depends_on: [T-005]
-- status: test
+- status: review
 - size: L
 ```
 
@@ -742,7 +742,7 @@ unit:
   the CLAUDE.md notes, and test-report.md. Run the full Investhesis gate.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007]
-- status: backlog
+- status: doing
 - size: L
 ```
 
