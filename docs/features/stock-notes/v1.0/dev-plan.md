@@ -178,7 +178,7 @@ unit:
   the coverage config at 85 %.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: doing
+- status: test
 - size: L
 ```
 
@@ -323,7 +323,7 @@ unit:
   and stock CSV export unchanged.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: backlog
+- status: doing
 - size: S
 ```
 
