@@ -17,6 +17,7 @@ const TIMING_FILES = [
   'src/features/concentration/concentration-page.test.tsx',
   'src/features/exports/export-menu.test.tsx',
   'src/features/financials/financials-timing.test.tsx',
+  'src/features/notes/notes-cases-timing.test.tsx',
   'src/features/portfolios/portfolio-detail-timing.test.tsx',
   'src/features/stock-filters/filter-toolbar.test.tsx',
   'src/features/stocks/stocks-page.test.tsx',
