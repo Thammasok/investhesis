@@ -55,11 +55,11 @@ describe('stock notes timing on about 5,000 notes (NT-C: 4,900 seeded, the limit
   })
 
   it('TC-A-2866: searches are under 150 ms, the largest allowed writes under 500 ms, the list uses notes_user_order', async () => {
-    const reads: Record<string, number[]> = { none: [], all: [], thai: [] }
+    const reads = { none: [] as number[], all: [] as number[], thai: [] as number[] }
     for (let i = 0; i < 20; i++) {
-      reads['none']!.push(await timed('GET', '/notes?q=zzzzqqqq'))
-      reads['all']!.push(await timed('GET', '/notes?q=word'))
-      reads['thai']!.push(await timed('GET', `/notes?q=${encodeURIComponent('กำไรสุทธิ')}`))
+      reads.none.push(await timed('GET', '/notes?q=zzzzqqqq'))
+      reads.all.push(await timed('GET', '/notes?q=word'))
+      reads.thai.push(await timed('GET', `/notes?q=${encodeURIComponent('กำไรสุทธิ')}`))
     }
     const big = sizedDoc(150_000)
     const writes: number[] = []

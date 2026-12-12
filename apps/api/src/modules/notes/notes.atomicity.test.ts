@@ -8,7 +8,7 @@ const fault = vi.hoisted(() => ({ name: undefined as string | undefined, before:
 vi.mock('./notes.repository.ts', async (original) => {
   const real = await original<typeof import('./notes.repository.ts')>()
   const wrap = (name: string) => async (...args: unknown[]) => {
-    const fn = (real as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[name]!
+    const fn = (real as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[name] as (...a: unknown[]) => Promise<unknown>
     if (fault.name !== name) return fn(...args)
     const boom = () =>
       fault.leak

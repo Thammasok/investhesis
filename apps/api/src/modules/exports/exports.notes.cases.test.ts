@@ -44,7 +44,7 @@ describe('backup version 11, notes (cases)', () => {
     let late = ''
     midway.run = async () => {
       midway.run = undefined
-      late = await seedNote(t.handle, user, stocks[1]!, { title: 'late' })
+      late = await seedNote(t.handle, user, (stocks[1] as string), { title: 'late' })
     }
     const { body, raw } = await backup(app)
     expect(late).not.toBe('')
@@ -67,7 +67,7 @@ describe('backup version 11, notes (cases)', () => {
     await seedStock(t.handle, user, 'BK4')
     expect((await backup(app)).body.notes).toEqual([])
     const csv = (await app.inject({ method: 'GET', url: '/exports/backup.csv' })).payload
-    const header = csv.replace(/^﻿/, '').split('\r\n')[0]!.split(',')
+    const header = csv.replace(/^﻿/, '').split('\r\n')[0]?.split(',') ?? []
     expect(header).toEqual([...EXPORT_COLUMNS]) // the stock columns as before the slice: none added for notes
     expect(header).not.toContain('notes')
     const file = 'ticker,market,exchange,name,notes\nNOTE1,US,NYSE,Noted Inc,this must not become a note\n'

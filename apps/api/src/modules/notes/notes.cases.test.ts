@@ -119,7 +119,7 @@ describe('notes bodies', () => {
       const s = await seedStock(own.handle, own.userId, 'NA2844')
       const at = (day: number) => `2026-12-0${day}T10:00:00Z`
       const n = [1, 2, 3].map((d) => seedNote(own.handle, own.userId, s, { title: `n${d}`, createdAt: at(d) }))
-      const [n1, n2, n3] = await Promise.all(n)
+      const [n1, n2, n3] = (await Promise.all(n)) as [string, string, string]
       const n4 = await seedNote(own.handle, own.userId, s, { title: 'n4', createdAt: at(4), pinned: true })
       const list = async () => ids(await call(own.app, 'GET', '/notes'))
       expect(await list()).toEqual([n4, n3, n2, n1])
@@ -226,12 +226,13 @@ describe('limits and races', () => {
       expect((await add(a, 'fits again')).statusCode).toBe(201)
 
       const rest: string[] = []
+      const at = (i: number) => rest[i] as string
       for (let i = 0; i < 20; i++) rest.push(await seedStock(own.handle, own.userId, `LR${i}`))
       const have = (await own.handle.pool.query('select count(*)::int n from app.notes where user_id = $1', [own.userId])).rows[0].n as number
       const fill = 4_999 - have
-      for (let i = 0; i < 20; i++) await seedManyNotes(own.handle, own.userId, rest[i]!, Math.floor(fill / 20) + (i < fill % 20 ? 1 : 0), `r${i}`)
-      expect((await add(rest[0]!, 'fifty hundredth')).statusCode).toBe(201)
-      const full = await add(rest[1]!, 'one too many')
+      for (let i = 0; i < 20; i++) await seedManyNotes(own.handle, own.userId, at(i), Math.floor(fill / 20) + (i < fill % 20 ? 1 : 0), `r${i}`)
+      expect((await add(at(0), 'fifty hundredth')).statusCode).toBe(201)
+      const full = await add(at(1), 'one too many')
       expect([full.statusCode, full.json()]).toMatchObject([409, { code: 'note_limit', scope: 'investor', limit: 5_000 }])
     } finally {
       await own.cleanup()
