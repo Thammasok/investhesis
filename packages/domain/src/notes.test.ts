@@ -33,7 +33,7 @@ const allNodesDoc = doc(
     t('i', [{ type: 'italic' }]),
     t('s', [{ type: 'strike' }]),
     t('c', [{ type: 'code' }]),
-    t('l', [{ type: 'link', attrs: { href: 'https://ir.adobe.com', target: '_blank', rel: 'noopener', class: null } }]),
+    t('l', [{ type: 'link', attrs: { href: 'https://ir.adobe.com', target: '_blank', rel: 'noopener', class: null, title: null } }]),
     { type: 'hardBreak' },
   ),
   { type: 'bulletList', content: [{ type: 'listItem', content: [p(t('a'))] }] },
@@ -175,6 +175,7 @@ describe('NoteInput', () => {
       doc(p(t('a', [{ type: 'bold', attrs: {} }]))),
       doc(p(t('a', [{ type: 'link' }]))),
       doc(p(t('a', [{ type: 'link', attrs: { href: 'https://x.test', target: 1, rel: 1, class: 'c' } }]))),
+      doc(p(t('a', [{ type: 'link', attrs: { href: 'https://x.test', title: 'tip' } }]))),
       doc({ type: 'horizontalRule', content: [] }),
     ]
     for (const c of cases) expect(NoteDoc.safeParse(c).success).toBe(false)

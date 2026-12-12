@@ -36,7 +36,7 @@ export function isAllowedHref(href: string): boolean {
 
 export type NoteMark =
   | { type: 'bold' | 'italic' | 'strike' | 'code' }
-  | { type: 'link'; attrs: { href: string; target?: string | null; rel?: string | null; class?: null } }
+  | { type: 'link'; attrs: { href: string; target?: string | null; rel?: string | null; class?: null; title?: null } }
 export interface TextNode {
   type: 'text'
   text: string
@@ -99,11 +99,13 @@ function checkMark(m: unknown, path: Path, add: Add) {
   strictKeys(m, ['type', 'attrs'], path, add)
   const a = m.attrs
   if (!isRec(a)) return add([...path, 'attrs'], MESSAGES.required)
-  strictKeys(a, ['href', 'target', 'rel', 'class'], [...path, 'attrs'], add)
+  strictKeys(a, ['href', 'target', 'rel', 'class', 'title'], [...path, 'attrs'], add)
   if (typeof a.href !== 'string' || !isAllowedHref(a.href)) add([...path, 'attrs', 'href'], MESSAGES.noteLinkHref)
   if ('target' in a && !nullOrString(a.target)) add([...path, 'attrs', 'target'], MESSAGES.noteBadAttrs)
   if ('rel' in a && !nullOrString(a.rel)) add([...path, 'attrs', 'rel'], MESSAGES.noteBadAttrs)
   if ('class' in a && !isNull(a.class)) add([...path, 'attrs', 'class'], MESSAGES.noteBadAttrs)
+  // Tiptap 3.35's Link writes `title: null` on every link; a title text is not part of a note.
+  if ('title' in a && !isNull(a.title)) add([...path, 'attrs', 'title'], MESSAGES.noteBadAttrs)
 }
 
 function checkText(n: unknown, path: Path, add: Add, allowMarks: boolean) {
