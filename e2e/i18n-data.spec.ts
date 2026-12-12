@@ -326,7 +326,9 @@ test.describe('dates', () => {
         const months = lng === 'th' ? ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
         const fmt = (iso: string) => `${Number(iso.slice(8))} ${months[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`
 
-        await page.getByRole('button', { name: lng === 'th' ? /^เพิ่มบันทึก/ : /^Add entry/ }).first().click()
+        // The Notes card has a button worded alike in Thai, so look inside the Thesis card only.
+        const thesisCard = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { level: 2, name: lng === 'th' ? 'วิทยานิพนธ์' : 'Thesis' }) })
+        await thesisCard.getByRole('button', { name: lng === 'th' ? /^เพิ่มบันทึก/ : /^Add entry/ }).first().click()
         const dialog = page.getByRole('dialog')
         await dialog.getByRole('radio', { name: lng === 'th' ? 'ซื้อ' : 'Buy' }).click()
         await dialog.getByRole('textbox', { name: /^(Thesis|วิทยานิพนธ์)/ }).fill('today entry')
