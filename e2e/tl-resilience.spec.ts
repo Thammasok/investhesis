@@ -200,6 +200,8 @@ test.describe('text, not markup, and no leaks', () => {
     await noteBox(page).fill(SENT[2]!)
     await entryDialog(page).getByRole('button', { name: 'Save' }).click()
     await expect(toast(page, 'Entry updated')).toBeVisible()
+    // The re-read after the save remounts the entry's menu button; open the menu only once it is done.
+    await expect(entryWith(page, SENT[2]!)).toBeVisible()
     await entryAction(page, 'Delete', /^Actions for Buy entry/)
     await deleteConfirm(page).getByRole('button', { name: 'Delete' }).click()
     await toast(page, 'Entry deleted').getByRole('button', { name: 'Undo' }).click()
