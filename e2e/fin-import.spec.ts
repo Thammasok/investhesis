@@ -95,8 +95,8 @@ test.describe('financials import', () => {
     await dlg(page).getByRole('button', { name: 'Import' }).click()
     await dlg(page).getByRole('button', { name: 'Done' }).click()
     await expect(dlg(page)).toBeHidden()
-    const row = await cellsOf(rowOf(page, 'Total Revenue'))
-    expect(row.slice(1, 4)).toEqual(['26,000,000', '23,769,000', '21,505,001'])
+    // The section re-reads after the dialog closes; wait for the new figures instead of reading the old table.
+    await expect.poll(async () => (await cellsOf(rowOf(page, 'Total Revenue'))).slice(1, 4), { timeout: 15_000 }).toEqual(['26,000,000', '23,769,000', '21,505,001'])
     const after = (await api.financials(adbe.id)) as unknown as typeof before
     expect(after.statements.income.annual.values['grossProfit']![3]).toBe(before.statements.income.annual.values['grossProfit']![3])
     expect(Object.keys(after.statements.income.annual.values)).toContain('newItem')
