@@ -14,7 +14,7 @@ vi.mock('./editor/load-editor', async () => {
   load.mockImplementation(() => Promise.resolve({ default: Fake }))
   return { loadNoteEditor: () => load() }
 })
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 void FakeEditor
 

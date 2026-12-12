@@ -37,7 +37,7 @@ vi.mock('./editor/load-editor', async () => {
   load.mockImplementation(() => Promise.resolve({ default: Scripted }))
   return { loadNoteEditor: () => load() }
 })
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
 beforeEach(() => {
@@ -60,7 +60,8 @@ const addFirst = async (user: ReturnType<typeof userEvent.setup>, api: ReturnTyp
 const openEdit = async (user: ReturnType<typeof userEvent.setup>, api: ReturnType<typeof noteServer>['api']) => {
   renderApp(path, api)
   await screen.findByRole('heading', { level: 2, name: 'Notes', hidden: true })
-  await user.click(await within(section()).findByRole('button', { name: /Valuation notes/ }))
+  await waitFor(() => within(section()).getByRole('button', { name: /Valuation notes/ }))
+    await user.click(within(section()).getByRole('button', { name: /Valuation notes/ }))
   const dialog = await screen.findByRole('dialog')
   await user.click(await within(dialog).findByRole('button', { name: 'Edit' }))
   return dialog
@@ -84,7 +85,7 @@ describe('Note form (cases)', () => {
     expect(Object.keys(posts[0]!.body as object)).toEqual(['title', 'body'])
     expect(toast.success).toHaveBeenCalledTimes(1)
     expect(toast.success).toHaveBeenCalledWith('Note saved')
-    await within(section()).findByRole('button', { name: /Valuation notes/, hidden: true })
+    await waitFor(() => within(section()).getByRole('button', { name: /Valuation notes/, hidden: true }))
     expect(api.callsTo(`GET ${base}`).length).toBeLessThanOrEqual(3)
     expect(api.calls.filter((c) => c.path.startsWith('/notes/') && c.method === 'GET').length).toBeLessThanOrEqual(1)
   })
@@ -285,7 +286,8 @@ describe('Pin, delete, Undo and focus (cases)', () => {
   ]
   const openRow = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
     await screen.findByRole('heading', { level: 2, name: 'Notes', hidden: true })
-    await user.click(await within(section()).findByRole('button', { name }))
+    await waitFor(() => within(section()).getByRole('button', { name }))
+    await user.click(within(section()).getByRole('button', { name }))
     return screen.findByRole('dialog')
   }
   const deleteVia = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, title: string) => {
@@ -394,7 +396,7 @@ describe('Pin, delete, Undo and focus (cases)', () => {
     const user = userEvent.setup()
     const all = Array.from({ length: count }, (_, i) => makeNote({ id: `d${i}`, title: `Note ${i}` }))
     renderApp(path, noteServer(all).api)
-    if (count > 0) await within((await screen.findByRole('heading', { level: 2, name: 'Notes', hidden: true }), section())).findByRole('button', { name: /Note 0/ })
+    if (count > 0) await waitFor(() => within(section()).getByRole('button', { name: /Note 0/ }))
     else await screen.findByText('No notes yet')
     await user.click(screen.getByRole('button', { name: 'More actions' }))
     await user.click(await screen.findByRole('menuitem', { name: /Delete/ }))

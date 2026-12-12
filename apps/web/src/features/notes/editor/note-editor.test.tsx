@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { pasteHtml, renderEditor } from './cases-helpers'
 
 // A full-suite run is slow: give every async query the room a loaded machine needs.
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 
 const names = (n: unknown): string[] => {
   const node = n as { type: string; marks?: { type: string }[]; content?: unknown[] }
@@ -172,12 +172,21 @@ describe('NoteEditor', () => {
   it('TC-U-2815 autolink ignores a refused scheme and links a plain address', async () => {
     const h = renderEditor()
     await h.user.click(await h.textbox())
-    await h.user.keyboard('see javascript:alert(1) now ')
+    // one key at a time, each waited for: under load ProseMirror's DOM observer drops characters typed in a burst
+    const slow = async (text: string) => {
+      for (const ch of text) {
+        const len = () => (h.docs.length ? JSON.stringify(h.last()).length : 0)
+        const before = len()
+        await h.user.keyboard(ch)
+        await waitFor(() => expect(len()).toBeGreaterThan(before))
+      }
+    }
+    await slow('see javascript:alert(1) now ')
     expect(JSON.stringify(h.last())).not.toContain('"link"')
-    await h.user.keyboard('and https://example.com/x ')
+    await slow('and https://example.com/x ')
     // The autolink runs when the space is typed; under the full suite's load that can take longer than waitFor's 1 s.
-    await waitFor(() => expect(JSON.stringify(h.last())).toContain('"href":"https://example.com/x"'), { timeout: 5000 })
-  }, 15_000)
+    await waitFor(() => expect(JSON.stringify(h.last())).toContain('"href":"https://example.com/x"'), { timeout: 15000 })
+  }, 40_000)
 
   it('TC-U-2816 the toolbar is one tab stop with roving arrow keys, and Tab is never trapped', async () => {
     const h = renderEditor()

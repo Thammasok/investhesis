@@ -18,7 +18,7 @@ vi.mock('./editor/load-editor', async () => {
     },
   }
 })
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
 beforeEach(() => {
@@ -37,7 +37,8 @@ describe('the editor chunk in the note form (cases)', () => {
     const { api } = noteServer([val])
     renderApp(path, api)
     await screen.findByRole('heading', { level: 2, name: 'Notes', hidden: true })
-    await user.click(await within(section()).findByRole('button', { name: /Valuation notes/ }))
+    await waitFor(() => within(section()).getByRole('button', { name: /Valuation notes/ }))
+    await user.click(within(section()).getByRole('button', { name: /Valuation notes/ }))
     const dialog = await screen.findByRole('dialog')
     await user.click(await within(dialog).findByRole('button', { name: 'Edit' }))
     expect(await within(dialog).findByRole('status', { name: 'Loading the editor' })).toBeInTheDocument()
@@ -62,7 +63,8 @@ describe('the editor chunk in the note form (cases)', () => {
     const { api } = noteServer([val])
     renderApp(path, api)
     await screen.findByRole('heading', { level: 2, name: 'Notes', hidden: true })
-    await user.click(await within(section()).findByRole('button', { name: /Valuation notes/ }))
+    await waitFor(() => within(section()).getByRole('button', { name: /Valuation notes/ }))
+    await user.click(within(section()).getByRole('button', { name: /Valuation notes/ }))
     const dialog = await screen.findByRole('dialog')
     await user.click(await within(dialog).findByRole('button', { name: 'Edit' }))
     // the module-level lazy already resolved in the previous test, so the failed chunk may not show; saving still sends nothing

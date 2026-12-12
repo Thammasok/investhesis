@@ -16,7 +16,7 @@ vi.mock('./editor/load-editor', async () => {
   load.mockImplementation(() => Promise.resolve({ default: FakeEditor }))
   return { loadNoteEditor: () => load() }
 })
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 beforeEach(() => {
   vi.mocked(toast).mockClear()
@@ -51,7 +51,7 @@ describe('Notes in Thai (cases)', () => {
     await withLanguage('th', async () => {
       const filled = renderApp(path, notesApi().api)
       const card = await waitSection()
-      await within(card).findByRole('button', { name: /งบไตรมาสที่ 3/ })
+      await waitFor(() => within(sectionTh()).getByRole('button', { name: /งบไตรมาสที่ 3/ }))
       expect(card).toHaveTextContent('2 บันทึก')
       expect(card).toHaveTextContent(/ธ\.ค\./)
       expect(card).toHaveTextContent('2569'.length ? /20\d\d/ : '')
@@ -65,7 +65,8 @@ describe('Notes in Thai (cases)', () => {
       empty.unmount()
 
       renderApp(path, notesApi([], { [`GET ${base}`]: () => { throw new ApiError(500, { code: 'boom' }) } }).api)
-      expect(await within(await waitSection()).findByRole('alert')).toHaveTextContent('โหลดบันทึกไม่ได้')
+      await waitFor(() => within(sectionTh()).getByRole('alert'))
+    expect(within(sectionTh()).getByRole('alert')).toHaveTextContent('โหลดบันทึกไม่ได้')
       await expectNoEnglish('section error', own)
     })
   }, 30_000)

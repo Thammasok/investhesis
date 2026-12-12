@@ -10,7 +10,7 @@ vi.mock('./editor/load-editor', async () => {
 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 
 const unload = () => {
   const event = new Event('beforeunload', { cancelable: true })
@@ -24,7 +24,8 @@ describe('unsaved guard', () => {
     const { api } = noteServer([makeNote({ id: 'n1', title: 'Valuation notes' })])
     renderApp(`/stocks/${stock.id}`, api)
     await screen.findByRole('heading', { level: 2, name: 'Notes' })
-    await user.click(await within(section()).findByRole('button', { name: /Valuation notes/ }))
+    await waitFor(() => within(section()).getByRole('button', { name: /Valuation notes/ }))
+    await user.click(within(section()).getByRole('button', { name: /Valuation notes/ }))
     const dialog = await screen.findByRole('dialog')
     await user.click(await within(dialog).findByRole('button', { name: 'Edit' }))
     expect(unload()).toBe(false)

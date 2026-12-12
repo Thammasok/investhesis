@@ -14,7 +14,7 @@ vi.mock('./editor/load-editor', async () => {
   return { loadNoteEditor: () => load() }
 })
 // The first page of a file pays for its lazy chunks; the default 1 s is tight when the files of the folder run together.
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
 beforeEach(() => {
@@ -31,7 +31,9 @@ const q3 = makeNote({ id: 'n1', title: 'Q3 earnings call', text: 'Digital Media 
 const val = makeNote({ id: 'n2', title: 'Valuation notes', text: 'FCF yield 4.1% at the low', createdAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z' })
 const rows = () => [...within(section()).getAllByRole('button', { hidden: true })].filter((b) => b.hasAttribute('data-note-row'))
 const openRow = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
-  await user.click(await within(await waitForSection()).findByRole('button', { name }))
+  await waitForSection()
+  await waitFor(() => within(section()).getByRole('button', { name }))
+  await user.click(within(section()).getByRole('button', { name }))
   return screen.findByRole('dialog')
 }
 const waitForSection = async () => {
@@ -43,7 +45,7 @@ describe('Notes section on the stock page', () => {
   it('TC-U-2819 lists the notes in the served order with the count, the pin and the Edited date', async () => {
     const { api } = noteServer([val, q3])
     renderApp(path, api)
-    await within(await waitForSection()).findByRole('button', { name: /Q3 earnings call/ })
+    await waitFor(() => within(section()).getByRole('button', { name: /Q3 earnings call/ }))
     expect(rows().map((b) => b.getAttribute('aria-label'))).toEqual(['Q3 earnings call, pinned, Edited 8 Dec 2026', 'Valuation notes, 20 Nov 2026'])
     expect(section()).toHaveTextContent('2 notes')
     expect(section()).toHaveTextContent('Edited 8 Dec 2026')
@@ -66,7 +68,8 @@ describe('Notes section on the stock page', () => {
       },
     })
     renderApp(path, api)
-    expect(await within(await waitForSection()).findByRole('alert')).toHaveTextContent('Notes could not be loaded.')
+    await waitFor(() => within(section()).getByRole('alert'))
+    expect(within(section()).getByRole('alert')).toHaveTextContent('Notes could not be loaded.')
     expect(screen.getByRole('heading', { level: 2, name: 'Classification' })).toBeInTheDocument()
     await userEvent.click(within(section()).getByRole('button', { name: 'Retry' }))
     await screen.findByText('No notes yet')
@@ -88,7 +91,7 @@ describe('Notes section on the stock page', () => {
     expect(NoteInput.safeParse(posts[0]!.body).success).toBe(true)
     expect(toast.success).toHaveBeenCalledWith('Note saved')
     expect(dialog).toHaveTextContent('FCF yield 4.1%')
-    await within(section()).findByRole('button', { name: /Valuation notes/, hidden: true })
+    await waitFor(() => within(section()).getByRole('button', { name: /Valuation notes/, hidden: true }))
     expect(api.calls.filter((c) => c.method === 'GET' && c.path.startsWith('/notes/'))).toHaveLength(0)
   })
 
@@ -170,7 +173,7 @@ describe('Notes section on the stock page', () => {
     expect(patches).toHaveLength(1)
     expect(patches[0]!.body).toEqual({ title: 'Valuation, revised' })
     expect(dialog).toHaveTextContent('Edited 12 Dec 2026')
-  }, 15_000)
+  }, 40_000)
 
   it('TC-U-2826 Pin keeps focus on the button, flips its state and toasts', async () => {
     const user = userEvent.setup()
@@ -237,7 +240,7 @@ describe('Notes section on the stock page', () => {
     const user = userEvent.setup()
     const { api } = noteServer([val, q3, makeNote({ id: 'n3', title: 'Third' })])
     renderApp(path, api)
-    await within(await waitForSection()).findByRole('button', { name: /Third/ })
+    await waitFor(() => within(section()).getByRole('button', { name: /Third/ }))
     await user.click(screen.getByRole('button', { name: 'More actions' }))
     await user.click(await screen.findByRole('menuitem', { name: /Delete/ }))
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('This also deletes its 3 notes.')

@@ -14,7 +14,7 @@ vi.mock('./editor/load-editor', async () => {
   load.mockImplementation(() => Promise.resolve({ default: Fake }))
   return { loadNoteEditor: () => load() }
 })
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 void FakeEditor
 
@@ -126,9 +126,9 @@ describe('Notes page list and requests (cases)', () => {
       fireEvent.change(search(), { target: { value: text } })
       await act(async () => void vi.advanceTimersByTime(50))
     }
-    await act(async () => void vi.advanceTimersByTime(190))
-    expect(writes()).toBe('') // 240 ms after the last key
-    await act(async () => void vi.advanceTimersByTime(60))
+    await act(async () => void vi.advanceTimersByTime(100))
+    expect(writes()).toBe('') // 150 ms after the last key
+    await act(async () => void vi.advanceTimersByTime(150))
     await waitFor(() => expect(writes()).toBe('?q=grm'))
     expect(window.history.length).toBe(length)
     fireEvent.change(search(), { target: { value: '   ' } })

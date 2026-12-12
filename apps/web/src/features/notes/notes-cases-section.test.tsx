@@ -13,7 +13,7 @@ vi.mock('./editor/load-editor', async () => {
   load.mockImplementation(() => Promise.resolve({ default: Fake }))
   return { loadNoteEditor: () => load() }
 })
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 void FakeEditor
 
@@ -34,7 +34,9 @@ const waitSection = async () => {
   return section()
 }
 const openRow = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
-  await user.click(await within(await waitSection()).findByRole('button', { name }))
+  await waitSection()
+  await waitFor(() => within(section()).getByRole('button', { name }))
+  await user.click(within(section()).getByRole('button', { name }))
   return screen.findByRole('dialog')
 }
 
@@ -42,7 +44,7 @@ describe('Notes section (cases)', () => {
   it('TC-C-2840: each row shows the title, the pin, the date and the excerpt, and is named by title, pinned and date', async () => {
     renderApp(path, noteServer([pinned, plain, bare, long]).api)
     const card = await waitSection()
-    await within(card).findByRole('button', { name: /Q3 earnings call/ })
+    await waitFor(() => within(section()).getByRole('button', { name: /Q3 earnings call/ }))
     const row = (id: string) => rowOf(id) as HTMLElement
     expect(row('n1')).toHaveAccessibleName('Q3 earnings call, pinned, Edited 8 Dec 2026')
     expect(row('n2')).toHaveAccessibleName('Valuation notes, 20 Nov 2026')
@@ -57,7 +59,7 @@ describe('Notes section (cases)', () => {
     const server = noteServer([plain, pinned])
     renderApp(path, server.api)
     const card = await waitSection()
-    await within(card).findByRole('button', { name: /Q3 earnings call/ })
+    await waitFor(() => within(section()).getByRole('button', { name: /Q3 earnings call/ }))
     const order = () => [...card.querySelectorAll('[data-note-row]')].map((r) => r.getAttribute('data-note-row'))
     expect(order()).toEqual(['n1', 'n2'])
     const user = userEvent.setup()
@@ -110,12 +112,19 @@ describe('Notes section (cases)', () => {
     })
     renderApp(path, api)
     const user = userEvent.setup()
-    expect(await within(await waitSection()).findByRole('alert')).toHaveTextContent('Notes could not be loaded.')
-    await user.click(within(section()).getByRole('button', { name: 'Retry' }))
-    await waitFor(() => expect(reads).toBe(2))
-    expect(await within(section()).findByRole('alert')).toHaveTextContent('Notes could not be loaded.')
+    await waitFor(() => within(section()).getByRole('alert'))
+    expect(within(section()).getByRole('alert')).toHaveTextContent('Notes could not be loaded.')
+    // the button of an old alert may still be on screen while a read runs, so a press is repeated until the read count moves
+    const retryUntil = (count: number) =>
+      waitFor(async () => {
+        if (reads < count) await user.click(within(section()).getByRole('button', { name: 'Retry' }))
+        expect(reads).toBeGreaterThanOrEqual(count)
+      })
+    await retryUntil(2)
+    await waitFor(() => within(section()).getByRole('alert'))
+    expect(within(section()).getByRole('alert')).toHaveTextContent('Notes could not be loaded.')
     expect(screen.getByRole('heading', { level: 2, name: 'Relations' })).toBeInTheDocument()
-    await user.click(within(section()).getByRole('button', { name: 'Retry' }))
+    await retryUntil(3)
     await screen.findByText('No notes yet')
     expect(screen.queryByText(/Something went wrong/i)).not.toBeInTheDocument()
   }, 30_000)

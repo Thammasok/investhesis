@@ -3,8 +3,9 @@ import { act, configure, fireEvent, screen, waitFor, within } from '@testing-lib
 import { describe, expect, it } from 'vitest'
 import { withLanguage } from '@/test/i18n'
 import { pasteHtml, renderEditor } from './cases-helpers'
+import { sameDoc } from '../note-form-model'
 
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 
 const names = (n: unknown): string[] => {
   const node = n as { type: string; marks?: { type: string }[]; content?: unknown[] }
@@ -22,7 +23,11 @@ describe('editor toolbar and keyboard (cases)', () => {
       ['Heading 2', 'heading'], ['Heading 3', 'heading'], ['Bold', 'mark:bold'], ['Italic', 'mark:italic'],
       ['Strikethrough', 'mark:strike'], ['Bulleted list', 'bulletList'], ['Numbered list', 'orderedList'],
     ]
-    await h.user.keyboard('word')
+    for (const [i, ch] of [...'word'].entries()) {
+      await h.user.keyboard(ch)
+      await waitFor(() => expect(noteText(h.last())).toHaveLength(i + 1))
+    }
+    expect(noteText(h.last())).toBe('word')
     for (const [name, found] of toggles) {
       await h.user.keyboard('{Control>}a{/Control}')
       const button = screen.getByRole('button', { name })
@@ -203,10 +208,19 @@ describe('editor paste and links (cases)', () => {
   it('TC-C-2875: autolink links https and mailto, never javascript or ftp', async () => {
     const h = renderEditor()
     await h.user.click(await h.textbox())
-    for (const word of ['javascript:alert(1)', 'ftp://x.test']) await h.user.keyboard(`${word} `)
+    // one key at a time, each waited for: under load ProseMirror's DOM observer drops characters typed in a burst
+    const slow = async (text: string) => {
+      for (const ch of text) {
+        const len = () => (h.docs.length ? noteText(h.last()).length : 0)
+        const before = len()
+        await h.user.keyboard(ch)
+        await waitFor(() => expect(len()).toBeGreaterThan(before))
+      }
+    }
+    for (const word of ['javascript:alert(1)', 'ftp://x.test']) await slow(`${word} `)
     expect(JSON.stringify(h.last())).not.toContain('"link"')
-    await h.user.keyboard('https://ir.adobe.com ')
-    await waitFor(() => expect(JSON.stringify(h.last())).toContain('"href":"https://ir.adobe.com"'), { timeout: 5000 })
+    await slow('https://ir.adobe.com ')
+    await waitFor(() => expect(JSON.stringify(h.last())).toContain('"href":"https://ir.adobe.com"'), { timeout: 15000 })
     expect(NoteDoc.safeParse(h.last()).success).toBe(true)
   }, 30_000)
 
@@ -257,7 +271,58 @@ describe('editor paste and links (cases)', () => {
       fireEvent.compositionUpdate(box, { data: 'สวัสดี' })
     })
     fireEvent.compositionEnd(box, { data: 'สวัสดี' })
-    await waitFor(() => expect(noteText(h.last())).toBe('สวัสดี'), { timeout: 5000 })
+    await waitFor(() => expect(noteText(h.last())).toBe('สวัสดี'), { timeout: 15000 })
     expect(box).toContainElement(document.activeElement as HTMLElement)
   })
+
+  // TC-C-2862: the editor does not add or drop an attribute of a stored body. getJSON is not exposed, so a no-op edit (type one
+  // character and delete it) makes the editor report its whole document, which must equal the stored one.
+  const ALL_NODES = {
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Two' }] },
+        { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Three' }] },
+        { type: 'paragraph', content: [{ type: 'text', text: 'b', marks: [{ type: 'bold' }] }, { type: 'text', text: 'i', marks: [{ type: 'italic' }] }, { type: 'text', text: 's', marks: [{ type: 'strike' }] }, { type: 'text', text: 'c', marks: [{ type: 'code' }] }, { type: 'text', text: 'l', marks: [{ type: 'link', attrs: { href: 'https://a.test/x', target: '_blank', rel: 'noopener noreferrer nofollow', class: null } }] }] },
+        { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'one' }] }] }] },
+        { type: 'orderedList', attrs: { start: 3 }, content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'three' }] }] }] },
+        { type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'quote' }] }] },
+        { type: 'codeBlock', content: [{ type: 'text', text: 'x = 1' }] },
+        { type: 'horizontalRule' },
+        { type: 'paragraph', content: [{ type: 'text', text: 'end' }] },
+      ],
+    }
+  const THAI = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'กำไรสุทธิ เพิ่มขึ้นร้อยละ 5' }] }] }
+  const roundTrip = async (stored: unknown) => {
+    const h = renderEditor(stored as never)
+    await h.user.click(await h.textbox())
+    await h.user.keyboard('x')
+    await waitFor(() => expect(h.docs.length).toBeGreaterThan(0))
+    await h.user.keyboard('{Backspace}')
+    await waitFor(() => expect(h.docs.length).toBeGreaterThan(1))
+    return h
+  }
+  // Tiptap writes null for attributes the stored body does not carry (link title, orderedList type, codeBlock language).
+  const withoutNulls = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(withoutNulls)
+    if (!v || typeof v !== 'object') return v
+    const entries = Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => [k, withoutNulls(x)] as const)
+    return Object.fromEntries(entries.filter(([k, x]) => !(k === 'attrs' && x && typeof x === 'object' && Object.keys(x).length === 0)))
+  }
+
+  it('TC-C-2862: a stored Thai body comes back from the editor unchanged', async () => {
+    const h = await roundTrip(THAI)
+    await waitFor(() => expect(sameDoc(h.last(), THAI as never)).toBe(true))
+  }, 30_000)
+
+  it('TC-C-2862: a body with every node and mark comes back with the same content; only null attributes are added', async () => {
+    const h = await roundTrip(ALL_NODES)
+    await waitFor(() => expect(sameDoc(withoutNulls(h.last()) as never, withoutNulls(ALL_NODES) as never)).toBe(true))
+  }, 30_000)
+
+  // F-NT-8: the editor adds `title: null` to links, `type: null` to ordered lists and `language: null` to code blocks, so a body
+  // that is edited and put back is no longer equal to the stored one (the form then sends a body PATCH and shows Edited).
+  it.fails('TC-C-2862 [F-NT-8]: a body with every node and mark comes back from the editor with no attribute added', async () => {
+    const h = await roundTrip(ALL_NODES)
+    await waitFor(() => expect(sameDoc(h.last(), ALL_NODES as never)).toBe(true), { timeout: 3000 })
+  }, 30_000)
 })

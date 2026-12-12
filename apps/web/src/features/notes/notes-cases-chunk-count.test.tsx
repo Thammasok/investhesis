@@ -12,7 +12,7 @@ vi.mock('./editor/load-editor', async () => {
   load.mockImplementation(() => Promise.resolve({ default: FakeEditor }))
   return { loadNoteEditor: () => load() }
 })
-configure({ asyncUtilTimeout: 8000 })
+configure({ asyncUtilTimeout: 20000 })
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 beforeEach(() => vi.stubGlobal('matchMedia', mediaAt(1280)))
 
@@ -24,7 +24,9 @@ describe('editor chunk loads (cases)', () => {
     const { api } = noteServer([val])
     const { unmount } = renderApp(`/stocks/${stock.id}`, api)
     await screen.findByRole('heading', { level: 2, name: 'Notes', hidden: true })
-    await user.click(await within(section()).findByRole('button', { name: /Valuation notes/ }))
+    // the section remounts when its notes arrive, so it is looked up again on every try
+    await waitFor(() => within(section()).getByRole('button', { name: /Valuation notes/ }))
+    await user.click(within(section()).getByRole('button', { name: /Valuation notes/ }))
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByRole('heading', { level: 2, name: 'Valuation notes' })
     expect(load).toHaveBeenCalledTimes(0)
