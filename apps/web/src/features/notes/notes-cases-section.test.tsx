@@ -205,7 +205,7 @@ describe('Note sheet (cases)', () => {
       const dialog = await openRow(user, /Q3 earnings call/)
       if (how === 'esc') await user.keyboard('{Escape}')
       else if (how === 'x') await user.click(within(dialog).getAllByRole('button', { name: 'Close' })[0]!)
-      else await user.click(document.querySelector('[data-slot="sheet-overlay"]') as HTMLElement)
+      else await user.click(document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement)
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       await waitFor(() => expect(rowOf('n1')).toHaveFocus())
     }

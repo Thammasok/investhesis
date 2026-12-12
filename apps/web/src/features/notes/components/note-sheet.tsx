@@ -7,9 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useMinWidth } from '@/hooks/use-min-width'
 import { ApiError } from '@/lib/api-client'
 import { isEdited, noteDay } from '../format'
 import type { NoteActionResult } from '../note-actions'
@@ -44,17 +42,13 @@ type Load = { status: 'loading' } | { status: 'ready'; note: Note } | { status: 
 /** The note sheet (FR-005): read view, edit and new. The form lives here, not in the list, which remounts on every re-read. */
 export function NoteSheet({ target, stock, reads, onClose, onSaved, onPinned, onDeleted, onGone, onCloseAutoFocus }: Props) {
   const { t } = useTranslation('notes')
-  const wide = useMinWidth(640)
   const guard = useUnsavedGuard()
-  const targetRef = useRef(target)
-  targetRef.current = target
   const key = target === null ? 'closed' : target.kind === 'new' ? 'new' : target.id
   return (
     <>
-      <Sheet open={target !== null && target.kind === 'note'} onOpenChange={(open) => !open && guard.ask(onClose)}>
-        <SheetContent
-          side={wide ? 'right' : 'bottom'}
-          className="w-full gap-0 sm:max-w-2xl data-[side=bottom]:h-[100svh]"
+      <Dialog open={target !== null} onOpenChange={(open) => !open && guard.ask(onClose)}>
+        <DialogContent
+          className="flex max-h-[calc(100svh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl max-sm:h-[100svh] max-sm:max-h-[100svh] max-sm:max-w-full max-sm:rounded-none"
           onCloseAutoFocus={onCloseAutoFocus}
           // The discard dialog is a second layer: a click or Esc inside it is its own.
           onInteractOutside={(event) => {
@@ -64,44 +58,7 @@ export function NoteSheet({ target, stock, reads, onClose, onSaved, onPinned, on
             if (guard.open) event.preventDefault()
           }}
         >
-          {target && target.kind === 'note' ? (
-            <SheetInner
-              key={key}
-              target={target}
-              stock={stock}
-              reads={reads}
-              guard={guard}
-              onClose={onClose}
-              onSaved={onSaved}
-              onPinned={onPinned}
-              onDeleted={onDeleted}
-              onGone={onGone}
-            />
-          ) : (
-            <>
-              <SheetTitle className="sr-only">{t('sheet.newTitle')}</SheetTitle>
-              <SheetDescription className="sr-only" />
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
-      {/* A new note is a dialog; once it is saved the target becomes the note and the sheet shows it. */}
-      <Dialog open={target !== null && target.kind === 'new'} onOpenChange={(open) => !open && guard.ask(onClose)}>
-        <DialogContent
-          className="max-h-[calc(100svh-2rem)] gap-0 overflow-hidden p-0 sm:max-w-2xl"
-          onCloseAutoFocus={(event) => {
-            // After a save the sheet opens on the new note and places focus itself.
-            if (targetRef.current?.kind === 'note') event.preventDefault()
-            else onCloseAutoFocus(event)
-          }}
-          onInteractOutside={(event) => {
-            if (guard.open) event.preventDefault()
-          }}
-          onEscapeKeyDown={(event) => {
-            if (guard.open) event.preventDefault()
-          }}
-        >
-          {target && target.kind === 'new' ? (
+          {target ? (
             <SheetInner
               key={key}
               target={target}
@@ -214,16 +171,16 @@ function SheetInner({ target, stock, reads, guard, onClose, onSaved, onPinned, o
         <DialogDescription className="sr-only">{stock.ticker}</DialogDescription>
       </DialogHeader>
     ) : (
-      <SheetHeader className="gap-1 px-4 pt-4 pe-12">
+      <DialogHeader className="gap-1 px-4 pt-4 pe-12">
         <p className="text-sm text-muted-foreground">
           <Link to={`/stocks/${stock.id}`} className="hover:underline">
             {stock.ticker} · {stock.name}
           </Link>
         </p>
-        <SheetTitle ref={titleRef} tabIndex={-1} className="text-xl font-semibold break-words outline-none">
+        <DialogTitle ref={titleRef} tabIndex={-1} className="text-xl font-semibold break-words outline-none">
           {note?.title ?? target.title}
-        </SheetTitle>
-        <SheetDescription asChild>
+        </DialogTitle>
+        <DialogDescription asChild>
           {note ? (
             <p className="text-xs text-muted-foreground">
               {t('sheet.created', { date: noteDay(note.createdAt) })}
@@ -232,7 +189,7 @@ function SheetInner({ target, stock, reads, guard, onClose, onSaved, onPinned, o
           ) : (
             <span className="sr-only">{t('sheet.loadingBody')}</span>
           )}
-        </SheetDescription>
+        </DialogDescription>
         {note && !editing ? (
           <div className="flex flex-wrap items-center gap-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
@@ -277,13 +234,13 @@ function SheetInner({ target, stock, reads, guard, onClose, onSaved, onPinned, o
             </DropdownMenu>
           </div>
         ) : null}
-      </SheetHeader>
+      </DialogHeader>
     )
 
   return (
     <>
       {header}
-      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-6 max-h-[calc(100svh-8rem)] sm:max-h-[calc(100svh-7rem)]">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6">
         {target.kind === 'new' || editing ? (
           <NoteForm
             mode={target.kind === 'new' ? 'new' : 'edit'}
