@@ -46,7 +46,7 @@ T-001, T-002 and T-004 do not wait for either.
   Export everything from index.ts. Pure, Zod only, erasable TypeScript.
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: review
 - size: M
 ```
 
@@ -712,7 +712,7 @@ unit:
   docs/features/stock-notes/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: doing
+- status: review
 - size: M
 ```
 
