@@ -279,6 +279,8 @@ describe('TC-C-1127 refit rules on the page', () => {
 
 describe('TC-C-1125 tab order', () => {
   it('TC-C-1125: Tab walks switch, list, header (Add stocks, Stocks, menu), stocks, Set position, controls, attribution', async () => {
+    // No animation: a pan to a focused link is an arc that zooms out through the minimum, where Zoom out is disabled and Tab skips it.
+    reduce()
     await openChains('/chains?view=graph', apiOf(vcgD(), RATE_SETTINGS))
     await canvas('Wide')
     // Zoom out is disabled at the minimum zoom, where the canvas sits until its first fit lands; walk the tabs after it.
