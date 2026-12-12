@@ -178,7 +178,7 @@ unit:
   the coverage config at 85 %.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: test
+- status: review
 - size: L
 ```
 
@@ -323,7 +323,7 @@ unit:
   and stock CSV export unchanged.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: test
+- status: review
 - size: S
 ```
 
@@ -387,7 +387,7 @@ unit:
   form and editor".
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: test
+- status: review
 - size: M
 ```
 
@@ -484,7 +484,7 @@ unit:
   Catalogue notes (en, th) and the stocks delete sentence.
 - agent: react-vite-developer
 - depends_on: [T-001, T-002, T-004]
-- status: backlog
+- status: doing
 - size: L
 ```
 
