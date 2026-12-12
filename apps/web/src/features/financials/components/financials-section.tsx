@@ -1,12 +1,12 @@
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react'
-import { Suspense, useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Await, useAsyncError, useRevalidator, useSearchParams } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
 import { formatInstantDay } from '@/lib/format-date'
 import { i18n, type Language } from '@/i18n/i18n'
@@ -15,44 +15,34 @@ import { expandableKeys, financialsSearch, mixedCurrency, newestProvenance, read
 import type { FinancialPeriodHeader, FinancialsRead, Frequency, Statement } from '../types'
 import { FinancialsTable } from './financials-table'
 
-const ITEM = 'data-[state=on]:bg-accent data-[state=on]:text-foreground'
 const STATEMENT_IDS = ['income', 'balance', 'cashflow'] as const
 const FREQUENCY_IDS = ['annual', 'quarterly'] as const
 
 type Expanded = Record<Statement, ReadonlySet<string>>
 const NONE: Expanded = { income: new Set(), balance: new Set(), cashflow: new Set() }
 
-/** A single-choice group as aria-pressed buttons that is never empty (pressing the pressed one is ignored). */
+/** A single-choice button group of aria-pressed buttons that is never empty (pressing the pressed one is ignored). */
 function Switch<T extends string>({ label, value, ids, text, short, onChange }: { label: string; value: T; ids: readonly T[]; text: (id: T) => string; short?: (id: T) => string; onChange: (id: T) => void }) {
   return (
-    <ToggleGroup
-      type="multiple"
-      role="group"
-      variant="outline"
-      size="sm"
-      aria-label={label}
-      className="max-w-full flex-wrap"
-      value={[value]}
-      onValueChange={(next) => {
-        const picked = next.find((v) => v !== value)
-        if ((ids as readonly string[]).includes(picked ?? '')) onChange(picked as T)
-      }}
-    >
-      {ids.map((id) => (
-        <ToggleGroupItem key={id} value={id} className={ITEM}>
-          {short ? (
-            <>
-              <span aria-hidden="true" className="sm:hidden">
-                {short(id)}
-              </span>
-              <span className="sr-only sm:not-sr-only">{text(id)}</span>
-            </>
-          ) : (
-            text(id)
-          )}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <ButtonGroup aria-label={label} className="max-w-full flex-wrap">
+      {ids.map((id) => {
+        const pressed = id === value
+        return (
+          <Button key={id} type="button" variant="outline" size="sm" aria-pressed={pressed} className={pressed ? 'bg-accent text-foreground' : undefined} onClick={() => (pressed ? undefined : onChange(id))}>
+            {short ? (
+              <>
+                <span aria-hidden="true" className="sm:hidden">
+                  {short(id)}
+                </span>
+                <span className="sr-only sm:not-sr-only">{text(id)}</span>
+              </>
+            ) : (
+              text(id)
+            )}
+          </Button>
+        )
+      })}
+    </ButtonGroup>
   )
 }
 
@@ -241,7 +231,20 @@ export function FinancialsSection({ financials, actions, renderPeriodMenu, headi
   const [expanded, setExpandedState] = useState<Expanded>(NONE)
   const [last, setLast] = useState<FinancialsRead | null>(null)
   const setExpanded = useCallback((statement: Statement, keys: ReadonlySet<string>) => setExpandedState((prev) => ({ ...prev, [statement]: keys })), [])
-  const write = (change: { statement?: Statement; frequency?: Frequency }) => setParams(new URLSearchParams(financialsSearch(params, change)), { replace: true })
+  // React Router does not queue `setSearchParams`, so a second click before the first has rendered would start from the
+  // old address and undo it (Balance sheet, then Quarterly at once). Each write starts from the last one in flight.
+  const inFlight = useRef<string[]>([])
+  const current = params.toString()
+  useEffect(() => {
+    const at = inFlight.current.indexOf(current)
+    // The address caught up with a write (drop it and the older ones), or changed from outside (drop all).
+    inFlight.current = at >= 0 ? inFlight.current.slice(at + 1) : []
+  }, [current])
+  const write = (change: { statement?: Statement; frequency?: Frequency }) => {
+    const next = new URLSearchParams(financialsSearch(new URLSearchParams(inFlight.current.at(-1) ?? current), change))
+    inFlight.current.push(next.toString())
+    setParams(next, { replace: true })
+  }
   const notes = [
     ...(view.badStatement === null ? [] : [t('notes.badStatement', { raw: view.badStatement })]),
     ...(view.badFrequency === null ? [] : [t('notes.badFrequency', { raw: view.badFrequency })]),
