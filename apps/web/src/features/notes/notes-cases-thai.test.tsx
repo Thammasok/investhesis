@@ -50,11 +50,11 @@ describe('Notes in Thai (cases)', () => {
   it('TC-C-2891: the stock page section is Thai when filled, empty and failed, with Thai dates and plurals', async () => {
     await withLanguage('th', async () => {
       const filled = renderApp(path, notesApi().api)
-      const card = await waitSection()
+      await waitSection()
       await waitFor(() => within(sectionTh()).getByRole('button', { name: /งบไตรมาสที่ 3/ }))
-      expect(card).toHaveTextContent('2 บันทึก')
-      expect(card).toHaveTextContent(/ธ\.ค\./)
-      expect(card).toHaveTextContent('2569'.length ? /20\d\d/ : '')
+      await waitFor(() => expect(sectionTh()).toHaveTextContent('2 บันทึก'))
+      expect(sectionTh()).toHaveTextContent(/ธ\.ค\./)
+      expect(sectionTh()).toHaveTextContent(/20\d\d/)
       await expectNoEnglish('section filled', own)
       filled.unmount()
 

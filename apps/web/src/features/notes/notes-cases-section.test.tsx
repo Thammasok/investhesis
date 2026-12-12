@@ -43,7 +43,7 @@ const openRow = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) =
 describe('Notes section (cases)', () => {
   it('TC-C-2840: each row shows the title, the pin, the date and the excerpt, and is named by title, pinned and date', async () => {
     renderApp(path, noteServer([pinned, plain, bare, long]).api)
-    const card = await waitSection()
+    await waitSection()
     await waitFor(() => within(section()).getByRole('button', { name: /Q3 earnings call/ }))
     const row = (id: string) => rowOf(id) as HTMLElement
     expect(row('n1')).toHaveAccessibleName('Q3 earnings call, pinned, Edited 8 Dec 2026')
@@ -52,15 +52,16 @@ describe('Notes section (cases)', () => {
     expect(row('n3').getAttribute('aria-describedby')).toBeNull()
     expect(row('n4').querySelector('.line-clamp-2')).not.toBeNull()
     expect(row('n4').textContent).not.toMatch(/<[a-z]/)
-    expect(card).toHaveTextContent('4 notes')
+    // The section remounts on a re-read, so look it up again rather than keep an earlier node.
+    await waitFor(() => expect(section()).toHaveTextContent('4 notes'))
   })
 
   it('TC-C-2841: the section follows the order the server serves, before and after a pin re-read', async () => {
     const server = noteServer([plain, pinned])
     renderApp(path, server.api)
-    const card = await waitSection()
+    await waitSection()
     await waitFor(() => within(section()).getByRole('button', { name: /Q3 earnings call/ }))
-    const order = () => [...card.querySelectorAll('[data-note-row]')].map((r) => r.getAttribute('data-note-row'))
+    const order = () => [...section().querySelectorAll('[data-note-row]')].map((r) => r.getAttribute('data-note-row'))
     expect(order()).toEqual(['n1', 'n2'])
     const user = userEvent.setup()
     const dialog = await openRow(user, /Valuation notes/)
