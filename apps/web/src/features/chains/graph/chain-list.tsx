@@ -34,13 +34,13 @@ export function ChainList({ chains, selectedId, params }: Props) {
                 to={{ search: search ? `?${search}` : '' }}
                 aria-current={isCurrent ? 'true' : undefined}
                 className={cn(
-                  'flex items-start gap-2 rounded-md border-l-2 border-transparent px-3 py-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-                  isCurrent && 'border-foreground bg-accent',
+                  'group flex items-start gap-2 rounded-md border-l-2 border-transparent px-3 py-2 outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                  isCurrent && 'border-foreground bg-accent text-accent-foreground',
                 )}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium break-words">{chain.title}</span>
-                  <span className={cn('block text-xs tabular-nums', isCurrent ? 'text-foreground' : 'text-muted-foreground')}>
+                  <span className={cn('block text-xs tabular-nums', isCurrent ? 'text-accent-foreground' : 'text-muted-foreground group-hover:text-accent-foreground')}>
                     {chain.count === 0 ? t('section.noStocksYet') : countsText({ count: chain.count, held: chain.held, value: '0.00', valued: false })}
                   </span>
                 </span>

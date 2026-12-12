@@ -36,7 +36,7 @@ export function ChainStockEntry({ stock, held, value, entryKey, menu, relationCo
       <Link
         to={`/stocks/${stock.id}`}
         data-stock-entry={entryKey}
-        className="block min-w-0 flex-1 rounded-md px-2 py-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        className="group block min-w-0 flex-1 rounded-md px-2 py-1.5 outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="font-medium break-words">{stock.ticker}</span>
         {held ? (
@@ -44,9 +44,9 @@ export function ChainStockEntry({ stock, held, value, entryKey, menu, relationCo
             {t('entry.held')}
           </Badge>
         ) : null}
-        <span className="block text-sm text-muted-foreground break-words">{`${stock.name} · ${stock.market}`}</span>
+        <span className="block text-sm text-muted-foreground group-hover:text-accent-foreground break-words">{`${stock.name} · ${stock.market}`}</span>
         {value !== null ? <span className="block text-sm tabular-nums">{thb(value)}</span> : null}
-        {line ? <span className="block text-xs text-muted-foreground">{`${line} ${tr('chain.inChain')}`}</span> : null}
+        {line ? <span className="block text-xs text-muted-foreground group-hover:text-accent-foreground">{`${line} ${tr('chain.inChain')}`}</span> : null}
       </Link>
       {menu}
     </li>

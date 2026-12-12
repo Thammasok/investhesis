@@ -26,6 +26,7 @@ export function NoteList({ items, open, search, onPick }: Props) {
       <ul className="divide-y">
         {items.map((note) => {
           const current = note.id === open
+          const sub = current ? 'text-accent-foreground' : 'text-muted-foreground group-hover:text-accent-foreground'
           const date = isEdited(note) ? rowDate(note) : noteDay(note.createdAt)
           return (
             <li key={note.id}>
@@ -34,7 +35,7 @@ export function NoteList({ items, open, search, onPick }: Props) {
                 data-note-row={note.id}
                 aria-current={current ? 'page' : undefined}
                 onClick={() => onPick(note.id)}
-                className={`block border-s-2 px-3 py-2.5 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${current ? 'border-primary bg-accent' : 'border-transparent'}`}
+                className={`group block border-s-2 px-3 py-2.5 hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${current ? 'border-primary bg-accent text-accent-foreground' : 'border-transparent'}`}
               >
                 <span className="flex items-center gap-1.5">
                   {note.pinned ? (
@@ -45,10 +46,10 @@ export function NoteList({ items, open, search, onPick }: Props) {
                   ) : null}
                   <span className="truncate text-sm font-medium">{note.title}</span>
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">
+                <span className={`block truncate text-xs ${sub}`}>
                   {note.stock.ticker} · {note.stock.name}
                 </span>
-                <span className="line-clamp-2 text-xs text-muted-foreground">
+                <span className={`line-clamp-2 text-xs ${sub}`}>
                   <time dateTime={isEdited(note) ? note.updatedAt : note.createdAt}>{date}</time>
                   {note.excerpt ? ` · ${note.excerpt}` : ''}
                 </span>

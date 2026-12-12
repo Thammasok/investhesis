@@ -52,7 +52,6 @@ export default {
     "edit": "แก้ไข",
     "pin": "ปักหมุด",
     "unpin": "เลิกปักหมุด",
-    "openInNotes": "เปิดในบันทึก",
     "more": "การทำงานเพิ่มเติมสำหรับ {{title}}",
     "delete": "ลบบันทึก",
     "loadingBody": "กำลังโหลดบันทึก",

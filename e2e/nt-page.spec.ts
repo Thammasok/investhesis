@@ -165,15 +165,13 @@ test.describe('the Notes page', () => {
     void api
   })
 
-  test('TC-E-2877: the stock page links to the Notes page: View all with the stock, Open in Notes with the note, the sidebar entry is active and the crumb ends with the title', async ({ page }) => {
+  test('TC-E-2877: the stock page links to the Notes page: View all with the stock, its own address, the sidebar entry is active and the crumb ends with the title', async ({ page }) => {
     const { user, adbe, notes } = await seedNtA()
     await openNtStock(page, user, adbe.id)
     await notesCard(page).getByRole('link', { name: 'View all in Notes' }).click()
     await expect(page).toHaveURL(new RegExp(`/notes\\?stock=${adbe.id}`))
     await expect(resultLine(page)).toContainText('of 12 notes match')
-    await openNtStock(page, user, adbe.id)
-    await noteRow(page, 'Valuation notes').click()
-    await sheetOf(page).getByRole('link', { name: 'Open in Notes' }).click()
+    await page.goto(`/notes/${notes['val']!.id}`)
     await expect(page).toHaveURL(new RegExp(`/notes/${notes['val']!.id}`))
     await expect(page.getByRole('heading', { level: 2, name: 'Valuation notes' })).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Notes', exact: true })).toHaveAttribute('aria-current', 'page')

@@ -142,8 +142,8 @@ test.describe('stock notes on the stock page', () => {
     await expect(notesCard(page).locator('[data-note-row]').first()).toBeVisible({ timeout: 15_000 })
   })
 
-  test('TC-E-2843: a note opens in a right sheet at 1280 px and a full-height bottom sheet at 360 px; Esc returns focus to the row', async ({ page }) => {
-    const { user, adbe, notes } = await seedNtA()
+  test('TC-E-2843: a note opens in a centred dialog at 1280 px and a full-screen one at 360 px; Esc returns focus to the row', async ({ page }) => {
+    const { user, adbe } = await seedNtA()
     for (const [width, height] of [[1280, 900], [360, 740]] as const) {
       await page.setViewportSize({ width, height })
       await openNtStock(page, user, adbe.id)
@@ -151,16 +151,12 @@ test.describe('stock notes on the stock page', () => {
       const sheet = sheetOf(page)
       await expect(sheet.getByRole('heading', { level: 2, name: 'Valuation notes' })).toBeVisible()
       const box = (await sheet.boundingBox())!
-      if (width === 1280) expect(box.x + box.width).toBeGreaterThan(width - 4)
+      if (width === 1280) expect(box.width).toBeLessThan(width / 2 + 100)
       else expect(box.height).toBeGreaterThan(height - 8)
       await page.keyboard.press('Escape')
       await expect(sheet).toBeHidden()
       await expect(noteRow(page, 'Valuation notes')).toBeFocused()
     }
-    await noteRow(page, 'Valuation notes').click()
-    await sheetOf(page).getByRole('link', { name: 'Open in Notes' }).click()
-    await expect(page).toHaveURL(new RegExp(`/notes/${notes['val']!.id}`))
-    await expect(page.getByRole('heading', { name: 'Valuation notes' })).toBeVisible()
   })
 
   test('TC-E-2844: a 120-character title saves, 130 pasted stops at 120, an empty title shows the problem, a title-only note reads "No text"', async ({ page }) => {

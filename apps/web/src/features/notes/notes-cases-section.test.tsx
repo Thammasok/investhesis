@@ -130,7 +130,7 @@ describe('Notes section (cases)', () => {
     expect(screen.queryByText(/Something went wrong/i)).not.toBeInTheDocument()
   }, 30_000)
 
-  it('TC-C-2845: Notes sits after Relations at 1280 and 768, one heading, and stays mounted on another tab', async () => {
+  it('TC-C-2845: Notes sits below Thesis, after Relations, at 1280 and 768, one heading, and stays mounted on another tab', async () => {
     for (const width of [1280, 768]) {
       vi.stubGlobal('matchMedia', mediaAt(width))
       const { unmount } = renderApp(path, noteServer([pinned]).api)
@@ -139,7 +139,8 @@ describe('Notes section (cases)', () => {
       const at = (name: string) => order.indexOf(name)
       expect(order.filter((n) => n === 'Notes')).toHaveLength(1)
       expect(at('Relations')).toBeLessThan(at('Notes'))
-      if (width === 768) expect(at('Notes')).toBeLessThan(at('Lists'))
+      expect(at('Thesis')).toBeLessThan(at('Notes'))
+      if (width === 768) expect(at('Lists')).toBeLessThan(at('Notes'))
       unmount()
     }
     renderApp(`${path}?tab=transactions`, noteServer([pinned]).api)
@@ -158,7 +159,8 @@ describe('Note sheet (cases)', () => {
     expect(dialog).toHaveTextContent('ADBE')
     expect(dialog).toHaveTextContent('Created 4 Dec 2026')
     expect(dialog).toHaveTextContent('Edited 8 Dec 2026')
-    for (const name of ['Edit', 'Unpin', 'Open in Notes', /More actions/]) expect(within(dialog).getByRole(name === 'Open in Notes' ? 'link' : 'button', { name })).toBeInTheDocument()
+    for (const name of ['Edit', 'Unpin', /More actions/]) expect(within(dialog).getByRole('button', { name })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('link', { name: 'Open in Notes' })).not.toBeInTheDocument()
     expect(dialog).toContainElement(document.activeElement as HTMLElement)
     expect(api.callsTo('GET /notes/n1')).toHaveLength(1)
     expect(load).not.toHaveBeenCalled()
@@ -187,15 +189,11 @@ describe('Note sheet (cases)', () => {
     await waitFor(() => expect(gone.api.callsTo(`GET ${base}`).length).toBeGreaterThanOrEqual(2))
   }, 30_000)
 
-  it('TC-C-2848: Open in Notes is a client link to /notes/<id>, and View all carries the stock', async () => {
+  it('TC-C-2848: View all carries the stock to /notes', async () => {
     const user = userEvent.setup()
-    const { router } = renderApp(path, noteServer([pinned]).api)
+    renderApp(path, noteServer([pinned]).api)
     expect(within(await waitSection()).getByRole('link', { name: 'View all in Notes' })).toHaveAttribute('href', `/notes?stock=${stock.id}`)
-    const dialog = await openRow(user, /Q3 earnings call/)
-    const link = await within(dialog).findByRole('link', { name: 'Open in Notes' })
-    expect(link).toHaveAttribute('href', '/notes/n1')
-    await user.click(link)
-    await waitFor(() => expect(router.state.location.pathname).toBe('/notes/n1'))
+    await openRow(user, /Q3 earnings call/)
   })
 
   it('TC-C-2849: Esc, the X and the overlay close the sheet and focus returns to the row', async () => {

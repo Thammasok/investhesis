@@ -1,5 +1,5 @@
 import type { Note } from '@investhesis/domain'
-import { ArrowRightIcon, EllipsisIcon, PencilIcon, PinIcon, PinOffIcon, Trash2Icon } from 'lucide-react'
+import { EllipsisIcon, PencilIcon, PinIcon, PinOffIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useFetcher } from 'react-router'
@@ -171,27 +171,9 @@ function SheetInner({ target, stock, reads, guard, onClose, onSaved, onPinned, o
         <DialogDescription className="sr-only">{stock.ticker}</DialogDescription>
       </DialogHeader>
     ) : (
-      <DialogHeader className="gap-1 px-4 pt-4 pe-12">
-        <p className="text-sm text-muted-foreground">
-          <Link to={`/stocks/${stock.id}`} className="hover:underline">
-            {stock.ticker} · {stock.name}
-          </Link>
-        </p>
-        <DialogTitle ref={titleRef} tabIndex={-1} className="text-xl font-semibold break-words outline-none">
-          {note?.title ?? target.title}
-        </DialogTitle>
-        <DialogDescription asChild>
-          {note ? (
-            <p className="text-xs text-muted-foreground">
-              {t('sheet.created', { date: noteDay(note.createdAt) })}
-              {isEdited(note) ? ` · ${t('sheet.edited', { date: noteDay(note.updatedAt) })}` : ''}
-            </p>
-          ) : (
-            <span className="sr-only">{t('sheet.loadingBody')}</span>
-          )}
-        </DialogDescription>
+      <DialogHeader className="gap-1 px-4 pt-4">
         {note && !editing ? (
-          <div className="flex flex-wrap items-center gap-2 pt-2">
+          <div className="-mt-2 flex h-7 items-center justify-end gap-1 pe-9">
             <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
               <PencilIcon aria-hidden="true" />
               {t('sheet.edit')}
@@ -199,12 +181,6 @@ function SheetInner({ target, stock, reads, guard, onClose, onSaved, onPinned, o
             <Button type="button" variant="outline" size="sm" aria-pressed={note.pinned} aria-disabled={pinFetcher.state !== 'idle'} onClick={togglePin}>
               {note.pinned ? <PinOffIcon aria-hidden="true" /> : <PinIcon aria-hidden="true" />}
               {note.pinned ? t('sheet.unpin') : t('sheet.pin')}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" asChild>
-              <Link to={`/notes/${note.id}`}>
-                {t('sheet.openInNotes')}
-                <ArrowRightIcon aria-hidden="true" />
-              </Link>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -234,6 +210,24 @@ function SheetInner({ target, stock, reads, guard, onClose, onSaved, onPinned, o
             </DropdownMenu>
           </div>
         ) : null}
+        <p className="text-sm text-muted-foreground">
+          <Link to={`/stocks/${stock.id}`} className="hover:underline">
+            {stock.ticker} · {stock.name}
+          </Link>
+        </p>
+        <DialogTitle ref={titleRef} tabIndex={-1} className="text-xl font-semibold break-words outline-none">
+          {note?.title ?? target.title}
+        </DialogTitle>
+        <DialogDescription asChild>
+          {note ? (
+            <p className="text-xs text-muted-foreground">
+              {t('sheet.created', { date: noteDay(note.createdAt) })}
+              {isEdited(note) ? ` · ${t('sheet.edited', { date: noteDay(note.updatedAt) })}` : ''}
+            </p>
+          ) : (
+            <span className="sr-only">{t('sheet.loadingBody')}</span>
+          )}
+        </DialogDescription>
       </DialogHeader>
     )
 

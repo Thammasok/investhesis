@@ -54,7 +54,6 @@ export default {
     "edit": "Edit",
     "pin": "Pin",
     "unpin": "Unpin",
-    "openInNotes": "Open in Notes",
     "more": "More actions for {{title}}",
     "delete": "Delete note",
     "loadingBody": "Loading the note",

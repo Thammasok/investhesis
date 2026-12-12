@@ -126,11 +126,11 @@ export function Component() {
                 <ClassificationCard stock={stock} />
                 <StockChainsCard stock={stock} />
                 <RelationsPanel stock={stock} relations={relations} reads={relationReads} onCount={setRelationCount} />
-                <NotesPanel stock={stock} notes={notes} reads={noteReads} onCount={setNoteCount} />
               </div>
               <div className="flex flex-col gap-6">
                 <StockListsCard stock={stock} lists={lists} />
                 <ThesisPanel stock={stock} theses={theses} onCount={setThesisCount} />
+                <NotesPanel stock={stock} notes={notes} reads={noteReads} onCount={setNoteCount} />
               </div>
             </div>
           </TabsContent>

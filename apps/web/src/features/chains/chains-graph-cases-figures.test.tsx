@@ -59,7 +59,7 @@ describe('chain list', () => {
     expect(current).toHaveLength(1)
     expect(current[0]!.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     for (const cls of ['border-foreground', 'bg-accent']) expect(current[0]!.className).toContain(cls)
-    expect(current[0]!.querySelector('span span:nth-child(2)')!.className).toContain('text-foreground')
+    expect(current[0]!.querySelector('span span:nth-child(2)')!.className).toContain('text-accent-foreground')
     const other = linkIn(/^Oil & Gas/)
     expect(other.querySelector('svg')).toBeNull()
     expect(other.className).not.toContain('border-foreground')

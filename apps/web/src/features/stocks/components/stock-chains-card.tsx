@@ -34,10 +34,10 @@ export function StockChainsCard({ stock, className }: { stock: Stock; className?
               <li key={chain.chainId}>
                 <Link
                   to={`/chains?view=graph&chain=${encodeURIComponent(chain.chainId)}`}
-                  className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="group flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <span className="min-w-0 font-medium break-words">{chain.name}</span>
-                  <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
+                  <span className="flex shrink-0 items-center gap-2 text-muted-foreground group-hover:text-accent-foreground">
                     {chain.position ? labels.lensValue('valueChainPosition', chain.position) : t('lenses:noPosition')}
                     <ArrowRightIcon aria-hidden="true" className="size-4" />
                   </span>
