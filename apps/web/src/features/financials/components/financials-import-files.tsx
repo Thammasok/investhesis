@@ -12,6 +12,7 @@ import type { ApiClient } from '@/lib/api-client'
 import { saveFile } from '@/lib/save-file'
 import { guessStatement, IMPORT_SCALES, isCsv, statementOfJson, type CsvChoice, type ImportOptions, type ImportScale } from '../financials-import-model'
 import type { FinancialCurrency, Frequency, Statement } from '../types'
+import { FinancialsDropZone } from './financials-drop-zone'
 
 /** The text of a file; `Blob.text` is missing in some runtimes, so fall back to a reader. */
 function readText(file: File): Promise<string> {
@@ -151,27 +152,7 @@ export function FinancialsImportFiles({ api, files, refused, options, onPick, on
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="fin-import-files" className="font-medium">
-          {t('import.files.label')}
-        </Label>
-        <input
-          ref={inputRef}
-          id="fin-import-files"
-          type="file"
-          multiple
-          accept=".json,.csv,application/json,text/csv"
-          aria-describedby="fin-import-hint"
-          className="block w-full text-sm file:me-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm"
-          onChange={(event) => {
-            const picked = [...(event.target.files ?? [])]
-            // Reset so choosing the same file again fires another change.
-            event.target.value = ''
-            if (picked.length > 0) onPick(picked)
-          }}
-        />
-        <p id="fin-import-hint" className="text-xs text-muted-foreground">
-          {t('import.files.hint')}
-        </p>
+        <FinancialsDropZone inputRef={inputRef} onPick={onPick} />
         <p role="status" className="text-sm font-medium">
           {refused ? t('import.files.max') : ''}
         </p>
@@ -180,7 +161,7 @@ export function FinancialsImportFiles({ api, files, refused, options, onPick, on
             {files.map((file, index) => {
               const statement = isCsv(file) ? null : statements.get(file)
               return (
-                <li key={`${index}-${file.name}`} className="flex items-center gap-2 text-sm">
+                <li key={`${index}-${file.name}`} className="flex items-center gap-2 rounded-md border p-2 text-sm">
                   <FileTextIcon className="size-4 shrink-0" aria-hidden="true" />
                   <span className="break-all">{file.name}</span>
                   {statement ? <span className="text-muted-foreground">{lt(`statements.${statement}`)}</span> : null}

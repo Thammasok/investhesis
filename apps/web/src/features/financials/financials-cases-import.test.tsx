@@ -122,7 +122,7 @@ describe('Financials import dialog (TC-C-2680..2683)', () => {
     expect(screen.queryByText(/this field is not known/)).not.toBeInTheDocument()
   })
 
-  it('TC-C-2683 Import re-sends the same File objects after the text fields; success closes, toasts and reports the first statement', async () => {
+  it('TC-C-2683 Import re-sends the same File objects after the text fields; success shows the Done step and reports the first statement', async () => {
     const user = userEvent.setup()
     const files = three()
     const stub = new StubApi({ [PREVIEW]: previewOf(THREE), [IMPORT]: TOTALS })
@@ -135,7 +135,7 @@ describe('Financials import dialog (TC-C-2680..2683)', () => {
     expect(previewForm!.map(([k]) => k)).toEqual(['scale', 'currency', 'file', 'file', 'file'])
     importForm!.slice(2).forEach(([, f], i) => expect(f).toBe(files[i]))
     expect(importForm!.slice(0, 2)).toEqual(previewForm!.slice(0, 2))
-    // The toast, the re-read and the focus are the import button's job (TC-U-2643 and TC-E-2662).
+    // The re-read and the focus are the import button's job (TC-U-2643 and TC-E-2662).
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 

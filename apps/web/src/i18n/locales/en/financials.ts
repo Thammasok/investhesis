@@ -42,6 +42,7 @@ export default {
     "description": "Choose up to 3 statement files, check them, then import.",
     "files": {
       "label": "Files",
+      "drop": "Drop JSON or CSV files here, or",
       "choose": "Choose files",
       "hint": "Up to 3 Yahoo statement files (JSON) or CSV files, 1 MB each.",
       "max": "Choose up to 3 files",

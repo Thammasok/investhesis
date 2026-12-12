@@ -1,9 +1,11 @@
-import { Loader2Icon, TriangleAlertIcon } from 'lucide-react'
+import { CircleCheckIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { StepIndicator, type WizardStep } from '@/features/imports/components/step-indicator'
+import { loose } from '@/i18n/loose-t'
 import { useProblemText } from '@/i18n/messages'
 import { ApiError, type ApiClient } from '@/lib/api-client'
 import { addFiles, firstStatement, importForm, isCsv, reviewErrors, type ImportOptions, type ImportPreview, type ImportTotals } from '../financials-import-model'
@@ -11,7 +13,10 @@ import type { FinancialCurrency, Statement } from '../types'
 import { FinancialsImportFiles } from './financials-import-files'
 import { FinancialsImportReview } from './financials-import-review'
 
-type Step = 'files' | 'review'
+type Step = 'files' | 'review' | 'done'
+
+/** The indicator is the stock import's, so its step names are too. */
+const INDICATOR: Record<Step, WizardStep> = { files: 'file', review: 'review', done: 'done' }
 type Busy = 'previewing' | 'importing' | null
 
 export type ImportedResult = { totals: ImportTotals; statement: Statement | null }
@@ -36,9 +41,10 @@ function useCallProblem(files: readonly File[]) {
   }
 }
 
-/** Steps files -> review. The chosen `File`s stay in state and both calls send those same objects. */
+/** Steps files -> review -> done. The chosen `File`s stay in state and both calls send those same objects. */
 function ImportBody({ api, stock, onClose, onImported }: BodyProps) {
-  const { t } = useTranslation(['financials', 'common'])
+  const { t } = useTranslation(['financials', 'common', 'imports'])
+  const lt = loose(t)
   const [step, setStep] = useState<Step>('files')
   const [files, setFiles] = useState<File[]>([])
   const [refused, setRefused] = useState(false)
@@ -46,15 +52,18 @@ function ImportBody({ api, stock, onClose, onImported }: BodyProps) {
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [failure, setFailure] = useState<unknown>(null)
   const [busy, setBusy] = useState<Busy>(null)
+  const [result, setResult] = useState<ImportTotals | null>(null)
   const sending = useRef(false)
   const filesRef = useRef<HTMLInputElement>(null)
   const summaryRef = useRef<HTMLParagraphElement>(null)
+  const doneRef = useRef<HTMLDivElement>(null)
   const callProblem = useCallProblem(files)
   const base = `/stocks/${encodeURIComponent(stock.id)}/financials/import`
 
-  // Focus follows the step: Files at first and after Back, the summary after Preview.
+  // Focus follows the step: Files at first and after Back, the summary after Preview, the result after Import.
   useEffect(() => {
     if (step === 'review') summaryRef.current?.focus()
+    else if (step === 'done') doneRef.current?.focus()
     else filesRef.current?.focus()
   }, [step])
 
@@ -103,6 +112,8 @@ function ImportBody({ api, stock, onClose, onImported }: BodyProps) {
     setFailure(null)
     try {
       const totals = await api.post<ImportTotals>(base, { body: importForm(files, options) })
+      setResult(totals)
+      setStep('done')
       onImported({ totals, statement: firstStatement(preview) })
     } catch (error) {
       setFailure(error)
@@ -112,6 +123,16 @@ function ImportBody({ api, stock, onClose, onImported }: BodyProps) {
     }
   }
 
+  function another() {
+    setFiles([])
+    setPreview(null)
+    setResult(null)
+    setFailure(null)
+    setRefused(false)
+    setOptions({ scale: '1000', currency: stock.currency, csv: {} })
+    setStep('files')
+  }
+
   const blocked = errors.length > 0
   const spinner = <Loader2Icon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
   return (
@@ -119,10 +140,31 @@ function ImportBody({ api, stock, onClose, onImported }: BodyProps) {
       <div aria-live="polite" className="sr-only">
         {busy === 'previewing' ? t('financials:import.actions.checking') : busy === 'importing' ? t('financials:import.actions.importing') : ''}
       </div>
+      <StepIndicator current={INDICATOR[step]} />
       {step === 'files' ? (
         <FinancialsImportFiles api={api} files={files} refused={refused} options={options} onPick={pick} onRemove={remove} onOptions={setOptions} inputRef={filesRef} />
-      ) : preview ? (
+      ) : step === 'review' && preview ? (
         <FinancialsImportReview preview={preview} stock={stock.ticker} summaryRef={summaryRef} />
+      ) : step === 'done' && result ? (
+        <div className="space-y-4">
+          <Alert ref={doneRef} role="status" tabIndex={-1} className="outline-none">
+            <CircleCheckIcon aria-hidden="true" />
+            <AlertTitle>
+              {lt('import.toast.done', {
+                periods: lt('import.toast.periods', { count: result.periodsAdded, n: result.periodsAdded.toLocaleString('en-US') }),
+                values: lt('import.toast.values', { count: result.valuesAdded, n: result.valuesAdded.toLocaleString('en-US') }),
+              })}
+            </AlertTitle>
+          </Alert>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" className="w-full sm:w-auto" onClick={onClose}>
+              {t('imports:headings.done')}
+            </Button>
+            <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={another}>
+              {t('imports:summary.another')}
+            </Button>
+          </div>
+        </div>
       ) : null}
       {failure ? (
         <Alert variant="destructive">
@@ -130,6 +172,7 @@ function ImportBody({ api, stock, onClose, onImported }: BodyProps) {
           <AlertDescription>{callProblem(failure)}</AlertDescription>
         </Alert>
       ) : null}
+      {step === 'done' ? null : (
       <DialogFooter>
         {step === 'review' ? (
           <Button
@@ -165,6 +208,7 @@ function ImportBody({ api, stock, onClose, onImported }: BodyProps) {
           </>
         )}
       </DialogFooter>
+      )}
       {step === 'review' && blocked ? <p className="text-end text-xs text-muted-foreground">{t('financials:import.actions.fixErrors')}</p> : null}
     </>
   )
@@ -211,7 +255,6 @@ export function FinancialsImportDialog({ api, stock, open, onOpenChange, onImpor
           onImported={(result) => {
             imported.current = true
             onImported(result)
-            onOpenChange(false)
           }}
         />
       </DialogContent>

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -161,7 +161,7 @@ describe('Financials import dialog', () => {
     expect(screen.getByText(/this field is not known and was skipped \(at annual\.extra\)/)).toBeInTheDocument()
   })
 
-  it('TC-U-2643: after a successful import a toast, a re-read, fin=balance and focus on the heading', async () => {
+  it('TC-U-2643: after a successful import the Done step, a re-read, fin=balance and, on Done, focus on the heading', async () => {
     const user = userEvent.setup()
     const stub = new StubApi({
       [PREVIEW]: previewOf([report('ADBE_balance_sheet.json', 'balance'), report('ADBE_income_statement.json', 'income')]),
@@ -186,8 +186,13 @@ describe('Financials import dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Preview' }))
     const dialog = screen.getByRole('dialog')
     await user.click(await within(dialog).findByRole('button', { name: 'Import' }))
+    // The dialog stays open on its Done step (no toast); the re-read and the statement switch happen behind it.
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('Imported 9 periods · 890 values')
+    expect(toast.success).not.toHaveBeenCalled()
+    // The re-read remounts the section (and its dialog), so nothing is re-read until Done.
+    expect(loads).toBe(1)
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(toast.success).toHaveBeenCalledWith('Imported 9 periods · 890 values')
     await waitFor(() => expect(router.state.location.search).toBe('?tab=financials&fin=balance'))
     await waitFor(() => expect(loads).toBeGreaterThan(1))
     await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Financials' })).toHaveFocus())
@@ -232,5 +237,28 @@ describe('Financials import dialog', () => {
     await user.upload(screen.getByLabelText('ไฟล์'), [jsonFile('ADBE_cash_flow.json')])
     await user.click(screen.getByRole('button', { name: 'ดูตัวอย่าง' }))
     expect(await screen.findByText('ADBE_cash_flow.json: ไฟล์นี้เป็นของ MSFT ไม่ใช่ ADBE')).toBeInTheDocument()
+  })
+  it('TC-U-2644: the dialog follows the stock import: three steps, a drop zone that takes dropped files, and a Done step that starts over', async () => {
+    const user = userEvent.setup()
+    const stub = new StubApi({ [PREVIEW]: previewOf([report('ADBE_income_statement.json', 'income')]), [IMPORT]: { periodsAdded: 4, valuesAdded: 100, valuesChanged: 0, itemsAdded: 10 } })
+    const { onImported } = renderDialog(stub)
+    const steps = await screen.findByRole('list', { name: 'Import steps' })
+    expect(within(steps).getByText('File').closest('li')).toHaveAttribute('aria-current', 'step')
+    // A drop onto the zone adds the files like the picker does; a drop of text does nothing.
+    const zone = screen.getByLabelText('Files').closest('label')!
+    fireEvent.drop(zone, { dataTransfer: { files: [] } })
+    expect(screen.queryByRole('list', { name: 'Chosen files' })).not.toBeInTheDocument()
+    fireEvent.drop(zone, { dataTransfer: { files: [jsonFile('ADBE_income_statement.json')] } })
+    expect(await within(screen.getByRole('list', { name: 'Chosen files' })).findByText('ADBE_income_statement.json')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Preview' }))
+    await within(screen.getByRole('dialog')).findByRole('button', { name: 'Import' })
+    expect(within(steps).getByText('Review').closest('li')).toHaveAttribute('aria-current', 'step')
+    await user.click(importButton())
+    expect(await screen.findByRole('status')).toHaveTextContent('Imported 4 periods · 100 values')
+    expect(onImported).toHaveBeenCalledTimes(1)
+    expect(within(steps).getByText('Done').closest('li')).toHaveAttribute('aria-current', 'step')
+    await user.click(screen.getByRole('button', { name: 'Import another' }))
+    expect(within(steps).getByText('File').closest('li')).toHaveAttribute('aria-current', 'step')
+    expect(screen.queryByRole('list', { name: 'Chosen files' })).not.toBeInTheDocument()
   })
 })

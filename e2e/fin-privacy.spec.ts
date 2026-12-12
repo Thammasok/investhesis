@@ -71,6 +71,7 @@ test.describe('financials privacy and ownership', () => {
     await dialog.locator('#fin-import-files').setInputFiles([{ name: `${FIN_SENTINELS.file}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) }])
     await dialog.getByRole('button', { name: 'Preview' }).click()
     await dialog.getByRole('button', { name: 'Import' }).click()
+    await dialog.getByRole('button', { name: 'Done' }).click()
     await expect(dialog).toBeHidden()
     await expect(finPanel(page).getByText(FIN_SENTINELS.label).first()).toBeVisible()
     await finPanel(page).getByRole('button', { name: 'Add period' }).first().click()

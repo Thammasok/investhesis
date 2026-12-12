@@ -40,6 +40,10 @@ Generated from real runs: `pnpm test:report:unit`, a Playwright run of the whole
 
 A root JSON array is a 200 with a file error (not 422); `ADBE.BK` is accepted for a US stock (`.BK` is dropped for every market); templates default to income without `statement`; the item limit code is `financial_item_limit`; the multipart field limit is 20; OpenAPI shows no multipart body; menu names include frequency and statement; a CSV needs `label` or `key` as its first header; imported file values are stored as `manual`; the stock CSV has 27 columns (domain `EXPORT_COLUMNS`); repository upsert overwrites, the manual-wins guard is the domain `mergeValues`.
 
+## Import UI changed to follow the stock import (owner request, 2026-12-12)
+
+The import dialog now looks and flows like the stock import: the `File - Review - Done` step indicator (the `imports` catalogue's own strings), a dashed drop zone that takes dropped or picked files (up to 3), files as bordered rows, and a **Done** step with the counts and **Import another** instead of closing at once with a toast. The re-read, the `fin=` switch and the focus on the card heading now happen when the dialog closes (the section remounts on a re-read, which would close an open dialog). TC-U-2643, TC-C-2683, TC-E-2662, 2664..2666 and the privacy import step were updated for the Done step; TC-U-2644 covers the indicator, the drop and Import another. One catalogue key was added (`import.files.drop`). F-FIN-11 (focus after the import, `test.fail` in the browser) is unchanged.
+
 ## Results per id
 
 | TC | tests | result | files |
