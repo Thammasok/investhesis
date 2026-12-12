@@ -323,7 +323,7 @@ unit:
   and stock CSV export unchanged.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: doing
+- status: test
 - size: S
 ```
 
@@ -387,7 +387,7 @@ unit:
   form and editor".
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: doing
+- status: test
 - size: M
 ```
 
