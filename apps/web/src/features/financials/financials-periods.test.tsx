@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import type { FinancialsRead } from './types'
 import { adbeFinancials } from '@/test/financials-fixtures'
+import { pickPeriodDate } from './cases-helpers'
 import { renderApp } from '@/test/render-app'
 import { makeStock } from '@/test/stock-fixtures'
 import { StubApi } from '@/test/stub-api'
@@ -96,14 +97,12 @@ describe('Financials period dialogs', () => {
     const stub = await open()
     await user.click(within(panel()).getByRole('button', { name: 'Add period' }))
     const dialog = await screen.findByRole('dialog', { name: 'Add period' })
-    await user.type(within(dialog).getByLabelText('Period end date'), '2025-11-30')
+    await pickPeriodDate(user, dialog, '2025-11-30')
     await user.type(within(dialog).getByLabelText('Total Revenue'), '123.5')
     await user.click(within(dialog).getByRole('button', { name: 'Add period' }))
     expect(await within(dialog).findByText('2025-11-30 is already there. Edit it instead.')).toBeInTheDocument()
     expect(stub.callsTo(`POST ${PERIODS}`)).toHaveLength(0)
-    const date = within(dialog).getByLabelText('Period end date')
-    await user.clear(date)
-    await user.type(date, '2026-01-31')
+    await pickPeriodDate(user, dialog, '2026-01-31')
     await user.click(within(dialog).getByRole('button', { name: 'Add period' }))
     await waitFor(() => expect(stub.callsTo(`POST ${PERIODS}`)).toHaveLength(1))
     expect(stub.callsTo(`POST ${PERIODS}`)[0]?.body).toEqual({ statement: 'income', frequency: 'annual', ttm: false, periodEnd: '2026-01-31', currency: 'USD', values: { totalRevenue: '123.5' } })

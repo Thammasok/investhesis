@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent
 import { useTranslation } from 'react-i18next'
 import { Link, useFetcher } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { DatePicker } from '@/components/date-picker'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
@@ -114,7 +115,7 @@ function PeriodForm({
   const lt = loose(t)
   const fetcher = useFetcher<PeriodActionResult>()
   const formRef = useRef<HTMLFormElement>(null)
-  const periodRef = useRef<HTMLInputElement>(null)
+  const periodRef = useRef<HTMLButtonElement>(null)
   const labelRef = useRef<HTMLInputElement>(null)
   const sending = useRef(false)
   const handled = useRef<unknown>(null)
@@ -346,18 +347,20 @@ function PeriodForm({
                     </Field>
                   </RadioGroup>
                 )}
-                <Input
-                  ref={periodRef}
-                  type="date"
-                  aria-label={t('dialog.date')}
-                  max={today}
-                  value={form.periodEnd}
-                  disabled={pending || ttm}
-                  onChange={(event) => setField('periodEnd', event.target.value)}
-                  className="w-40 tabular-nums"
-                  aria-invalid={errors.period ? true : undefined}
-                  aria-describedby={errors.period ? 'fin-period-error' : undefined}
-                />
+                <div className="w-52">
+                  <DatePicker
+                    id="fin-period-date"
+                    triggerRef={periodRef}
+                    aria-label={t('dialog.date')}
+                    captionLayout="dropdown"
+                    max={today}
+                    value={form.periodEnd}
+                    disabled={pending || ttm}
+                    onChange={(value) => setField('periodEnd', value)}
+                    aria-invalid={errors.period ? true : undefined}
+                    aria-describedby={errors.period ? 'fin-period-error' : undefined}
+                  />
+                </div>
               </>
             )}
           </div>

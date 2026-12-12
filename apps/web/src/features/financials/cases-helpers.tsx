@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { adbeFinancials, emptyFinancials } from '@/test/financials-fixtures'
 import { renderApp } from '@/test/render-app'
 import { makeStock } from '@/test/stock-fixtures'
@@ -20,6 +21,15 @@ export const apiOf = (financials: FinancialsRead = adbeFinancials(), routes: Rec
     'GET /stocks': { items: [stock] },
     ...routes,
   })
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** Picks a `YYYY-MM-DD` day in the period dialog's Date Picker: opens it, chooses the year and month in the caption selects, presses the day. */
+export async function pickPeriodDate(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, text: string) {
+  const [year, month, day] = text.split('-').map(Number) as [number, number, number]
+  await user.click(within(dialog).getByRole('button', { name: 'Period end date' }))
+  await user.selectOptions(await screen.findByLabelText('Choose the Year'), String(year))
+  await user.selectOptions(screen.getByLabelText('Choose the Month'), String(month - 1))
+  await user.click(screen.getByRole('button', { name: new RegExp(`${MONTH_NAMES[month - 1]} ${day}(st|nd|rd|th), ${year}$`) }))
+}
 export const bare = () => apiOf(emptyFinancials())
 
 export const tab = (name: string) => screen.getByRole('tab', { name })

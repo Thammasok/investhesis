@@ -88,6 +88,18 @@ export const periodHeaders = (page: Page): Promise<string[]> => finPanel(page).g
 export const rowOf = (page: Page, label: string): Locator => finPanel(page).getByRole('row').filter({ has: page.getByText(label, { exact: true }) }).first()
 /** The cell texts of a row (label first). */
 export const cellsOf = (row: Locator): Promise<string[]> => row.getByRole('cell').allInnerTexts().then((t) => t.map((x) => x.trim()))
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** Picks a `YYYY-MM-DD` day in the period dialog's Date Picker: opens it, chooses the year and month in the caption selects, presses the day. */
+export async function pickPeriodDate(dialog: Locator, date: string) {
+  const page = dialog.page()
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
+  await dialog.getByRole('button', { name: 'Period end date' }).click()
+  await page.getByLabel('Choose the Year').selectOption(String(year))
+  await page.getByLabel('Choose the Month').selectOption(String(month - 1))
+  await page.getByRole('button', { name: new RegExp(`${MONTHS[month - 1]} ${day}(st|nd|rd|th), ${year}$`) }).click()
+  await page.getByRole('grid').waitFor({ state: 'detached' })
+}
+
 export const statementBtn = (page: Page, name: 'Income statement' | 'Balance sheet' | 'Cash flow') => finPanel(page).getByRole('button', { name, exact: true })
 export const freqBtn = (page: Page, name: 'Annual' | 'Quarterly') => finPanel(page).getByRole('button', { name, exact: true })
 export const periodMenu = (page: Page, name: string) => finPanel(page).getByRole('button', { name: `Actions for ${name}`, exact: true })

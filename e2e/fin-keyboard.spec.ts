@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { finPanel, finTab, openFin, periodMenu, seedFinA } from './lib/fin.ts'
+import { finPanel, finTab, openFin, periodMenu, pickPeriodDate, seedFinA } from './lib/fin.ts'
 import { openSt, panelOf, tabOf, tabParam } from './lib/st.ts'
 
 test.use({ locale: 'en-US' })
@@ -41,7 +41,7 @@ test.describe('financials keyboard', () => {
     await expect(dialog).toBeHidden()
     await expect(add).toBeFocused()
     await page.keyboard.press('Enter')
-    await dialog.getByLabel('Period end date').fill('2009-11-30')
+    await pickPeriodDate(dialog, '2009-11-30')
     await dialog.getByLabel('Total Revenue', { exact: true }).fill('7')
     await page.keyboard.press('Control+Enter')
     await expect(dialog).toBeHidden()
@@ -125,7 +125,7 @@ test.describe('financials keyboard', () => {
     })
     await finPanel(page).getByRole('button', { name: 'Add period' }).first().click()
     const dialog = page.getByRole('dialog', { name: 'Add period' })
-    await dialog.getByLabel('Period end date').fill('2008-11-30')
+    await pickPeriodDate(dialog, '2008-11-30')
     await dialog.getByRole('button', { name: 'Add period' }).click()
     await expect(dialog.getByRole('button', { name: 'Add period' })).toHaveAttribute('aria-disabled', 'true')
     const spinner = dialog.locator('svg.animate-spin')

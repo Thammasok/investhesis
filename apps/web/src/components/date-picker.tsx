@@ -28,12 +28,15 @@ type Props = {
   max?: string
   disabled?: boolean
   triggerRef?: Ref<HTMLButtonElement>
+  /** `dropdown` adds month and year selects up to `max`, for days that can be far back (the default is a label with arrows). */
+  captionLayout?: 'label' | 'dropdown'
+  'aria-label'?: string
   'aria-invalid'?: boolean
   'aria-describedby'?: string
 }
 
 /** shadcn's Date Picker: a button that opens a Calendar in a Popover. The value stays the `YYYY-MM-DD` text. */
-export function DatePicker({ id, value, onChange, max, disabled, triggerRef, ...aria }: Props) {
+export function DatePicker({ id, value, onChange, max, disabled, triggerRef, captionLayout = 'label', ...aria }: Props) {
   const { i18n } = useTranslation()
   const lng = isLanguage(i18n.language) ? i18n.language : 'en'
   const [open, setOpen] = useState(false)
@@ -62,6 +65,8 @@ export function DatePicker({ id, value, onChange, max, disabled, triggerRef, ...
           required
           selected={selected}
           defaultMonth={selected ?? latest}
+          captionLayout={captionLayout}
+          {...(captionLayout === 'dropdown' && latest ? { endMonth: latest } : {})}
           disabled={latest ? { after: latest } : undefined}
           locale={lng === 'th' ? th : enUS}
           onSelect={(day) => {

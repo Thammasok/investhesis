@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { finPanel, openFin, periodMenu, rowOf, seedFinA, seedFinB } from './lib/fin.ts'
+import { finPanel, openFin, periodMenu, pickPeriodDate, rowOf, seedFinA, seedFinB } from './lib/fin.ts'
 import { tabOf } from './lib/st.ts'
 import { type apiAs } from './lib/sl.ts'
 
@@ -16,7 +16,7 @@ test.describe('financials periods', () => {
     await openFin(page, user, adbe.id)
     await finPanel(page).getByRole('button', { name: 'Add period' }).first().click()
     const add = dialog(page, 'Add period')
-    await add.getByLabel('Period end date').fill('2025-11-30')
+    await pickPeriodDate(add, '2025-11-30')
     await add.getByLabel('Label').fill('FY25')
     await add.getByLabel('Total Revenue', { exact: true }).fill('23769000000')
     await add.getByLabel('Gross Profit', { exact: true }).fill('21218000000')
@@ -26,7 +26,7 @@ test.describe('financials periods', () => {
     await expect(finPanel(page).getByText('89.3 %').first()).toBeVisible()
 
     await finPanel(page).getByRole('button', { name: 'Add period' }).first().click()
-    await add.getByLabel('Period end date').fill('2025-11-30')
+    await pickPeriodDate(add, '2025-11-30')
     await add.getByRole('button', { name: 'Add period' }).click()
     await expect(add.getByText('2025-11-30 is already there. Edit it instead.')).toBeVisible()
     await add.getByRole('radio', { name: 'TTM' }).click()
@@ -78,7 +78,7 @@ test.describe('financials periods', () => {
     await openFin(page, user, adbe.id)
     await finPanel(page).getByRole('button', { name: 'Add period' }).first().click()
     const add = dialog(page, 'Add period')
-    await add.getByLabel('Period end date').fill('2020-12-31')
+    await pickPeriodDate(add, '2020-12-31')
     await add.getByLabel('Total Revenue', { exact: true }).fill('1')
     await add.getByRole('button', { name: 'Add period' }).click()
     await expect(add.getByText('This statement has reached its limit of periods.')).toBeVisible()
@@ -140,7 +140,7 @@ test.describe('financials periods', () => {
       const open = async (p: typeof page) => {
         await finPanel(p).getByRole('button', { name: 'Add period' }).first().click()
         const d = dialog(p, 'Add period')
-        await d.getByLabel('Period end date').fill('2024-11-30')
+        await pickPeriodDate(d, '2024-11-30')
         await d.getByLabel('Total Revenue', { exact: true }).fill('5')
         return d
       }

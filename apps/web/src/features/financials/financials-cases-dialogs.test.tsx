@@ -10,7 +10,7 @@ import { adbeFinancials } from '@/test/financials-fixtures'
 import { renderApp } from '@/test/render-app'
 import { makeStock } from '@/test/stock-fixtures'
 import { StubApi } from '@/test/stub-api'
-import { apiOf, bare, FIN, menuOf, open, panel, PERIODS, serverApi, stock, tab } from './cases-helpers'
+import { apiOf, bare, FIN, menuOf, open, panel, PERIODS, pickPeriodDate, serverApi, stock, tab } from './cases-helpers'
 import { localToday } from './financials-form-model'
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
@@ -30,16 +30,8 @@ const editDialog = async (user: ReturnType<typeof userEvent.setup>, name = INCOM
   await user.click(await screen.findByRole('menuitem', { name: 'Edit period' }))
   return screen.findByRole('dialog', { name: 'Edit period' })
 }
-const tomorrow = () => {
-  const d = new Date(`${localToday()}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + 1)
-  return d.toISOString().slice(0, 10)
-}
-const setDate = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, value: string) => {
-  const date = within(dialog).getByLabelText('Period end date')
-  await user.clear(date)
-  await user.type(date, value)
-}
+const setDate = pickPeriodDate
+const dateButton = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: 'Period end date' })
 
 describe('Financials period dialogs (TC-C-2668..2675)', () => {
   it('TC-C-2668 the period menu opens by keyboard with Edit and Delete and returns focus to its trigger on close', async () => {
@@ -62,7 +54,11 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     const dialog = await addDialog(user)
     expect(within(dialog).getByRole('radio', { name: 'Balance sheet' })).toBeChecked()
     expect(within(dialog).getByRole('radio', { name: 'Quarterly' })).toBeChecked()
-    expect(within(dialog).getByLabelText('Period end date')).toHaveAttribute('max', localToday())
+    // The date is a Date Picker whose year list ends at the current year: a later day cannot be chosen.
+    await user.click(dateButton(dialog))
+    const years = within(await screen.findByLabelText('Choose the Year')).getAllByRole('option')
+    expect(years.at(-1)).toHaveValue(localToday().slice(0, 4))
+    await user.keyboard('{Escape}')
     expect(within(dialog).getByLabelText('Label')).toHaveAttribute('maxlength', '20')
     expect(within(dialog).getByRole('radio', { name: 'USD' })).toBeChecked()
     expect(within(dialog).getByText('Values in full units, not thousands')).toBeInTheDocument()
@@ -84,19 +80,16 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     expect(within(dialog).getByRole('radio', { name: 'THB' })).toBeChecked()
   })
 
-  it('TC-C-2670 end dates: tomorrow and before 1900 are refused; today and 1900-01-01 are sent; a taken date and a taken TTM are refused before any request', async () => {
+  it('TC-C-2670 end dates: none chosen is refused (tomorrow and before 1900 cannot be picked; the form rule is TC-U-2635); today is sent; a taken date and a taken TTM are refused before any request', async () => {
     const user = userEvent.setup()
     const { stub } = await open('?tab=financials', serverApi())
     const dialog = await addDialog(user)
     const save = () => user.click(within(dialog).getByRole('button', { name: 'Add period' }))
     const posts = () => stub.callsTo(`POST ${PERIODS}`).length
 
-    for (const bad of [tomorrow(), '1899-12-31']) {
-      await setDate(user, dialog, bad)
-      await save()
-      expect(within(dialog).getByLabelText('Period end date')).toHaveAttribute('aria-invalid', 'true')
-      expect(posts()).toBe(0)
-    }
+    await save()
+    expect(dateButton(dialog)).toHaveAttribute('aria-invalid', 'true')
+    expect(posts()).toBe(0)
     await setDate(user, dialog, '2025-11-30')
     await save()
     expect(await within(dialog).findByText('2025-11-30 is already there. Edit it instead.')).toBeInTheDocument()
