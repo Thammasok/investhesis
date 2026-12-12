@@ -4,7 +4,7 @@ import type { Config } from '../config/env.ts'
 
 // Thesis text and target prices are private too (thesis-log NFR-004).
 // Holdings are private (brief: shares and cost basis never leave the app), so keep them out of logs too.
-const SECRET_KEYS = ['description', 'password', 'token', 'accessToken', 'refreshToken', 'shares', 'price', 'fee', 'firstBuy', 'transaction', 'averageCost', 'usdThbRate', 'holding', 'note', 'invalidation', 'targetPrice', 'ceoName', 'role', 'tickerText', 'text', 'values', 'value', 'label', 'fiscalLabel', 'sourceNote']
+const SECRET_KEYS = ['description', 'password', 'token', 'accessToken', 'refreshToken', 'shares', 'price', 'fee', 'firstBuy', 'transaction', 'averageCost', 'usdThbRate', 'holding', 'note', 'invalidation', 'targetPrice', 'ceoName', 'role', 'tickerText', 'text', 'values', 'value', 'label', 'fiscalLabel', 'sourceNote', 'title', 'body', 'excerpt']
 
 export const REDACT_PATHS: readonly string[] = [
   'req.headers.authorization',
@@ -48,6 +48,9 @@ function serializeError(err: unknown) {
   return { type: 'DatabaseError', message: pg.message, code: pg.code, constraint: pg.constraint, table: pg.table }
 }
 
+/** A search text (`q`) is private (stock-notes NFR-003): its value never reaches a log line. */
+export const redactQuery = (url: string): string => url.replace(/([?&]q=)[^&#]*/g, '$1[redacted]')
+
 export function loggerOptions(config: Config): LoggerOptions {
   return {
     level: config.logLevel,
@@ -56,7 +59,7 @@ export function loggerOptions(config: Config): LoggerOptions {
       err: serializeError,
       req: (req: FastifyRequest) => ({
         method: req.method,
-        url: req.url,
+        url: redactQuery(req.url),
         host: req.host,
         remoteAddress: req.ip,
         headers: req.headers,
