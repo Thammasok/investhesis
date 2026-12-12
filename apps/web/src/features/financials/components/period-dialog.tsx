@@ -308,38 +308,21 @@ function PeriodForm({
           </>
         )}
 
-        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-          {editing ? null : (
-            <FieldSet className="min-w-0 flex-1">
-              <FieldLegend variant="label">{t('dialog.frequency')}</FieldLegend>
-              <RadioGroup value={form.frequency} onValueChange={(v) => setField('frequency', v as Frequency)} disabled={pending} className="flex flex-wrap gap-x-4 gap-y-2">
-                {FREQUENCIES.map((f) => (
-                  <Field key={f} orientation="horizontal" className="w-auto">
-                    <RadioGroupItem value={f} id={`fin-frequency-${f}`} />
-                    <FieldLabel htmlFor={`fin-frequency-${f}`} className="font-normal">
-                      {frequencyText(f)}
-                    </FieldLabel>
-                  </Field>
-                ))}
-              </RadioGroup>
-            </FieldSet>
-          )}
-          <Field className="w-36">
-            <FieldLabel htmlFor="fin-currency">{t('dialog.currency')}</FieldLabel>
-            <Select value={form.currency} onValueChange={(v) => setField('currency', v as FinancialCurrency)} disabled={pending}>
-              <SelectTrigger id="fin-currency" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {FINANCIAL_CURRENCIES.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        </div>
+        {editing ? null : (
+          <FieldSet>
+            <FieldLegend variant="label">{t('dialog.frequency')}</FieldLegend>
+            <RadioGroup value={form.frequency} onValueChange={(v) => setField('frequency', v as Frequency)} disabled={pending} className="flex flex-wrap gap-x-4 gap-y-2">
+              {FREQUENCIES.map((f) => (
+                <Field key={f} orientation="horizontal" className="w-auto">
+                  <RadioGroupItem value={f} id={`fin-frequency-${f}`} />
+                  <FieldLabel htmlFor={`fin-frequency-${f}`} className="font-normal">
+                    {frequencyText(f)}
+                  </FieldLabel>
+                </Field>
+              ))}
+            </RadioGroup>
+          </FieldSet>
+        )}
 
         <FieldSet data-invalid={errors.period ? true : undefined}>
           <FieldLegend variant="label">{t('dialog.period')}</FieldLegend>
@@ -392,6 +375,22 @@ function PeriodForm({
           ) : null}
           {errors.period ? <FieldError id="fin-period-error">{errors.period}</FieldError> : null}
         </FieldSet>
+
+        <Field className="w-36">
+          <FieldLabel htmlFor="fin-currency">{t('dialog.currency')}</FieldLabel>
+          <Select value={form.currency} onValueChange={(v) => setField('currency', v as FinancialCurrency)} disabled={pending}>
+            <SelectTrigger id="fin-currency" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FINANCIAL_CURRENCIES.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
 
         <Field data-invalid={errors.fiscalLabel ? true : undefined}>
           <FieldLabel htmlFor="fin-label">{t('dialog.fiscalLabel')}</FieldLabel>
