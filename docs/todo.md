@@ -6,6 +6,7 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
+| AI Providers — bring your own key for Claude, OpenAI and Gemini: encrypted keys, connection check, active provider, Settings › AI page | v1.0 | [dev-plan.md](features/ai-providers/v1.0/dev-plan.md) | todo | Dev plan approved | 2026-12-12 |
 | Stock Notes — rich-text notes per stock (Tiptap) on the Overview tab and a Notes page with list and detail | v1.0 | [dev-plan.md](features/stock-notes/v1.0/dev-plan.md) | todo | Dev plan approved; Financials T-005 and Stock Detail Tabs, which it needed, are done | 2026-12-11 |
 | Stock Detail Tabs — Overview, Transactions and CEO history tabs on the stock page | v1.0 | [dev-plan.md](features/stock-detail-tabs/v1.0/dev-plan.md) | done | T-001..T-004 approved 2026-12-11; full gate green on d43317d | 2026-12-11 |
 | Financials — income statement, balance sheet and cash flow per stock (full Yahoo tree, annual, quarterly and TTM), JSON/CSV import (Yahoo fetch in v1.1) | v1.0 | [dev-plan.md](features/financials/v1.0/dev-plan.md) | done | All ten tasks approved by the owner on 2026-12-12 (gate green at 9c4baeb); the entry-chunk ceiling is 135,000 B and the catalogue ceiling 60 kB (owner decisions); release tag and `status: done` front matter wait for the owner's yes | 2026-12-12 |
