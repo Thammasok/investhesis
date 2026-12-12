@@ -60,7 +60,7 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     expect(years.at(-1)).toHaveValue(localToday().slice(0, 4))
     await user.keyboard('{Escape}')
     expect(within(dialog).getByLabelText('Label')).toHaveAttribute('maxlength', '20')
-    expect(within(dialog).getByRole('radio', { name: 'USD' })).toBeChecked()
+    expect(within(dialog).getByRole('combobox', { name: 'Currency' })).toHaveTextContent('USD')
     expect(within(dialog).getByText('Values in full units, not thousands')).toBeInTheDocument()
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -77,7 +77,7 @@ describe('Financials period dialogs (TC-C-2668..2675)', () => {
     const dialog = await addDialog(user)
     expect(within(dialog).getByRole('radio', { name: 'TTM' })).toBeDisabled()
     expect(within(dialog).getByText('This statement already has a TTM column')).toBeInTheDocument()
-    expect(within(dialog).getByRole('radio', { name: 'THB' })).toBeChecked()
+    expect(within(dialog).getByRole('combobox', { name: 'Currency' })).toHaveTextContent('THB')
   })
 
   it('TC-C-2670 end dates: none chosen is refused (tomorrow and before 1900 cannot be picked; the form rule is TC-U-2635); today is sent; a taken date and a taken TTM are refused before any request', async () => {
