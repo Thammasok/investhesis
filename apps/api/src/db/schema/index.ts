@@ -2,6 +2,7 @@
 export * from './stock-lists.ts'
 export * from './holdings.ts'
 export * from './theses.ts'
+export * from './notes.ts'
 export * from './chains.ts'
 export * from './relations.ts'
 export * from './transactions.ts'
