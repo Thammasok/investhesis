@@ -5,6 +5,7 @@ import { rejectUnknownKeys } from './stock-schema.ts'
 import { formatChainCell } from './chains.ts'
 import { CEO_STYLES } from './ceo.ts'
 import { THESIS_TYPES } from './theses.ts'
+import { NoteDoc } from './notes.ts'
 import {
   FINANCIAL_CURRENCIES,
   FREQUENCIES,
@@ -361,6 +362,27 @@ export const BackupV10 = z.strictObject({
 })
 export type BackupV10 = z.output<typeof BackupV10>
 
+// Stock Notes v1.0: format version 11 is version 10 plus the notes (no user id).
+const backupNoteShape = {
+  id: z.uuid(),
+  stockId: z.uuid(),
+  title: z.string(),
+  body: NoteDoc,
+  text: z.string(),
+  pinned: z.boolean(),
+  createdAt: iso,
+  updatedAt: iso,
+}
+const BackupNote = z.looseObject(backupNoteShape).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(backupNoteShape), ctx)
+})
+export const BackupV11 = z.strictObject({
+  ...BackupV10.shape,
+  formatVersion: z.literal(11),
+  notes: z.array(BackupNote),
+})
+export type BackupV11 = z.output<typeof BackupV11>
+
 /** The current backup version. */
-export const Backup = BackupV10
-export type Backup = BackupV10
+export const Backup = BackupV11
+export type Backup = BackupV11

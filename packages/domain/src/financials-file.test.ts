@@ -1,7 +1,7 @@
 /* oxlint-disable typescript/no-non-null-assertion */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { BackupV10, Backup } from './export.ts'
+import { BackupV10, BackupV11, Backup } from './export.ts'
 import { keyFromLabel, readStatementCsv, readStatementJson } from './financials-file.ts'
 
 const read = (name: string) => readFileSync(new URL(`./fixtures/financials/${name}`, import.meta.url), 'utf8')
@@ -271,7 +271,7 @@ describe('backup v10', () => {
   }
 
   it('TC-U-2615: parses financials and rejects an unknown key at its path', () => {
-    expect(Backup).toBe(BackupV10)
+    expect(Backup).toBe(BackupV11)
     const parsed = BackupV10.safeParse({ ...empty, financials: { lineItems: [item], periods: [period] } })
     const issues = parsed.error?.issues.map((i) => i.path.join('.')) ?? []
     expect(issues.filter((p) => p.startsWith('financials'))).toEqual([])

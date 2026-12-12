@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV7, BackupV8, BackupV10, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
+import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV7, BackupV8, BackupV11, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
 import { canonicaliseRow, TEMPLATE_COLUMNS } from './template.ts'
 import { StockInput } from './stock-schema.ts'
 
@@ -226,7 +226,7 @@ describe('BackupV2', () => {
 
   it('TC-U-709: accepts theses and keeps the strict rule', () => {
     expect(BackupV2.safeParse(v2).success).toBe(true)
-    expect(Backup).toBe(BackupV10)
+    expect(Backup).toBe(BackupV11)
     const extra = BackupV2.safeParse({ ...v2, theses: [{ ...thesis, userId: 'x' }] })
     expect(extra.error?.issues[0]?.path).toEqual(['theses', 0, 'userId'])
     const { theses: _theses, ...v1Shape } = { ...v2, formatVersion: 1 }
@@ -333,5 +333,35 @@ describe('BackupV8', () => {
     expect(BackupV8.safeParse(sample(8, 'USD')).success).toBe(true)
     expect(BackupV8.safeParse(sample(8, null)).success).toBe(true)
     expect(path(sample(7, 'USD'))).toBe('formatVersion')
+  })
+})
+
+describe('BackupV11', () => {
+  const at = '2026-12-12T00:00:00.000Z'
+  const id = '00000000-0000-4000-8000-000000000001'
+  const note = {
+    id,
+    stockId: id,
+    title: 'Why I hold',
+    body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Moat' }] }] },
+    text: 'Moat',
+    pinned: true,
+    createdAt: at,
+    updatedAt: at,
+  }
+  const v11 = (over: Record<string, unknown> = {}) => ({
+    format: 'investhesis-backup', formatVersion: 11, exportedAt: at, chains: [], stocks: [], lists: [],
+    settings: { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null },
+    theses: [], outsideCompanies: [], relations: [], watchPoints: [], transactions: [], portfolios: [],
+    ceoYears: [], financials: { lineItems: [], periods: [] }, notes: [note], ...over,
+  })
+
+  it('TC-U-2811: accepts notes, refuses a userId key and version 10', () => {
+    expect(Backup).toBe(BackupV11)
+    expect(BackupV11.safeParse(v11()).success).toBe(true)
+    const extra = BackupV11.safeParse(v11({ notes: [{ ...note, userId: 'x' }] }))
+    expect(extra.error?.issues.map((i) => i.path)).toContainEqual(['notes', 0, 'userId'])
+    expect(BackupV11.safeParse(v11({ formatVersion: 10 })).error?.issues.map((i) => i.path)).toContainEqual(['formatVersion'])
+    expect(BackupV11.safeParse(v11({ notes: undefined })).success).toBe(false)
   })
 })
