@@ -34,6 +34,6 @@ describe('TC-C-2493 the updated suites assert the new numbers', () => {
     expect(hits(tests('apps/web/src/features/stock-filters'), /'CEO style'/).length).toBeGreaterThan(0)
     expect(hits(tests('apps/web/src/features/concentration'), /'CEO style'/).length).toBeGreaterThan(0)
     expect(hits(tests('apps/web/src/features/exports'), /ceo_style/).length).toBeGreaterThan(0)
-    expect(hits(tests('apps/api/src/modules/exports'), /BackupV10/).length).toBeGreaterThan(0)
+    expect(hits(tests('apps/api/src/modules/exports'), /BackupV11/).length).toBeGreaterThan(0)
   })
 })
