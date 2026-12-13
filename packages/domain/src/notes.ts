@@ -217,7 +217,12 @@ export function noteText(doc: NoteDocType): string {
 
 /** The first 160 code points of `text`, white space folded to single spaces. */
 export function noteExcerpt(text: string): string {
-  return [...text.replace(/\s+/g, ' ').trim()].slice(0, NOTE_LIMITS.excerpt).join('')
+  const folded = text.replace(/\s+/g, ' ').trim()
+  if (folded.length <= NOTE_LIMITS.excerpt) return folded // at most one UTF-16 unit per code point
+  // Count code points without building an array: a list folds thousands of these.
+  let end = 0
+  for (let n = 0; n < NOTE_LIMITS.excerpt && end < folded.length; n++) end += (folded.codePointAt(end) ?? 0) > 0xffff ? 2 : 1
+  return folded.slice(0, end)
 }
 
 const utf8Bytes = (s: string) => new TextEncoder().encode(s).length

@@ -38,6 +38,10 @@ export type NoteChanges = { title?: string; body?: NoteDocType; bodyText?: strin
 const HEAD_SHORT = 200
 /** The head of a note whose short head folded to less than an excerpt. */
 const HEAD_LONG = 600
+const SURROGATE = /[\ud800-\udbff]/
+/** True when an excerpt holds fewer than a full excerpt of code points (so more text could still fill it). */
+const lacksExcerpt = (excerpt: string) =>
+  excerpt.length < NOTE_LIMITS.excerpt || (SURROGATE.test(excerpt) && [...excerpt].length < NOTE_LIMITS.excerpt)
 
 const summaryColumns = {
   id: notes.id,
@@ -107,7 +111,7 @@ export async function listNotes(db: DbOrTx, userId: string, opts: { q?: string |
     .orderBy(...order)
   const out = rows.map(toSummary)
   // The short head is cut off and its white space folds to less than an excerpt: read the long head for those notes only.
-  const short = out.filter((r) => [...r.head].length >= HEAD_SHORT && [...noteExcerpt(r.head)].length < NOTE_LIMITS.excerpt)
+  const short = out.filter((r) => r.head.length >= HEAD_SHORT && lacksExcerpt(noteExcerpt(r.head)))
   if (short.length > 0) {
     const longer = await db
       .select({ id: notes.id, head: sql<string>`left(${notes.bodyText}, ${HEAD_LONG})` })

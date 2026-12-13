@@ -193,6 +193,23 @@ describe('noteText and noteExcerpt (cases)', () => {
     expect(noteText(emptyNoteDoc)).toBe('')
   })
 
+  it('TC-U-2849b: the excerpt equals the array-spread definition on mixed input', () => {
+    const reference = (text: string) => [...text.replace(/\s+/g, ' ').trim()].slice(0, 160).join('')
+    const parts = ['a', ' ', '\n', '\u00a0', 'ก่', '😀', '\ud83d', '\ude00', 'xyz', '\u2028', '\ufeff']
+    let seed = 7
+    const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648)
+    for (let i = 0; i < 400; i++) {
+      const len = next() % 400
+      let text = ''
+      for (let k = 0; k < len; k++) text += parts[next() % parts.length]
+      expect(noteExcerpt(text)).toBe(reference(text))
+    }
+    for (const n of [0, 1, 79, 80, 159, 160, 161, 200]) {
+      expect(noteExcerpt('😀'.repeat(n))).toBe(reference('😀'.repeat(n)))
+      expect(noteExcerpt('a😀'.repeat(n))).toBe(reference('a😀'.repeat(n)))
+    }
+  })
+
   it('TC-U-2849: excerpt boundaries', () => {
     expect([...noteExcerpt('a'.repeat(159))]).toHaveLength(159)
     expect(noteExcerpt('a'.repeat(160))).toBe('a'.repeat(160))
