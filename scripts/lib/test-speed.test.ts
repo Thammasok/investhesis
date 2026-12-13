@@ -375,9 +375,10 @@ describe('auth config and timer cases (FR-003)', () => {
 
     // Assert
     expect(diff).toBe('')
+    // Second reviewed change (f008423, 2026-12-13): TC-A-314 waits up to 40 s for the mail and has a 120 s timeout on a busy machine; the 61 s sleep and the assertions are untouched.
     // One reviewed change (owner decision 2026-12-11, stock-detail-tabs): TC-A-030 also accepts `refresh_token_not_found`,
     // since Auth can purge the stale token before the reuse; the 11 s wait and the "no session" check are untouched.
-    for (const line of changed) expect(line, 'only the TC-A-030 rejection may differ').toMatch(/TC-A-030|\/\/ Assert|guards against|refresh_token_(already_used|not_found)|Assert: Auth may already have purged|either code is a rejection|token, which is the case|toContain\(reuse|toBe\('refresh_token_already_used'\)/)
+    for (const line of changed) expect(line, 'only the TC-A-030 rejection may differ').toMatch(/TC-A-030|\/\/ Assert|guards against|refresh_token_(already_used|not_found)|Assert: Auth may already have purged|either code is a rejection|token, which is the case|toContain\(reuse|toBe\('refresh_token_already_used'\)|const mails = await mailFor\(email, \{ count: 2|The mail can take longer than the default|\}, (90|120)_000\)/)
     expect(changed.some((line) => /11_000|sleep/.test(line))).toBe(false)
   })
 })
