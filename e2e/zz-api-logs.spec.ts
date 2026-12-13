@@ -46,3 +46,15 @@ test('TC-E-2863: no note title, body or search text typed by an E2E run reaches 
     .join('\n')
   for (const sentinel of ['SENTINEL-NT-TITLE-E2E', 'SENTINEL-NT-BODY-E2E', 'SENTINEL-NT-QUERY-E2E']) expect(log, sentinel).not.toContain(sentinel)
 })
+
+// AI providers T-007: ai-privacy types this key into the Connect dialog; after every spec has run, no log line holds it or a slice.
+test('TC-E-2931: no AI key typed by an E2E run, nor a slice of it, reaches the API or dev-server output', () => {
+  const log = readFileSync(join(__dirname, '.output/dev-server.log'), 'utf8')
+    .split('\n')
+    .filter((l) => !l.includes('[vite]'))
+    .join('\n')
+  for (const sentinel of ['KEY-SENTINEL-e2e-0000000000-ok', 'KEY-SENTINEL-e2e', 'SENTINEL-e2e-0000']) expect(log, sentinel).not.toContain(sentinel)
+  // Outbound check lines name the provider, the status class and the time, and nothing else.
+  for (const line of log.split('\n').filter((l) => l.includes('ai key check'))) expect(line).not.toMatch(/sk-|AIza|apiKey|authorization/i)
+})
+
