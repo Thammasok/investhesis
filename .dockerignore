@@ -1,0 +1,18 @@
+# Build context for apps/api/Dockerfile and apps/web/Dockerfile (both built from the repo root).
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.claude
+.DS_Store
+docs
+e2e
+scripts
+supabase
+**/coverage
+test-results
+playwright-report

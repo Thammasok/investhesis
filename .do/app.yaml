@@ -1,0 +1,92 @@
+# DigitalOcean App Platform spec for Investhesis (production).
+# Deployed only by .github/workflows/deploy.yml when a version tag (vX.Y.Z) is pushed: the
+# workflow builds both images, pushes them to DOCR and pins each component to its image digest
+# (IMAGE_DIGEST_API / IMAGE_DIGEST_WEB), so the tag below is only a label.
+#
+# ${VAR} values are filled in by digitalocean/app_action from the workflow's environment (GitHub
+# secrets and variables). ${APP_URL} is an App-wide variable: the action leaves it as is and App
+# Platform resolves it to the app's live URL (the primary domain once one is set).
+# Never write a real secret value into this file.
+name: investhesis
+region: sgp
+
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+
+# Add the production domain here once DNS is ready, then set APP_PUBLIC_URL to https://<domain>.
+# domains:
+#   - domain: investhesis.example.com
+#     type: PRIMARY
+
+# One origin for both components: the SPA at /, the API at /api (prefix stripped, as the Vite dev
+# proxy does), so the browser never makes a cross-origin call.
+ingress:
+  rules:
+    - component:
+        name: api
+        preserve_path_prefix: false
+      match:
+        path:
+          prefix: /api
+    - component:
+        name: web
+      match:
+        path:
+          prefix: /
+
+services:
+  - name: api
+    image:
+      registry_type: DOCR
+      repository: investhesis-api
+      tag: ${RELEASE_TAG}
+    http_port: 3000
+    instance_size_slug: apps-s-1vcpu-1gb
+    instance_count: 1
+    health_check:
+      http_path: /ready
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 5
+      failure_threshold: 3
+    liveness_health_check:
+      http_path: /health
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 5
+      failure_threshold: 6
+    envs:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: AUTH_MODE
+        value: supabase
+      - key: SUPABASE_URL
+        value: ${SUPABASE_URL}
+      - key: PUBLIC_WEB_ORIGIN
+        value: ${APP_URL}
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: SHUTDOWN_DRAIN_DELAY_MS
+        value: "5000"
+      - key: DATABASE_URL
+        type: SECRET
+        value: ${DATABASE_URL}
+      - key: AI_KEY_SECRET
+        type: SECRET
+        value: ${AI_KEY_SECRET}
+
+  - name: web
+    image:
+      registry_type: DOCR
+      repository: investhesis-web
+      tag: ${RELEASE_TAG}
+    http_port: 8080
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    instance_count: 1
+    health_check:
+      http_path: /healthz

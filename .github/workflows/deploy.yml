@@ -1,0 +1,205 @@
+# Production release: runs only when a version tag (vX.Y.Z) is pushed. Nothing else deploys.
+#
+#   verify   lint, typecheck, domain tests and build on the tagged commit; the tag must be on main
+#            and equal the package versions (git.md: `chore(release): vX.Y.Z` sets them).
+#   release  (environment `production`) build and push both images to DOCR, apply the Supabase
+#            migrations (and, when enabled, the Auth config), then deploy the App Platform app
+#            pinned to the new image digests and smoke-test it.
+#
+# Setup, secrets, variables and rollback: docs/overview/runbooks/deploy.md.
+# The full Investhesis gate (with E2E) is run locally before the tag is created; this workflow
+# does not replace it.
+name: Deploy
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+# One release at a time; a second tag waits instead of cancelling a half-done deploy.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ github.ref_name }}
+
+jobs:
+  verify:
+    name: Verify ${{ github.ref_name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag is on main and matches the release version
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$RELEASE_TAG points at a commit that is not on main"
+            exit 1
+          fi
+          for f in apps/api/package.json apps/web/package.json packages/domain/package.json; do
+            v="v$(node -p "require('./$f').version")"
+            if [ "$v" != "$RELEASE_TAG" ]; then
+              echo "::error file=$f::version is $v, tag is $RELEASE_TAG (run the chore(release) commit first)"
+              exit 1
+            fi
+          done
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm --filter @investhesis/domain test
+      - run: pnpm build
+
+  release:
+    name: Release ${{ github.ref_name }}
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: ${{ vars.APP_PUBLIC_URL }}
+    env:
+      REGISTRY: registry.digitalocean.com/${{ vars.DOCR_REGISTRY }}
+    steps:
+      - name: Check configuration
+        env:
+          DO_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+          SB_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          DB_URL: ${{ secrets.DATABASE_URL }}
+          MIGRATE_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AI_SECRET: ${{ secrets.AI_KEY_SECRET }}
+          DOCR: ${{ vars.DOCR_REGISTRY }}
+          REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SB_URL: ${{ vars.SUPABASE_URL }}
+          SB_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          APP_PUBLIC_URL: ${{ vars.APP_PUBLIC_URL }}
+        run: |
+          missing=0
+          for name in DO_TOKEN SB_TOKEN DB_URL MIGRATE_URL AI_SECRET DOCR REF SB_URL SB_KEY APP_PUBLIC_URL; do
+            if [ -z "${!name}" ]; then echo "::error::$name is not set (see docs/overview/runbooks/deploy.md)"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v4
+
+      # 1. Images ----------------------------------------------------------------------------
+      - uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Log in to DOCR
+        run: doctl registry login --expiry-seconds 1800
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push API image
+        id: api
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ env.REGISTRY }}/investhesis-api:${{ env.RELEASE_TAG }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Build and push web image
+        id: web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: |
+            VITE_SUPABASE_URL=${{ vars.SUPABASE_URL }}
+            VITE_SUPABASE_PUBLISHABLE_KEY=${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          tags: ${{ env.REGISTRY }}/investhesis-web:${{ env.RELEASE_TAG }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      # 2. Supabase (database, Auth) ---------------------------------------------------------
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.2.0
+
+      # Production values for config.toml, written only in this runner: the committed file stays
+      # the local stack's. The CLI applies a [remotes.*] block whose project_id is the target ref
+      # (config push); `db push` to a URL reads the base file, so the local signing-key path
+      # (a git-ignored file, absent here; the hosted project keeps its own keys) is blanked too.
+      - name: Add production overrides to supabase/config.toml
+        env:
+          REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SITE_URL: ${{ vars.APP_PUBLIC_URL }}
+        run: |
+          sed -i 's#^signing_keys_path = .*#signing_keys_path = ""#' supabase/config.toml
+          cat >> supabase/config.toml <<EOF
+
+          [remotes.production]
+          project_id = "${REF}"
+
+          [remotes.production.auth]
+          site_url = "${SITE_URL%/}"
+          additional_redirect_urls = ["${SITE_URL%/}/**"]
+          EOF
+
+      # Through the session pooler URL: the project's direct host is IPv6-only and GitHub runners
+      # have no IPv6 (`--remote=<ref>` fails with DbConfigIpv6Error).
+      - name: Apply database migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          supabase db push --remote="$SUPABASE_DB_URL" --dry-run
+          supabase db push --remote="$SUPABASE_DB_URL" --yes
+
+      # Off until the owner has reviewed the first diff by hand (runbook, "Auth config").
+      - name: Push Auth config
+        if: vars.SUPABASE_PUSH_CONFIG == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          supabase config diff --remote="$REF"
+          supabase config push --remote="$REF" --yes
+
+      # 3. DigitalOcean App Platform ---------------------------------------------------------
+      - name: Deploy app
+        uses: digitalocean/app_action/deploy@v2
+        env:
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}
+          IMAGE_DIGEST_API: ${{ steps.api.outputs.digest }}
+          IMAGE_DIGEST_WEB: ${{ steps.web.outputs.digest }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AI_KEY_SECRET: ${{ secrets.AI_KEY_SECRET }}
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+          app_spec_location: .do/app.yaml
+
+      - name: Smoke test
+        env:
+          APP_PUBLIC_URL: ${{ vars.APP_PUBLIC_URL }}
+        run: |
+          base="${APP_PUBLIC_URL%/}"
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "$base/api/ready"; echo
+          curl -fsS --retry 5 --retry-delay 6 --retry-all-errors -o /dev/null "$base/"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$base/api/stocks")
+          if [ "$code" != "401" ]; then echo "::error::/api/stocks without a token answered $code, expected 401"; exit 1; fi
+          echo "$RELEASE_TAG is live at $base"
