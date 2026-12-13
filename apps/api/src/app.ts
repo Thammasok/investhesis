@@ -22,6 +22,10 @@ import { thesesRoutes } from './modules/theses/theses.routes.ts'
 import { notesRoutes } from './modules/notes/notes.routes.ts'
 import { financialsRoutes } from './modules/financials/financials.routes.ts'
 import type { FinancialsRepo } from './modules/financials/financials.service.ts'
+import { aiConnectionsRoutes } from './modules/ai-connections/ai-connections.routes.ts'
+import type { AiConnectionsRepo } from './modules/ai-connections/ai-connections.repository.ts'
+import { aiProvidersFor, type AiProviderPort } from './integrations/ai/index.ts'
+import type { AiProvider } from '@investhesis/domain'
 import { ceoRoutes } from './modules/ceo/ceo.routes.ts'
 import { stocksRoutes } from './modules/stocks/stocks.routes.ts'
 import { meRoutes } from './modules/me/me.routes.ts'
@@ -50,6 +54,10 @@ export type AppDeps = {
   financialsRepo?: Partial<FinancialsRepo>
   /** Test seam: replaces repository calls of the transactions module to inject failures. */
   transactionsRepo?: Partial<TransactionsRepo>
+  /** Defaults to the real adapters (or the fake ones with AI_PROVIDERS=fake); tests pass their own. */
+  aiProviders?: Record<AiProvider, AiProviderPort>
+  /** Test seam: replaces repository calls of the ai-connections module to inject failures. */
+  aiConnectionsRepo?: Partial<AiConnectionsRepo>
   db?: DbHealth & { close?(): Promise<void>; db?: Db }
   /** Defaults to the resolver for config.authMode; tests pass their own. */
   resolveIdentity?: IdentityResolver
@@ -99,6 +107,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(relationsRoutes, { db: deps.db?.db })
   await app.register(watchPointsRoutes, { db: deps.db?.db })
   await app.register(pasteRoutes, { db: deps.db?.db })
+  await app.register(aiConnectionsRoutes, {
+    db: deps.db?.db,
+    config,
+    providers: deps.aiProviders ?? aiProvidersFor(config, undefined, { info: (o, m) => app.log.info(o, m) }),
+    now: deps.now ?? (() => new Date()),
+    repo: deps.aiConnectionsRepo,
+  })
   await app.register(exportsRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()) })
 
   return app

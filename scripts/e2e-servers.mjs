@@ -37,6 +37,8 @@ if (!stack.API_URL || !publishable) throw new Error('local Supabase is not runni
 mkdirSync(join(root, 'e2e/.output'), { recursive: true })
 const log = createWriteStream(join(root, 'e2e/.output', mode === 'mock' ? 'mock-server.log' : 'dev-server.log'))
 
+// Fixed test-only secret (32 bytes, base64) for sealing AI keys; the fake providers never call out.
+const AI_TEST_SECRET = Buffer.alloc(32, 'investhesis-e2e').toString('base64')
 const base = { ...process.env, NODE_ENV: 'development', LOG_LEVEL: 'info', DATABASE_URL: stack.DB_URL ?? '' }
 let commands
 if (mode === 'supabase') {
@@ -47,6 +49,8 @@ if (mode === 'supabase') {
     PUBLIC_WEB_ORIGIN: `http://localhost:${webPort}`,
     CORS_ORIGINS: `http://localhost:${webPort}`,
     AUTH_MODE: 'supabase',
+    AI_KEY_SECRET: AI_TEST_SECRET,
+    AI_PROVIDERS: 'fake',
     SUPABASE_URL: stack.API_URL,
     VITE_AUTH_MODE: 'supabase',
     VITE_SUPABASE_URL: stack.API_URL,
@@ -63,6 +67,8 @@ if (mode === 'supabase') {
     ...base,
     PORT: '3100',
     AUTH_MODE: 'mock',
+    AI_KEY_SECRET: AI_TEST_SECRET,
+    AI_PROVIDERS: 'fake',
     MOCK_USER_ID: '0192f0a0-0000-7000-8000-000000000001',
     MOCK_USER_EMAIL: 'mock@example.test',
     PUBLIC_WEB_ORIGIN: `http://localhost:${mockWebPort}`,
