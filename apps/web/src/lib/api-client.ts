@@ -18,7 +18,9 @@ export class ApiError extends Error {
   readonly detail: string | undefined
   readonly errors: FieldProblem[]
   readonly existingStockId: string | undefined
-  constructor(status: number, body: unknown, code?: string) {
+  /** Seconds of the `Retry-After` header (a 429 names its wait there), when it is a number. */
+  readonly retryAfter: number | undefined
+  constructor(status: number, body: unknown, code?: string, retryAfter?: number) {
     const b = asRecord(body)
     super(typeof b.detail === 'string' ? b.detail : `API request failed with ${status}`)
     this.name = 'ApiError'
@@ -28,6 +30,7 @@ export class ApiError extends Error {
     this.detail = typeof b.detail === 'string' ? b.detail : undefined
     this.errors = Array.isArray(b.errors) ? (b.errors as FieldProblem[]) : []
     this.existingStockId = typeof b.existingStockId === 'string' ? b.existingStockId : undefined
+    this.retryAfter = retryAfter
   }
 }
 
@@ -128,7 +131,9 @@ export function createApiClient(options: ApiClientOptions) {
     const response = await exchange(method, path, opts)
     if (response.status === 204) return undefined as T
     const data = await parse(response)
-    if (!response.ok) throw new ApiError(response.status, data)
+    if (!response.ok) {
+      throw new ApiError(response.status, data, undefined, Number(response.headers.get('retry-after')) || undefined)
+    }
     return data as T
   }
 
