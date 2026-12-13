@@ -379,7 +379,7 @@ unit:
   Catalogue ai (en, th) and common:settings.
 - agent: react-vite-developer
 - depends_on: [T-001, T-004]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -497,7 +497,7 @@ unit:
   and test-report.md. Run the full Investhesis gate.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006]
-- status: backlog
+- status: doing
 - size: M
 ```
 
