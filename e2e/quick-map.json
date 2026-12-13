@@ -182,5 +182,14 @@
   ],
   "apps/api/src/modules/notes/": [
     "nt-*"
+  ],
+  "apps/web/src/features/ai-providers/": [
+    "ai-*"
+  ],
+  "apps/api/src/modules/ai-connections/": [
+    "ai-*"
+  ],
+  "apps/api/src/integrations/ai/": [
+    "ai-*"
   ]
 }

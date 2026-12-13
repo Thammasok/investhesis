@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { AI_STATES, btn, cardOf, dialogOf, openAccountMenu, openAi, seedAiA } from './lib/ai.ts'
+import { AI_STATES, cardOf, openAccountMenu, openAi, seedAiA } from './lib/ai.ts'
 import type { Scheme } from './lib/hc.ts'
 import { switchInPlace } from './lib/i18n.ts'
 import { stateTests } from './lib/state-tests.ts'
-import { openSignedIn } from './lib/kit.ts'
 import { pageOverflow } from './lib/st.ts'
 import { applyTheme } from './lib/vcg.ts'
 
@@ -72,6 +71,5 @@ test.describe('AI providers across widths', () => {
       await page.keyboard.press('Escape')
       await expect(page.getByRole('menu')).toBeHidden()
     }
-    void [btn, dialogOf, openSignedIn]
   })
 })

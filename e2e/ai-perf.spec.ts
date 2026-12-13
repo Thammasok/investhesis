@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { btn, cardOf, seedAiA } from './lib/ai.ts'
+import { cardOf, seedAiA } from './lib/ai.ts'
 import { accountMenu, openSignedIn } from './lib/kit.ts'
 import { p95 } from './lib/nt.ts'
 
@@ -25,5 +25,4 @@ test('TC-E-2940: the first card is visible within 1 s of opening AI providers fr
   }
   console.log(`TC-E-2940 settings page first card: ${times.join(', ')} ms, p95 ${p95(times)} ms`)
   expect(p95(times)).toBeLessThan(1000)
-  void btn
 })
