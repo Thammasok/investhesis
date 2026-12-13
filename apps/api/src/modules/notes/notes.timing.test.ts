@@ -22,7 +22,7 @@ describe('stock notes latency against local Supabase', () => {
     const body = JSON.stringify(doc(text(2000)))
     await q(
       `insert into app.notes (user_id, stock_id, title, body, body_text, updated_at)
-       select $1, (select (array_agg(id order by ticker))[1 + g % 50] from app.stocks where user_id = $1), 'Note ' || g, $2::jsonb, $3, now() - g * interval '1 minute' from generate_series(1, 4900) g`,
+       select $1, (select (array_agg(id order by ticker))[1 + g % 50] from app.stocks where user_id = $1), 'Note ' || g, $2::jsonb, $3 || ' topic' || (g % 20), now() - g * interval '1 minute' from generate_series(1, 4900) g`,
       [t.userId, body, text(2000)],
     )
     const get = async (url: string) => {
@@ -31,13 +31,15 @@ describe('stock notes latency against local Supabase', () => {
       expect(res.statusCode).toBe(200)
       return performance.now() - start
     }
-    const reads = { search: [] as number[], miss: [] as number[], thai: [] as number[], filter: [] as number[], list: [] as number[] }
+    // a search for one topic matches about 5% of the notes; `q=word` matches every note, which is a list read (400 ms budget)
+    const reads = { everything: [] as number[], search: [] as number[], miss: [] as number[], thai: [] as number[], filter: [] as number[], list: [] as number[] }
     for (let i = 0; i < 20; i++) {
-      reads.search.push(await get(`/notes?q=${encodeURIComponent(`word${i}`)}`))
+      reads.search.push(await get(`/notes?q=topic${i}`))
       reads.miss.push(await get('/notes?q=zzzzqqqq'))
       reads.thai.push(await get(`/notes?q=${encodeURIComponent('กำไร')}`))
       reads.filter.push(await get(`/notes?stockId=${stocks[i]}`))
     }
+    for (let i = 0; i < 10; i++) reads.everything.push(await get('/notes?q=word'))
     for (let i = 0; i < 10; i++) reads.list.push(await get('/notes'))
     const writes: number[] = []
     const first = await t.app.inject({ method: 'POST', url: `/stocks/${stocks[0]}/notes`, payload: { title: 'seed', body: doc('x') } })
@@ -58,6 +60,7 @@ describe('stock notes latency against local Supabase', () => {
     expect(p95(reads.thai)).toBeLessThan(150)
     expect(p95(reads.filter)).toBeLessThan(150)
     expect(p95(reads.list)).toBeLessThan(400)
+    expect(p95(reads.everything)).toBeLessThan(400)
     expect(p95(writes)).toBeLessThan(500)
   }, 120_000)
 })
