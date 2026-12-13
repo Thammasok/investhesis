@@ -22,7 +22,7 @@ describe('ai providers: boundaries and purity (TC-U-2920..2925)', () => {
       const bad = key(`${'k'.repeat(10)}${inner}${'k'.repeat(10)}`)
       expect(failures(bad)).toEqual([['apiKey', MESSAGES.aiKeyWhitespace]])
     }
-    for (const blank of ['    ', '', null, 12345678901234567890]) expect(failures(key(blank)).map(([p]) => p)).toEqual(['apiKey'])
+    for (const blank of ['    ', '', null, 1.2345678901234567e19]) expect(failures(key(blank)).map(([p]) => p)).toEqual(['apiKey'])
   })
 
   it('TC-U-2920: no failure message contains the key text', () => {

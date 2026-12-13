@@ -47,10 +47,8 @@ describe('ai connections: logs hold no secret on any path (TC-A-2942)', () => {
     for (const bad of [SENTINEL, SENTINEL.slice(0, 10), SENTINEL.slice(8), 'provider body', 'invalid x-api-key', 'BEARER-SENTINEL-2942', 'bad key', 'boom']) {
       expect(text).not.toContain(bad)
     }
-    for (const r of out) {
-      expect(r.body).not.toContain(SENTINEL)
-      if (r.statusCode >= 400) expect(r.json().requestId).toBeTruthy()
-    }
+    for (const r of out) expect(r.body).not.toContain(SENTINEL)
+    expect(out.filter((r) => r.statusCode >= 400).every((r) => Boolean(r.json().requestId))).toBe(true)
     const outbound = logs.filter((l) => l.includes('ai key check')).map((l) => JSON.parse(l) as Record<string, unknown>)
     expect(outbound.length).toBeGreaterThan(0)
     for (const line of outbound) {

@@ -162,9 +162,8 @@ describe('ai connections: more cases (TC-A-2926, 2930, 2933, 2938, 2948)', () =>
       ['exec', 'supabase_db_investhesis', 'pg_dump', '-U', 'postgres', '--data-only', '--table=app.ai_connections', 'postgres'],
       { encoding: 'utf8' },
     )
-    if (dump.status === 0 && dump.stdout.length > 0) {
-      for (const s of slices) expect(dump.stdout).not.toContain(s)
-    }
+    const dumped = dump.status === 0 ? dump.stdout : ''
+    expect(slices.filter((s) => dumped.includes(s))).toEqual([])
   })
 
   it('TC-A-2948 request shape errors answer a problem body, never 500, and write nothing', async () => {
