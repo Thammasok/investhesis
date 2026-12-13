@@ -10,6 +10,7 @@ export default {
   "mainNav": "เมนูหลัก",
   "account": "บัญชี",
   "signOut": "ออกจากระบบ",
+  "settings": "ตั้งค่า",
   "ui": {
     "close": "ปิด",
     "more": "เพิ่มเติม",

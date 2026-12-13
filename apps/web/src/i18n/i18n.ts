@@ -1,5 +1,6 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import enAi from '@/i18n/locales/en/ai'
 import enAuth from '@/i18n/locales/en/auth'
 import enChains from '@/i18n/locales/en/chains'
 import enCommon from '@/i18n/locales/en/common'
@@ -19,6 +20,7 @@ import enFinancials from '@/i18n/locales/en/financials'
 import enNotes from '@/i18n/locales/en/notes'
 import enTheses from '@/i18n/locales/en/theses'
 import enValidation from '@/i18n/locales/en/validation'
+import thAi from '@/i18n/locales/th/ai'
 import thAuth from '@/i18n/locales/th/auth'
 import thChains from '@/i18n/locales/th/chains'
 import thCommon from '@/i18n/locales/th/common'
@@ -52,6 +54,7 @@ export const defaultNS = 'common'
 export const resources = {
   en: {
     common: enCommon,
+    ai: enAi,
     auth: enAuth,
     stocks: enStocks,
     lists: enLists,
@@ -73,6 +76,7 @@ export const resources = {
   },
   th: {
     common: thCommon,
+    ai: thAi,
     auth: thAuth,
     stocks: thStocks,
     lists: thLists,

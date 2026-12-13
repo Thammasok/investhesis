@@ -95,7 +95,7 @@ describe('account menu theme row', () => {
     expect(readUnsavedTheme()).toBeNull()
   })
 
-  it('TC-U-1840 the menu order is EN, TH, Light, Dark, System, Account, Sign out', async () => {
+  it('TC-U-1840 the menu order is EN, TH, Light, Dark, System, Account, Settings, Sign out', async () => {
     renderApp('/stocks', apiWith())
     await screen.findByRole('heading', { level: 1, name: 'Stocks' })
     await openMenu()
@@ -104,7 +104,7 @@ describe('account menu theme row', () => {
       .concat(within(screen.getByRole('menu')).getAllByRole('menuitem'))
       .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
       .map((el) => el.getAttribute('aria-label') ?? el.textContent?.trim())
-    expect(names).toEqual(['English', 'ไทย', 'Light', 'Dark', 'System', 'Account', 'Sign out'])
+    expect(names).toEqual(['English', 'ไทย', 'Light', 'Dark', 'System', 'Account', 'Settings', 'Sign out'])
   })
 })
 

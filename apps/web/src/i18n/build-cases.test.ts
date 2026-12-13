@@ -42,10 +42,11 @@ describe('size', () => {
 })
 
 describe('network and privacy', () => {
-  const HOSTS = ['www.w3.org', 'react.dev', 'reactrouter.com', 'react.i18next.com', 'tailwindcss.com', 'json-schema.org', 'github.com', 'localhost', '127.0.0.1', 'probe.invalid', 'reactjs.org', 'developer.mozilla.org', 'bugs.webkit.org', 'reactflow.dev', 'redux.js.org', 'redux-toolkit.js.org', 'bit.ly', 'prosemirror.net']
+  const HOSTS = ['www.w3.org', 'react.dev', 'reactrouter.com', 'react.i18next.com', 'tailwindcss.com', 'json-schema.org', 'github.com', 'localhost', '127.0.0.1', 'probe.invalid', 'reactjs.org', 'developer.mozilla.org', 'bugs.webkit.org', 'reactflow.dev', 'redux.js.org', 'redux-toolkit.js.org', 'bit.ly', 'prosemirror.net', 'platform.claude.com', 'platform.openai.com', 'aistudio.google.com']
   // The documentation hosts above appear only in library error messages and comments; none is ever requested.
   // reactflow.dev is the href of React Flow's attribution link in the lazy graph chunk (value-chains v1.1 OQ-104): a link, never fetched.
   // prosemirror.net is the documentation link in a ProseMirror error message, in the lazy note-editor chunk (stock notes T-005): text, never requested.
+  // platform.claude.com, platform.openai.com and aistudio.google.com are the key-page links of the AI providers (ai-providers v1.0, lazy settings chunk): hrefs the investor opens in a new tab, never fetched by the app.
   // redux.js.org, redux-toolkit.js.org and bit.ly are error-message constants of Redux, which Recharts uses, in the lazy ring chunk (portfolios v1.2): text, never requested.
   const FORBIDDEN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.', 'unpkg.com', 'jsdelivr', 'cloudflare', 'translat', 'crowdin', 'lokalise', 'googleapis']
 

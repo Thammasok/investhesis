@@ -1,4 +1,4 @@
-import { ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react"
+import { ChevronsUpDownIcon, LogOutIcon, SettingsIcon, UserIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
 import { LanguageMenuItems } from "@/components/language-switch"
@@ -92,6 +92,12 @@ export function NavUser({ user }: { user: SidebarUser }) {
                 <Link to="/account">
                   <UserIcon />
                   {t('account')}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/settings/ai">
+                  <SettingsIcon />
+                  {t('settings')}
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>

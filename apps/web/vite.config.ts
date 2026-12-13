@@ -6,6 +6,7 @@ import { configDefaults } from 'vitest/config'
 
 /** Test files that assert a wall-clock time; see `test.projects` below. A new timing test belongs in one of them or here. */
 const TIMING_FILES = [
+  'src/features/ai-providers/ai-timing.test.tsx',
   'src/features/chains/chains-page.test.tsx',
   'src/features/chains/chains-cases-scope.test.tsx',
   'src/features/chains/chains-graph-cases-page.test.tsx',
