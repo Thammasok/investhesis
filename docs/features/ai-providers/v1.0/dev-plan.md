@@ -379,7 +379,7 @@ unit:
   Catalogue ai (en, th) and common:settings.
 - agent: react-vite-developer
 - depends_on: [T-001, T-004]
-- status: doing
+- status: review
 - size: L
 ```
 
