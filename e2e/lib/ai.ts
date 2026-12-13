@@ -60,6 +60,13 @@ export const polite = (page: Page): Locator => page.locator('[role=status][aria-
 export const toastOf = (page: Page, text: string | RegExp): Locator => page.locator('[data-sonner-toast]').filter({ hasText: text })
 export const btn = (scope: Page | Locator, name: string | RegExp): Locator => scope.getByRole('button', { name })
 
+/** Opens the account menu; below 768 px the sidebar is a sheet, so it is opened first. */
+export async function openAccountMenu(page: Page) {
+  const menu = page.getByRole('button', { name: /^(Account menu|เมนูบัญชี)$/ })
+  if (!(await menu.isVisible())) await page.getByRole('button', { name: /^(Toggle Sidebar|สลับแถบด้านข้าง)/ }).first().click()
+  await menu.click()
+}
+
 export async function openAi(page: Page, user: TestUser, path = '/settings/ai') {
   await openSignedIn(page, user, path)
   await expect(page.getByRole('heading', { level: 1, name: AI_H1 })).toBeVisible()
@@ -197,7 +204,7 @@ export const AI_STATES: AiState[] = [
     modal: true,
     run: async (p, c) => {
       await openAi(p, c.user)
-      await p.getByRole('button', { name: /^(Account menu|เมนูบัญชี)$/ }).click()
+      await openAccountMenu(p)
       await expect(p.getByRole('menuitem').first()).toBeVisible()
     },
   },
