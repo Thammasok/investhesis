@@ -150,9 +150,10 @@ test.describe('stock notes on the stock page', () => {
       await noteRow(page, 'Valuation notes').click()
       const sheet = sheetOf(page)
       await expect(sheet.getByRole('heading', { level: 2, name: 'Valuation notes' })).toBeVisible()
-      const box = (await sheet.boundingBox())!
-      if (width === 1280) expect(box.width).toBeLessThan(width / 2 + 100)
-      else expect(box.height).toBeGreaterThan(height - 8)
+      // The dialog zooms in over 100 ms, so its box is read once that has finished.
+      const size = async () => (await sheet.boundingBox())!
+      if (width === 1280) await expect.poll(async () => (await size()).width).toBeLessThan(width / 2 + 100)
+      else await expect.poll(async () => (await size()).height).toBeGreaterThan(height - 8)
       await page.keyboard.press('Escape')
       await expect(sheet).toBeHidden()
       await expect(noteRow(page, 'Valuation notes')).toBeFocused()

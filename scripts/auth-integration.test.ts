@@ -509,14 +509,15 @@ describe('recovery, refresh, sign-out and resend for admin-created users (TC-A-3
     const afterInside = await messagesTo(email)
     await sleep(61_000)
     const later = await sb.auth.resend({ type: 'signup', email })
-    const mails = await mailFor(email, { count: 2 })
+    // The mail can take longer than the default 10 s to show when the machine is busy.
+    const mails = await mailFor(email, { count: 2, timeoutMs: 40_000 })
 
     // Assert
     expect(inside.error?.code).toBe('over_email_send_rate_limit')
     expect(afterInside).toHaveLength(1)
     expect(later.error).toBeNull()
     expect(mails).toHaveLength(2)
-  }, 90_000)
+  }, 120_000)
 })
 
 describe('no admin credential in the repository, and the README (TC-A-312, TC-A-318)', () => {
