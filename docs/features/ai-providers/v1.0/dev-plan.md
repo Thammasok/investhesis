@@ -109,7 +109,7 @@ unit:
   variables in apps/api/.env.example (with `openssl rand -base64 32`).
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: done
 - size: S
 ```
 
@@ -168,7 +168,7 @@ unit:
   the gate).
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: backlog
+- status: doing
 - size: M
 ```
 
