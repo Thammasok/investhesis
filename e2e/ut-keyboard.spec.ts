@@ -19,14 +19,14 @@ test('TC-E-1862: the account menu is reached, ordered and operated by keys, stay
   await page.keyboard.press('Enter')
   await expect(page.getByRole('menu')).toBeVisible()
   // Focus follows a key a moment later (Radix moves it on the next frame), so each step waits for its item.
-  const order = ['English', 'ไทย', 'Light', 'Dark', 'System', 'Account', 'Sign out']
+  const order = ['English', 'ไทย', 'Light', 'Dark', 'System', 'Account', 'Settings', 'Sign out']
   await expect.poll(() => focusedName(page)).toBe(order[0])
   for (const name of order.slice(1)) {
     await page.keyboard.press('ArrowDown')
     await expect.poll(() => focusedName(page), { message: `focus reaches ${name}` }).toBe(name)
   }
 
-  for (const name of ['Account', 'System', 'Dark']) {
+  for (const name of ['Settings', 'Account', 'System', 'Dark']) {
     await page.keyboard.press('ArrowUp')
     await expect.poll(() => focusedName(page), { message: `focus reaches ${name}` }).toBe(name)
   }
