@@ -247,7 +247,7 @@ unit:
   AI_PROVIDERS=fake for both E2E API servers. Coverage for src/modules/ai-connections/ at 85 %.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002, T-003]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -379,7 +379,7 @@ unit:
   Catalogue ai (en, th) and common:settings.
 - agent: react-vite-developer
 - depends_on: [T-001, T-004]
-- status: backlog
+- status: doing
 - size: L
 ```
 
