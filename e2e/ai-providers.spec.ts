@@ -162,6 +162,7 @@ test.describe('ai providers: the flows', () => {
     await page.getByRole('link', { name: 'Stocks' }).first().click()
     await expect(page).toHaveURL(/\/stocks/)
     await page.goBack()
+    await expect(page.getByText('AI settings could not be loaded.')).toBeVisible()
     await page.unroute(/\/api\/ai\/connections$/)
     await page.getByRole('button', { name: 'Retry' }).click()
     await expect(cardOf(page, 'anthropic')).toBeVisible()
