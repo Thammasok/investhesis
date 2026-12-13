@@ -39,7 +39,7 @@ smoke check with the developer's own keys.
   in messages.ts; exported from index.ts.
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: review
 - size: S
 ```
 
