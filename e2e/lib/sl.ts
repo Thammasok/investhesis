@@ -19,6 +19,7 @@ export type SavedPortfolio = { id: string; name: string; description: string | n
 export type SavedList = { id: string; name: string; stockCount: number }
 export type CeoRow = { id: string; stockId: string; year: number; ceoName: string; style: string; note: string | null; createdAt: string; updatedAt: string }
 
+export type SavedAiConnection = { provider: string; model: string; keyHint: string; active: boolean; check: { status: string; checkedAt: string } | null; createdAt: string; updatedAt: string }
 export type TestUser = { id: string; email: string; password: string }
 export type NoteDoc = { type: 'doc'; content: Seed[] }
 export type SavedNoteSummary = { id: string; stockId: string; stock: { ticker: string; name: string; market: 'US' | 'TH' }; title: string; excerpt: string; pinned: boolean; createdAt: string; updatedAt: string }
@@ -213,6 +214,12 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     pinNote: (id: string, pinned: boolean) => call<{ id: string; pinned: boolean; code?: string }>('PUT', `/notes/${id}/pin`, { pinned }),
     deleteNote: (id: string) => call<{ snapshot: SavedNote; code?: string }>('DELETE', `/notes/${id}`),
     restoreNote: (entry: Seed) => call<SavedNote & { code?: string }>('POST', '/notes/restore', { entry }),
+    /** AI provider connections (ai-providers T-007): the raw status and body, so a test can assert 400, 404, 429 and 503 too. */
+    aiConnections: () => call<{ available: boolean; connections: SavedAiConnection[] }>('GET', '/ai/connections'),
+    saveAiConnection: (provider: string, body: Seed) => call<SavedAiConnection & { code?: string }>('PUT', `/ai/connections/${provider}`, body),
+    checkAi: (provider: string) => call<SavedAiConnection & { code?: string }>('POST', `/ai/connections/${provider}/check`),
+    setActiveAi: (provider: string) => call<{ connections: SavedAiConnection[]; code?: string }>('PUT', '/ai/active', { provider }),
+    removeAi: (provider: string) => call<undefined>('DELETE', `/ai/connections/${provider}`),
     /** Value chains: the chains of the investor, in order. */
     chains: async () => (await must<{ chains: { id: string; name: string }[] }>('GET', '/chains')).chains,
     deleteChain: (id: string) => must<unknown>('DELETE', `/chains/${id}`),
