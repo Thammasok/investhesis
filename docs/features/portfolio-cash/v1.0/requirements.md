@@ -2,7 +2,7 @@
 version: 1.0
 status: approved
 date: 2026-12-13
-source: owner request 2026-12-13 (OQ-3 of Exchange Rates v1.0); extends Portfolios v1.0, v1.1 and Stock Shares v1.0
+source: owner request 2026-12-13; extends Portfolios v1.0, v1.1 and Stock Shares v1.0
 ---
 
 # Requirements: Portfolio Cash
@@ -12,14 +12,14 @@ slice gives every portfolio **cash in two currencies, THB and USD**, like a brok
 investor deposits and withdraws cash, records dividends, and **converts between THB and USD at the
 rate they actually got**. A buy spends cash in the portfolio's currency and is **refused when
 there is not enough**; a sell puts its proceeds back. The conversion rates recorded here become
-the THB cost of USD cash, which [Exchange Rates v1.0](../../exchange-rates/v1.0/requirements.md)
-uses to convert trades into the base currency. That is why this slice comes first.
+the THB cost of USD cash, which a later exchange-rates slice can use to convert trades into a
+base currency. That is why this slice comes first.
 
 ## Decisions taken for this slice
 
 All by the owner on 2026-12-13:
 
-- **Build this before Exchange Rates.** It records the investor's own conversion rates, which
+- **Build this before exchange rates.** It records the investor's own conversion rates, which
   are a truer cost than a provider's reference rate and cover dates before the first fetch.
 - **A portfolio holds THB and USD cash at once.** Stocks still trade only in the portfolio's
   currency ([Portfolios v1.1](../../portfolios/v1.1/requirements.md)).
@@ -218,8 +218,8 @@ in Thai and English, are operable by keyboard, and announce errors and saved res
 
 ## Out of Scope
 
-- Converting values into a base currency, fetched rates and the Currency page (Exchange Rates
-  v1.0).
+- Converting values into a base currency, fetched rates and a rates page (a later
+  exchange-rates slice, to be planned).
 - Cash in the Weights ring, concentration or chain values ([OQ-4](#oq-4)).
 - Interest, fees not tied to a trade, tax records, and transfers between portfolios.
 - Broker import or sync.
