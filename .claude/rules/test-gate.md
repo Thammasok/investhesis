@@ -8,26 +8,38 @@ differ.
 ## The flow
 
 1. **Start without a baseline run.** Check you are on `main` with a clean tree, then start the
-   task. The full suite is **not** run before a task (owner decision, 2026-11-30); the final gate
-   below is what proves `main` is green.
+   task. The full suite is **not** run before a task (owner decision, 2026-11-30); the feature
+   gate below is what proves `main` is green.
 2. **Develop** the task (TDD per the skill and `dev-plan.md`).
-3. **Final gate.** When the task is done, run the full suite. Everything must pass, including
-   tests the task did not touch (a failure that was already there is fixed too, since no baseline
-   caught it). How to fix a failure:
+3. **Task gate.** When the task is done, run steps 1-6 of the full suite (everything but the
+   full E2E run), then `pnpm test:quick` for the E2E specs the change selects (owner decision,
+   2026-12-13: the full E2E run per task took too long; it runs once per feature, at step 5).
+   Run the whole suite with `pnpm test:e2e` instead of `test:quick` when:
+   - `test:quick` prints `shared code changed: run the full gate before review`;
+   - the task changes a final spec (`FINAL_SPECS`): also run it alone with
+     `pnpm test:e2e <spec> --no-deps`;
+   - the task is a one-off fix or refactor outside a dev plan (it is reviewed on its own, so its
+     gate is the full suite).
+   Everything run must pass, including tests the task did not touch (a failure that was already
+   there is fixed too, since no baseline caught it). How to fix a failure:
    - Find the root cause; fix the product or the test, whichever is wrong. Never skip, delete,
      `.only`/`.skip`, loosen an assertion or add `it.fails` just to get green.
    - A flaky test counts as failing: fix the flakiness, don't re-run until it passes.
    - Environment problems (Docker down, port taken, missing Playwright browser) are fixed in the
      environment, not in the code.
    - A failure unrelated to the task is committed on its own (`fix(...)` / `test(...)`).
-   - Then re-run the whole suite; a green subset is not a green suite.
-4. **Move on, review per feature.** Commit (per `git.md`), record the task's gate result, and move
+   - Then re-run the whole task gate; a green subset of it is not a green gate.
+4. **Move on, review per feature.** Commit (per `git.md`), record the task's gate result (say
+   which E2E specs ran, or `full`), and move
    the task to `review` (never to `done`; only the owner approves). Don't stop: carry on with the
    next task. A task in `review` counts as finished for `depends_on`.
-5. **Feature review.** When every task of the `dev-plan.md` is in `review`, run the full suite
-   once more on `HEAD`; when it is all green, post the feature gate report below and stop until
-   the owner answers. A task outside a dev plan (a one-off fix or refactor) is reviewed on its
-   own, the same way.
+5. **Feature gate and review.** When every task of the `dev-plan.md` is in `review`, run the full
+   suite (all 7 steps, the whole E2E run with `final`) on `HEAD`. This is the first full E2E run
+   of the feature, so a regression from an earlier task can show up here: find the task that
+   caused it (`git bisect` works, the commits are small), fix it in its own commit
+   (`fix(...)` / `test(...)`), and run the full suite again. When it is all green, post the
+   feature gate report below and stop until the owner answers. A task outside a dev plan (a
+   one-off fix or refactor) is reviewed on its own, the same way.
 
 **Blockers stop the flow at once**, whatever step you are on: a failure that needs a product
 decision or whose cause you can't find, a conflict with the requirements, missing information or
@@ -41,9 +53,10 @@ pass the suite; leave them unless the task is about that finding.
 
 During step 2, `pnpm test:quick [ref]` (default `main`) runs only the Vitest files related to the
 changed files and the E2E specs they select, on the `parallel` and `serial` projects. It is a fast
-first tier, not a gate: it never runs `final`, `test:supabase`, lint, typecheck or build, and when
-it prints `shared code changed: run the full gate before review` it has not covered everything.
-The full suite below is still required before any review. What it selects, its exit codes, the
+first tier: it never runs `final`, `test:supabase`, lint, typecheck or build, and when it prints
+`shared code changed: run the full gate before review` it has not covered everything. At the end
+of a task it is the E2E part of the task gate (step 3); the full suite below is still required
+before any review. What it selects, its exit codes, the
 E2E projects and `E2E_WORKERS` are in `CLAUDE.md` ("Commands" and "Tests and the Investhesis gate").
 
 ## Never beside an E2E run
@@ -95,7 +108,7 @@ tried). A blocker never asks for approval, so it may arrive with a red suite.
 ```
 ⏸ HUMAN REVIEW REQUIRED — <feature> v<plan version> (T-001 … T-00N)
 
-Per task: T-XXX <title> — <commits> — final gate green at <sha> (unrelated failures fixed: <what + sha, or none>)
+Per task: T-XXX <title> — <commits> — task gate green at <sha>, e2e <specs run, or full> (unrelated failures fixed: <what + sha, or none>)
 Full suite on HEAD <sha> (clean tree, run at <time>): ALL GREEN
   db:start+reset ✅  test:supabase <pass>/<total>  lint ✅  typecheck ✅
   vitest  domain <pass>/<total>  api <pass>/<total>  web <pass>/<total>
