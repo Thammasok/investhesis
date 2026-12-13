@@ -69,6 +69,15 @@ describe('ai providers', () => {
     expect(AiConnectionPut.safeParse({ model: 5 }).success).toBe(false)
   })
 
+  it('TC-U-2921: model ids made only of dots are refused (R-1)', () => {
+    const outcome = (model: string) => {
+      const r = AiConnectionPut.safeParse({ model })
+      return r.success ? 'ok' : pathsOf(r).join()
+    }
+    expect(['.', '..', '...', 'models/..', 'models/.'].map(outcome)).toEqual(Array(5).fill('model'))
+    expect(['a.', '.a', 'a..b', 'gpt-x.1', 'org/model:v2'].map(outcome)).toEqual(Array(5).fill('ok'))
+  })
+
   it('TC-U-2903: strict shapes', () => {
     const a = AiConnectionPut.safeParse({ model: 'm', baseUrl: 'https://evil.test' })
     expect(a.success).toBe(false)

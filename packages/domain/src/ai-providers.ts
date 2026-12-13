@@ -53,7 +53,7 @@ const apiKey = z
 const model = z
   .string()
   .transform((v) => (v.startsWith('models/') ? v.slice('models/'.length) : v))
-  .refine((v) => MODEL_ID_PATTERN.test(v), { message: MESSAGES.aiModelFormat })
+  .refine((v) => MODEL_ID_PATTERN.test(v) && !/^\.+$/.test(v), { message: MESSAGES.aiModelFormat })
 
 const connectionShape = { apiKey: apiKey.optional(), model }
 
