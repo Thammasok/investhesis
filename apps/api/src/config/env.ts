@@ -28,6 +28,17 @@ const bool = (fallback: boolean) =>
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (v === '' ? undefined : v), schema.optional())
 
+// Standard base64 only (what `openssl rand -base64 32` prints), padded or not; the issue text never holds the value.
+const aiKeySecret = z.string().transform((v, ctx) => {
+  const fail = () => {
+    ctx.addIssue({ code: 'custom', message: 'must be base64 that decodes to exactly 32 bytes' })
+    return z.NEVER
+  }
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(v)) return fail()
+  const key = Buffer.from(v, 'base64')
+  return key.length === 32 ? key : fail()
+})
+
 const origin = z.url().refine((v) => new URL(v).origin === v, 'must be an origin without a path')
 
 const schema = z
@@ -47,6 +58,11 @@ const schema = z
     SHUTDOWN_DRAIN_DELAY_MS: int(0),
     SHUTDOWN_TIMEOUT_MS: int(10_000, 1),
     TRUST_PROXY: bool(false),
+    AI_KEY_SECRET: optional(aiKeySecret),
+    AI_PROVIDERS: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.enum(['real', 'fake'], { error: 'must be "real" or "fake"' }).default('real'),
+    ),
   })
   .superRefine((env, ctx) => {
     const need = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
@@ -55,6 +71,10 @@ const schema = z
       if (env.NODE_ENV === 'production') need('AUTH_MODE', '"mock" is not allowed in production')
     } else if (!env.SUPABASE_URL) {
       need('SUPABASE_URL', 'is required when AUTH_MODE=supabase')
+    }
+    if (env.NODE_ENV === 'production') {
+      if (!env.AI_KEY_SECRET) need('AI_KEY_SECRET', 'is required in production')
+      if (env.AI_PROVIDERS === 'fake') need('AI_PROVIDERS', '"fake" is not allowed in production')
     }
   })
 
@@ -78,6 +98,9 @@ export type Config = Readonly<{
   shutdownDrainDelayMs: number
   shutdownTimeoutMs: number
   trustProxy: boolean
+  /** 32-byte key that seals saved AI provider keys; undefined outside production when unset. */
+  aiKeySecret: Buffer | undefined
+  aiProviders: 'real' | 'fake'
 }>
 
 function supabaseAuthConfig(url: string): SupabaseAuthConfig {
@@ -114,5 +137,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     shutdownDrainDelayMs: e.SHUTDOWN_DRAIN_DELAY_MS,
     shutdownTimeoutMs: e.SHUTDOWN_TIMEOUT_MS,
     trustProxy: e.TRUST_PROXY,
+    aiKeySecret: e.AI_KEY_SECRET,
+    aiProviders: e.AI_PROVIDERS,
   })
 }
