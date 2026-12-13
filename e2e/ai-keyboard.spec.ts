@@ -39,6 +39,9 @@ test.describe('AI providers by keyboard only', () => {
     await expect(page.getByRole('option', { name: 'Claude Opus 5.5' })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(dialogOf(page).getByRole('combobox')).toHaveText('Claude Opus 5.5')
+    // The list gives focus back to the combobox once it has left the page; wait for that, or Enter reopens it.
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await expect(dialogOf(page).getByRole('combobox')).toBeFocused()
     await keyInput(dialogOf(page)).focus()
     await page.keyboard.press('Enter')
     await expect(dialogOf(page)).toBeHidden()
