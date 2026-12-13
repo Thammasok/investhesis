@@ -235,3 +235,14 @@ export type {
   ReadPeriod,
   StatementFile,
 } from './financials-file.ts'
+export {
+  AI_CHECK_STATUSES,
+  AI_MODELS,
+  AI_PROVIDERS,
+  AI_PROVIDER_IDS,
+  AiActivePut,
+  AiConnectionPut,
+  MODEL_ID_PATTERN,
+  keyHint,
+} from './ai-providers.ts'
+export type { AiCheckStatus, AiConnection, AiModel, AiProvider } from './ai-providers.ts'
