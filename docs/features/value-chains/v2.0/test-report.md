@@ -73,8 +73,8 @@ F-VC-3, F-VC-4, F-VC-5 and the vc-a11y dark focus ring (TC-E-919). The F-2 pins 
 | TC-A-1347 | 1 | pass | src/modules/chains/chains.v2.io.test.ts |
 | TC-A-1348 | 3 | pass | src/modules/chains/chains.v2.privacy.test.ts |
 | TC-A-1349 | 1 | pass | src/modules/chains/chains.v2.privacy.test.ts |
-| TC-A-1350 | 1 | pass | src/modules/chains/chains.v2.latency.test.ts |
-| TC-A-1351 | 1 | pass | src/modules/chains/chains.v2.latency.test.ts |
+| TC-A-1350 | 1 | pass | src/modules/chains/chains.v2.latency.timing.test.ts |
+| TC-A-1351 | 1 | pass | src/modules/chains/chains.v2.latency.timing.test.ts |
 | TC-A-1352 | 2 | pass | src/modules/chains/chains.v2.contract.test.ts |
 | TC-C-1300 | 4 | pass | src/features/chains/chains-v2-cases-page.test.tsx |
 | TC-C-1301 | 1 | pass | src/features/chains/chains-v2-cases-page.test.tsx |
