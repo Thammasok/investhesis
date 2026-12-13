@@ -46,7 +46,7 @@ T-001, T-002 and T-004 do not wait for either.
   Export everything from index.ts. Pure, Zod only, erasable TypeScript.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -178,7 +178,7 @@ unit:
   the coverage config at 85 %.
 - agent: software-engineer-backend
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -323,7 +323,7 @@ unit:
   and stock CSV export unchanged.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: review
+- status: done
 - size: S
 ```
 
@@ -387,7 +387,7 @@ unit:
   form and editor".
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: M
 ```
 
@@ -484,7 +484,7 @@ unit:
   Catalogue notes (en, th) and the stocks delete sentence.
 - agent: react-vite-developer
 - depends_on: [T-001, T-002, T-004]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -613,7 +613,7 @@ unit:
   The Notes section's "View all in Notes" and the sheet's "Open in Notes" point here.
 - agent: react-vite-developer
 - depends_on: [T-005]
-- status: review
+- status: done
 - size: L
 ```
 
@@ -712,7 +712,7 @@ unit:
   docs/features/stock-notes/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -742,7 +742,7 @@ unit:
   the CLAUDE.md notes, and test-report.md. Run the full Investhesis gate.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007]
-- status: review
+- status: done
 - size: L
 ```
 
