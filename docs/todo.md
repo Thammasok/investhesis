@@ -6,6 +6,7 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
+| Portfolio Overview — total of all portfolios (cost + cash), split by portfolio and by currency/market, combined holdings on /portfolios | v1.0 | [dev-plan.md](features/portfolio-overview/v1.0/dev-plan.md) | todo | Dev plan written; starts after Portfolio Cash T-004 | 2026-12-13 |
 | Portfolio Cash — THB and USD cash per portfolio: deposits, withdrawals, conversions at the investor's rate, dividends; buys limited by cash; Cash tab | v1.0 | [dev-plan.md](features/portfolio-cash/v1.0/dev-plan.md) | todo | Dev plan written | 2026-12-13 |
 | AI Providers — bring your own key for Claude, OpenAI and Gemini: encrypted keys, connection check, active provider, Settings › AI page | v1.0 | [dev-plan.md](features/ai-providers/v1.0/dev-plan.md) | todo | Dev plan approved | 2026-12-12 |
 | Stock Notes — rich-text notes per stock (Tiptap) on the Overview tab and a Notes page with list and detail | v1.0 | [dev-plan.md](features/stock-notes/v1.0/dev-plan.md) | done | T-001..T-008 approved 2026-12-13; owner ran the full gate; budgets raised by the owner (catalogue 72 kB, entry 136,000 B) | 2026-12-13 |
