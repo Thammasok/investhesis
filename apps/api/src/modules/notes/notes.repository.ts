@@ -1,5 +1,5 @@
-import { and, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
-import type { NoteDocType } from '@investhesis/domain'
+import { and, count, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
+import { NOTE_LIMITS, noteExcerpt, type NoteDocType } from '@investhesis/domain'
 import type { DbOrTx } from '../../db/client.ts'
 import { notes, stocks } from '../../db/schema/index.ts'
 
@@ -13,7 +13,7 @@ export type SummaryRow = {
   stockId: string
   stock: StockRef
   title: string
-  /** The first 600 characters (enough for the 160-character excerpt unless it opens with a long run of white space) of the text; the service folds it into the excerpt. */
+  /** The start of the text, from which the service folds the excerpt: 200 characters, or 600 for a note that opens with a long run of white space (see `listNotes`). */
   head: string
   pinned: boolean
   createdAt: Date
@@ -34,11 +34,16 @@ export type NewNote = {
 
 export type NoteChanges = { title?: string; body?: NoteDocType; bodyText?: string; updatedAt: Date }
 
+/** A list sends this many characters per note: enough for a 160-character excerpt unless white space folds away. */
+const HEAD_SHORT = 200
+/** The head of a note whose short head folded to less than an excerpt. */
+const HEAD_LONG = 600
+
 const summaryColumns = {
   id: notes.id,
   stockId: notes.stockId,
   title: notes.title,
-  head: sql<string>`left(${notes.bodyText}, 600)`,
+  head: sql<string>`left(${notes.bodyText}, ${HEAD_SHORT})`,
   pinned: notes.pinned,
   createdAt: notes.createdAt,
   updatedAt: notes.updatedAt,
@@ -100,7 +105,18 @@ export async function listNotes(db: DbOrTx, userId: string, opts: { q?: string |
     .innerJoin(stocks, joinStocks)
     .where(and(...where))
     .orderBy(...order)
-  return rows.map(toSummary)
+  const out = rows.map(toSummary)
+  // The short head is cut off and its white space folds to less than an excerpt: read the long head for those notes only.
+  const short = out.filter((r) => [...r.head].length >= HEAD_SHORT && [...noteExcerpt(r.head)].length < NOTE_LIMITS.excerpt)
+  if (short.length > 0) {
+    const longer = await db
+      .select({ id: notes.id, head: sql<string>`left(${notes.bodyText}, ${HEAD_LONG})` })
+      .from(notes)
+      .where(and(eq(notes.userId, userId), inArray(notes.id, short.map((r) => r.id))))
+    const byId = new Map(longer.map((r) => [r.id, r.head]))
+    for (const r of short) r.head = byId.get(r.id) ?? r.head
+  }
+  return out
 }
 
 /** Every note of the user for the backup: by stock id, then last edit (pinned does not matter), then id. */

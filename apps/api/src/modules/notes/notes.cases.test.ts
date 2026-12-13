@@ -324,6 +324,22 @@ describe('lists, search and shape', () => {
     expect(new Date(item.createdAt).toISOString()).toBe(item.createdAt)
   })
 
+  it('TC-A-2853b: a list excerpt equals the one made from the whole text, also when white space folds away', async () => {
+    const s = await stock('NA2853B')
+    const texts = [
+      ' '.repeat(400) + 'Opens with a long run of spaces',
+      'a' + ' '.repeat(300) + 'b' + ' '.repeat(250) + 'c',
+      'x'.repeat(250),
+      'ordinary words '.repeat(40),
+    ]
+    for (const [i, text] of texts.entries()) await post(s, `E${i}`, doc(text))
+    const items = (await call(t.app, 'GET', `/stocks/${s}/notes`)).json().items as { title: string; excerpt: string }[]
+    for (const [i, text] of texts.entries()) {
+      const want = [...text.replace(/\s+/g, ' ').trim()].slice(0, 160).join('')
+      expect(items.find((n) => n.title === `E${i}`)?.excerpt).toBe(want)
+    }
+  })
+
   it('TC-A-2854: search matrix', async () => {
     const own = await buildTestApp()
     try {

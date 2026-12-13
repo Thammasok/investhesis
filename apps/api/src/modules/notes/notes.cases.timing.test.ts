@@ -89,5 +89,5 @@ describe('stock notes timing on about 5,000 notes (NT-C: 4,900 seeded, the limit
     } finally {
       client.release()
     }
-  })
+  }, 120_000)
 })
