@@ -39,7 +39,7 @@ smoke check with the developer's own keys.
   in messages.ts; exported from index.ts.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -468,7 +468,7 @@ unit:
   already in this plan. Output docs/features/ai-providers/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
