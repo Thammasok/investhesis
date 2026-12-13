@@ -12,8 +12,8 @@ export default defineConfig({
     // stocks, lists, imports, settings and exports modules at or above 85 % (stock-lists T-013).
     coverage: {
       provider: 'v8',
-      include: ['src/auth/**', 'src/modules/stocks/**', 'src/modules/lists/**', 'src/modules/imports/**', 'src/modules/settings/**', 'src/modules/exports/**', 'src/modules/theses/**', 'src/modules/notes/**', 'src/modules/ceo/**', 'src/modules/transactions/**', 'src/modules/chains/**', 'src/modules/relations/**', 'src/modules/portfolios/**', 'src/modules/financials/**'],
-      exclude: ['src/**/*.test.ts'],
+      include: ['src/auth/**', 'src/modules/stocks/**', 'src/modules/lists/**', 'src/modules/imports/**', 'src/modules/settings/**', 'src/modules/exports/**', 'src/modules/theses/**', 'src/modules/notes/**', 'src/modules/ceo/**', 'src/modules/transactions/**', 'src/modules/chains/**', 'src/modules/relations/**', 'src/modules/portfolios/**', 'src/modules/financials/**', 'src/integrations/ai/**'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.contract.ts'],
       reporter: ['text'],
       thresholds: {
         'src/auth/**': { lines: 90 },
@@ -30,6 +30,7 @@ export default defineConfig({
         'src/modules/relations/**': { lines: 85 },
         'src/modules/portfolios/**': { lines: 85 },
         'src/modules/financials/**': { lines: 85 },
+        'src/integrations/ai/**': { lines: 85 },
       },
     },
   },

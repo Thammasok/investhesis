@@ -40,6 +40,13 @@
           }
         ]
       }
+    ],
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "fetch",
+        "message": "Outbound HTTP to AI providers goes through src/integrations/ai/ only (ai-providers NFR-003)."
+      }
     ]
   },
   "ignorePatterns": [
@@ -55,6 +62,16 @@
       ],
       "rules": {
         "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "src/integrations/ai/**",
+        "**/*.test.ts",
+        "test/**"
+      ],
+      "rules": {
+        "no-restricted-globals": "off"
       }
     }
   ]
