@@ -356,7 +356,7 @@ describe('card action cases', () => {
     await userEvent.type(keyField(), KEY)
     await save(dialog)
     await waitFor(() => expect(toast).toHaveBeenCalled())
-    const [text, options] = vi.mocked(toast).mock.calls[0] as [string, { action: { label: string } }]
+    const [text, options] = vi.mocked(toast).mock.calls[0] as unknown as [string, { action: { label: string } }]
     expect(text).toContain('Key refused')
     expect(text).toContain('Needs attention')
     expect(options.action.label).toBe('Change')
