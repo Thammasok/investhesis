@@ -51,8 +51,9 @@ describe('relations on the chains page', () => {
     await waitFor(() => expect(search(router)).toBe('?view=graph&rel=1'))
     expect(router.state.historyAction).toBe('REPLACE')
     await userEvent.type(screen.getByRole('searchbox'), 'NV')
-    await waitFor(() => expect(search(router)).toContain('rel=1'))
-    expect(search(router)).toContain('q=NV')
+    // rel=1 is there already; wait for the search to reach the address, then check rel=1 was kept.
+    await waitFor(() => expect(search(router)).toContain('q=NV'))
+    expect(search(router)).toContain('rel=1')
   })
 
   it('TC-C-1538 the note and the legend say what is drawn and what leads out', async () => {
@@ -139,8 +140,9 @@ describe('relations on the chains page', () => {
     await canvas('Two')
     await userEvent.type(screen.getByRole('searchbox'), 'B2')
     await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue('B2'))
+    // The view follows the address, which is written after the box shows the text: wait for the redraw itself.
+    expect(await screen.findByText(/^No relations between the stocks of this chain\./)).toBeInTheDocument()
     expect(api.calls.length).toBe(before)
-    expect(screen.getByText(/^No relations between the stocks of this chain\./)).toBeInTheDocument()
   })
 
   it('TC-C-1543 below 768 px the switch is hidden, Lanes show with the note, and rel stays in the address', async () => {
