@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$(git rev-parse --show-toplevel)/scripts/pre-commit.mjs"
