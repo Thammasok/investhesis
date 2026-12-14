@@ -109,11 +109,22 @@ export type NotesSectionProps = {
   headingRef?: React.Ref<HTMLHeadingElement>
   focusRequest?: FocusRequest | null
   onFocusDone?: () => void
+  /**
+   * The row the closed sheet returned focus to. A re-read that lands after the close remounts the section and drops
+   * that focus, so the new section gives it back when nothing else holds it.
+   */
+  returnRow?: string | null
 }
 
 /** The loaded section: the notes in the server's order, or the empty state. */
-export function NotesSection({ entries, stock, onAdd, onOpen, addRef, headingRef, focusRequest, onFocusDone }: NotesSectionProps) {
+export function NotesSection({ entries, stock, onAdd, onOpen, addRef, headingRef, focusRequest, onFocusDone, returnRow }: NotesSectionProps) {
   const { t } = useTranslation('notes')
+  useEffect(() => {
+    if (!returnRow) return
+    const active = document.activeElement
+    if (active && active !== document.body && active.isConnected) return
+    document.querySelector<HTMLElement>(`[data-note-row="${CSS.escape(returnRow)}"]`)?.focus()
+  }, [entries, returnRow])
   useEffect(() => {
     if (!focusRequest) return
     const row = (id: string) => document.querySelector<HTMLElement>(`[data-note-row="${CSS.escape(id)}"]`)

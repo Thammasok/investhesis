@@ -37,6 +37,7 @@ export function NotesPanel({ stock, notes, reads, onCount }: Props) {
   const skipReturn = useRef(false)
   const [target, setTarget] = useState<SheetTarget | null>(null)
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null)
+  const [returnRow, setReturnRow] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const clearFocusRequest = useCallback(() => setFocusRequest(null), [])
 
@@ -66,11 +67,13 @@ export function NotesPanel({ stock, notes, reads, onCount }: Props) {
   const openNote = (note: NoteSummary) => {
     opener.current = note.id
     skipReturn.current = false
+    setReturnRow(null)
     setTarget({ kind: 'note', id: note.id, title: note.title })
   }
   const openNew = () => {
     opener.current = 'add'
     skipReturn.current = false
+    setReturnRow(null)
     setTarget({ kind: 'new' })
   }
 
@@ -79,6 +82,8 @@ export function NotesPanel({ stock, notes, reads, onCount }: Props) {
     if (skipReturn.current) return
     const row = opener.current === 'add' ? null : document.querySelector<HTMLElement>(`[data-note-row="${CSS.escape(opener.current)}"]`)
     ;(row ?? addRef.current ?? headingRef.current)?.focus()
+    // A save or pin still re-reading replaces the row after this; the new section focuses it again.
+    if (row) setReturnRow(opener.current)
   }
 
   const saved = (note: Note | null, created: boolean) => {
@@ -123,6 +128,7 @@ export function NotesPanel({ stock, notes, reads, onCount }: Props) {
         onEntries={onEntries}
         focusRequest={focusRequest}
         onFocusDone={clearFocusRequest}
+        returnRow={returnRow}
       />
       <NoteSheet
         target={target}
