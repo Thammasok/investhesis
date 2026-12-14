@@ -22,8 +22,9 @@ const api = (financials: unknown = adbeFinancials()) =>
 
 const tab = (name: string) => screen.getByRole('tab', { name })
 const panel = () => document.getElementById(tab('Financials').getAttribute('aria-controls') as string) as HTMLElement
+let router: ReturnType<typeof renderApp>['router']
 const open = async (query = '?tab=financials', stub = api(), waitForTable = true) => {
-  renderApp(`/stocks/${stock.id}${query}`, stub)
+  ;({ router } = renderApp(`/stocks/${stock.id}${query}`, stub))
   await screen.findByRole('heading', { level: 1, name: /ADBE/ })
   if (waitForTable) await within(panel()).findByRole('region')
   else await within(panel()).findByRole('heading', { level: 2, name: 'Financials' })
@@ -54,6 +55,8 @@ describe('Financials tab', () => {
     const before = stub.calls.length
     await user.click(tab('Financials'))
     await waitFor(() => expect(tab('Financials')).toHaveAttribute('aria-selected', 'true'))
+    // The tab shows at once but its address write can wait for a navigation; switch only once the address has it.
+    await waitFor(() => expect(router.state.location.search).toContain('tab=financials'))
     await user.click(within(panel()).getByRole('button', { name: 'Balance sheet' }))
     await user.click(within(panel()).getByRole('button', { name: 'Quarterly' }))
     await user.click(within(panel()).getByRole('button', { name: 'Expand all' }))
