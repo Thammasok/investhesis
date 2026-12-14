@@ -19,6 +19,8 @@ test.describe('AI providers by keyboard only', () => {
     await page.getByRole('menuitem', { name: 'Settings' }).focus()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { level: 1, name: 'AI providers' })).toBeVisible()
+    // The menu gives focus back to its trigger once it has left the page; wait for that, or Enter reopens it.
+    await expect(page.getByRole('menu')).toHaveCount(0)
 
     // Claude: Connect with Enter, key, Show with Space, model by arrows, Save with Enter.
     await btn(cardOf(page, 'anthropic'), 'Connect').focus()
