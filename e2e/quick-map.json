@@ -191,5 +191,11 @@
   ],
   "apps/api/src/integrations/ai/": [
     "ai-*"
+  ],
+  "scripts/ai-dev-secret.mjs": [
+    "ai-*"
+  ],
+  "scripts/lib/dev-secret.ts": [
+    "ai-*"
   ]
 }
