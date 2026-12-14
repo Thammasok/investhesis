@@ -86,3 +86,30 @@ export async function waitForQuietMachine(label: string, maxWaitMs = MAX_WAIT_MS
     }
   }
 }
+
+/** Measuring rounds of a timing spec (owner decision 2026-12-14): a desktop's other apps burst on the performance cores
+ * even when the CPU as a whole reads quiet, and one burst inside a round moved a p95 by 20-50 %. */
+export const ROUNDS = 3
+/** How long to wait for a quiet CPU before a further round. */
+export const ROUND_WAIT_MS = 30_000
+
+/**
+ * Measures up to `rounds` times and returns the figures of the first round that `within` accepts, or of the last round when
+ * none does: the caller then asserts on them as before, so a real slowdown misses every round and still fails. Before each
+ * further round it waits for a quiet CPU again. `measure` must leave the page where the next round can start.
+ */
+export async function bestOf<T>(
+  label: string,
+  measure: (round: number) => Promise<T>,
+  within: (figures: T) => boolean,
+  { rounds = ROUNDS, wait = (name: string) => waitForQuietMachine(name, ROUND_WAIT_MS) }: { rounds?: number; wait?: (name: string) => Promise<unknown> } = {},
+): Promise<T> {
+  let figures = await measure(1)
+  for (let round = 1; ; round++) {
+    const ok = within(figures)
+    console.log(`${label}: round ${round} of ${rounds} ${ok ? 'within budget' : 'over budget'}`)
+    if (ok || round === rounds) return figures
+    await wait(`${label} round ${round + 1}`)
+    figures = await measure(round + 1)
+  }
+}
