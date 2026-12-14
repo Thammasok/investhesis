@@ -65,7 +65,10 @@ changed files and the E2E specs they select, on the `parallel` and `serial` proj
 first tier: it never runs `final`, `test:supabase`, lint, typecheck or build, and when it prints
 `shared code changed: run the full gate before review` it has not covered everything. At the end
 of a task it is the E2E part of the task gate (step 3); the full suite below is still required
-before any review. What it selects, its exit codes, the
+before any review. It is also a race finder (retrospective action AI-R6, owner decision 2026-12-14): the
+selected E2E specs run with `--repeat-each=3` and the changed Vitest files run twice more on their own, so a
+test that passes only sometimes fails here instead of in the full gate; `TEST_QUICK_REPEAT=1` turns the repeat
+off, another positive integer changes the count. What it selects, its exit codes, the
 E2E projects and `E2E_WORKERS` are in `CLAUDE.md` ("Commands" and "Tests and the Investhesis gate").
 
 ## Never beside an E2E run

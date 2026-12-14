@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FINAL_SPECS } from '../e2e/lib/projects.ts'
 import { EXIT_E2E_ACTIVE, busyMessage, findE2eRun } from './lib/e2e-lock.ts'
-import { expandSpecs, importsOf, resolveSpecs, specsImporting } from './lib/quick-map.ts'
+import { changedTestFiles, expandSpecs, importsOf, repeatCount, resolveSpecs, specsImporting } from './lib/quick-map.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SHARED_LINE = 'shared code changed: run the full gate before review'
@@ -29,6 +29,7 @@ const PACKAGES = [
 
 const started = Date.now()
 const ref = process.argv[2] ?? 'main'
+const repeat = repeatCount(process.env.TEST_QUICK_REPEAT) // race finder, AI-R6
 
 // Never beside an E2E run (test-gate.md): its browsers, servers and database load made the Vitest suites time out.
 const e2eRun = findE2eRun(root)
@@ -64,6 +65,8 @@ const vitestRuns = PACKAGES.filter((pkg) => domainChanged || changed.some((p) =>
   label: pkg.name,
   reason: changed.some((p) => p.startsWith(pkg.dir)) ? pkg.dir : 'packages/domain/ (used by every package)',
   args: ['--filter', pkg.name, 'exec', 'vitest', 'related', '--run', '--passWithNoTests', ...appFiles.map((p) => join(root, p))],
+  // The changed test files run again (repeat - 1) times on their own, so a race in them shows here (AI-R6).
+  again: repeat > 1 ? changedTestFiles(changed, pkg.dir) : [],
 }))
 const helperFiles = changed.filter((p) => /^(e2e|scripts)\/lib\//.test(p) || p === 'e2e/vitest.config.mts')
 if (helperFiles.length > 0)
@@ -105,7 +108,7 @@ if (vitestRuns.length > 0) {
   for (const run of vitestRuns) console.log(`  ${run.label}  <- ${run.reason}`)
 }
 if (specsToRun.length > 0) {
-  console.log('\nE2E specs (projects parallel + serial):')
+  console.log(`\nE2E specs (projects parallel + serial, each run ${repeat} time(s); TEST_QUICK_REPEAT=1 turns the repeat off):`)
   for (const file of specsToRun) console.log(`  ${file}  <- ${[...new Set(reasons.get(file))].join(', ')}`)
 }
 if (gateOnly.length > 0) {
@@ -128,12 +131,17 @@ const run = (label, cmd, args) => {
   const status = spawnSync(cmd, args, { cwd: root, stdio: 'inherit' }).status
   results.push({ label, ok: status === 0 })
 }
-for (const v of vitestRuns) run(`vitest ${v.label}`, 'pnpm', v.args)
+for (const v of vitestRuns) {
+  run(`vitest ${v.label}`, 'pnpm', v.args)
+  if (!results.at(-1).ok || !v.again?.length) continue
+  for (let i = 2; i <= repeat && results.at(-1).ok; i++)
+    run(`vitest ${v.label}, changed test files, run ${i} of ${repeat}`, 'pnpm', ['--filter', v.label, 'exec', 'vitest', 'run', '--passWithNoTests', ...v.again])
+}
 if (specsToRun.length > 0) {
   run('db:start', 'node', ['scripts/db-start.mjs'])
   if (results.at(-1).ok) {
     const filters = specsToRun.map((f) => `/${f.replace(/[.]/g, '\\.')}$`)
-    run('playwright', 'pnpm', ['exec', 'playwright', 'test', '--config', 'e2e/playwright.config.ts', '--project=parallel', '--project=serial', ...filters])
+    run('playwright', 'pnpm', ['exec', 'playwright', 'test', '--config', 'e2e/playwright.config.ts', '--project=parallel', '--project=serial', `--repeat-each=${repeat}`, ...filters])
   }
 }
 

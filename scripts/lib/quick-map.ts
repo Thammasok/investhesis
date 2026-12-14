@@ -81,3 +81,19 @@ export function specsImporting(changed: readonly string[], imports: Readonly<Rec
   }
   return [...reached].flatMap((file) => SPEC.exec(file)?.[1] ?? []).sort()
 }
+
+/**
+ * Race finder (retrospective action AI-R6, owner decision 2026-12-14): test:quick repeats the selected E2E specs and the
+ * changed unit test files, so a test that passes only sometimes shows before the full gate. `TEST_QUICK_REPEAT` sets the
+ * count (1 turns the repeat off); anything but a plain positive integer is the default.
+ */
+export const DEFAULT_REPEAT = 3
+
+export function repeatCount(value: string | undefined): number {
+  return value !== undefined && /^[1-9]\d*$/.test(value.trim()) ? Number(value.trim()) : DEFAULT_REPEAT
+}
+
+/** The changed Vitest files of one package (`dir` ends with a slash), as paths inside the package. */
+export function changedTestFiles(changed: readonly string[], dir: string): string[] {
+  return changed.filter((p) => p.startsWith(dir) && /\.test\.tsx?$/.test(p)).map((p) => p.slice(dir.length))
+}

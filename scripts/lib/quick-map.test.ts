@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expandSpecs, importsOf, resolveSpecs, specsImporting } from './quick-map.ts'
+import { changedTestFiles, DEFAULT_REPEAT, expandSpecs, importsOf, repeatCount, resolveSpecs, specsImporting } from './quick-map.ts'
 
 describe('resolveSpecs', () => {
   it('TC-U-1213: a feature folder maps to its specs', () => {
@@ -137,5 +137,32 @@ describe('specsImporting', () => {
 
     // Assert
     expect(result).toEqual(['e2e/lib/tl.ts', 'e2e/lib/sl.ts', 'packages/domain/src/index.ts', 'e2e/kit.ts', 'e2e/lib/vcg.ts'])
+  })
+})
+
+describe('race finder (AI-R6)', () => {
+  it('TC-U-2953: the repeat count is 3 by default and follows TEST_QUICK_REPEAT when it is a positive integer', () => {
+    // Arrange
+    const values = [undefined, '', '1', ' 5 ', '0', '-2', '2.5', 'abc']
+
+    // Act
+    const counts = values.map(repeatCount)
+
+    // Assert
+    expect(DEFAULT_REPEAT).toBe(3)
+    expect(counts).toEqual([3, 3, 1, 5, 3, 3, 3, 3])
+  })
+
+  it('TC-U-2954: only the changed test files of the package are repeated, as paths inside it', () => {
+    // Arrange
+    const changed = ['apps/web/src/a.test.tsx', 'apps/web/src/a.tsx', 'apps/api/src/b.test.ts', 'docs/x.md', 'apps/web/src/c.timing.test.ts']
+
+    // Act
+    const web = changedTestFiles(changed, 'apps/web/')
+    const domain = changedTestFiles(changed, 'packages/domain/')
+
+    // Assert
+    expect(web).toEqual(['src/a.test.tsx', 'src/c.timing.test.ts'])
+    expect(domain).toEqual([])
   })
 })
