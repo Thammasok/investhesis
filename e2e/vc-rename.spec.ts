@@ -292,7 +292,8 @@ test.describe('accounts', () => {
 
     await expect(toast(page, 'Saved Finance')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    expect(await chainTitles(page)).toEqual(['Finance', 'Oil & Gas'])
+    // The toast comes with the save; the cards follow once the re-read is in.
+    await expect.poll(() => chainTitles(page)).toEqual(['Finance', 'Oil & Gas'])
     await expect(chainCard(page, 'Finance')).toContainText('1 stock')
     await expect(page.getByText('VB1')).toHaveCount(0)
     expect(await apiV.stocks()).toEqual(vBefore)
