@@ -60,6 +60,8 @@ describe('relations on the chains page', () => {
     await waitFor(() => expect(search(router)).toContain('rel=1'))
     expect(router.state.historyAction).toBe('REPLACE')
     expect(before).not.toBeUndefined()
+    // The address changes before the switch redraws; a click before that would turn it on again.
+    await waitFor(() => expect(switchEl()).toHaveAttribute('aria-checked', 'true'))
     await userEvent.click(switchEl())
     await waitFor(() => expect(search(router)).not.toContain('rel'))
     expect(switchEl()).toHaveFocus()
