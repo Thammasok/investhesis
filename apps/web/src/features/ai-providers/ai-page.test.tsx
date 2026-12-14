@@ -285,7 +285,8 @@ describe('Connect and Change dialogs', () => {
     await screen.findByRole('dialog')
     await userEvent.type(keyField(), KEY)
     await userEvent.click(screen.getByRole('button', { name: 'Save and check' }))
-    const test = await within(card(GEMINI)).findByRole('button', { name: 'Test connection' }, { timeout: 5000 })
+    // The closing dialog hides the page from the accessibility tree until it is gone, so look the card up again each try.
+    const test = await waitFor(() => within(card(GEMINI)).getByRole('button', { name: 'Test connection' }), { timeout: 5000 })
     await waitFor(() => expect(test).toHaveFocus())
     expect(within(card(GEMINI)).getByText('Active')).toBeInTheDocument()
   })
@@ -337,7 +338,7 @@ describe('card actions', () => {
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(stub.callsTo('DELETE /ai/connections/openai')).toHaveLength(1))
-    const connect = await within(card('OpenAI')).findByRole('button', { name: 'Connect' })
+    const connect = await waitFor(() => within(card('OpenAI')).getByRole('button', { name: 'Connect' }))
     await waitFor(() => expect(connect).toHaveFocus())
     expect(screen.getByText('No provider is active. Choose one to use AI features.')).toBeInTheDocument()
     expect(screen.queryByText(/Undo/)).not.toBeInTheDocument()
