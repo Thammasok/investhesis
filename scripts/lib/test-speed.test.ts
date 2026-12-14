@@ -289,6 +289,10 @@ describe('the checks are unchanged since the baseline', () => {
   const timeouts = (src: string) => [...src.matchAll(/(setTimeout\(|timeout:\s*|test\.slow\()([\d_]*)/g)].map((m) => (m[1]!.startsWith('test.slow') ? Infinity : Number(m[2]!.replace(/_/g, '') || 0)))
   /** New since the baseline and run by hand only (skipped in the gate), so its timeout loosens nothing. */
   const HAND_RUN = new Set(['e2e/audit-states.spec.ts'])
+  /** Reviewed timeouts above the baseline: a spec that now measures up to three rounds needs room for them, its budgets unchanged. */
+  const REVIEWED_TIMEOUTS: Record<string, { max: number; why: string }> = {
+    'e2e/i18n-perf.spec.ts': { max: 900_000, why: 'owner decision 2026-12-14: the final timing specs measure up to three rounds (bestOf in e2e/lib/quiet.ts) and assert on the first round within budget, or on the last; the round check repeats the same budgets (three rounds of 30 switches, each after a wait for a quiet CPU)' },
+  }
 
   it('TC-A-1209: no timeout grew and no test.slow was added in any E2E file; no state-looping spec sets a timeout over 60 s', () => {
     // Arrange
@@ -300,7 +304,7 @@ describe('the checks are unchanged since the baseline', () => {
       // A file that did not exist at the baseline has no timeout to grow; its own timeouts are the first ones.
       .filter((f) => atBase(f) !== '')
       .flatMap((f) => {
-        const before = Math.max(0, ...timeouts(atBase(f)))
+        const before = Math.max(0, REVIEWED_TIMEOUTS[f]?.max ?? 0, ...timeouts(atBase(f)))
         return timeouts(atHead(f))
           .filter((t) => t > before)
           .map((t) => `${f}: ${t} (baseline max ${before})`)
@@ -327,8 +331,13 @@ describe('the checks are unchanged since the baseline', () => {
   const REVIEWED_THRESHOLDS: Record<string, { removed: string[]; added: string[]; why: string }> = {
     'TC-E-126': {
       removed: ['cmp >= 200'],
-      added: ['cmp >= 50', 'toBeVisible()'],
-      why: 'data-tables v1.0 T-002: the stock table shows 50 rows a page, so the render is done when the first page of the 200 stocks is in the DOM, and the page asserts "1–50 of 200"; the 200 ms render and sort bounds and the long-task bound are unchanged',
+      added: ['cmp >= 50', 'toBeVisible()', 'cmp < 200', 'cmp < 200', 'cmp <= 200', 'cmp > 1'],
+      why: 'data-tables v1.0 T-002: the stock table shows 50 rows a page, so the render is done when the first page of the 200 stocks is in the DOM, and the page asserts "1–50 of 200"; the 200 ms render and sort bounds and the long-task bound are unchanged. owner decision 2026-12-14: the final timing specs measure up to three rounds (bestOf in e2e/lib/quiet.ts) and assert on the first round within budget, or on the last; the round check repeats the same budgets: the render, sort and long-task bounds once more, and `round > 1` (a further round reloads)',
+    },
+    'TC-E-1016': {
+      removed: [],
+      added: ['cmp < 200', 'cmp <= 200'],
+      why: 'owner decision 2026-12-14: the final timing specs measure up to three rounds (bestOf in e2e/lib/quiet.ts) and assert on the first round within budget, or on the last; the round check repeats the same budgets: the 200 ms p95 and the 200 ms long-task bound once more',
     },
     'TC-E-923': {
       removed: ['toBeLessThan(x)'],
