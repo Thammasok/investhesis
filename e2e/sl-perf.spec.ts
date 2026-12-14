@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { apiAs, newUser, openSignedIn, settled, us } from './lib/sl.ts'
+import { MAX_WAIT_MS, waitForQuietMachine } from './lib/quiet.ts'
+
+// Measure on a quiet machine: other processes on the performance cores doubled every figure (lib/quiet.ts).
+test.beforeAll(async () => {
+  test.setTimeout(MAX_WAIT_MS + 60_000)
+  await waitForQuietMachine('sl-perf')
+})
 
 // TC-E-126 measures wall-clock render and sort times, so it runs in the 'final' project, alone after every other test
 // (test-speed T-007, design.md: a timing check that flakes under the parallel workers moves to final; it measured

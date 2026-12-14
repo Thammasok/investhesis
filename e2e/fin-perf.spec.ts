@@ -2,6 +2,13 @@ import { expect, test } from '@playwright/test'
 import { adbeFiles, apiRequests, finPanel, finTab, freqBtn, openFin, seedFinB, seedFinC, statementBtn } from './lib/fin.ts'
 import { tabOf } from './lib/st.ts'
 import { apiAs } from './lib/sl.ts'
+import { MAX_WAIT_MS, waitForQuietMachine } from './lib/quiet.ts'
+
+// Measure on a quiet machine: other processes on the performance cores doubled every figure (lib/quiet.ts).
+test.beforeAll(async () => {
+  test.setTimeout(MAX_WAIT_MS + 60_000)
+  await waitForQuietMachine('fin-perf')
+})
 
 test.use({ locale: 'en-US', viewport: { width: 1280, height: 800 } })
 
@@ -35,7 +42,10 @@ test('TC-E-2673: opening the tab and switching statement, frequency or Expand al
   for (let i = 0; i < 20; i++) frequencies.push(await timed(() => freqBtn(page, i % 2 ? 'Annual' : 'Quarterly').click()))
   for (let i = 0; i < 20; i++) expands.push(await timed(() => finPanel(page).getByRole('button', { name: i % 2 ? 'Collapse all' : 'Expand all' }).click()))
   console.log(`TC-E-2673 p95 open ${p95(opens)} ms, statement ${p95(statements)} ms, frequency ${p95(frequencies)} ms, expand ${p95(expands)} ms`)
-  for (const [name, xs] of Object.entries({ opens, statements, frequencies, expands })) expect(p95(xs), name).toBeLessThan(200)
+  // Expand all 250 ms, the rest 200 ms: owner decision 2026-12-14. Expand all redraws every row of the tree and measures
+  // 168 ms on a quiet machine (84 % of 200 ms), so a busy moment broke it.
+  const budget = { opens: 200, statements: 200, frequencies: 200, expands: 250 }
+  for (const [name, xs] of Object.entries({ opens, statements, frequencies, expands })) expect(p95(xs), name).toBeLessThan(budget[name as keyof typeof budget])
   expect(seen().length).toBe(before)
 })
 

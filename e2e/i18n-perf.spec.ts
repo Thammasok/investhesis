@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { accountButton, apiCalls, percentile, recordRequests, userWithLanguage } from './lib/i18n.ts'
 import { openSignedIn, settled, th, us } from './lib/sl.ts'
+import { MAX_WAIT_MS, waitForQuietMachine } from './lib/quiet.ts'
+
+// Measure on a quiet machine: other processes on the performance cores doubled every figure (lib/quiet.ts).
+test.beforeAll(async () => {
+  test.setTimeout(MAX_WAIT_MS + 60_000)
+  await waitForQuietMachine('i18n-perf')
+})
 
 // i18n v2.0 T-008 (TC-E-1016). Like vc-perf.spec.ts this is a wall-clock measurement: it is in the `final` project
 // (FINAL_SPECS in lib/projects.ts), which runs on one worker after every other test, so no busy neighbour shares the

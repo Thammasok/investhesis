@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { apiAs, newUser, openSignedIn, settled } from './lib/sl.ts'
+import { MAX_WAIT_MS, waitForQuietMachine } from './lib/quiet.ts'
+
+// Measure on a quiet machine: other processes on the performance cores doubled every figure (lib/quiet.ts).
+test.beforeAll(async () => {
+  test.setTimeout(MAX_WAIT_MS + 60_000)
+  await waitForQuietMachine('pf-perf')
+})
 
 // NFR-002: regrouping by portfolio scope on /concentration, p95 of 20 switches under 200 ms (a wall-clock measurement, run in the final project).
 test('TC-E-1926: switching the portfolio scope with 200 stocks regroups within 200 ms (median of 10)', async ({ page }) => {

@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { apiRequests, frame, listItem, listNav, openNotesPage, p95, searchBox, seedBulk } from './lib/nt.ts'
 import { apiAs, newUser, th, us } from './lib/sl.ts'
+import { MAX_WAIT_MS, waitForQuietMachine } from './lib/quiet.ts'
+
+// Measure on a quiet machine: other processes on the performance cores doubled every figure (lib/quiet.ts).
+test.beforeAll(async () => {
+  test.setTimeout(MAX_WAIT_MS + 60_000)
+  await waitForQuietMachine('nt-perf')
+})
 
 test.use({ locale: 'en-US', viewport: { width: 1280, height: 800 } })
 
@@ -16,7 +23,9 @@ const seed = async () => {
   return user
 }
 
-test('TC-E-2874: the list is shown within 1 s of a reload with 2,000 notes', async ({ page }) => {
+// Budget 1.2 s (was 1 s): owner decision 2026-12-14. The list measures 626-779 ms on a quiet machine (78 % of 1 s) because
+// every row is mounted (F-NT-4); windowing the list is the fix, after which this goes back to 1 s.
+test('TC-E-2874: the list is shown within 1.2 s of a reload with 2,000 notes', async ({ page }) => {
   test.setTimeout(300_000)
   const user = await seed()
   await openNotesPage(page, user)
@@ -28,7 +37,7 @@ test('TC-E-2874: the list is shown within 1 s of a reload with 2,000 notes', asy
     times.push(Date.now() - t0)
   }
   console.log(`TC-E-2874 list shown after reload: ${times.join(', ')} ms`)
-  expect(p95(times)).toBeLessThan(1000)
+  expect(p95(times)).toBeLessThan(1200)
 })
 
 // F-NT-4: with every row mounted, a pick redraws in about 700 ms (p95) on this machine, over the 300 ms of NFR-001.

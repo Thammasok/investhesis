@@ -3,6 +3,13 @@ import { closeSheet, openSheet, pick, searchBox } from './lib/sfe.ts'
 import { newUser, openSignedIn, settled } from './lib/sl.ts'
 import { chainIdOf, pickScope, seedBigChains, ZONE } from './lib/vc.ts'
 import { box, gpick, gview, openGraph, seedVcgE, viewMode, waitFit } from './lib/vcg.ts'
+import { MAX_WAIT_MS, waitForQuietMachine } from './lib/quiet.ts'
+
+// Measure on a quiet machine: other processes on the performance cores doubled every figure (lib/quiet.ts).
+test.beforeAll(async () => {
+  test.setTimeout(MAX_WAIT_MS + 60_000)
+  await waitForQuietMachine('vcg-perf')
+})
 
 test.use({ timezoneId: ZONE })
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] as number

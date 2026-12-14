@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { apiRequests, openDt, paginationOf, seedDt, sortBy } from './lib/dt.ts'
 import { apiAs, newUser, openSignedIn, settled } from './lib/sl.ts'
+import { MAX_WAIT_MS, waitForQuietMachine } from './lib/quiet.ts'
+
+// Measure on a quiet machine: other processes on the performance cores doubled every figure (lib/quiet.ts).
+test.beforeAll(async () => {
+  test.setTimeout(MAX_WAIT_MS + 60_000)
+  await waitForQuietMachine('dt-perf')
+})
 
 test.use({ locale: 'en-US', viewport: { width: 1280, height: 800 } })
 

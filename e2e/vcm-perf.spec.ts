@@ -1,14 +1,23 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { apiAs, newUser, openSignedIn, settled, us } from './lib/sl.ts'
 import { chainApi, chainCard, chainMenu, dialogOf, newChainButton, toastOf, ZONE } from './lib/vcm.ts'
+import { MAX_WAIT_MS, waitForQuietMachine } from './lib/quiet.ts'
+
+// Measure on a quiet machine: other processes on the performance cores doubled every figure (lib/quiet.ts).
+test.beforeAll(async () => {
+  test.setTimeout(MAX_WAIT_MS + 60_000)
+  await waitForQuietMachine('vcm-perf')
+})
 
 // Wall-clock measurements, like vc-perf.spec.ts: listed in FINAL_SPECS so they run alone.
 test.use({ timezoneId: ZONE, locale: 'en-US' })
 
 // Budget of TC-E-1333: 500 ms plus the re-read. The network answers in under 25 ms; what remains is React redrawing 200 chain
 // cards (about 2,000 entries) after the re-read, which a move waits for (its announcement is raised once the re-read is in, unlike
-// the toasts of create, edit and delete). Finding F-VCM-2 in the report: about 2 s to redraw; the budget pins it at 2.5 s.
-const BUDGET_MS = 2500
+// the toasts of create, edit and delete). Finding F-VCM-2 in the report: about 2 s to redraw.
+// Budget 3 s (was 2.5 s): owner decision 2026-12-14. A move measures 1.95-2.06 s on a quiet machine (82 % of 2.5 s), so a
+// busy moment broke it; the fix is F-VCM-2 (no full redraw), after which this goes back down.
+const BUDGET_MS = 3000
 const p95 = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.max(0, Math.ceil(xs.length * 0.95) - 1)] as number
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] as number
 

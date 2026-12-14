@@ -3,6 +3,13 @@ import { psql } from './lib/kit.ts'
 import { percentile } from './lib/i18n.ts'
 import { newUser, apiAs, openSignedIn, settled } from './lib/sl.ts'
 import { ZONE } from './lib/ce.ts'
+import { MAX_WAIT_MS, waitForQuietMachine } from './lib/quiet.ts'
+
+// Measure on a quiet machine: other processes on the performance cores doubled every figure (lib/quiet.ts).
+test.beforeAll(async () => {
+  test.setTimeout(MAX_WAIT_MS + 60_000)
+  await waitForQuietMachine('ce-perf')
+})
 
 test.use({ timezoneId: ZONE, locale: 'en-US' })
 
