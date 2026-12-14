@@ -63,7 +63,7 @@ The first retrospective, written after the fact from the commits, the dev plan a
 | AI-R4 | Before review, run each new E2E spec with `--repeat-each=5` on 4 workers, and put every wall-clock assertion in the quiet passes (`*.timing.test.ts`, `TIMING_FILES`, `FINAL_SPECS`) from the start. | `.claude/skills/software-tester-automation/SKILL.md` | `2441210`, `7ce1e1a`, `305f9a2` | pending |
 | AI-R6 | Add a "race finder" step to `pnpm test:quick`: repeat the E2E specs it selects with `--repeat-each=3` on 4 workers, and repeat the changed web test files 3 times, so a race shows before the full gate. | `scripts/test-quick.mjs`, `.claude/rules/test-gate.md` | the nine test races above | pending |
 | AI-R7 | Make the gate script refuse to start on battery or with the lid able to sleep (check `pmset -g batt` and warn), since a sleep mid-run loses 30-50 min. | gate script, `.claude/rules/test-gate.md` | `pmset -g log` 13:01 | pending |
-| AI-R5 | Add a pre-commit check (`pnpm lint` and `pnpm typecheck` on staged packages) so a commit never needs a lint-only follow-up. Needs a tool choice (a Claude Code hook in `.claude/settings.json`, or a git hook package). | `.claude/settings.json` or `package.json` | `43c1482`, `e1e29aa` | pending |
+| AI-R5 | Add a pre-commit check (`pnpm lint` and `pnpm typecheck` on staged packages) so a commit never needs a lint-only follow-up. Needs a tool choice (a Claude Code hook in `.claude/settings.json`, or a git hook package). | `.claude/settings.json` or `package.json` | `43c1482`, `e1e29aa` | done (`9913ace`, plain git hook, owner 2026-12-14) |
 
 Smaller notes, no action proposed: the report script lists `final` ids as NOT AUTOMATED when run
 without `final` (TC-E-2931); TC-A-314 takes 99 s alone, close to its 120 s limit.
