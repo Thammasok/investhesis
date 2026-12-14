@@ -1,3 +1,8 @@
+---
+name: retrospective
+description: Evidence-based feature retrospective template; agents propose actions aimed at skills, rules and docs, the owner accepts or rejects each. Use at the feature gate.
+---
+
 # Retrospective template
 
 Copy to `docs/features/<feature>/v<version>/retrospective.md` at the feature gate, before the gate

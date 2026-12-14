@@ -8,7 +8,7 @@ status: proposed
 # Retrospective: AI Providers v1.0
 
 The first retrospective, written after the fact from the commits, the dev plan and the test report
-(the tasks had no `friction:` lines yet). Template: `docs/overview/retrospective-template.md`.
+(the tasks had no `friction:` lines yet). Template: `.claude/knowledges/retrospective.md`.
 
 ## Facts
 

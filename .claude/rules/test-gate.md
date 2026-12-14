@@ -43,7 +43,7 @@ differ.
    Before posting, update `docs/overview/performance-baseline.md` with the timing figures this
    feature measured (figure, size, date, test id), new patterns or design-limit findings, and fixed
    findings (owner decision, 2026-12-14: each design starts from the current system's limits).
-   Then write the feature's `retrospective.md` from `docs/overview/retrospective-template.md` (the
+   Then write the feature's `retrospective.md` from `.claude/knowledges/retrospective.md` (the
    tasks' `friction:` lines, the feature's commits, the test report) and add its actions to
    `docs/overview/retrospectives.md` (owner decision, 2026-12-14). Agents only propose actions; the
    owner accepts or rejects each one, and accepted actions are applied in their own commits.

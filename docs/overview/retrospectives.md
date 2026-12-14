@@ -1,7 +1,7 @@
 # Retrospectives: actions across features
 
 One row per proposed action from every feature's `retrospective.md` (template:
-`retrospective-template.md`). Read it at the start of a retrospective: an action that comes back in a
+`.claude/knowledges/retrospective.md`). Read it at the start of a retrospective: an action that comes back in a
 second feature means the first fix did not reach the cause.
 
 Status: `pending` (owner has not answered), `accepted`, `done` (applied, sha), `rejected` (reason).

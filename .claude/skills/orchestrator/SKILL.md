@@ -38,7 +38,7 @@ The one other line an agent may add to the YAML block is **`- friction: <one lin
 appended (never edited) whenever something cost time that a skill, rule, plan or spec could have
 prevented: an unplanned change to another feature, a missing decision, a wrong instruction, a flaky
 test, a fix commit. Evidence is a sha, test id or file. These lines feed the feature's
-retrospective (`docs/overview/retrospective-template.md`), written at the feature gate.
+retrospective (`.claude/knowledges/retrospective.md`), written at the feature gate.
 
 ---
 
@@ -123,7 +123,7 @@ Do not proceed until human responds.
 ### Step 6 — Retrospective at the feature gate
 When every task is in `review` and the full suite is green (`.claude/rules/test-gate.md`, step 5),
 write `docs/features/<feature>/v<version>/retrospective.md` from
-`docs/overview/retrospective-template.md`, using the tasks' `friction:` lines, the feature's commits
+`.claude/knowledges/retrospective.md`, using the tasks' `friction:` lines, the feature's commits
 and the test report; add its actions to `docs/overview/retrospectives.md`, and quote its three
 owner lines in the gate report. Apply an action only after the owner answers `accept <FEAT>-Rn`,
 in its own commit citing the id, then mark it `done` in `retrospectives.md`.
