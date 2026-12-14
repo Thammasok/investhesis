@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 import { configDefaults } from 'vitest/config'
 
 /** Test files that assert a wall-clock time; see `test.projects` below. A new timing test belongs in one of them or here. */
+// Files with wall-clock thresholds, plus files whose waits flaked only beside the other files on a loaded machine (they pass
+// alone every time; 2026-12-14: financials-cases-dialogs, financials-tab, list-detail, relations-cases-dialogs).
 const TIMING_FILES = [
   'src/features/ai-providers/ai-timing.test.tsx',
   'src/features/chains/chains-page.test.tsx',
@@ -18,8 +20,12 @@ const TIMING_FILES = [
   'src/features/concentration/concentration-page.test.tsx',
   'src/features/exports/export-menu.test.tsx',
   'src/features/financials/financials-timing.test.tsx',
+  'src/features/financials/financials-cases-dialogs.test.tsx',
+  'src/features/financials/financials-tab.test.tsx',
+  'src/features/lists/list-detail.test.tsx',
   'src/features/notes/notes-cases-timing.test.tsx',
   'src/features/portfolios/portfolio-detail-timing.test.tsx',
+  'src/features/relations/relations-cases-dialogs.test.tsx',
   'src/features/stock-filters/filter-toolbar.test.tsx',
   'src/features/stocks/stocks-page.test.tsx',
   'src/features/stocks/stock-table-timing.test.tsx',
