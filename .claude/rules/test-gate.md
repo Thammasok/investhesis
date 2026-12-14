@@ -40,6 +40,9 @@ differ.
    (`fix(...)` / `test(...)`), and run the full suite again. When it is all green, post the
    feature gate report below and stop until the owner answers. A task outside a dev plan (a
    one-off fix or refactor) is reviewed on its own, the same way.
+   Before posting, update `.claude/knowledges/performance-baseline.md` with the timing figures this
+   feature measured (figure, size, date, test id), new patterns or design-limit findings, and fixed
+   findings (owner decision, 2026-12-14: each design starts from the current system's limits).
 
 **Blockers stop the flow at once**, whatever step you are on: a failure that needs a product
 decision or whose cause you can't find, a conflict with the requirements, missing information or

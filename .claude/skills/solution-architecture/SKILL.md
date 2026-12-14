@@ -29,6 +29,14 @@ Before diving into recommendations, gather:
 
 Ask only what you don't already know. If context is rich enough, proceed directly.
 
+**Start from the limits of the current system.** In this repo, read
+`.claude/knowledges/performance-baseline.md` before choosing anything: it lists each design pattern
+already in use, the size it was measured at, its headroom and the open findings where it broke. A new
+design names the pattern each part reuses and whether the new scale stays inside what was measured;
+when it does not, propose the pattern that carries the larger scale (paging, windowing, in-place
+updates, server-side filtering) with the measured figure that justifies the change, and plan a spike
+where nothing was measured. Put the result in the trade-off analysis (step 5) and the ADRs.
+
 ### 2. Select Architecture Style
 Read `references/architecture-styles.md` to guide selection. Key styles:
 - **Monolith** (modular or layered)

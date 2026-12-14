@@ -58,7 +58,11 @@ Before starting, ask the user:
 **Steps:**
 1. Run a structured elicitation session (see `refs/requirements-guide.md`)
 2. Identify: actors, use cases, functional requirements, non-functional requirements, constraints, out-of-scope
-3. Surface and resolve ambiguities before moving on
+3. **Performance NFRs start from the current limits.** Read `.claude/knowledges/performance-baseline.md`.
+   Every speed bar names a size taken from the feature's own limits ("regroup 1,000 stocks in under
+   200 ms"), cites the pattern row it builds on, and says when the feature pushes a pattern past the
+   size it was measured at. Raising a limit (more rows, more entities) is itself a requirement.
+4. Surface and resolve ambiguities before moving on
 4. Write `docs/features/[feature-name]/v[version]/requirements.md`
 
 > **If the feature has an LLM in it**, an NFR like "answers must be accurate" is unbuildable. Pin
@@ -128,8 +132,15 @@ The system SHALL [behaviour] when [condition]
    - the token budget and the p95 latency target the design is held to
    - the eval strategy — golden set, metric, threshold — that proves it works
    - the provider abstraction, so the model can be swapped without reshaping the app
-4. Produce: component diagram, data model, API contracts, key decisions
-5. Write `docs/features/[feature-name]/v[version]/design.md`
+4. **Check the design against the current limits** (`.claude/knowledges/performance-baseline.md`).
+   For each screen and endpoint, name the pattern it uses (browser-side regroup, re-read after a
+   save, canvas, list rendered whole, API transaction) and its headroom at the feature's maximum
+   size. When that size is past what was measured, the headroom is under 20 %, or an open finding
+   sits on the pattern: measure a spike before choosing, or design the next pattern in (paging,
+   windowing, in-place update, server-side filtering). Record it in a `## Capacity` section.
+   A design limit found at the feature gate costs a new plan version; found here it costs a spike.
+5. Produce: component diagram, data model, API contracts, key decisions
+6. Write `docs/features/[feature-name]/v[version]/design.md`
 
 **Output contract**:
 
@@ -180,6 +191,12 @@ flowchart LR
 | Decision | Options Considered | Chosen | Rationale |
 |----------|-------------------|--------|-----------|
 | ADR-001: … | … | … | … |
+
+## Capacity
+
+| Screen / endpoint | Pattern (performance-baseline) | Max size in this feature | Measured at | Headroom | Action |
+|---|---|---|---|---|---|
+| … | … | … | … | … | reuse / spike / new pattern |
 
 ## Dependencies
 
