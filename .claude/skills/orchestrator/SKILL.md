@@ -34,6 +34,12 @@ If resuming (dev-plan.md already has statuses), skip to **Pipeline Loop**.
 Edit that one line in place. The same applies to the document's own front matter `status:` field,
 and to the slice's row in the `docs/todo.md` table.
 
+The one other line an agent may add to the YAML block is **`- friction: <one line> (<evidence>)`**,
+appended (never edited) whenever something cost time that a skill, rule, plan or spec could have
+prevented: an unplanned change to another feature, a missing decision, a wrong instruction, a flaky
+test, a fix commit. Evidence is a sha, test id or file. These lines feed the feature's
+retrospective (`docs/overview/retrospective-template.md`), written at the feature gate.
+
 ---
 
 ## Status Lifecycle
@@ -114,7 +120,15 @@ Type 'reject T-XXX: [reason]' to send back for rework
 ```
 Do not proceed until human responds.
 
-### Step 6 — Repeat
+### Step 6 — Retrospective at the feature gate
+When every task is in `review` and the full suite is green (`.claude/rules/test-gate.md`, step 5),
+write `docs/features/<feature>/v<version>/retrospective.md` from
+`docs/overview/retrospective-template.md`, using the tasks' `friction:` lines, the feature's commits
+and the test report; add its actions to `docs/overview/retrospectives.md`, and quote its three
+owner lines in the gate report. Apply an action only after the owner answers `accept <FEAT>-Rn`,
+in its own commit citing the id, then mark it `done` in `retrospectives.md`.
+
+### Step 7 — Repeat
 Return to Step 1 after each status change.
 
 ---
@@ -185,6 +199,9 @@ Test gate (.claude/rules/test-gate.md):
 - Baseline full suite was green at <sha> before you start
 - When done, run the full suite again; report it only when all green
 
+While working, append a `- friction: <one line> (<sha | test id | file>)` line to this task's
+YAML block for anything a skill, rule, plan or spec could have prevented.
+
 When complete, report back:
 - "T-XXX done" — if implementation complete, with the final gate results
 - "T-XXX blocked: [reason]" — if you're stuck
@@ -204,6 +221,8 @@ When complete, report back:
 | `pause` | Stop assigning new tasks (finish in-progress) |
 | `resume` | Resume assigning tasks |
 | `show T-XXX` | Display full task details and history |
+| `accept <FEAT>-Rn` | Apply that retrospective action in its own commit, mark it `done` in `docs/overview/retrospectives.md` |
+| `reject <FEAT>-Rn: [reason]` | Mark it `rejected` with the reason; change nothing else |
 | `reassign T-XXX to [agent]` | Override agent assignment |
 
 ---

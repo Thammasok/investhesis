@@ -43,6 +43,12 @@ differ.
    Before posting, update `docs/overview/performance-baseline.md` with the timing figures this
    feature measured (figure, size, date, test id), new patterns or design-limit findings, and fixed
    findings (owner decision, 2026-12-14: each design starts from the current system's limits).
+   Then write the feature's `retrospective.md` from `docs/overview/retrospective-template.md` (the
+   tasks' `friction:` lines, the feature's commits, the test report) and add its actions to
+   `docs/overview/retrospectives.md` (owner decision, 2026-12-14). Agents only propose actions; the
+   owner accepts or rejects each one, and accepted actions are applied in their own commits.
+   These three files are the only commits allowed after the green run without running it again
+   (they change no code); the report names the sha the suite ran on.
 
 **Blockers stop the flow at once**, whatever step you are on: a failure that needs a product
 decision or whose cause you can't find, a conflict with the requirements, missing information or
@@ -119,8 +125,12 @@ Full suite on HEAD <sha> (clean tree, run at <time>): ALL GREEN
   expected failures (it.fails / test.fail): <ids or none>
 
 What changed: <summary per task>
+Retrospective (docs/features/<feature>/v<version>/retrospective.md):
+  1. <most important lesson>  2. <decision wanted>  3. <risk carried forward>
+  actions: <FEAT>-R1 … <FEAT>-Rn, pending your decision
 Please check: acceptance criteria, code, security, docs.
-Reply "approve" (all tasks), "approve T-XXX" or "reject T-XXX: <notes>".
+Reply "approve" (all tasks), "approve T-XXX" or "reject T-XXX: <notes>",
+and "accept <FEAT>-Rn" / "reject <FEAT>-Rn: <reason>" for the retrospective actions.
 ```
 
 Report real numbers from the runs. If a step could not run, the gate is not green: say which and
