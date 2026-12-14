@@ -193,6 +193,27 @@ describe('the paste dialog', () => {
     expect(api.callsTo(SAVE)).toHaveLength(1)
   })
 
+  it('TC-C-1531 Try again sends the save again while the page is still re-reading after the refusal', async () => {
+    // Arrange: the re-read that follows the refused save hangs, so the fetcher stays busy after its answer is shown.
+    let reads = 0
+    const held = new Promise<never>(() => {})
+    const api = stubs({
+      // The stock page's loader awaits its lists read; the relations read itself is not awaited.
+      'GET /lists': () => (++reads === 1 ? { items: [] } : held),
+      [PREVIEW]: preview([entry(0)]),
+      [SAVE]: () => { throw new ApiError(409, { code: 'watch_point_limit' }) },
+    })
+    const dialog = await toStep2(api, '{"suppliers":[1]}')
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Save 1 relation$/ }))
+    await within(dialog).findByText(/Nothing was saved/)
+
+    // Act
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Try again' }))
+
+    // Assert
+    await waitFor(() => expect(api.callsTo(SAVE)).toHaveLength(2))
+  })
+
   it('TC-C-1532 the focal mismatch and the ignored keys are shown as status notes', async () => {
     const dialog = await toStep2(stubs({ [PREVIEW]: preview([entry(0)], { focalMismatch: true, ignored: ['sources', 'weight'] }) }))
     const notes = within(dialog).getAllByRole('status').map((n) => n.textContent)

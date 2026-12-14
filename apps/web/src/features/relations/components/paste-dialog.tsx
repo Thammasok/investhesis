@@ -129,7 +129,8 @@ function PasteFlow({ stock, reads, onSaved, onCancel }: Omit<Props, 'open' | 'on
   const disabledSave = relationCount === 0 && watchCount === 0
 
   const save = () => {
-    if (saving || sending.current || disabledSave) return
+    // Only a save on its way blocks another: after an answer the page re-reads, and a Try again pressed then must count.
+    if (fetcher.state === 'submitting' || sending.current || disabledSave) return
     const choices = entries
       .filter((e) => written(e) > 0)
       .map((e) => {
