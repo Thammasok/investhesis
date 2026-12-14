@@ -26,9 +26,15 @@ export const revalidateOnSubmitOrPathChange: ShouldRevalidateFunction = ({
 /**
  * `revalidateOnSubmitOrPathChange`, except that a save made while the browser is offline re-reads nothing: the write failed
  * and a re-read could only fail too, which would replace the page (and the dialog with the investor's text) by the error page.
+ * A save the server answered with `ok: true` re-reads whatever `navigator.onLine` says: the server was reached, and the browser's
+ * flag follows the machine's internet link, not the API (a dropped Wi-Fi left a page on its old data, TC-E-1333).
  */
 export const revalidateOnSubmitWhenOnline: ShouldRevalidateFunction = (args) =>
-  args.formMethod && typeof navigator !== 'undefined' && navigator.onLine === false ? false : revalidateOnSubmitOrPathChange(args)
+  args.formMethod && typeof navigator !== 'undefined' && navigator.onLine === false && !answeredOk(args.actionResult)
+    ? false
+    : revalidateOnSubmitOrPathChange(args)
+
+const answeredOk = (result: unknown) => typeof result === 'object' && result !== null && (result as { ok?: unknown }).ok === true
 
 /**
  * For a page whose own `revalidate()` (a Retry button) must keep working: only a change of the query string, with no
