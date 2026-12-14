@@ -21,6 +21,13 @@ It is a summary, not the source: each row names the test and the report the figu
 - **Headroom** = (budget - measured) / budget. Under 20 % is thin: the test fails on a busy machine,
   and the next feature that adds work to that page will need a decision (TC-E-923 had to go from
   200 to 300 ms on 2026-12-11; TC-E-718 from 1 s to 1.5 s on 2026-12-10).
+- **Desktop noise (2026-12-14):** other apps on the owner's Mac (browsers, WindowServer) take the
+  performance cores in bursts, and a slow spell can last minutes; in one the same commit measured
+  1.3 s and 226 ms where it measured 0.67 s and 145 ms ten minutes later. Each `final` timing spec
+  therefore waits for a quiet CPU (`e2e/lib/quiet.ts`, at most 20 % busy) and measures up to three
+  rounds (`bestOf`), asserting on the first round within budget. Budgets are unchanged; a real
+  slowdown misses all three rounds. Also needed for a clean gate: lid open (clamshell sleep froze a run)
+  and, better, the charger in.
 - **jsdom figures** guard against regressions only; they say nothing about the real browser.
 
 ## Patterns and their measured limits
@@ -59,9 +66,14 @@ redraws the page.
 | What | Size | Measured | Budget | Source |
 |---|---|---|---|---|
 | Chain create / edit | 200 chains, 2,000 memberships | median 213 / 232 ms | 500 ms + re-read | TC-E-1333, value-chains v2.0 |
-| Chain move / delete | 200 chains, 2,000 memberships | **median 1,870 / 1,823 ms** | 2.5 s (wording says 500 ms) | **F-VCM-2 open** |
-| Thesis list shown after arrival | 200 entries of 2,000 chars | 1.0-1.14 s | 1.5 s (was 1 s) | TC-E-718, thesis-log v1.0 |
+| Chain move / delete | 200 chains, 2,000 memberships | **median 1,953 / 2,009 ms, move p95 2,284 ms (2026-12-14)** | 3 s (was 2.5 s, owner 2026-12-14; wording says 500 ms) | **F-VCM-2 open** |
+| Thesis list shown after arrival | 200 entries of 2,000 chars | 1.03 s (2026-12-14) | 1.8 s (was 1.5 s, owner 2026-12-14; moved to `final`) | TC-E-718, thesis-log v1.0 |
+| AI providers, first card after opening from the shell | 3 providers | p95 226 ms (2026-12-14) | 1 s | TC-E-2940, ai-providers v1.0 |
 | Chain rename, browser to response | 200 stocks | median 6 ms | 500 ms | TC-E-923 |
+
+A save that the server answered always re-reads, even when `navigator.onLine` is false (fixed
+2026-12-14 in `3adf484`: the chains page skipped the re-read whenever the browser said it was
+offline, so a dropped Wi-Fi left it on stale data although the local API had answered).
 
 **Where it stops:** the network answers in under 25 ms; the time is React redrawing everything the
 re-read touched (about 2,000 entries in F-VCM-2). The pattern is fine for a page of a few hundred
@@ -146,8 +158,8 @@ fence.
 
 ## Gaps
 
-- TC-E-1926 (portfolio scope) and TC-E-2940 (AI providers first card within 1 s) pass but their
-  figures are not written in the reports: record them at the next run.
+- TC-E-1926 (portfolio scope) passes but its figure is not written in the report: record it at the
+  next run. (TC-E-2940 is recorded above.)
 - No pattern is measured on a phone-class CPU (no CPU throttling anywhere).
 
 ## How to use this file
