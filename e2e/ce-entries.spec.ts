@@ -167,9 +167,12 @@ test.describe('CEO history: conflicts', () => {
     await submitBtn(page).click()
     await expect(dialog(page).getByRole('alert')).toBeVisible()
     await expect(nameBox(page)).toHaveValue('Kept Name')
+    // The submit button is aria-disabled while the fetcher settles and ignores a click then: wait for it.
+    await expect(submitBtn(page)).not.toHaveAttribute('aria-disabled', 'true')
     await submitBtn(page).click()
     await expect(dialog(page).getByRole('alert')).toContainText("Couldn't save the entry")
     await expect(noteBox(page)).toHaveValue('Kept note')
+    await expect(submitBtn(page)).not.toHaveAttribute('aria-disabled', 'true')
     await submitBtn(page).click()
     await expect(dialog(page)).toHaveCount(0)
     await expect(rowsOf(page)).toHaveCount(1)
