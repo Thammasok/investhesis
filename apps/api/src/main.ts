@@ -1,5 +1,6 @@
 import { buildApp } from './app.ts'
 import { ConfigError, loadConfig } from './config/env.ts'
+import { startupWarnings } from './config/startup-warnings.ts'
 import { createDb } from './db/client.ts'
 import { installShutdown } from './lifecycle/shutdown.ts'
 
@@ -11,7 +12,7 @@ async function main() {
     drainDelayMs: config.shutdownDrainDelayMs,
     timeoutMs: config.shutdownTimeoutMs,
   })
-  if (config.authMode === 'mock') app.log.warn({ userId: config.mockUser?.id }, 'AUTH_MODE=mock: every request runs as the env user')
+  for (const w of startupWarnings(config)) app.log.warn(w.fields, w.msg)
   await app.listen({ host: '0.0.0.0', port: config.port })
 }
 
