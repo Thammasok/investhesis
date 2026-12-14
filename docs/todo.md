@@ -6,6 +6,7 @@ The Orchestrator's index of planned slices. Edit the tables in place; never rege
 
 | Slice | Version | Plan | Status | Gate reached | Updated |
 |---|---|---|---|---|---|
+| AI Providers dev secret — `pnpm dev:api` makes a git-ignored `AI_KEY_SECRET` once, so Settings › AI works with no .env edit; production unchanged | v1.1 | [dev-plan.md](features/ai-providers/v1.1/dev-plan.md) | todo | Dev plan written | 2026-12-14 |
 | Portfolio Overview — total of all portfolios (cost + cash), split by portfolio and by currency/market, combined holdings on /portfolios | v1.0 | [dev-plan.md](features/portfolio-overview/v1.0/dev-plan.md) | todo | Dev plan written; starts after Portfolio Cash T-004 | 2026-12-13 |
 | Portfolio Cash — THB and USD cash per portfolio: deposits, withdrawals, conversions at the investor's rate, dividends; buys limited by cash; Cash tab | v1.0 | [dev-plan.md](features/portfolio-cash/v1.0/dev-plan.md) | todo | Dev plan written | 2026-12-13 |
 | AI Providers — bring your own key for Claude, OpenAI and Gemini: encrypted keys, connection check, active provider, Settings › AI page | v1.0 | [dev-plan.md](features/ai-providers/v1.0/dev-plan.md) | done | T-001..T-007 approved 2026-12-14; full gate green on 0cc10b2; tagged v0.24.0 | 2026-12-14 |
