@@ -48,7 +48,7 @@ pins this, and the whole E2E run at the feature gate proves it.
   test:quick selects the ai-* specs (they start the API through this command).
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -200,7 +200,7 @@ the order fails the test.
   file while keys are saved) and CLAUDE.md (the apps/api setup line and the AI providers notes).
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: doing
 - size: S
 ```
 
@@ -265,7 +265,7 @@ unit:
   the E2E servers). Keep the T-001/T-002 ids and add TC-C/E-30xx where needed.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: doing
 - size: S
 ```
 
