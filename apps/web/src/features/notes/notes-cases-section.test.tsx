@@ -192,7 +192,10 @@ describe('Note sheet (cases)', () => {
   it('TC-C-2848: View all carries the stock to /notes', async () => {
     const user = userEvent.setup()
     renderApp(path, noteServer([pinned]).api)
-    expect(within(await waitSection()).getByRole('link', { name: 'View all in Notes' })).toHaveAttribute('href', `/notes?stock=${stock.id}`)
+    // The heading is drawn before the notes arrive; the link comes with them.
+    await waitSection()
+    const link = await waitFor(() => within(section()).getByRole('link', { name: 'View all in Notes' }))
+    expect(link).toHaveAttribute('href', `/notes?stock=${stock.id}`)
     await openRow(user, /Q3 earnings call/)
   })
 
