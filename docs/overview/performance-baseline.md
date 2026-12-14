@@ -1,8 +1,3 @@
----
-name: performance-baseline
-description: Measured speed and known limits of Investhesis's design patterns (browser-side regroup, data tables, graphs, re-read after a save, API p95, bundle budgets). Read before setting an NFR or choosing a design in requirements and system design; update at each feature gate.
----
-
 # Performance baseline: what the current design can carry
 
 ## Purpose

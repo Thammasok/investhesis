@@ -30,7 +30,7 @@ Before diving into recommendations, gather:
 Ask only what you don't already know. If context is rich enough, proceed directly.
 
 **Start from the limits of the current system.** In this repo, read
-`.claude/knowledges/performance-baseline.md` before choosing anything: it lists each design pattern
+`docs/overview/performance-baseline.md` before choosing anything: it lists each design pattern
 already in use, the size it was measured at, its headroom and the open findings where it broke. A new
 design names the pattern each part reuses and whether the new scale stays inside what was measured;
 when it does not, propose the pattern that carries the larger scale (paging, windowing, in-place

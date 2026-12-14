@@ -50,7 +50,6 @@ description: When and how to use this knowledge
 | `walking-skeleton` | End-to-end implementation to validate architecture |
 | `company-architecture` | How repositories relate for integration planning |
 | `acid-principles` | Database transaction guarantees for data integrity |
-| `performance-baseline` | Measured speed and known limits of this project's design patterns; read before setting NFRs or choosing a design |
 | `prosemirror` | Schema/state/plugins for ProseMirror-based editors (Tiptap's engine) |
 | `tiptap` | Tiptap v3 extensions, React node views, and command chains (wraps ProseMirror) |
 | `react-flow` | React Flow (`@xyflow/react`) node-based editors — custom nodes/edges, controlled state, handles |

@@ -58,7 +58,7 @@ Before starting, ask the user:
 **Steps:**
 1. Run a structured elicitation session (see `refs/requirements-guide.md`)
 2. Identify: actors, use cases, functional requirements, non-functional requirements, constraints, out-of-scope
-3. **Performance NFRs start from the current limits.** Read `.claude/knowledges/performance-baseline.md`.
+3. **Performance NFRs start from the current limits.** Read `docs/overview/performance-baseline.md`.
    Every speed bar names a size taken from the feature's own limits ("regroup 1,000 stocks in under
    200 ms"), cites the pattern row it builds on, and says when the feature pushes a pattern past the
    size it was measured at. Raising a limit (more rows, more entities) is itself a requirement.
@@ -132,7 +132,7 @@ The system SHALL [behaviour] when [condition]
    - the token budget and the p95 latency target the design is held to
    - the eval strategy — golden set, metric, threshold — that proves it works
    - the provider abstraction, so the model can be swapped without reshaping the app
-4. **Check the design against the current limits** (`.claude/knowledges/performance-baseline.md`).
+4. **Check the design against the current limits** (`docs/overview/performance-baseline.md`).
    For each screen and endpoint, name the pattern it uses (browser-side regroup, re-read after a
    save, canvas, list rendered whole, API transaction) and its headroom at the feature's maximum
    size. When that size is past what was measured, the headroom is under 20 %, or an open finding
