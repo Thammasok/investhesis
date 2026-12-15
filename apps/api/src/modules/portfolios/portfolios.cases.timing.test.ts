@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 
 // Portfolios v1.0 T-010: TC-A-1937..1939, NFR-001 and NFR-002 (the quiet timing pass).
 let t: TestApp
@@ -27,6 +27,8 @@ describe('portfolio timings', () => {
       await pool.query("insert into app.portfolios (user_id, name, name_key, currency) select $1, 'P'||g, 'p'||g, 'USD' from generate_series(1,10) g returning id", [id])
     ).rows.map((r) => r.id as string)
     const s = await seedStock(t.handle, id, 'PERF1937')
+    // The cash check is part of what is timed: every portfolio holds the deposit that its trades (and the ones moved in) need.
+    for (const p of ids) await fundFor(t.handle, id, p, 'USD', '99999999999999')
     await pool.query(
       `insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency)
        select $1, $2, (array[${ids.map((x) => `'${x}'::uuid`).join(',')}])[1 + g % 10], 'buy', date '2020-01-01' + g, 1, 10, 'USD' from generate_series(1, 990) g`,

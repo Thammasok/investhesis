@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, mainPortfolio, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 
 let t: TestApp
 beforeAll(async () => {
@@ -25,6 +25,8 @@ describe('transactions timing', () => {
       return performance.now() - t0
     }
     const portfolioId = await mainPortfolio(t.handle.pool, t.userId)
+    // The cash check is part of what is timed: the 980 rows above are not checked but they spend, so one deposit covers them.
+    await fundFor(t.handle, t.userId, portfolioId, 'USD', '99999999999999')
     const post: number[] = []
     const patch: number[] = []
     const del: number[] = []

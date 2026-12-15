@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
+import { fundFor } from '../../../test/seed.ts'
 
 // Portfolios v1.0 T-004 NFR-001: a move of 1,000 transactions over 50 stocks, p95 under 1 s (quiet timing pass).
 let t: TestApp
@@ -16,6 +17,8 @@ describe('portfolio move timing', () => {
       const app = await t.appFor(id)
       const pool = t.handle.pool
       const [from, to] = (await pool.query("insert into app.portfolios (user_id, name, name_key, currency) values ($1,'From','from','USD'),($1,'To','to','USD') returning id", [id])).rows.map((r) => r.id as string)
+      // A move checks the target's cash too (part of what is timed): 'To' holds the deposit the 1,000 moved trades need.
+      await fundFor(t.handle, id, to as string, 'USD', '99999999999999')
       await pool.query(
         "insert into app.stocks (id, user_id, market, exchange, currency, ticker, name) select gen_random_uuid(), $1,'US','NASDAQ','USD','T'||g,'n' from generate_series(1,50) g",
         [id],

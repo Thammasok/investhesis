@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 
 // Portfolio currency v1.1 T-008: TC-A-2028, p95 of a trade add and a portfolio patch with 50 portfolios (the cap; the plan said 100). Quiet timing pass.
 let t: TestApp
@@ -16,6 +16,7 @@ describe('portfolio currency timing', () => {
     const app = await t.appFor(id)
     const ids: string[] = []
     for (let i = 0; i < 50; i++) ids.push((await app.inject({ method: 'POST', url: '/portfolios', payload: { name: `P${i}`, currency: i % 2 ? 'USD' : 'THB' } })).json().id)
+    await fundFor(t.handle, id, ids[1] as string, 'USD', '99999999999999')
     const add: number[] = []
     const patch: number[] = []
     for (let i = 0; i < 20; i++) {
