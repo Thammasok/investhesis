@@ -145,6 +145,32 @@ budget has been raised three times. A feature with a large catalogue should plan
 Heavy libraries (React Flow, Recharts, TanStack Table) stay in their own lazy chunk behind an import
 fence.
 
+### 8. The test suite itself (gate time)
+
+| What | Figure | Size | Date | Source |
+|---|---|---|---|---|
+| `pnpm test:e2e`, 4 workers | 28.0 to 28.1 min (target under 30 min, owner decision 2026-12-15) | 2,056 tests, 161 spec files | 2026-12-15 | three green gates at `51c28f7`, `24e3d45`, `d192bd1` |
+| Whole gate (7 steps) | 33.5 min | the same | 2026-12-15 | the same runs |
+| `pnpm test` (domain, API, web, e2e-lib) | about 2 min 46 s | 4,300 tests | 2026-12-15 | the same runs |
+| Cost of one E2E test | about 2.7 worker-seconds (median test 2.2 s) | | 2026-12-15 | `e2e/.output/report.json` of the run at `d192bd1` |
+| Earlier: `pnpm test:e2e` | median 641 to 665 s (old target 700 s, retired) | 840 tests, 57 spec files, about 3.0 worker-seconds a test | 2026-12-03 | `docs/features/test-speed/v1.0/timings.md` |
+
+The run grew with the suite (2.4 times the tests, 2.6 times the time), not per test. The four workers
+are busy 96 % of the `parallel` phase (1,360 s); `final` adds 310 s. Where the worker time goes:
+a11y walkers 2,304 s (1,133 tests), feature flows 1,727 s (483), responsive walkers 646 s (318),
+privacy, keyboard and Thai 338 s (93). The walker tests (one per state and variant) are 1,251 tests
+and half of the time; the largest features are i18n (598 s), data tables (451 s) and managed chains
+(384 s).
+
+**Limit:** at this cost a feature that adds 100 E2E tests adds about 70 s to the run, so the 30 min
+target is reached after roughly 150 more tests. Then the choice is the owner's: fewer walker tests
+(for example the Thai variants only on states where Thai text changes layout or contrast), or 6
+workers (measured about 10 % faster on 2026-12-03, CPU-bound, more failures). A design that adds
+screen states should count the walker tests it adds (states times variants).
+
+**Not a slowdown, but it looks like one:** Low Power Mode made the same run take 47.8 min and five
+`final` timing specs miss their budgets (2026-12-15); the test tools now warn about it.
+
 ## Open design limits (findings)
 
 | Finding | Pattern | Limit | Fix direction |

@@ -8,7 +8,8 @@ are right: fix this file in the same commit.
 
 ## When a case is an E2E case
 
-The suite is slow (about 11 minutes, 2,000 tests), so most cases stay in Vitest. Put a case here only
+The suite is slow (about 28 minutes for 2,000 tests on 4 workers, 2026-12-15, against a target of 30;
+every test added costs about 2.7 worker-seconds), so most cases stay in Vitest. Put a case here only
 when it needs a real browser or the real stack:
 
 - a journey through real sign-in, the real API and the real database;
