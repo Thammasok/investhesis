@@ -153,6 +153,12 @@ test.describe('Graph actions, description clamp, empty states and history', () =
     const aapl = gview(page).getByRole('link', { name: /^AAPL/ })
     // Focus and Enter retry together: a redraw between the two (under load) drops the focus, so one press is not enough.
     await expect(async () => {
+      // The menu button takes focus back after the move (TC-E-1322); an Enter that lands on it opens its menu, the page under it
+      // is inert and no further attempt can focus the node. Close the menu, and wait for it to leave, before the next attempt.
+      if (await page.getByRole('menu').isVisible()) {
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('menu')).toHaveCount(0)
+      }
       await aapl.focus()
       await expect(aapl).toBeFocused({ timeout: 1000 })
       await page.keyboard.press('Enter')
