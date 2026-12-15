@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { BackupV11, EXPORT_COLUMNS } from '../packages/domain/src/index.ts'
+import { BackupV12, EXPORT_COLUMNS } from '../packages/domain/src/index.ts'
 import { seedCeA, ZONE } from './lib/ce.ts'
 import { pickLanguage } from './lib/i18n.ts'
 import { asRecords, dateIn, openAs, parseCsv } from './lib/sfe.ts'
@@ -41,8 +41,8 @@ test.describe('export and import carry the CEO style', () => {
     const csv = await download(page, () => page.getByRole('button', { name: 'Download CSV' }).click())
     expect(json.name).toBe(`investhesis-backup-${dateIn(ZONE)}.json`)
     expect(csv.name).toBe(`investhesis-backup-${dateIn(ZONE)}.csv`)
-    const backup = BackupV11.parse(JSON.parse(json.bytes.toString('utf8')))
-    expect(backup.formatVersion).toBe(11)
+    const backup = BackupV12.parse(JSON.parse(json.bytes.toString('utf8')))
+    expect(backup.formatVersion).toBe(12)
     expect(backup.ceoYears).toHaveLength(9)
     expect(json.bytes.toString('utf8')).not.toContain(seed.user.id)
     const nvda = seed.stocks['NVDA']!.id

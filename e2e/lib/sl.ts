@@ -105,11 +105,29 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     }
     throw new Error(`no ${currency} portfolio after 5 tries`)
   }
-  /** A trade body with the portfolio of its currency named and the `currency` key (not a trade field any more) dropped. */
+  /**
+   * Since Portfolio Cash a buy needs cash. A test that is not about cash gets one large deposit per portfolio the first
+   * time a trade goes there (dated 2000-01-01, before any trade); `fund` is the exact one for a test that is.
+   */
+  const funded = new Set<string>()
+  const fund = (portfolioId: string, currency: 'USD' | 'THB', amount: string, date = '2000-01-01') =>
+    call<{ entry: Seed; balances: Seed; code?: string }>('POST', `/portfolios/${portfolioId}/cash`, { kind: 'deposit', date, currency, amount })
+  const fundOnce = async (portfolioId: string, currency?: 'USD' | 'THB'): Promise<void> => {
+    if (funded.has(portfolioId)) return
+    funded.add(portfolioId)
+    const own = currency ?? (await must<{ items: SavedPortfolio[] }>('GET', '/portfolios')).items.find((p) => p.id === portfolioId)?.currency
+    if (own) await must('POST', `/portfolios/${portfolioId}/cash`, { kind: 'deposit', date: '2000-01-01', currency: own, amount: '99999999999999' })
+  }
+  /** A trade body with the portfolio of its currency named (and funded) and the `currency` key (not a trade field any more) dropped. */
   const inPortfolio = async (trade: Seed, stockCurrency: 'USD' | 'THB'): Promise<Seed> => {
     const { currency, ...rest } = trade
-    if (rest['portfolioId'] !== undefined) return rest
-    return { ...rest, portfolioId: (await portfolioFor((currency as 'USD' | 'THB' | undefined) ?? stockCurrency)).id }
+    if (rest['portfolioId'] !== undefined) {
+      await fundOnce(rest['portfolioId'] as string)
+      return rest
+    }
+    const portfolio = await portfolioFor((currency as 'USD' | 'THB' | undefined) ?? stockCurrency)
+    await fundOnce(portfolio.id, portfolio.currency ?? undefined)
+    return { ...rest, portfolioId: portfolio.id }
   }
   return {
     token: session.access_token,
@@ -156,7 +174,9 @@ export async function apiAs(user: { email: string; password?: string }, origin =
       const named = body['portfolioId'] !== undefined
       const want = typeof body['currency'] === 'string' ? (body['currency'] as 'USD' | 'THB') : named ? undefined : (await must<SavedStock>('GET', `/stocks/${stockId}`))['currency'] as 'USD' | 'THB'
       const { currency: _currency, ...rest } = body
-      const payload = named ? rest : { ...rest, portfolioId: (await portfolioFor(want as 'USD' | 'THB')).id }
+      const portfolioId = named ? (rest['portfolioId'] as string) : (await portfolioFor(want as 'USD' | 'THB')).id
+      await fundOnce(portfolioId)
+      const payload = named ? rest : { ...rest, portfolioId }
       return call<{ transaction: Trade; position: Seed; code?: string }>('POST', `/stocks/${stockId}/transactions`, payload)
     },
     patchTransaction: (stockId: string, id: string, body: Seed) => call<{ transaction: Trade; position: Seed; code?: string }>('PATCH', `/stocks/${stockId}/transactions/${id}`, body),
@@ -168,6 +188,8 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     addPortfolio: (body: Seed) => call<SavedPortfolio & { code?: string }>('POST', '/portfolios', { currency: 'THB', ...body }),
     /** A portfolio of this currency: the first one the investor has, else a new one ("Main", then "Main USD" / "Main THB"). */
     portfolioFor,
+    /** An exact deposit (raw status and body); `addTransaction` and `stock` fund by themselves. */
+    fund,
     patchPortfolio: (id: string, body: Seed) => call<SavedPortfolio & { code?: string }>('PATCH', `/portfolios/${id}`, body),
     deletePortfolio: (id: string) => call<{ snapshot: Seed; code?: string }>('DELETE', `/portfolios/${id}`),
     restorePortfolio: (entry: Seed) => call<SavedPortfolio & { code?: string }>('POST', '/portfolios/restore', { entry }),

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { BackupV11 } from '../packages/domain/src/index.ts'
+import { BackupV12 } from '../packages/domain/src/index.ts'
 import { doc, listNav, noteRow, openNotesPage, openNtStock, searchBox, seedNtA, seedNtB, sheetOf } from './lib/nt.ts'
 import { apiAs, newUser, us } from './lib/sl.ts'
 
@@ -52,8 +52,8 @@ test.describe('notes privacy and backup', () => {
     await openNotesPage(page, user, '/import-export')
     const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download JSON' }).click()])
     const path = await file.path()
-    const body = BackupV11.parse(JSON.parse((await import('node:fs')).readFileSync(path, 'utf8')))
-    expect(body.formatVersion).toBe(11)
+    const body = BackupV12.parse(JSON.parse((await import('node:fs')).readFileSync(path, 'utf8')))
+    expect(body.formatVersion).toBe(12)
     expect(body.notes).toHaveLength(12)
     for (const n of body.notes) {
       expect(Object.keys(n).sort()).toEqual(['body', 'createdAt', 'id', 'pinned', 'stockId', 'text', 'title', 'updatedAt'])

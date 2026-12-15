@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { BackupV11 } from '../packages/domain/src/index.ts'
+import { BackupV12 } from '../packages/domain/src/index.ts'
 import { AI_KEYS, btn, cardOf, connectViaUi, dialogOf, everythingOnPage, keyInput, openAi, PROVIDER_HOSTS, recordAiTraffic, seedAiA, seedAiNone } from './lib/ai.ts'
 import { switchInPlace } from './lib/i18n.ts'
 import { openSignedIn } from './lib/kit.ts'
@@ -130,8 +130,8 @@ test.describe('ai providers: no key leaves the form', () => {
     await openSignedIn(page, user, '/import-export')
     const [json] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download JSON' }).click()])
     const text = readFileSync((await json.path()) as string, 'utf8')
-    const backup = BackupV11.parse(JSON.parse(text))
-    expect(backup.formatVersion).toBe(11)
+    const backup = BackupV12.parse(JSON.parse(text))
+    expect(backup.formatVersion).toBe(12)
     const csv = (await api.backup('csv')).text
     for (const body of [text, csv]) for (const word of ['apiKey', 'ciphertext', 'nonce', 'keyHint', 'sk-ant', 'sk-test', AI_KEYS.fail]) expect(body).not.toContain(word)
     expect(Object.keys(backup).some((k) => /^ai/i.test(k))).toBe(false)
