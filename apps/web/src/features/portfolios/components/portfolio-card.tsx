@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { moneyText } from '@/features/cash/cash-model'
 import { formatRate } from '@/features/concentration/concentration-model'
 import { formatMoney } from '@/lib/number-format'
 import { cardFigures } from '../portfolios-model'
@@ -56,6 +57,9 @@ export function PortfolioCard({ portfolio, count, rate, onEdit, onMove, onDelete
             ) : null}
           </dl>
         ) : null}
+        <p className="text-sm tabular-nums">
+          <span className="text-muted-foreground">{t('card.cash')}</span> {moneyText(portfolio.cash.THB, 'THB')} · {moneyText(portfolio.cash.USD, 'USD')}
+        </p>
         {figures.usdLeftOut ? (
           <p className="text-sm text-muted-foreground">
             {t('noRate.note')}{' '}

@@ -39,15 +39,20 @@ export type UseDataTableOptions<T extends RowData> = {
   pin: PinSpec
   /** Which hidden-columns set to read and write; a table without one never hides columns. */
   tableId?: TableId
+  /** Columns hidden until the device has chosen its own set for this table (Columns menu or Reset columns). */
+  hiddenByDefault?: readonly string[]
   /** Controlled page (0-based) and size. Absent: one page of every row, so no pagination bar. */
   pagination?: PaginationState
   onPaginationChange?: (next: PaginationState) => void
 }
 
 /** A data table over rows already in the feature's order: pinning, hidden columns and the page slice. */
-export function useDataTable<T extends RowData>({ data, columns, getRowId, pin, tableId, pagination, onPaginationChange }: UseDataTableOptions<T>): DataTableInstance<T> {
+export function useDataTable<T extends RowData>({ data, columns, getRowId, pin, tableId, hiddenByDefault, pagination, onPaginationChange }: UseDataTableOptions<T>): DataTableInstance<T> {
   const wide = useMinWidth(SM_WIDTH)
-  const { hidden } = useDataTablePrefs(tableId)
+  const prefs = useDataTablePrefs(tableId)
+  // A device that has not chosen yet gets the table's default; once it has, its own list (even an empty one) rules.
+  const chosen = tableId !== undefined && getPrefs().hidden[tableId] !== undefined
+  const hidden = chosen ? prefs.hidden : (hiddenByDefault ?? prefs.hidden)
   // Only hideable columns of this table; an unknown or locked id in storage is ignored (FR-009).
   const columnVisibility = useMemo<ColumnVisibilityState>(() => {
     const hideable = new Set(columns.filter((c) => c.enableHiding !== false && c.id).map((c) => c.id as string))

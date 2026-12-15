@@ -22,6 +22,7 @@ import { ConfirmFailed, ConfirmingScreen } from '@/features/auth/components/conf
 import { RouteError } from '@/views/route-error'
 import type { RouteHandle } from './route-handle'
 import { APP_ROUTE_ID } from './route-ids'
+import { isCashWrite } from './should-revalidate'
 
 const NOTES_AREA = /^\/notes(\/|$)/
 
@@ -103,8 +104,8 @@ export function createRoutes(
       // The menu's email changes only with the session, so a navigation within one page (a regroup on
       // /concentration changes only the query) does not read /me again; forms and page changes still do.
       // Picking another note on /notes (a path change inside the Notes page) reads nothing but that note either.
-      shouldRevalidate: ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }) =>
-        !formMethod && (currentUrl.pathname === nextUrl.pathname || (NOTES_AREA.test(currentUrl.pathname) && NOTES_AREA.test(nextUrl.pathname)))
+      shouldRevalidate: ({ currentUrl, nextUrl, formMethod, json, defaultShouldRevalidate }) =>
+        isCashWrite({ formMethod, json }) || (!formMethod && (currentUrl.pathname === nextUrl.pathname || (NOTES_AREA.test(currentUrl.pathname) && NOTES_AREA.test(nextUrl.pathname))))
           ? false
           : defaultShouldRevalidate,
       Component: AppShell,

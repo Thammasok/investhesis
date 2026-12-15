@@ -88,14 +88,15 @@ export function readDetailSort(params: URLSearchParams): DetailSortState {
   return { column, direction: dir === 'asc' || dir === 'desc' ? dir : defaultDetailDirection(column) }
 }
 
-export const PORTFOLIO_TABS = ['stocks', 'weights'] as const
+export const PORTFOLIO_TABS = ['stocks', 'weights', 'cash'] as const
 export type PortfolioTab = (typeof PORTFOLIO_TABS)[number]
 
-/** The tab asked for in the address (portfolios v1.3 R-3): Stocks is the default; any other value is a bad value (`bad`). */
+/** The tab asked for in the address (portfolios v1.3 R-3, Cash added by portfolio-cash): Stocks is the default; any other value is a bad value (`bad`). */
 export function readPortfolioTab(params: URLSearchParams): { tab: PortfolioTab; bad: string | null } {
   const raw = params.get('tab')
   if (raw === null || raw === 'stocks') return { tab: 'stocks', bad: null }
   if (raw === 'weights') return { tab: 'weights', bad: null }
+  if (raw === 'cash') return { tab: 'cash', bad: null }
   return { tab: 'stocks', bad: raw }
 }
 

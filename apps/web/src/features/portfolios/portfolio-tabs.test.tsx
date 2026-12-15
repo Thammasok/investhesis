@@ -38,19 +38,20 @@ describe('readPortfolioTab (TC-U-2300)', () => {
 })
 
 describe('portfolio tabs on /portfolios/:id', () => {
-  it('TC-U-2301 two tabs with a held stock, none when nothing is held; Stocks is selected by default', async () => {
+  it('TC-U-2301 three tabs (Cash added by portfolio-cash); Stocks is selected by default', async () => {
     renderApp('/portfolios/d', api())
     await screen.findByRole('table', { name: 'Stocks held in Dime' })
     const tabs = within(screen.getByRole('tablist', { name: 'Portfolio views' })).getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual(['Stocks', 'Weights'])
+    expect(tabs.map((t) => t.textContent)).toEqual(['Stocks', 'Weights', 'Cash'])
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
     expect(tabs[1]).toHaveAttribute('aria-selected', 'false')
+    expect(tabs[2]).toHaveAttribute('aria-selected', 'false')
   })
 
-  it('TC-U-2301 no tabs for a portfolio with nothing held', async () => {
+  it('TC-U-2301 the three tabs show for a portfolio with nothing held too (portfolio-cash ADR-010)', async () => {
     renderApp('/portfolios/d', api([], dime({ heldStocks: 0, costBasis: { USD: null, THB: null } })))
     await screen.findByText('Nothing held in Dime')
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Stocks', 'Weights', 'Cash'])
   })
 
   it('TC-U-2302 choosing Weights writes tab=weights with replace and keeps q, sort and page; choosing Stocks removes it; no request', async () => {
@@ -93,7 +94,7 @@ describe('portfolio tabs on /portfolios/:id', () => {
     await i18n.changeLanguage('th')
     renderApp('/portfolios/d', api())
     await screen.findByRole('tablist', { name: 'มุมมองพอร์ต' })
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['หุ้น', 'สัดส่วน'])
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['หุ้น', 'สัดส่วน', 'เงินสด'])
     await expectNoEnglish('portfolio tabs', [/NVDA|AAPL|MSFT|Corporation|Dime/, 'Corporation'])
     const en = (await import('@/i18n/locales/en/portfolios')).default.detail
     const th = (await import('@/i18n/locales/th/portfolios')).default.detail

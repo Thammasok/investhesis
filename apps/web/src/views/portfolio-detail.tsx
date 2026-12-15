@@ -1,5 +1,5 @@
 import { PencilIcon } from 'lucide-react'
-import { useMemo, useRef } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLoaderData, useSearchParams } from 'react-router'
 import { setPageSize as storePageSize, type PageSize } from '@/components/data-table/data-table-store'
@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/page-header'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SeeConcentration } from '@/features/concentration/components/see-concentration'
 import { AddressNotes } from '@/features/stock-filters/address-notes'
@@ -29,13 +30,16 @@ import { usePortfolioActions } from '@/features/portfolios/use-portfolio-actions
 import { formatMoney } from '@/lib/number-format'
 
 // `page` is carried like the sort: the filters drop it (back to page 1) on every change of search or filter.
-const KEEP = ['sort', 'dir', 'page', 'tab'] as const
+const KEEP = ['sort', 'dir', 'page', 'tab', 'cpage'] as const
+
+// The Cash tab is its own chunk and mounts only while the tab is shown (portfolio-cash ADR: the entry chunk does not grow).
+const CashTab = lazy(() => import('@/features/cash/components/cash-tab'))
 
 export function Component() {
-  const { t } = useTranslation('portfolios')
+  const { t } = useTranslation(['portfolios', 'cash'])
   const { portfolio, portfolios, stocks, settings } = useLoaderData() as PortfolioPageData
   const rate = settings.usdThbRate
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const actions = usePortfolioActions({ portfolios, stay: true })
   const editRef = useRef<HTMLButtonElement>(null)
 
@@ -44,7 +48,7 @@ export function Component() {
   const sort = readDetailSort(params)
   const { tab, bad: badTab } = readPortfolioTab(params)
   const pickTab = (next: string) => {
-    if (PORTFOLIO_TABS.includes(next as PortfolioTab)) filters.setKept({ tab: next === 'weights' ? 'weights' : null })
+    if (PORTFOLIO_TABS.includes(next as PortfolioTab)) filters.setKept({ tab: next === 'stocks' ? null : next })
   }
   const rows = useMemo(() => holdingRows(stocks, portfolio.id, rate), [stocks, portfolio.id, rate])
   const shown = useMemo(() => {
@@ -70,6 +74,27 @@ export function Component() {
     filters.setKept({ page: null })
     storePageSize(size)
   }
+
+  // The Cash tab pages its own log (`cpage`); it checks the page against its rows.
+  const cashAsked = readPage(params, 'cpage')
+  // Written straight to the address (replace, no flush): the Cash tab calls it from an effect after a re-read. The same
+  // address is no navigation (it would read the page again).
+  const asking = params.get('cpage')
+  const setCashPage = useCallback(
+    (page: number) => {
+      if ((page <= 1 ? null : String(page)) === asking) return
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current)
+          if (page <= 1) next.delete('cpage')
+          else next.set('cpage', String(page))
+          return next
+        },
+        { replace: true, preventScrollReset: true },
+      )
+    },
+    [setParams, asking],
+  )
 
   const figures = cardFigures(portfolio, rate)
   const costParts = [figures.usd !== null ? formatMoney(figures.usd, 2, 'USD') : null, figures.thb !== null ? formatMoney(figures.thb, 2, 'THB') : null].filter((p): p is string => p !== null)
@@ -104,26 +129,23 @@ export function Component() {
           </>
         }
       />
-      {rows.length === 0 ? (
-        <Card className="items-center gap-2 py-12 text-center">
-          <h2 className="font-heading text-lg font-semibold">{t('detail.empty.title', { name: portfolio.name })}</h2>
-          <p className="text-sm text-muted-foreground">{t('detail.empty.body')}</p>
-        </Card>
-      ) : (
-        <>
-          {badTab !== null ? <AddressNotes notes={[t('detail.badTab', { raw: badTab })]} /> : null}
-          <Tabs value={tab} onValueChange={pickTab}>
-            <TabsList aria-label={t('detail.tabs.label')}>
-              <TabsTrigger value="stocks">{t('detail.tabs.stocks')}</TabsTrigger>
-              <TabsTrigger value="weights">{t('detail.tabs.weights')}</TabsTrigger>
-            </TabsList>
-            <TabsContent value="stocks" className="space-y-6">
-              <ToolbarSlotProvider>
+      {badTab !== null ? <AddressNotes notes={[t('detail.badTab', { raw: badTab })]} /> : null}
+      <Tabs value={tab} onValueChange={pickTab}>
+        <TabsList aria-label={t('detail.tabs.label')}>
+          <TabsTrigger value="stocks">{t('detail.tabs.stocks')}</TabsTrigger>
+          <TabsTrigger value="weights">{t('detail.tabs.weights')}</TabsTrigger>
+          <TabsTrigger value="cash">{t('detail.tabs.cash')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="stocks" className="space-y-6">
+          {rows.length === 0 ? (
+            <Card className="items-center gap-2 py-12 text-center">
+              <h2 className="font-heading text-lg font-semibold">{t('detail.empty.title', { name: portfolio.name })}</h2>
+              <p className="text-sm text-muted-foreground">{t('detail.empty.body')}</p>
+            </Card>
+          ) : (
+            <ToolbarSlotProvider>
               <AddressNotes notes={[...filters.notes, ...pageNotes]} />
-              <FilterToolbar
-                filters={filters}
-                trailing={<SeeConcentration scope={`${PORTFOLIO_SCOPE}${portfolio.id}`} filters={filters.state} />}
-              />
+              <FilterToolbar filters={filters} trailing={<SeeConcentration scope={`${PORTFOLIO_SCOPE}${portfolio.id}`} filters={filters.state} />} />
               {missingWeight ? (
                 <Alert role="status">
                   <p>{t('detail.noRateNote')}</p>
@@ -139,14 +161,23 @@ export function Component() {
               ) : (
                 <PortfolioHoldingsTable name={portfolio.name} rows={shown} sort={sort} onSort={press} pagination={pagination} onPageChange={setPage} onPageSizeChange={setSize} />
               )}
-              </ToolbarSlotProvider>
-            </TabsContent>
-            <TabsContent value="weights">
-              <PortfolioPanel rows={rows} />
-            </TabsContent>
-          </Tabs>
-        </>
-      )}
+            </ToolbarSlotProvider>
+          )}
+        </TabsContent>
+        <TabsContent value="weights">
+          <PortfolioPanel rows={rows} />
+        </TabsContent>
+        <TabsContent value="cash">
+          <Suspense fallback={<Skeleton role="status" aria-busy="true" aria-label={t('cash:loading')} className="h-48 w-full motion-reduce:animate-none" />}>
+            <CashTab
+              portfolio={{ id: portfolio.id, name: portfolio.name, currency: portfolio.currency }}
+              asked={cashAsked}
+              onPageChange={setCashPage}
+              onSetCurrency={(opener) => actions.openEdit(portfolio.id, opener, { focus: 'currency' })}
+            />
+          </Suspense>
+        </TabsContent>
+      </Tabs>
       {actions.dialogs}
     </section>
   )

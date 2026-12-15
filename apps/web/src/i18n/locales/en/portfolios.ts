@@ -21,6 +21,7 @@ export default {
     "converted": "≈ {{amount}} at ฿{{rate}}/USD",
     "usd": "USD",
     "thb": "THB",
+    "cash": "Cash",
     "view": "View"
   },
   "noRate": {
@@ -120,7 +121,8 @@ export default {
     "tabs": {
       "label": "Portfolio views",
       "stocks": "Stocks",
-      "weights": "Weights"
+      "weights": "Weights",
+      "cash": "Cash"
     },
     "badTab": "\"{{raw}}\" isn't a view of this page, so Stocks is shown.",
     "summary": "{{held}} · Cost {{cost}}",

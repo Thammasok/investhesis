@@ -43,13 +43,14 @@ describe('portfolio panel on /portfolios/:id (portfolios v1.2 FR-001, FR-008)', 
     expect(stub.calls.length).toBe(before)
   })
 
-  it('TC-U-2252 a sold-out portfolio shows the empty card, with no tabs, no ring and no trades', async () => {
+  // portfolio-cash ADR-010: the three tabs always show (a new portfolio needs Cash before its first buy); the empty card stays on Stocks.
+  it('TC-U-2252 a sold-out portfolio shows the empty card on Stocks, with the three tabs, no ring and no trades', async () => {
     renderApp('/portfolios/d', api(dime({ heldStocks: 0, transactions: 4, costBasis: { USD: null, THB: null } }), []))
     expect(await screen.findByText('Nothing held in Dime')).toBeInTheDocument()
     expect(headingNames()).not.toContain('Weights')
     expect(headingNames()).not.toContain('Trades')
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Stocks', 'Weights', 'Cash'])
   })
 
   it('TC-U-2253 an empty portfolio shows only the empty card', async () => {

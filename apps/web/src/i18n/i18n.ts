@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next'
 import enAi from '@/i18n/locales/en/ai'
 import enAuth from '@/i18n/locales/en/auth'
 import enChains from '@/i18n/locales/en/chains'
+import enCash from '@/i18n/locales/en/cash'
 import enCommon from '@/i18n/locales/en/common'
 import enConcentration from '@/i18n/locales/en/concentration'
 import enExports from '@/i18n/locales/en/exports'
@@ -23,6 +24,7 @@ import enValidation from '@/i18n/locales/en/validation'
 import thAi from '@/i18n/locales/th/ai'
 import thAuth from '@/i18n/locales/th/auth'
 import thChains from '@/i18n/locales/th/chains'
+import thCash from '@/i18n/locales/th/cash'
 import thCommon from '@/i18n/locales/th/common'
 import thConcentration from '@/i18n/locales/th/concentration'
 import thExports from '@/i18n/locales/th/exports'
@@ -69,6 +71,7 @@ export const resources = {
     financials: enFinancials,
     relations: enRelations,
     portfolios: enPortfolios,
+    cash: enCash,
     shares: enShares,
     lenses: enLenses,
     validation: enValidation,
@@ -91,6 +94,7 @@ export const resources = {
     financials: thFinancials,
     relations: thRelations,
     portfolios: thPortfolios,
+    cash: thCash,
     shares: thShares,
     lenses: thLenses,
     validation: thValidation,

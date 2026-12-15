@@ -18,6 +18,7 @@ export default {
     "converted": "≈ {{amount}} ที่ ฿{{rate}}/ดอลลาร์สหรัฐ",
     "usd": "ดอลลาร์สหรัฐ",
     "thb": "บาท",
+    "cash": "เงินสด",
     "view": "ดู"
   },
   "noRate": {
@@ -114,7 +115,8 @@ export default {
     "tabs": {
       "label": "มุมมองพอร์ต",
       "stocks": "หุ้น",
-      "weights": "สัดส่วน"
+      "weights": "สัดส่วน",
+      "cash": "เงินสด"
     },
     "badTab": "\"{{raw}}\" ไม่ใช่มุมมองของหน้านี้ จึงแสดงหุ้น",
     "summary": "{{held}} · ต้นทุน {{cost}}",

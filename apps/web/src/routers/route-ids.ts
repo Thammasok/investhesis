@@ -6,3 +6,6 @@ export const STOCK_ROUTE_ID = 'stock'
 
 /** Route id of `/notes/:noteId`: its loader holds the open note (the detail pane and the breadcrumb). */
 export const NOTE_ROUTE_ID = 'note'
+
+/** Route id of the index child of `/portfolios/:id`: its loader holds the cash read of the portfolio, so a cash save re-reads only it. */
+export const PORTFOLIO_CASH_ROUTE_ID = 'portfolio-cash'

@@ -44,3 +44,10 @@ const answeredOk = (result: unknown) => typeof result === 'object' && result !==
  */
 export const revalidateUnlessQueryOnly: ShouldRevalidateFunction = ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }) =>
   !formMethod && currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate
+
+/**
+ * A cash write (`add-cash`, `edit-cash`, `delete-cash`, `restore-cash`, sent as JSON by the Cash tab and its dialogs). It changes
+ * nothing the app shell or a page's own reads hold except the cash read of its portfolio, so only that route re-reads (portfolio-cash FR-009).
+ */
+export const isCashWrite = ({ formMethod, json }: { formMethod?: unknown; json?: unknown }): boolean =>
+  Boolean(formMethod) && typeof json === 'object' && json !== null && /^(add|edit|delete|restore)-cash$/.test(String((json as { intent?: unknown }).intent))
