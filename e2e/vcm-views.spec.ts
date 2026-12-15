@@ -145,8 +145,11 @@ test.describe('Graph actions, description clamp, empty states and history', () =
     await expect(gview(page).getByRole('link', { name: /^AAPL/ })).toBeVisible()
     await chooseFromMenu(page, VCM.oil, 'Move up')
     await expect(page.getByRole('region', { name: 'Graph of Oil & Gas' })).toBeVisible()
-    // The move re-reads the chains and redraws the canvas; focus the node again until it keeps focus.
+    // The move re-reads the chains, redraws the canvas and then puts focus on the chain's menu button (TC-E-1322). Wait for
+    // that last step: when it lands between the focus and the Enter below, Enter opens the menu instead, the page under
+    // it is inert, and no retry can focus the node again (seen in the gate run of 2026-12-15).
     await settled(page)
+    await expect(chainMenu(page, VCM.oil)).toBeFocused()
     const aapl = gview(page).getByRole('link', { name: /^AAPL/ })
     // Focus and Enter retry together: a redraw between the two (under load) drops the focus, so one press is not enough.
     await expect(async () => {
