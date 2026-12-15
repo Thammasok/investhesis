@@ -13,6 +13,8 @@ test('TC-E-1641: no amount or note reaches a URL, a title, storage or the API lo
   const user = await newUser('e2e-ss-priv')
   const api = await apiAs(user)
   const stock = await api.stock(us('PRIV', { name: 'Privacy Inc' }))
+  // A buy needs cash since Portfolio Cash: a funded portfolio to buy into.
+  await api.fund((await api.addPortfolio({ name: 'Main', currency: 'USD' })).body.id, 'USD', '99999999999999')
   const requests: string[] = []
   const bodies: string[] = []
   context.on('request', (r) => {
@@ -24,7 +26,7 @@ test('TC-E-1641: no amount or note reaches a URL, a title, storage or the API lo
     if (r.url().includes('/api/')) lastRequestId = r.headers()['x-request-id'] ?? lastRequestId
   })
   await openStock(page, user, stock.id)
-  await addTrade(page, { date: '2026-06-01', shares: SHARES, price: PRICE, fee: FEE, note: NOTE })
+  await addTrade(page, { date: '2026-06-01', portfolio: 'Main', shares: SHARES, price: PRICE, fee: FEE, note: NOTE })
   await expect(toast(page, 'Buy added')).toBeVisible()
   const title = await page.title()
   const storage = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))

@@ -32,6 +32,7 @@ test.describe('portfolio cards', () => {
 
   test('TC-E-1907: move all transactions empties the source; delete then Undo brings an empty one back', async ({ page }) => {
     const { user, api, portfolios } = await seedPfA()
+    await api.fundBoth(portfolios.Main.id)
     await openPf(page, user)
     await menuOf(page, 'Dime').click()
     await page.getByRole('menuitem', { name: 'Move all transactions…', exact: true }).click()
@@ -41,6 +42,7 @@ test.describe('portfolio cards', () => {
     await dialog.getByRole('button', { name: 'Move' }).click()
     await expect(toast(page, 'Moved')).toBeVisible()
     await expect.poll(async () => (await api.portfolios()).find((p) => p.id === portfolios.Dime.id)?.transactions).toBe(0)
+    await api.clearCash(portfolios.Dime.id) // a portfolio that still holds cash is not empty, so it could not be deleted below
     await menuOf(page, 'Dime').click()
     await page.getByRole('menuitem', { name: /Delete…/ }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()

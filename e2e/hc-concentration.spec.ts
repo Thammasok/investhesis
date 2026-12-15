@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page, type Request } from '@playwright/test'
-import { groupRow, openAs, pickOption, seedHoldingsDataset } from './lib/hc.ts'
+import { groupRow, openAs, pickOption, seedHoldingsDataset, seedMaxHolding } from './lib/hc.ts'
 import { apiAs, h1, newUser, noHorizontalScroll, settled, signedInUser, th, toast, us } from './lib/sl.ts'
 import type { SavedList } from './lib/sl.ts'
 
@@ -342,7 +342,7 @@ test.describe('concentration page', () => {
     await expect(groupRow(page, 'Real Estate')).toContainText('฿0.30')
 
     // Act + Assert 4: the largest holding on its page
-    const big = await api.stock(th('BIG', { holding: { shares: '99999999999999.9999', averageCost: '99999999999999.9999', costCurrency: 'THB' } }))
+    const big = await seedMaxHolding(api, user, 'BIG')
     await page.goto(`/stocks/${big.id}?tab=transactions`)
     await expect(page.getByText('฿9,999,999,999,999,999,980,000,000,000.00').filter({ visible: true }).first()).toBeVisible()
     expect(await noHorizontalScroll(page)).toBe(true)

@@ -39,6 +39,8 @@ test.describe('the holdings migration, seen from the browser', () => {
     const s = await api.stock(us('OPEN'))
     seedLegacyHolding(user.id, s.id, '10', '100')
     runMigrationInsert(user.id)
+    // The cash migration adds an opening deposit for such a portfolio; the SQL helper above does not, so it is funded here.
+    await api.fund((await api.portfolios())[0]!.id, 'USD', '100000')
     const entry = (await api.transactions(s.id)).transactions[0]!
     await openStock(page, user, s.id)
     await rowMenu(page, entry.id).first().click()

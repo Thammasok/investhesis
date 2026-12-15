@@ -121,6 +121,17 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     funded.set(key, started)
     return started
   }
+  /** Deletes the cash entries of a portfolio (the trades of a portfolio that is about to be deleted have been moved out). */
+  const clearCash = async (portfolioId: string): Promise<void> => {
+    const { entries } = await must<{ entries: { source: string; id: string }[] }>('GET', `/portfolios/${portfolioId}/cash`)
+    for (const e of entries.filter((x) => x.source === 'cash')) await must('DELETE', `/portfolios/${portfolioId}/cash/${e.id}`)
+    for (const k of ['USD', 'THB']) funded.delete(`${portfolioId}:${k}`)
+  }
+  /** Both currencies, one after the other: two deposits made together would be stored in whichever order they arrive, and a backup is compared byte for byte. */
+  const fundBoth = async (portfolioId: string): Promise<void> => {
+    await fundCurrency(portfolioId, 'USD')
+    await fundCurrency(portfolioId, 'THB')
+  }
   const fundOnce = async (portfolioId: string, currency?: 'USD' | 'THB'): Promise<void> => {
     const own = currency ?? (await must<{ items: SavedPortfolio[] }>('GET', '/portfolios')).items.find((p) => p.id === portfolioId)?.currency
     if (own) await fundCurrency(portfolioId, own)
@@ -188,7 +199,7 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     },
     /** An edit that names another portfolio gets that portfolio funded in both currencies first (the trade keeps its currency). */
     patchTransaction: async (stockId: string, id: string, body: Seed) => {
-      if (typeof body['portfolioId'] === 'string') await Promise.all([fundCurrency(body['portfolioId'], 'USD'), fundCurrency(body['portfolioId'], 'THB')])
+      if (typeof body['portfolioId'] === 'string') await fundBoth(body['portfolioId'])
       return call<{ transaction: Trade; position: Seed; code?: string }>('PATCH', `/stocks/${stockId}/transactions/${id}`, body)
     },
     deleteTransaction: (stockId: string, id: string) => call<{ snapshot: Trade; position: Seed; code?: string }>('DELETE', `/stocks/${stockId}/transactions/${id}`),
@@ -201,21 +212,23 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     portfolioFor,
     /** An exact deposit (raw status and body); `addTransaction` and `stock` fund by themselves. */
     fund,
+    /** For a test that moves trades through the page: the target needs the cash of the trades it receives (any currency). */
+    fundBoth,
+    clearCash,
     patchPortfolio: (id: string, body: Seed) => call<SavedPortfolio & { code?: string }>('PATCH', `/portfolios/${id}`, body),
     /**
      * A portfolio the seed has emptied of trades (moved them away) but that still holds its funding: a portfolio with a cash
      * entry is not empty, so the entries go first. Tests of the delete rule itself call `deletePortfolio`.
      */
     removeEmptied: async (id: string) => {
-      const { entries } = await must<{ entries: { source: string; id: string }[] }>('GET', `/portfolios/${id}/cash`)
-      for (const e of entries.filter((x) => x.source === 'cash')) await must('DELETE', `/portfolios/${id}/cash/${e.id}`)
+      await clearCash(id)
       return call<{ snapshot: Seed; code?: string }>('DELETE', `/portfolios/${id}`)
     },
     deletePortfolio: (id: string) => call<{ snapshot: Seed; code?: string }>('DELETE', `/portfolios/${id}`),
     restorePortfolio: (entry: Seed) => call<SavedPortfolio & { code?: string }>('POST', '/portfolios/restore', { entry }),
     /** A move checks the cash of the target too (the moved trades keep their currency), so the target gets both currencies first. */
     movePortfolio: async (from: string, to: string) => {
-      await Promise.all([fundCurrency(to, 'USD'), fundCurrency(to, 'THB')])
+      await fundBoth(to)
       return call<{ moved: number; stocks: number; code?: string }>('POST', `/portfolios/${from}/move`, { to })
     },
     deleteStock: (id: string) => must<undefined>('DELETE', `/stocks/${id}`),

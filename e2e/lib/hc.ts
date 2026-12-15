@@ -1,11 +1,37 @@
 import type { Page } from '@playwright/test'
 import { apiAs, newUser, openSignedIn, settled, th, us, type Api, type SavedList, type SavedStock, type TestUser } from './sl.ts'
+import { psql } from '../../scripts/lib/stack.ts'
 
 export type HcSeed = {
   user: TestUser
   api: Api
   core: SavedList
   stocks: Record<'NVDA' | 'MSFT' | 'PTTEP' | 'KBANK' | 'AAPL' | 'JNJ' | 'SCB' | 'ZZZ', SavedStock>
+}
+
+/**
+ * A Thai stock held at the largest amounts the fields take (99999999999999.9999 shares at 99999999999999.9999, a cost of about
+ * 1e28). No deposit can fund that (a cash entry holds 14 digits), so the trade goes in by SQL, as a database restore would, and an
+ * edit of a sold-out trade in another portfolio then makes the API rebuild the position caches from the whole log.
+ */
+export async function seedMaxHolding(api: Api, user: TestUser, ticker: string): Promise<SavedStock> {
+  const stock = await api.stock(th(ticker, {}))
+  const home = await api.portfolioFor('THB')
+  // The caches are rebuilt by a write to the stock, and the total shares cannot take one more, so the write is an edit of a sold-out
+  // buy and sell in another portfolio (nothing held there), made before the large trade is inserted.
+  const side = (await api.addPortfolio({ name: `Side ${ticker}`, currency: 'THB' })).body
+  await api.fund(side.id, 'THB', '1000')
+  await api.addTransaction(stock.id, { type: 'buy', date: '2026-01-02', shares: '1', price: '1', portfolioId: side.id })
+  const sold = await api.addTransaction(stock.id, { type: 'sell', date: '2026-01-03', shares: '1', price: '1', portfolioId: side.id })
+  if (sold.status !== 201) throw new Error(`side sell -> ${sold.status} ${JSON.stringify(sold.body)}`)
+  const r = psql(
+    `insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency)
+     values ('${user.id}', '${stock.id}', '${home.id}', 'buy', '2026-01-01', 99999999999999.9999, 99999999999999.9999, 'THB');`,
+  )
+  if (r.status !== 0) throw new Error(r.err)
+  const synced = await api.patchTransaction(stock.id, sold.body.transaction.id, { price: '2' })
+  if (synced.status !== 200) throw new Error(`sync edit -> ${synced.status} ${JSON.stringify(synced.body)}`)
+  return api.getStock(stock.id)
 }
 
 const held = (shares: string | null, averageCost: string | null, costCurrency?: 'USD' | 'THB') => ({

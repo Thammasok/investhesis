@@ -87,6 +87,7 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
 
   test('TC-E-2011: Move all from the migrated portfolio is never refused; delete it and Undo brings it back not set', async ({ page }) => {
     const { user, api, portfolios, stocks } = await seedPcA()
+    await api.fundBoth(portfolios.DimeThb.id)
     await openPc(page, user)
     await menuOf(page, 'Main').click()
     await page.getByRole('menuitem', { name: 'Move all transactions…', exact: true }).click()
@@ -98,6 +99,7 @@ test.describe('the portfolio currency on the Portfolios pages', () => {
     await expect.poll(async () => (await api.portfolios()).find((p) => p.id === portfolios.Main.id)?.transactions).toBe(0)
     expect((await api.transactions(stocks.MU.id)).transactions.map((t) => t.currency)).toEqual(['USD', 'USD'])
     expect((await api.transactions(stocks.CPALL.id)).transactions.map((t) => t.currency)).toEqual(['THB'])
+    await api.clearCash(portfolios.Main.id) // a portfolio that still holds cash is not empty, so it could not be deleted below
     const thb = cardOf(page, 'Dime THB')
     await expect(thb).toContainText('$')
     await expect(thb).toContainText('฿')

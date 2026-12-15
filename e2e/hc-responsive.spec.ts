@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { groupRow } from './lib/hc.ts'
+import { groupRow, seedMaxHolding } from './lib/hc.ts'
 import { enterHc, HC_STATES, seedForHoldings, type HcCtx } from './lib/states.ts'
 import { stateTests } from './lib/state-tests.ts'
-import { noHorizontalScroll, openSignedIn, settled, th } from './lib/sl.ts'
+import { noHorizontalScroll, openSignedIn, settled } from './lib/sl.ts'
 
 const PHONE = { width: 360, height: 740 }
 
@@ -96,7 +96,7 @@ test.describe('360 px layout rules of holdings and concentration', () => {
 
   test('TC-E-417: the largest holding wraps and nothing is clipped', async ({ page }) => {
     // Arrange
-    const big = await ctx.api.stock(th('BIGHOLD', { holding: { shares: '99999999999999.9999', averageCost: '99999999999999.9999', costCurrency: 'THB' } }))
+    const big = await seedMaxHolding(ctx.api, ctx.user, 'BIGHOLD')
 
     // Act
     await openSignedIn(page, ctx.user, `/stocks/${big.id}?tab=transactions`)

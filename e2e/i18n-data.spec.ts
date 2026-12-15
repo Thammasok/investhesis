@@ -140,7 +140,10 @@ function normalise(json: string): unknown {
     }
     return value
   }
-  return strip(JSON.parse(json))
+  const out = strip(JSON.parse(json)) as { cash?: unknown[] }
+  // The seed funds its USD and THB portfolios in parallel, so the deposits are stored in whichever order they arrive; their content is what is compared.
+  if (Array.isArray(out.cash)) out.cash = [...out.cash].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+  return out
 }
 
 test.describe('files and the clipboard', () => {
