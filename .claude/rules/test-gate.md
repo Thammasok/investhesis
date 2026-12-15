@@ -46,7 +46,8 @@ differ.
    Then write the feature's `retrospective.md` from `.claude/knowledges/retrospective.md` (the
    tasks' `friction:` lines, the feature's commits, the test report) and add its actions to
    `docs/overview/retrospectives.md` (owner decision, 2026-12-14). Agents only propose actions; the
-   owner accepts or rejects each one, and accepted actions are applied in their own commits.
+   owner accepts or rejects each one, and accepted actions are applied in their own commits by the
+   `process-improver` skill, which also reviews the whole process after every third feature.
    These three files are the only commits allowed after the green run without running it again
    (they change no code); the report names the sha the suite ran on.
 

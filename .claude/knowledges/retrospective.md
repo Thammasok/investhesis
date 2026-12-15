@@ -21,6 +21,10 @@ Rules:
   question goes to the owner as a decision, not as an action.
 - **At most 5 actions**, each aimed at the file that prevents the problem next time. Prefer moving
   detail out of `CLAUDE.md` into a skill or a doc over adding lines to it.
+- **Each action has a `Verify by`:** a yes/no check the next feature's evidence can answer (for
+  example "no `fix` commit that only repairs lint"). The `process-improver` review reads it.
+- **Check the last actions first:** for each `done` row in `docs/overview/retrospectives.md`, note in
+  Facts whether this feature shows it worked or the problem came back.
 - No blame: the agents are roles of the same workflow; the fix is always an artifact.
 
 ---
@@ -66,9 +70,9 @@ Each line: what the receiving role should do differently, and the evidence.
 
 ## Proposed actions
 
-| Id | Action | Target file | Evidence | Owner decision |
-|---|---|---|---|---|
-| <FEAT>-R1 | | | | pending |
+| Id | Action | Target file | Evidence | Verify by | Owner decision |
+|---|---|---|---|---|---|
+| <FEAT>-R1 | | | | <what the next feature shows if this worked> | pending |
 
 ## For the owner (also quoted in the gate report)
 
