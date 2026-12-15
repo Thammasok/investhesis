@@ -552,17 +552,12 @@
   ],
   "loopStatus": [
     "Retrospective: 1 ไฟล์ (ai-providers v1.0)",
-    "Action จาก retrospective: AI-R1 ถึง AI-R6 `done`; AI-R7 `accepted` รอเป็น dev task (แก้ script ต้องผ่าน test gate)",
+    "Action จาก retrospective: AI-R1 ถึง AI-R7 `done` ทั้งหมด รอ feature ถัดไปยืนยันว่าได้ผล",
     "Action จากรายการจุดที่ยังไม่ตรง: PROC-R1 ถึง PROC-R12 `done` (เจ้าของสั่งแก้ 2026-12-15)",
     "Process review: ยังไม่เคยรัน"
   ],
   "gapsIntro": "รายการเดิมมี 13 ข้อ แก้แล้วเมื่อ 2026-12-15 (PROC-R1 ถึง PROC-R12 และ AI-R1 ถึง AI-R4 ใน `docs/overview/retrospectives.md`) ที่เหลือด้านล่างคือสิ่งที่ยังเปิดอยู่ เมื่อข้อใดถูกแก้แล้วให้ลบออก",
   "gaps": [
-    [
-      "AI-R7",
-      "`accepted` แต่ยังไม่ได้ทำ: gate script ต้องเตือนเมื่อใช้แบตเตอรี่หรือเครื่องอาจ sleep เป็นการแก้ script จึงต้องเป็น dev task",
-      "การรัน gate ยังอาจเสียไปเพราะเครื่อง sleep"
-    ],
     [
       "`domain-contract-designer`, `devops-engineer`, `ai-engineer`",
       "ไม่มี task ใดใน dev plan ใช้ เก็บไว้เพราะ `skill-orchestrator` อ้าง Phase 2.5 และสองตัวหลังอาจได้ใช้",

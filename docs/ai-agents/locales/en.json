@@ -552,17 +552,12 @@
   ],
   "loopStatus": [
     "Retrospectives: 1 file (ai-providers v1.0).",
-    "Retrospective actions: AI-R1 to AI-R6 are `done`; AI-R7 is `accepted` and waits for a dev task (a script change goes through the test gate).",
+    "Retrospective actions: AI-R1 to AI-R7 are all `done`, waiting for the next feature to show they worked.",
     "Known-gap actions: PROC-R1 to PROC-R12 are `done` (the owner asked for the fixes on 2026-12-15).",
     "Process review: never run yet."
   ],
   "gapsIntro": "The first list had 13 rows. They were fixed on 2026-12-15 (PROC-R1 to PROC-R12 and AI-R1 to AI-R4 in `docs/overview/retrospectives.md`). What is still open is below. Remove a row once it is fixed.",
   "gaps": [
-    [
-      "AI-R7",
-      "`accepted` but not done: the gate script should warn on battery or when the machine can sleep. It is a script change, so it needs a dev task.",
-      "A gate run can still be lost to sleep."
-    ],
     [
       "`domain-contract-designer`, `devops-engineer`, `ai-engineer`",
       "No dev-plan task uses them. Kept because `skill-orchestrator` refers to Phase 2.5 and the last two may be used.",

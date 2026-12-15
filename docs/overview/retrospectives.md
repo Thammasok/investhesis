@@ -15,7 +15,7 @@ or rejected its row moves to the archive.
 
 | Id | Feature | Action (short) | Target | Verify by (next feature) | Status |
 |---|---|---|---|---|---|
-| AI-R7 | ai-providers v1.0 | Gate script warns or refuses on battery / lid sleep | gate script, test-gate.md | no gate run lost to sleep | accepted (owner 2026-12-15; a script change, so it needs a dev task under the test gate) |
+| (none) | | | | | |
 
 ## To verify
 
@@ -31,6 +31,7 @@ written in the archive. An action that came back did not reach the cause: propos
 | AI-R4 | no new E2E spec is fixed for a race after its task went to review | `b041209` |
 | AI-R5 | no `fix` commit that only repairs lint or typing | `71af839` |
 | AI-R6 | no test race first seen at the feature gate | `6500d4b` |
+| AI-R7 | no gate run lost to sleep, or to Low Power Mode, without the warning having been printed | `51c28f7` |
 | PROC-R2 | no task brief asks for a full-suite run before the task | `8e37c04` |
 | PROC-R3 | no review stop after a single task of a dev plan | `8e37c04` |
 | PROC-R4 | task reports name the E2E specs run, or `full` | `41709a0` |
