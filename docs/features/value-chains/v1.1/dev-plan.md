@@ -739,7 +739,7 @@ failure found here goes back to [T-004](#t-004--chaingraph-canvas-lazy-chunk) or
   test that fails first. Fix the TC-E-1010 flake test-only: at the end of applyScheme await
   document.getAnimations() finished, then two frames. F-1, F-2, F-5 and F-9 are not part of this
   task; leave them listed in the report as known.
-- agent: software-engineer-frontend
+- agent: react-vite-developer
 - depends_on: [T-007]
 - status: done
 - size: M
