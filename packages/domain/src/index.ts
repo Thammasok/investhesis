@@ -27,7 +27,7 @@ export type {
   LensFilterKey,
   StockFilter,
 } from './filters.ts'
-export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, BackupV6, BackupV7, BackupV8, BackupV9, BackupV10, BackupV11, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
+export { BACKUP_FORMAT, Backup, BackupV1, BackupV2, BackupV3, BackupV4, BackupV5, BackupV6, BackupV7, BackupV8, BackupV9, BackupV10, BackupV11, BackupV12, EXPORT_COLUMNS, EXPORT_ONLY_HEADERS, exportRow, toDelimited } from './export.ts'
 export type { ExportableStock } from './export.ts'
 export {
   LINK_PROTOCOLS,
@@ -128,6 +128,19 @@ export type {
   PasteSection,
   TickerPart,
 } from './relations-paste.ts'
+export {
+  CASH_KINDS,
+  CASH_NOTE_MAX,
+  CashEntryInput,
+  CashPatch,
+  MAX_CASH_ENTRIES,
+  availableFrom,
+  cashLedger,
+  conversionReceived,
+  firstNegativeCash,
+  tradeCash,
+} from './cash.ts'
+export type { CashCurrency, CashEntry, CashKind, CashLike, CashPatchArgs, CashSchemaArgs, CashTrade, LedgerMoney, LedgerRow } from './cash.ts'
 export {
   MAX_TRANSACTIONS_PER_STOCK,
   TRANSACTION_NOTE_MAX,

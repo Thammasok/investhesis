@@ -209,7 +209,7 @@ const DECIMAL = /^\d{1,14}(\.\d{1,4})?$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 
-const isRealDate = (s: string): boolean => {
+export const isRealDate = (s: string): boolean => {
   const m = DATE.exec(s)
   if (!m) return false
   const [y, mo, d] = [parseInt(m[1] ?? '', 10), parseInt(m[2] ?? '', 10), parseInt(m[3] ?? '', 10)]

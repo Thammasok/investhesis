@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV7, BackupV8, BackupV11, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
+import { Backup, BackupV1, BackupV2, BackupV4, BackupV5, BackupV7, BackupV8, BackupV11, BackupV12, EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from './export.ts'
 import { canonicaliseRow, TEMPLATE_COLUMNS } from './template.ts'
 import { StockInput } from './stock-schema.ts'
 
@@ -226,7 +226,7 @@ describe('BackupV2', () => {
 
   it('TC-U-709: accepts theses and keeps the strict rule', () => {
     expect(BackupV2.safeParse(v2).success).toBe(true)
-    expect(Backup).toBe(BackupV11)
+    expect(Backup).toBe(BackupV12)
     const extra = BackupV2.safeParse({ ...v2, theses: [{ ...thesis, userId: 'x' }] })
     expect(extra.error?.issues[0]?.path).toEqual(['theses', 0, 'userId'])
     const { theses: _theses, ...v1Shape } = { ...v2, formatVersion: 1 }
@@ -357,11 +357,54 @@ describe('BackupV11', () => {
   })
 
   it('TC-U-2811: accepts notes, refuses a userId key and version 10', () => {
-    expect(Backup).toBe(BackupV11)
     expect(BackupV11.safeParse(v11()).success).toBe(true)
     const extra = BackupV11.safeParse(v11({ notes: [{ ...note, userId: 'x' }] }))
     expect(extra.error?.issues.map((i) => i.path)).toContainEqual(['notes', 0, 'userId'])
     expect(BackupV11.safeParse(v11({ formatVersion: 10 })).error?.issues.map((i) => i.path)).toContainEqual(['formatVersion'])
     expect(BackupV11.safeParse(v11({ notes: undefined })).success).toBe(false)
+  })
+})
+
+describe('BackupV12', () => {
+  const at = '2026-12-13T00:00:00.000Z'
+  const id = '00000000-0000-4000-8000-000000000001'
+  const v11 = {
+    format: 'investhesis-backup', formatVersion: 11, exportedAt: at, chains: [], stocks: [], lists: [],
+    settings: { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null },
+    theses: [], outsideCompanies: [], relations: [], watchPoints: [], transactions: [], portfolios: [],
+    ceoYears: [], financials: { lineItems: [], periods: [] }, notes: [],
+  }
+  const row = { id, portfolioId: id, time: null, rate: null, amountReceived: null, stockId: null, note: null, createdAt: at, updatedAt: at }
+  const cash = [
+    { ...row, kind: 'deposit', date: '2026-12-01', currency: 'THB', amount: '50000.0000' },
+    { ...row, kind: 'conversion', date: '2026-12-02', currency: 'THB', amount: '100000.0000', rate: '35.200000', amountReceived: '2840.9091' },
+  ]
+  const v12 = (over: Record<string, unknown> = {}) => ({ ...v11, formatVersion: 12, cash, ...over })
+
+  it('TC-U-3209: backup v12 is v11 plus the cash entries, strict on unknown keys', () => {
+    // Arrange
+    const relabelled = { ...v11, formatVersion: 12 }
+    const extra = v12({ cash: [{ ...cash[0], extra: 1 }] })
+
+    // Act
+    const results = [
+      BackupV12.safeParse(relabelled).error?.issues.map((i) => i.path.join('.')),
+      BackupV12.safeParse(v12()).success,
+      BackupV12.safeParse(extra).error?.issues.map((i) => i.path.join('.')),
+      BackupV12.safeParse(v11).error?.issues.map((i) => i.path.join('.')),
+    ]
+
+    // Assert
+    expect(Backup).toBe(BackupV12)
+    expect(results).toEqual([['cash'], true, ['cash.0.extra'], ['formatVersion', 'cash']])
+  })
+
+  it('TC-U-3209: a cash row refuses a user id, a bad kind and a bad time, and v11 still parses as v11', () => {
+    // Act
+    const paths = [{ userId: 'x' }, { kind: 'bonus' }, { time: '25:00' }].map((bad) => BackupV12.safeParse(v12({ cash: [{ ...cash[0], ...bad }] })).error?.issues.map((i) => i.path.join('.')))
+
+    // Assert
+    expect(paths).toEqual([['cash.0.userId'], ['cash.0.kind'], ['cash.0.time']])
+    expect(BackupV11.safeParse(v11).success).toBe(true)
   })
 })

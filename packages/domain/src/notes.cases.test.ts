@@ -281,8 +281,8 @@ describe('NoteInput, NotePatch, NotePin and BackupV11 (cases)', () => {
     expect(path(v({ notes: undefined }))).toContain('notes')
     expect(path(v({ notes: [{ ...note, userId: 'u' }] }))).toContain('notes.0.userId')
     expect(path(v({ notes: [{ ...note, body_text: 'x' }] }))).toContain('notes.0.body_text')
-    expect(Backup.safeParse(v()).success).toBe(true)
-    expect(Backup.safeParse(v({ formatVersion: 10 })).success).toBe(false)
+    expect(Backup.shape.notes).toBe(BackupV11.shape.notes)
+    expect(BackupV11.safeParse(v({ formatVersion: 10 })).success).toBe(false)
   })
 
   it('TC-U-2854: constants and purity', () => {

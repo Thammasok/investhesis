@@ -5,6 +5,7 @@ import { rejectUnknownKeys } from './stock-schema.ts'
 import { formatChainCell } from './chains.ts'
 import { CEO_STYLES } from './ceo.ts'
 import { THESIS_TYPES } from './theses.ts'
+import { CASH_KINDS } from './cash.ts'
 import { NoteDoc } from './notes.ts'
 import {
   FINANCIAL_CURRENCIES,
@@ -383,6 +384,33 @@ export const BackupV11 = z.strictObject({
 })
 export type BackupV11 = z.output<typeof BackupV11>
 
+// Portfolio Cash v1.0: format version 12 is version 11 plus the cash entries (no user id, no `seq`: the order is the
+// export order). Trade cash is derived from the transactions and is not written.
+const backupCashShape = {
+  id: z.uuid(),
+  portfolioId: z.uuid(),
+  kind: z.enum(CASH_KINDS),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable(),
+  currency: z.enum(['USD', 'THB']),
+  amount: z.string(),
+  rate: z.string().nullable(),
+  amountReceived: z.string().nullable(),
+  stockId: z.uuid().nullable(),
+  note: z.string().nullable(),
+  createdAt: iso,
+  updatedAt: iso,
+}
+const BackupCashEntry = z.looseObject(backupCashShape).superRefine((v, ctx) => {
+  rejectUnknownKeys(v, Object.keys(backupCashShape), ctx)
+})
+export const BackupV12 = z.strictObject({
+  ...BackupV11.shape,
+  formatVersion: z.literal(12),
+  cash: z.array(BackupCashEntry),
+})
+export type BackupV12 = z.output<typeof BackupV12>
+
 /** The current backup version. */
-export const Backup = BackupV11
-export type Backup = BackupV11
+export const Backup = BackupV12
+export type Backup = BackupV12
