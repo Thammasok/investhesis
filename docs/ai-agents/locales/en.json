@@ -33,7 +33,7 @@
     [
       "Rules",
       "`.claude/rules/`",
-      "Loaded in every session, and they win over a skill when the two disagree. There are three: `architecture.md`, `git.md` and `test-gate.md`."
+      "Loaded in every session, and they win over a skill when the two disagree. There are three: `architecture.md`, `git.md` and `test-gate.md`; a fourth, `web-ui.md` (shadcn/ui before hand-written UI), loads when a file under `apps/web/` is touched."
     ],
     [
       "Knowledges",

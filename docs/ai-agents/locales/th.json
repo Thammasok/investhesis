@@ -33,7 +33,7 @@
     [
       "Rules",
       "`.claude/rules/`",
-      "โหลดทุก session และชนะ skill เมื่อขัดกัน มีสามไฟล์: `architecture.md`, `git.md` และ `test-gate.md`"
+      "โหลดทุก session และชนะ skill เมื่อขัดกัน มีสามไฟล์: `architecture.md`, `git.md` และ `test-gate.md` และ `web-ui.md` (ใช้ shadcn/ui ก่อนเขียน UI เอง) ซึ่งโหลดเมื่อแก้ไฟล์ใน `apps/web/`"
     ],
     [
       "Knowledges",
