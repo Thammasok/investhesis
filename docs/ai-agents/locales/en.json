@@ -508,7 +508,7 @@
       "Not to be done."
     ]
   ],
-  "idNote": "`docs/overview/retrospectives.md` is the source of truth for the status of every action. An id `<FEAT>-Rn` comes from a feature retrospective, `PROC-Rn` from a process review.",
+  "idNote": "`docs/overview/retrospectives.md` is the short list agents read: the open actions (`pending`, `accepted`) and a \"To verify\" list (applied, waiting for the next feature to show it worked). Closed actions move to `docs/overview/retrospectives-archive.md`, which is read only in a process review. An id `<FEAT>-Rn` comes from a feature retrospective, `PROC-Rn` from a process review.",
   "applySteps": [
     "Record the decision in the table and in the feature `retrospective.md`.",
     "Read the evidence (commits, test report) of the action.",

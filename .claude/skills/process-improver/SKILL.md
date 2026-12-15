@@ -19,7 +19,8 @@ Files it works with:
 
 | File | Role |
 |---|---|
-| `docs/overview/retrospectives.md` | The action table: one row per action, with status and `Verify by`. The single source of truth for action status. |
+| `docs/overview/retrospectives.md` | The open list, kept short because agents read it: "Open" (`pending`, `accepted`) and "To verify" (applied, not yet proved by a later feature). |
+| `docs/overview/retrospectives-archive.md` | Closed actions (applied or rejected) with their result. Read only in a review or for the history of one action. The two files together are the single source of truth for action status. |
 | `docs/features/<feature>/v<version>/retrospective.md` | Evidence and the full action text. Its `Owner decision` cell is updated together with the table. |
 | `docs/overview/process-reviews/YYYY-MM-DD.md` | The report of one review. |
 | `.claude/skills/*/SKILL.md` (and their refs), `.claude/rules/*.md`, `.claude/knowledges/*.md`, `CLAUDE.md` | What gets improved. |
@@ -59,7 +60,8 @@ Input: `docs/overview/retrospectives.md`. Do each action on its own, in id order
 
 1. **Record the decision.** For each id the owner named, set the status in the table and the
    `Owner decision` cell in the feature's `retrospective.md`:
-   - rejected -> `rejected (<reason>, owner YYYY-MM-DD)`. Done with this action.
+   - rejected -> `rejected (<reason>, owner YYYY-MM-DD)`; move the row to the archive. Done with
+     this action.
    - accepted -> `accepted`. Continue.
    When every action of a feature retrospective has an answer, set its front matter to
    `status: decided`.
@@ -76,9 +78,11 @@ Input: `docs/overview/retrospectives.md`. Do each action on its own, in id order
    `(AI-R3)`. When the action changes a template, change the template itself, not a note beside it.
 6. **Set `Verify by`.** If the row has none, write the check the next feature's retrospective can
    answer with yes or no from evidence (for example "no `fix` commit that only repairs lint").
-7. **Commit**: `docs(claude): <what changed> (<ID>)` with a `Refs: <ID>` footer. Then set the row
-   to `done (<sha>)` in the table and in the feature retrospective, in a second small commit
-   `docs(retrospective): mark <ID> done` (the sha is not known before the first commit).
+7. **Commit**: `docs(claude): <what changed> (<ID>)` with a `Refs: <ID>` footer. Then, in a second
+   small commit `docs(retrospective): mark <ID> done` (the sha is not known before the first
+   commit): move the row from "Open" to `retrospectives-archive.md` as `done (<sha>)` with result
+   `not yet verified`, add a line `| <ID> | <Verify by> | <sha> |` under "To verify", and set the
+   feature retrospective's cell to `done (<sha>)`.
 8. **Summary to the owner:** per action: file and section changed, sha, `Verify by`; then the
    actions that need a dev task; then what is still `pending`.
 
@@ -95,7 +99,7 @@ new `pending` rows.
 
 ### 1. Collect
 
-- Every `docs/features/*/*/retrospective.md` since the last review, and the whole action table.
+- Every `docs/features/*/*/retrospective.md` since the last review, the open list and the archive.
 - `friction:` lines: `grep -rn "friction:" docs/features/*/*/dev-plan.md`.
 - Gate numbers: `docs/features/test-speed/v1.0/timings.md`, `docs/overview/performance-baseline.md`,
   the "Feature gate" rows of the retrospectives.
@@ -103,8 +107,10 @@ new `pending` rows.
 
 ### 2. Did the applied actions work?
 
-For every `done` row, answer its `Verify by` from the features finished after the action's sha:
-`worked` (evidence), `not yet tested` (no feature since), or `came back` (evidence). An action that
+For every line still under "To verify", answer its `Verify by` from the features finished after the
+action's sha: `worked` (evidence), `not yet tested` (no feature since; the line stays), or
+`came back` (evidence). Write `worked` and `came back` into the archive row's Result and remove the
+line. Also re-read the archive rows marked `worked` in earlier reviews for the same friction. An action that
 came back did not reach the cause: propose a replacement at a deeper place (a template or a script
 check instead of a sentence), and say so in the row.
 

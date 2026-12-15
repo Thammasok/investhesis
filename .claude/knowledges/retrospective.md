@@ -23,8 +23,10 @@ Rules:
   detail out of `CLAUDE.md` into a skill or a doc over adding lines to it.
 - **Each action has a `Verify by`:** a yes/no check the next feature's evidence can answer (for
   example "no `fix` commit that only repairs lint"). The `process-improver` review reads it.
-- **Check the last actions first:** for each `done` row in `docs/overview/retrospectives.md`, note in
-  Facts whether this feature shows it worked or the problem came back.
+- **Check the last actions first:** for each line under "To verify" in `docs/overview/retrospectives.md`,
+  note in Facts whether this feature shows it worked or the problem came back; then remove the line
+  and write the answer in `docs/overview/retrospectives-archive.md`. Only the open list is read here;
+  the archive holds the closed actions.
 - No blame: the agents are roles of the same workflow; the fix is always an artifact.
 
 ---

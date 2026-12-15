@@ -508,7 +508,7 @@
       "ไม่ทำ"
     ]
   ],
-  "idNote": "`docs/overview/retrospectives.md` คือแหล่งความจริงของสถานะ action ทุกข้อ Id `<FEAT>-Rn` มาจาก retrospective ของ feature และ `PROC-Rn` มาจาก process review",
+  "idNote": "`docs/overview/retrospectives.md` คือรายการสั้นที่ agent อ่าน: action ที่ยังเปิดอยู่ (`pending`, `accepted`) และรายการ \"To verify\" (apply แล้ว รอ feature ถัดไปยืนยันว่าได้ผล) action ที่ปิดแล้วย้ายไป `docs/overview/retrospectives-archive.md` ซึ่งอ่านเฉพาะตอน process review Id `<FEAT>-Rn` มาจาก retrospective ของ feature และ `PROC-Rn` มาจาก process review",
   "applySteps": [
     "บันทึกคำตัดสินในตารางและใน `retrospective.md` ของ feature",
     "อ่านหลักฐาน (commit, test report) ของ action นั้น",
