@@ -138,6 +138,10 @@ The system SHALL [behaviour] when [condition]
    size. When that size is past what was measured, the headroom is under 20 %, or an open finding
    sits on the pattern: measure a spike before choosing, or design the next pattern in (paging,
    windowing, in-place update, server-side filtering). Record it in a `## Capacity` section.
+   In the same section list the **shared surfaces** the feature touches: the entry chunk (a new
+   route or catalogue), the account menu and sidebar, the static scans (URLs, literals, import
+   fences) and other features' E2E walks. Each touched surface becomes a line in a task's
+   description in Phase 4, so its failing test is planned work, not a surprise. (AI-R1)
    A design limit found at the feature gate costs a new plan version; found here it costs a spike.
 5. Produce: component diagram, data model, API contracts, key decisions
 6. Write `docs/features/[feature-name]/v[version]/design.md`
@@ -197,6 +201,10 @@ flowchart LR
 | Screen / endpoint | Pattern (performance-baseline) | Max size in this feature | Measured at | Headroom | Action |
 |---|---|---|---|---|---|
 | … | … | … | … | … | reuse / spike / new pattern |
+
+| Shared surface | Touched by | What changes | Task |
+|---|---|---|---|
+| entry chunk / account menu and sidebar / static scans / other features' E2E walks | … | … | T-00N |
 
 ## Dependencies
 
