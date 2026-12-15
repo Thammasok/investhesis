@@ -211,6 +211,10 @@ Track coverage across dimensions before declaring done:
 - [ ] Are all test cases at the right level (unit for logic, E2E for critical journeys only)?
 - [ ] Does every test case have concrete, reproducible test data?
 - [ ] Are tests independent — no shared mutable state between cases?
+- [ ] Does every expected result come from `requirements.md` or `design.md`? When a case needs a
+      behaviour neither states, do not guess and do not copy what the code does: raise it to the
+      owner as a numbered question (`R-1`, `R-2`, ...), record the answer in `design.md`, then write
+      the case. "Pinned as built" is only for behaviour the owner has seen and accepted. (AI-R3)
 
 ---
 
