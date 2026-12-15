@@ -97,7 +97,7 @@ The brief's open questions are still unresolved: data providers (now including f
 
 ## `.claude/rules`
 
-Three rule files load in every session and all three apply to Investhesis (the Pacta rule files that came with the repo were removed on 2026-12-15, PROC-R1):
+Three rule files load in every session and a fourth, `web-ui.md`, loads when a file under `apps/web/` is touched (shadcn/ui before hand-written UI: use the installed component, else add it with `shadcn add`, else compose shadcn parts, and only then write your own with the reason in a comment; owner decision 2026-12-15). All apply to Investhesis (the Pacta rule files that came with the repo were removed on 2026-12-15, PROC-R1):
 
 - `architecture.md` — the non-negotiable architecture and data rules of this repo.
 - `git.md` — trunk-based on `main`, no feature branches or PRs unless asked, linear history, push only when the owner asks, Conventional Commits, version tags only after the owner approves.

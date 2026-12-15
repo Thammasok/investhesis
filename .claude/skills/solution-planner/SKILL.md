@@ -258,6 +258,9 @@ exists and specifies only what is new. (PROC-R5)
 - ASCII wireframes go inside `<pre>` so their alignment survives
 
 **Hi-fi component spec rules:**
+- **shadcn/ui first** (`.claude/rules/web-ui.md`, PROC-R13): an installed component, then one to add
+  with `shadcn add`, then a composition of shadcn parts. An element that needs hand-written UI is
+  listed as such with the reason, so the owner sees it at the design review.
 - Map every element to a specific shadcn/ui component with exact `variant` and `size`, consistent
   with how the existing views in `apps/web/src/` use that component
 - Specify Tailwind CSS v4 classes per element, using theme tokens from `apps/web/src/index.css`

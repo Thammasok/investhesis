@@ -167,10 +167,18 @@ list. (PROC-R6)
 | Server state | Route loaders, actions and fetchers. No TanStack Query: a query-only address change must send no request (`routers/should-revalidate.ts`) |
 | Client state | `useState` and the address (search params written with `replace`); small module stores with `useSyncExternalStore`. No Zustand, no Redux |
 | Forms | Plain `useState`, validated with the Zod schemas of `@investhesis/domain`. No form library |
-| UI | Tailwind v4, shadcn/ui (radix base, nova preset), sonner toasts, the shared `components/data-table/` |
+| UI | Tailwind v4, shadcn/ui (radix base, nova preset), sonner toasts, the shared `components/data-table/`. **shadcn first** (see below) |
 | i18n | `react-i18next`, catalogues in `src/i18n/locales/{en,th}/`; `literal-scan.test.ts` fails on untranslated text |
 | API | `lib/api-client.ts` (`createApiClient`) only; the web never talks to the database |
 | Tests | Vitest + Testing Library (jsdom) with `renderApp` and `StubApi`; Playwright lives in the root `e2e/` |
+
+### shadcn/ui before your own component (PROC-R13)
+
+Before writing any UI element, follow `.claude/rules/web-ui.md`: (1) use what is in
+`src/components/ui/` and the shared components, (2) add the missing part with
+`pnpm dlx shadcn@latest add <name>`, (3) compose shadcn parts, and only then (4) write your own,
+with a comment naming the shadcn parts considered and why they do not fit. The task's done message
+lists every hand-written UI component and its reason, or says `none`.
 
 ## Default stack
 
