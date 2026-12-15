@@ -2,7 +2,7 @@
 feature: ai-providers v1.0
 date: 2026-12-14
 head: 0cc10b2
-status: proposed
+status: decided
 ---
 
 # Retrospective: AI Providers v1.0
@@ -57,12 +57,12 @@ The first retrospective, written after the fact from the commits, the dev plan a
 
 | Id | Action | Target file | Evidence | Owner decision |
 |---|---|---|---|---|
-| AI-R1 | In Phase 2, add a **Shared surfaces** row to the `## Capacity` section: entry chunk (new routes, catalogues), the account menu and sidebar, static scans (URLs, literals, import fences), other features' E2E walks; each touched surface becomes a line in a task's description. | `.claude/skills/solution-planner/SKILL.md` | `ffd0ea4`, `572224a` | pending |
-| AI-R2 | Make the feature gate owned: the automate-tests task (T-00N of the planner template) is not moved to `review` until the full gate is green on HEAD, unrelated failures included; its report records the gate run. | `.claude/skills/solution-planner/SKILL.md` (T-003 automate template), `.claude/rules/test-gate.md` | test-report.md, `bf72e09` | pending |
-| AI-R3 | When designing cases needs a behaviour the design does not state, raise it as an `R-x` question to the owner and record the answer in `design.md` before automating; "pinned as built" only for behaviour the owner has seen. | `.claude/skills/software-tester-design/SKILL.md` | R-2..R-5, TC-U-2942 | pending |
-| AI-R4 | Before review, run each new E2E spec with `--repeat-each=5` on 4 workers, and put every wall-clock assertion in the quiet passes (`*.timing.test.ts`, `TIMING_FILES`, `FINAL_SPECS`) from the start. | `.claude/skills/software-tester-automation/SKILL.md` | `2441210`, `7ce1e1a`, `305f9a2` | pending |
+| AI-R1 | In Phase 2, add a **Shared surfaces** row to the `## Capacity` section: entry chunk (new routes, catalogues), the account menu and sidebar, static scans (URLs, literals, import fences), other features' E2E walks; each touched surface becomes a line in a task's description. | `.claude/skills/solution-planner/SKILL.md` | `ffd0ea4`, `572224a` | done (`0e771e1`, owner accepted 2026-12-15) |
+| AI-R2 | Make the feature gate owned: the automate-tests task (T-00N of the planner template) is not moved to `review` until the full gate is green on HEAD, unrelated failures included; its report records the gate run. | `.claude/skills/solution-planner/SKILL.md` (T-003 automate template), `.claude/rules/test-gate.md` | test-report.md, `bf72e09` | done (`93f580d`, owner accepted 2026-12-15) |
+| AI-R3 | When designing cases needs a behaviour the design does not state, raise it as an `R-x` question to the owner and record the answer in `design.md` before automating; "pinned as built" only for behaviour the owner has seen. | `.claude/skills/software-tester-design/SKILL.md` | R-2..R-5, TC-U-2942 | done (`d9eb0c2`, owner accepted 2026-12-15) |
+| AI-R4 | Before review, run each new E2E spec with `--repeat-each=5` on 4 workers, and put every wall-clock assertion in the quiet passes (`*.timing.test.ts`, `TIMING_FILES`, `FINAL_SPECS`) from the start. | `.claude/skills/software-tester-automation/SKILL.md` | `2441210`, `7ce1e1a`, `305f9a2` | done (`b041209`, owner accepted 2026-12-15) |
 | AI-R6 | Add a "race finder" step to `pnpm test:quick`: repeat the E2E specs it selects with `--repeat-each=3` on 4 workers, and repeat the changed web test files 3 times, so a race shows before the full gate. | `scripts/test-quick.mjs`, `.claude/rules/test-gate.md` | the nine test races above | done (`6500d4b`, TEST_QUICK_REPEAT=1 turns it off, owner 2026-12-14) |
-| AI-R7 | Make the gate script refuse to start on battery or with the lid able to sleep (check `pmset -g batt` and warn), since a sleep mid-run loses 30-50 min. | gate script, `.claude/rules/test-gate.md` | `pmset -g log` 13:01 | pending |
+| AI-R7 | Make the gate script refuse to start on battery or with the lid able to sleep (check `pmset -g batt` and warn), since a sleep mid-run loses 30-50 min. | gate script, `.claude/rules/test-gate.md` | `pmset -g log` 13:01 | accepted (owner 2026-12-15; needs a dev task) |
 | AI-R5 | Add a pre-commit check (`pnpm lint` and `pnpm typecheck` on staged packages) so a commit never needs a lint-only follow-up. Needs a tool choice (a Claude Code hook in `.claude/settings.json`, or a git hook package). | `.claude/settings.json` or `package.json` | `43c1482`, `e1e29aa` | done (`71af839`, plain git hook, owner 2026-12-14) |
 
 Smaller notes, no action proposed: the report script lists `final` ids as NOT AUTOMATED when run
