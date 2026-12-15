@@ -79,8 +79,7 @@ Completed dependencies summary:
 - T-001: [what was built, key interfaces to use]
 
 Test gate (.claude/rules/test-gate.md):
-  0. Run the full suite. Any failure → fix all of it, commit the fixes
-     separately, re-run until green. Only then start.
+  0. Start on a clean `main`. No full-suite run before the task.
 
 TDD workflow:
   1. Read all TC-* above before writing any code
@@ -88,11 +87,12 @@ TDD workflow:
   3. Run tests → confirm they all FAIL (red)
   4. Implement code to make tests pass (green)
   5. Refactor if needed, ensure tests still pass
-  6. Run the FULL suite again (not just the new tests); fix and re-run
-     until all green
+  6. Run the task gate: steps 1-6 of the full suite, then `pnpm test:quick`
+     (the whole `pnpm test:e2e` when it prints `shared code changed`);
+     fix at the cause and re-run the whole task gate until all green
 
 Response when done:
-  "T-XXX done: [one-line summary] | tests: [pass count]/[total] passing | full suite: green at <sha>"
+  "T-XXX done: [one-line summary] | tests: [pass count]/[total] passing | task gate: green at <sha>, e2e <specs or full>"
 Response if blocked:
   "T-XXX blocked: [specific reason — missing info, credential, unclear requirement]"
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -100,7 +100,7 @@ Response if blocked:
 
 ### Expected Completions
 - All TC-* test cases written and passing
-- No broken existing tests: baseline and final full-suite gates both green
+- No broken existing tests: the task gate is green, tests the task did not touch included
 - Self-review against acceptance criteria completed
 - Test results summary included in done report
 
@@ -126,7 +126,7 @@ Integration: TC-I-001, ...
 API: TC-A-001, TC-A-002, ...
 
 Additional test scope (if any):
-- Regression: the full suite from .claude/rules/test-gate.md must be green
+- Regression: the task gate from .claude/rules/test-gate.md must be green (the full suite runs at the feature gate)
 - Coverage threshold: >= [X]% on [component]
 
 Response when tests pass:
@@ -149,15 +149,15 @@ Response if blocked:
 
 ### Review Prompt Format
 ```
-⏸ HUMAN REVIEW REQUIRED — T-XXX
+⏸ HUMAN REVIEW REQUIRED — <feature> v<plan version> (T-001 … T-00N)
 
-[title]
+[one review per feature, when every task is in `review`]
 
 What was done:
 [Summary of implementation]
 
 Gate report:
-[Baseline + final full-suite results, format in .claude/rules/test-gate.md]
+[Per-task gate results and the full suite on HEAD, format in .claude/rules/test-gate.md]
 
 Please verify:
 - [ ] Code is readable and follows project conventions

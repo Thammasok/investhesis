@@ -58,11 +58,11 @@ backlog ──► doing ──► test ──► review ──► done
 
 | Transition | Triggered By | Rule |
 |---|---|---|
-| `backlog` → `doing` | Orchestrator | All `depends_on` tasks are `done` and the baseline gate is green |
+| `backlog` → `doing` | Orchestrator | All `depends_on` tasks are `review` or `done`; `main` is clean (no baseline run) |
 | `doing` → `blocked` | Agent | Must include `blocked_reason` |
 | `doing` → `test` | Agent | Implementation complete |
 | `blocked` → `doing` | **Human approves** → Orchestrator reassigns | See Unblock Protocol |
-| `test` → `review` | software-tester (tests pass) | Final gate: full suite green, gate report attached |
+| `test` → `review` | Agent (task gate green) | Task gate of `.claude/rules/test-gate.md` step 3, result recorded; no stop for review |
 | `review` → `done` | **Human only** | Non-negotiable gate |
 | `review` → `doing` | **Human rejects** → Orchestrator reassigns | With `review_notes` |
 
@@ -80,14 +80,14 @@ Display current status of all tasks (see Dashboard format below).
 ### Step 2 — Check for Actionable Tasks
 Find tasks where:
 - Status is `backlog`
-- All `depends_on` tasks are `done`
+- All `depends_on` tasks are `review` or `done` (a task in `review` counts as finished)
 
 These are ready to assign.
 
 ### Step 3 — Assign Ready Tasks
-Before a task goes to `doing`, run the **baseline gate** from `.claude/rules/test-gate.md`:
-the full suite must be green. If it isn't, fix every failure (own commits), re-run until green,
-and only then assign. A failure that needs a product decision → alert the human and wait.
+Before a task goes to `doing`, check that the branch is `main` and the tree is clean. The full
+suite is **not** run before a task (`.claude/rules/test-gate.md`, step 1); the feature gate proves
+`main` is green. (PROC-R2)
 
 For each ready task:
 1. Announce: "Assigning **T-XXX** ([title]) to `[agent]`"
@@ -100,33 +100,31 @@ When an agent reports completion or a problem:
 | Agent Reports | Orchestrator Action |
 |---|---|
 | "T-XXX implementation done" | Change status: `doing` → `test`, assign tester brief |
-| "T-XXX tests pass" | Run the **final gate** (full suite, `.claude/rules/test-gate.md`). All green → `test` → `review`, post the gate report, pause for human review. Any failure → fix, re-run the whole suite |
+| "T-XXX task gate green" | Record the gate result (which E2E specs ran, or `full`), `test` → `review`, and carry on with the next task: no stop for review. Any failure → fix at the cause, re-run the whole task gate (PROC-R3) |
 | "T-XXX is blocked: [reason]" | Change status: `doing` → `blocked`, add `blocked_reason`, alert human |
 
-### Step 5 — Human Review Gate
-When any task reaches `review`:
-```
-⏸ HUMAN REVIEW REQUIRED
+### Step 5 — Feature gate and human review (once per feature)
+Review is per feature, not per task (`.claude/rules/test-gate.md`, steps 4-5). When **every** task
+of the dev plan is in `review`:
 
-Task: T-XXX — [title]
-Gate report: baseline + final full-suite results (format in .claude/rules/test-gate.md)
-Review checklist:
-- [ ] Code reviewed
-- [ ] Acceptance criteria verified
-- [ ] No regressions
+1. Run the full suite (all 7 steps, the whole E2E run with `final`) on `HEAD`. A failure → find the
+   task that caused it, fix it in its own commit, run the whole suite again.
+2. Do Step 6 (performance baseline, retrospective).
+3. Post the gate report in the format of `.claude/rules/test-gate.md` ("Gate report") and stop
+   until the owner answers `approve`, `approve T-XXX` or `reject T-XXX: <notes>`.
 
-Type 'approve T-XXX' to mark done
-Type 'reject T-XXX: [reason]' to send back for rework
-```
-Do not proceed until human responds.
+A one-off task outside a dev plan is reviewed on its own, with the full suite as its gate.
 
 ### Step 6 — Retrospective at the feature gate
 When every task is in `review` and the full suite is green (`.claude/rules/test-gate.md`, step 5),
 write `docs/features/<feature>/v<version>/retrospective.md` from
 `.claude/knowledges/retrospective.md`, using the tasks' `friction:` lines, the feature's commits
 and the test report; add its actions to `docs/overview/retrospectives.md`, and quote its three
-owner lines in the gate report. Apply an action only after the owner answers `accept <FEAT>-Rn`,
-in its own commit citing the id, then mark it `done` in `retrospectives.md`.
+owner lines in the gate report. When the owner answers `accept <FEAT>-Rn` or `reject <FEAT>-Rn`,
+hand over to the `process-improver` skill (Apply mode): it records the decision, edits the target,
+commits per action and marks the row `done`. After every third feature gate since the last file in
+`docs/overview/process-reviews/`, tell the owner a process review is due (`process-improver`,
+Review mode).
 
 ### Step 7 — Repeat
 Return to Step 1 after each status change.
@@ -196,14 +194,15 @@ Notes:
 [Any additional context]
 
 Test gate (.claude/rules/test-gate.md):
-- Baseline full suite was green at <sha> before you start
-- When done, run the full suite again; report it only when all green
+- Start on a clean `main`; no full-suite run before the task
+- When done, run the task gate (steps 1-6, then `pnpm test:quick`; the whole `pnpm test:e2e`
+  when it prints `shared code changed`); report it only when all green
 
 While working, append a `- friction: <one line> (<sha | test id | file>)` line to this task's
 YAML block for anything a skill, rule, plan or spec could have prevented.
 
 When complete, report back:
-- "T-XXX done" — if implementation complete, with the final gate results
+- "T-XXX done" — if implementation complete, with the task gate results (which E2E specs ran)
 - "T-XXX blocked: [reason]" — if you're stuck
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
