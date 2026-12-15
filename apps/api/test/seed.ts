@@ -20,3 +20,14 @@ export async function seedList(handle: DbHandle, userId: string, name: string): 
 export async function seedMembership(handle: DbHandle, userId: string, listId: string, stockId: string): Promise<void> {
   await handle.pool.query('insert into app.list_stocks (list_id, stock_id, user_id) values ($1,$2,$3)', [listId, stockId, userId])
 }
+
+/**
+ * A deposit straight into the table (no routes, no check), for tests of the trade routes: since Portfolio Cash a buy needs cash,
+ * so a test that adds buys through the API funds the portfolio first. `date` defaults to a day before any test trade.
+ */
+export async function fundFor(handle: DbHandle, userId: string, portfolioId: string, currency: 'USD' | 'THB', amount: string, date = '2000-01-01'): Promise<void> {
+  await handle.pool.query(
+    "insert into app.cash_entries (user_id, portfolio_id, kind, entry_date, currency, amount, created_at, updated_at) values ($1,$2,'deposit',$3,$4,$5,'2000-01-01','2000-01-01')",
+    [userId, portfolioId, date, currency, amount],
+  )
+}

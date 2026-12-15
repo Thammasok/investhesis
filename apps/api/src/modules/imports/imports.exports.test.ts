@@ -2,7 +2,8 @@ import { EXPORT_COLUMNS, exportRow, toDelimited, type ExportableStock } from '@i
 import ExcelJS from 'exceljs'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
+import { buildTestApp, newUserId, portfolioFor, type TestApp } from '../../../test/db.ts'
+import { fundFor } from '../../../test/seed.ts'
 import { filePart, multipart } from '../../../test/multipart.ts'
 import { mapHeaders } from './imports.service.ts'
 
@@ -99,14 +100,17 @@ describe('import of a file written by the export', () => {
   })
 
   it('TC-A-505 an export imported into an empty account gives the same stocks, with no holding and no list', async () => {
-    const source = await t.appFor(newUserId())
+    const sourceUser = newUserId()
+    const source = await t.appFor(sourceUser)
+    const sourcePf = await portfolioFor(t.handle.pool, sourceUser, 'USD')
+    await fundFor(t.handle, sourceUser, sourcePf, 'USD', '1000')
     const fresh = await t.appFor(newUserId())
     const lenses = {
       chains: [{ name: 'Chips', position: 'Upstream' }], size: 'Mega', style: 'Growth', economicCycle: 'Cyclical',
       lynchType: 'Fast Grower', lifeCycle: 'Growth', customers: ['B2B', 'B2C'], revenueTypes: ['Product sale'],
       moat: 'Network effect', themes: ['AI', 'GPU'], volatility: 'High',
     }
-    await api(source, 'POST', '/stocks', { ticker: 'NVDA', market: 'US', exchange: 'NASDAQ', name: 'NVIDIA, "Corp"', indexMembership: ['S&P 500', 'Nasdaq-100'], gicsSector: 'Information Technology', ...lenses, firstBuy: { type: 'buy', date: '2026-01-02', shares: '10', price: '100' } })
+    await api(source, 'POST', '/stocks', { ticker: 'NVDA', market: 'US', exchange: 'NASDAQ', name: 'NVIDIA, "Corp"', indexMembership: ['S&P 500', 'Nasdaq-100'], gicsSector: 'Information Technology', ...lenses, firstBuy: { type: 'buy', date: '2026-01-02', shares: '10', price: '100', portfolioId: sourcePf } })
     await api(source, 'POST', '/stocks', { ticker: 'PTTEP', market: 'TH', exchange: 'SET', name: 'บริษัท ปตท. สำรวจ', indexMembership: ['SET50'], gicsSector: 'Energy', setIndustryGroup: 'Resources', ...lenses, chains: [{ name: 'Oil and gas', position: 'Upstream' }] })
     const core = await api(source, 'POST', '/lists', { name: 'Core' })
     const stocksOf = async (a: FastifyInstance) => ((await api(a, 'GET', '/stocks')) as { items: Json[] }).items
@@ -146,7 +150,9 @@ describe('import of a file written by the export', () => {
   it('TC-A-512 an update import leaves an existing holding and its lists alone', async () => {
     const user = newUserId()
     const a = await t.appFor(user)
-    const ptt = await api(a, 'POST', '/stocks', { ticker: 'PTT', market: 'TH', exchange: 'SET', name: 'Old name', firstBuy: { type: 'buy', date: '2026-01-02', shares: '1000', price: '34.5' } })
+    const pf = await portfolioFor(t.handle.pool, user, 'THB')
+    await fundFor(t.handle, user, pf, 'THB', '100000')
+    const ptt = await api(a, 'POST', '/stocks', { ticker: 'PTT', market: 'TH', exchange: 'SET', name: 'Old name', firstBuy: { type: 'buy', date: '2026-01-02', shares: '1000', price: '34.5', portfolioId: pf } })
     const core = await api(a, 'POST', '/lists', { name: 'Core' })
     await api(a, 'POST', `/lists/${core['id']}/stocks`, { stockId: ptt['id'] })
     const text = file([exportRow(stockOf({ ticker: 'PTT', market: 'TH', exchange: 'SET', name: 'New name', holding: null, listIds: ['x'] }), new Map([['x', 'Other']]))])

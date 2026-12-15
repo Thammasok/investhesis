@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV11, noteText } from '@investhesis/domain'
+import { BackupV12, noteText } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
 
@@ -18,7 +18,7 @@ const add = (app: TestApp['app'], stockId: string, title: string, text: string) 
 const backup = async (app: TestApp['app']) => {
   const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
   expect(res.statusCode).toBe(200)
-  return { text: res.payload, body: BackupV11.parse(res.json()) }
+  return { text: res.payload, body: BackupV12.parse(res.json()) }
 }
 
 describe('backup version 11 holds the notes', () => {
@@ -33,7 +33,7 @@ describe('backup version 11 holds the notes', () => {
     await t.app.inject({ method: 'PUT', url: `/notes/${first.id}/pin`, payload: { pinned: true } })
     await add(appB, sb, 'B private', 'secret')
     const { body, text } = await backup(t.app)
-    expect(body.formatVersion).toBe(11)
+    expect(body.formatVersion).toBe(12)
     expect(body.notes).toHaveLength(3)
     expect(body.notes.map((n) => n.title)).not.toContain('B private')
     for (const n of body.notes) expect(n.text).toBe(noteText(n.body as never))

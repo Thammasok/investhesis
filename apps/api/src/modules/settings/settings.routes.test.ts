@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../../app.ts'
 import { loadConfig } from '../../config/env.ts'
 import { baseEnv } from '../../../test/env.ts'
-import { BackupV11 } from '@investhesis/domain'
+import { BackupV12 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 
 let t: TestApp
@@ -294,7 +294,7 @@ describe('settings language', () => {
     expect(res.statusCode).toBe(200)
     const body = res.json()
     expect(Object.keys(body.settings).sort()).toEqual(['concentrationThreshold', 'usdThbRate', 'usdThbRateUpdatedAt'])
-    expect(BackupV11.safeParse(body).success).toBe(true)
+    expect(BackupV12.safeParse(body).success).toBe(true)
   })
 
   it('the OpenAPI settings schemas show language', async () => {

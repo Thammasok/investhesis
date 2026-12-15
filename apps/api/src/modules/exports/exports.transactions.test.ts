@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV11, EXPORT_COLUMNS } from '@investhesis/domain'
+import { BackupV12, EXPORT_COLUMNS } from '@investhesis/domain'
 import { buildTestApp, newUserId, withPortfolio, type TestApp } from '../../../test/db.ts'
+import { fundFor } from '../../../test/seed.ts'
 
 let t: TestApp
 const V = newUserId()
@@ -17,6 +18,12 @@ const post = async (url: string, payload: unknown, app = t.app) => {
     : p.firstBuy
       ? { ...p, firstBuy: await withPortfolio(t.handle.pool, user, p.firstBuy, { currency: (p as { market?: string }).market === 'TH' ? 'THB' : 'USD' }) }
       : payload
+  // A buy needs cash: fund the named portfolio in the currency it holds before the call.
+  const named = (url.endsWith('/transactions') ? body : (body as { firstBuy?: object }).firstBuy) as { portfolioId?: string } | undefined
+  if (named?.portfolioId) {
+    const { rows } = await t.handle.pool.query('select currency from app.portfolios where id = $1', [named.portfolioId])
+    await fundFor(t.handle, user, named.portfolioId, (rows[0]?.currency ?? 'USD') as 'USD' | 'THB', '1000000')
+  }
   return app.inject({ method: 'POST', url, payload: body as object })
 }
 const stock = async (ticker: string, extra: object = {}, app = t.app) =>
@@ -30,8 +37,8 @@ describe('backup version 6 and the CSV', () => {
     await t.handle.pool.query("update app.share_transactions set opening_balance = true where stock_id = $1 and type = 'buy'", [s.id])
     const other = await stock('B1655X', { firstBuy: buy('1', '1') }, await t.appFor(V))
     const res = await t.app.inject('/exports/backup.json')
-    const body = BackupV11.parse(res.json())
-    expect(body.formatVersion).toBe(11)
+    const body = BackupV12.parse(res.json())
+    expect(body.formatVersion).toBe(12)
     const mine = body.transactions.filter((e) => e['stockId'] === s.id)
     expect(mine.map((e) => e['type'])).toEqual(['buy', 'sell'])
     expect(mine[0]).toMatchObject({ openingBalance: true, time: null, shares: '10.0000' })

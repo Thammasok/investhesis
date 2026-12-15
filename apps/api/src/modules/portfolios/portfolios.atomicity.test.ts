@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 import * as real from './portfolios.repository.ts'
 
 // Portfolios v1.0 T-004: all or nothing under a fault, and a delete racing an add. DB-backed.
@@ -38,6 +38,8 @@ async function seed() {
   const app = await t.appFor(id)
   const mk = async (name: string) => (await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'THB', name } })).json().id as string
   const [a, b] = [await mk('Aaa'), await mk('Bbb')]
+  await fundFor(t.handle, id, a, 'THB', '10000')
+  await fundFor(t.handle, id, b, 'THB', '10000')
   const stocks = [await seedStock(t.handle, id, `AT${id.slice(0, 6).toUpperCase()}1`), await seedStock(t.handle, id, `AT${id.slice(0, 6).toUpperCase()}2`)]
   for (const [i, s] of stocks.entries()) {
     await app.inject({ method: 'POST', url: `/stocks/${s}/transactions`, payload: { type: 'buy', date: '2026-01-10', shares: '10', price: '100', portfolioId: a } })

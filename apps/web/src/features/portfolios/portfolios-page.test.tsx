@@ -26,7 +26,7 @@ const pf = (id: string, name: string, extra: Partial<PortfolioSummary> = {}): Po
   updatedAt: STAMP,
   heldStocks: 0,
   transactions: 0,
-  costBasis: { USD: null, THB: null },
+  costBasis: { USD: null, THB: null }, cash: { THB: '0.0000', USD: '0.0000' },
   ...extra,
 })
 const withRate = (rate: string | null) => ({ ...DEFAULT_SETTINGS, usdThbRate: rate })

@@ -9,7 +9,7 @@ import { makeStock } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 
 const STAMP = '2026-01-01T00:00:00.000Z'
-const dime: PortfolioSummary = { id: 'dime', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null } }
+const dime: PortfolioSummary = { id: 'dime', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null }, cash: { THB: '0.0000', USD: '0.0000' } }
 type Row = { ticker: string; name: string; market?: 'US' | 'TH'; cost: string | null }
 const stocks = (rows: Row[]) =>
   rows.map((r) =>

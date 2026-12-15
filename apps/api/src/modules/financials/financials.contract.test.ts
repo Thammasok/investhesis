@@ -67,7 +67,7 @@ describe('financials templates and OpenAPI (TC-A-2690)', () => {
     const backup = resolve(doc.paths['/exports/backup.json'].get.responses['200'].content['application/json'].schema)
     expect(Object.keys(backup.properties)).toEqual(expect.arrayContaining(['financials', 'formatVersion']))
     const version = resolve(backup.properties['formatVersion'] as Schema)
-    expect(version.const ?? version.enum?.[0]).toBe(11)
+    expect(version.const ?? version.enum?.[0]).toBe(12)
     expect(Object.keys(resolve(backup.properties['financials'] as Schema).properties)).toEqual(['lineItems', 'periods'])
   })
 })

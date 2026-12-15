@@ -132,7 +132,7 @@ describe('the CEO style address on every page (TC-C-2480)', () => {
     expect(document.querySelectorAll('a[href="/stocks/s-S1"]')).toHaveLength(0)
   })
 
-  const dime: PortfolioSummary = { id: 'dime', name: 'Dime', description: null, currency: 'USD', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null } }
+  const dime: PortfolioSummary = { id: 'dime', name: 'Dime', description: null, currency: 'USD', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null }, cash: { THB: '0.0000', USD: '0.0000' } }
   it('TC-C-2480 and TC-C-2481 /portfolios/:id filters its holdings by the style', async () => {
     const held = D().slice(0, 4).map((s) => ({ ...s, portfolios: [{ portfolioId: 'dime', shares: '10.0000', averageCost: '5.0000', costCurrency: 'USD' as const }] }))
     renderApp('/portfolios/dime?ceoStyle=turnaround&ceoStyle=operator', new StubApi({ 'GET /portfolios': { items: [dime] }, 'GET /settings': DEFAULT_SETTINGS, 'GET /stocks': { items: held }, 'GET /lists': { items: [] } }))

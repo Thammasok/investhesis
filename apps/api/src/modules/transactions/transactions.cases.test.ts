@@ -2,7 +2,9 @@ import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { holdingOfPosition, positionOf, type Transaction } from '@investhesis/domain'
 import { buildTestApp, mainPortfolio, newUserId, portfolioFor, withPortfolio, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
+import { transactionsRepo } from './transactions.repository.ts'
+import { toTransaction } from './transactions.service.ts'
 
 // T-009: the TC-A-16xx cases of docs/features/stock-shares/v1.0/test-cases.md that need the real database.
 let t: TestApp
@@ -18,14 +20,28 @@ afterAll(() => t.cleanup())
 const call = (app: FastifyInstance, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: unknown) =>
   app.inject({ method, url, ...(payload !== undefined && { payload: payload as object }) })
 const stock = (tk: string, user = U) => seedStock(t.handle, user, tk)
-const post = async (s: string, body: unknown, app = t.app) =>
-  call(app, 'POST', `/stocks/${s}/transactions`, await withPortfolio(t.handle.pool, app === t.app ? U : V, body, s))
+// Every portfolio a trade names gets one large deposit first (cash is checked on every API trade).
+const funded = new Set<string>()
+async function fundPortfolio(portfolioId: string, userId: string) {
+  if (funded.has(portfolioId)) return
+  funded.add(portfolioId)
+  const { rows } = await t.handle.pool.query('select currency from app.portfolios where id = $1', [portfolioId])
+  if (rows[0]?.currency) await fundFor(t.handle, userId, portfolioId, rows[0].currency, '10000000000000')
+}
+const post = async (s: string, body: unknown, app = t.app) => {
+  const user = app === t.app ? U : V
+  const full = await withPortfolio(t.handle.pool, user, body, s)
+  const pid = (full as { portfolioId?: string } | null)?.portfolioId
+  if (pid) await fundPortfolio(pid, user)
+  return call(app, 'POST', `/stocks/${s}/transactions`, full)
+}
 const read = async (s: string) => (await call(t.app, 'GET', `/stocks/${s}/transactions`)).json()
 const buy = (extra: Record<string, unknown> = {}) => ({ type: 'buy', date: '2026-01-10', shares: '10', price: '100', ...extra })
 const sell = (extra: Record<string, unknown> = {}) => ({ type: 'sell', date: '2026-02-01', shares: '5', price: '1', ...extra })
 
 type Step = Record<string, unknown>
-const ORACLE: { id: string; log: Step[]; want: Record<string, unknown> }[] = [
+/** `sql`: the trade is written straight to the table (no cash check) because no deposit can fund it (its cost is about 1e28). */
+const ORACLE: { id: string; log: Step[]; want: Record<string, unknown>; sql?: true }[] = [
   { id: 'P1', log: [buy()], want: { shares: '10', averageCost: '100.0000', costBasis: '1000.00', minBuyPrice: '100.0000', maxBuyPrice: '100.0000' } },
   {
     id: 'P2',
@@ -69,6 +85,7 @@ const ORACLE: { id: string; log: Step[]; want: Record<string, unknown> }[] = [
   {
     id: 'P13',
     log: [buy({ shares: '99999999999999.9999', price: '99999999999999.9999' })],
+    sql: true,
     want: { shares: '99999999999999.9999', averageCost: '99999999999999.9999', costBasis: '9999999999999999980000000000.00' },
   },
 ]
@@ -79,6 +96,16 @@ describe('transactions: position oracle', () => {
       const s = await stock(`ORA${row.id}`)
       let last: { position: Record<string, unknown> } | undefined
       for (const entry of row.log) {
+        if (row.sql) {
+          const full = (await withPortfolio(t.handle.pool, U, entry, s)) as { portfolioId: string; type: string; date: string; shares: string; price: string }
+          await t.handle.pool.query(
+            "insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency) values ($1,$2,$3,$4,$5,$6,$7,'USD')",
+            [U, s, full.portfolioId, full.type, full.date, full.shares, full.price],
+          )
+          await transactionsRepo.syncPositions(t.handle.db, U, s, (await transactionsRepo.listEntries(t.handle.db, U, s)).map(toTransaction))
+          last = await read(s)
+          continue
+        }
         const res = await post(s, entry)
         expect([res.statusCode, res.statusCode === 201 ? '' : res.body]).toEqual([201, ''])
         last = res.json()
@@ -89,6 +116,8 @@ describe('transactions: position oracle', () => {
       const expected = holdingOfPosition(positionOf(log))
       const stockRes = (await call(t.app, 'GET', `/stocks/${s}`)).json().holding
       expect(stockRes?.averageCost ?? null).toBe(expected?.averageCost ?? null)
+      // An unfunded trade (about -1e28 of cash) would block every later write to the investor's portfolio: take it out again.
+      if (row.sql) await t.handle.pool.query('delete from app.share_transactions where stock_id = $1', [s])
     })
   }
 })
@@ -314,6 +343,7 @@ describe('transactions: currency, patch, restore, limit', () => {
 describe('transactions: stocks routes and holdings', () => {
   it('TC-A-1621 POST /stocks with firstBuy', async () => {
     const body = { market: 'TH', exchange: 'SET', ticker: 'FBY1', name: 'First' }
+    await fundFor(t.handle, U, await portfolioFor(t.handle.pool, U, 'THB'), 'THB', '150')
     const ok = await call(t.app, 'POST', '/stocks', { ...body, firstBuy: buy({ shares: '3', price: '50', portfolioId: await portfolioFor(t.handle.pool, U, 'THB') }) })
     expect([ok.statusCode, ok.statusCode === 201 ? '' : ok.body]).toEqual([201, ''])
     expect(ok.json().holding).toEqual({ shares: '3.0000', averageCost: '50.0000', costCurrency: 'THB' })
@@ -364,6 +394,7 @@ describe('transactions: stocks routes and holdings', () => {
 
   it('TC-A-1654 an opening balance behaves like any entry', async () => {
     const s = await stock('OPN1')
+    await fundPortfolio(await mainPortfolio(t.handle.pool, U), U)
     await t.handle.pool.query(
       "insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency, opening_balance, created_at, updated_at) values ($1,$2,$3,'buy','2026-12-01',5,20,'USD',true,'2026-12-01T00:00:00Z','2026-12-01T00:00:00Z')",
       [U, s, await mainPortfolio(t.handle.pool, U)],

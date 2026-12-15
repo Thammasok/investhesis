@@ -470,7 +470,7 @@ describe('thesis API: stock delete, isolation and wiring', () => {
     const backup = resolve(doc.paths['/exports/backup.json'].get.responses['200'].content['application/json'].schema)
     expect(Object.keys(backup['properties'])).toEqual(expect.arrayContaining(['theses', 'formatVersion']))
     const version = resolve(backup['properties']['formatVersion'])
-    expect(version['const'] ?? version['enum']).toEqual(version["const"] === undefined ? [11] : 11)
+    expect(version['const'] ?? version['enum']).toEqual(version["const"] === undefined ? [12] : 12)
   })
 
   it('TC-A-731 the list query can use the ordering index', async () => {

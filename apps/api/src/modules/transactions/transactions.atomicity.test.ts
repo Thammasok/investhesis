@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildTestApp, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { buildTestApp, mainPortfolio, type TestApp } from '../../../test/db.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 
 let t: TestApp
 const logs: string[] = []
@@ -19,7 +19,9 @@ afterAll(() => t.cleanup())
 describe('transactions atomicity and logs', () => {
   it('TC-U-1641 a fault rolls back the whole write', async () => {
     const s = await seedStock(t.handle, t.userId, 'SS1641')
-    const res = await t.app.inject({ method: 'POST', url: `/stocks/${s}/transactions`, payload: { type: 'buy', date: '2026-01-10', shares: '10', price: '100' } })
+    const portfolioId = await mainPortfolio(t.handle.pool, t.userId, 'USD')
+    await fundFor(t.handle, t.userId, portfolioId, 'USD', '1000')
+    const res = await t.app.inject({ method: 'POST', url: `/stocks/${s}/transactions`, payload: { type: 'buy', portfolioId, date: '2026-01-10', shares: '10', price: '100' } })
     expect(res.statusCode).toBe(500)
     const rows = await t.handle.pool.query('select count(*)::int as n from app.share_transactions where stock_id=$1', [s])
     const holding = await t.handle.pool.query('select count(*)::int as n from app.holdings where stock_id=$1', [s])

@@ -16,7 +16,7 @@ const pf = (id: string, name: string): PortfolioSummary => ({
   updatedAt: '2026-01-01T00:00:00Z',
   heldStocks: 0,
   transactions: 0,
-  costBasis: { USD: null, THB: null },
+  costBasis: { USD: null, THB: null }, cash: { THB: '0.0000', USD: '0.0000' },
 })
 const A = pf('a', 'Growth')
 const B = pf('b', 'Income')

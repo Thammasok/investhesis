@@ -104,6 +104,12 @@ const ProblemOut = z.object({
   detail: z.string().optional(),
   errors: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
   requestId: z.string().optional(),
+  // 409 insufficient_cash (Portfolio Cash): where the balance first goes negative and by how much.
+  portfolioId: z.string().optional(),
+  currency: z.string().optional(),
+  date: z.string().optional(),
+  missing: z.string().optional(),
+  field: z.string().optional(),
 })
 const StockExistsOut = ProblemOut.extend({ existingStockId: z.uuid().optional() })
 const StockId = z.object({ id: z.uuid() })

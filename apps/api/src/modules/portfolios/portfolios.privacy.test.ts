@@ -1,7 +1,7 @@
-import { BackupV11 } from '@investhesis/domain'
+import { BackupV12 } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 
 // Portfolios v1.0 T-005: the backup carries portfolios (FR-017), no log line carries their text (NFR-004). DB-backed.
 const logs: string[] = []
@@ -22,12 +22,13 @@ describe('portfolios in the backup and the logs', () => {
     const mk = async (name: string) => (await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'THB', name } })).json().id as string
     const [dime, sbito] = [await mk('Dime'), await mk('SBITO')]
     const s = await seedStock(t.handle, id, 'BK1950')
+    for (const pf of [dime, sbito]) await fundFor(t.handle, id, pf, 'THB', '1000')
     for (const [pf, date] of [[dime, '2026-01-10'], [sbito, '2026-01-11'], [dime, '2026-01-12']] as const) {
       await app.inject({ method: 'POST', url: `/stocks/${s}/transactions`, payload: { type: 'buy', date, shares: '1', price: '1', portfolioId: pf } })
     }
     const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
-    const body = BackupV11.parse(res.json())
-    expect([body.formatVersion, body.portfolios.map((p) => p.name)]).toEqual([11, ['Dime', 'SBITO']])
+    const body = BackupV12.parse(res.json())
+    expect([body.formatVersion, body.portfolios.map((p) => p.name)]).toEqual([12, ['Dime', 'SBITO']])
     expect(JSON.stringify(body)).not.toContain(id)
     expect(body.portfolios.every((p) => !('userId' in p))).toBe(true)
     expect(body.transactions.map((x) => x.portfolioId).sort()).toEqual([dime, dime, sbito].sort())

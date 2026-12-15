@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV2, BackupV11 } from '@investhesis/domain'
+import { BackupV2, BackupV12 } from '@investhesis/domain'
 import { chainSnapshot, seedManagedChain, seedMembership, must } from '../../../test/chains.ts'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { csv } from '../../../test/fixtures/imports/build.ts'
@@ -247,8 +247,8 @@ describe('TC-A-1345..1347 export, backup and round trip', () => {
     const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
     const backup = res.json()
 
-    expect(BackupV11.safeParse(backup).success).toBe(true)
-    expect(backup.formatVersion).toBe(11)
+    expect(BackupV12.safeParse(backup).success).toBe(true)
+    expect(backup.formatVersion).toBe(12)
     expect(backup.chains.map((c: { name: string }) => c.name)).toEqual(['Semis', 'Gas > Power', 'Banks', 'Gaming', 'Cloud & Co'])
     expect(Object.keys(backup.chains[0]).sort()).toEqual(['createdAt', 'description', 'id', 'name', 'order', 'updatedAt'])
     const ids = new Set(backup.chains.map((c: { id: string }) => c.id))
@@ -264,7 +264,7 @@ describe('TC-A-1345..1347 export, backup and round trip', () => {
     expect(JSON.stringify(backup)).not.toContain(userId)
     expect(BackupV2.safeParse(backup).success).toBe(false)
     const extra = { ...backup, stocks: [{ ...backup.stocks[0], weight: 1 }, ...backup.stocks.slice(1)] }
-    const parsed = BackupV11.safeParse(extra)
+    const parsed = BackupV12.safeParse(extra)
     expect(parsed.success).toBe(false)
     expect(parsed.success ? [] : parsed.error.issues.map((i) => i.path.join('.'))).toContain('stocks.0.weight')
   })

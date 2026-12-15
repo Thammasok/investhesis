@@ -18,6 +18,7 @@ import { AppError, type FieldError } from '../../lib/app-error.ts'
 import { pgError } from '../lists/lists.repository.ts'
 import { lockPortfolios } from '../portfolios/portfolio-lock.ts'
 import { countPortfolios, ensureDefaultPortfolio, findOwnedPortfolio, listPortfolioRows } from '../portfolios/portfolios.repository.ts'
+import { assertCash } from '../cash/cash-check.ts'
 import { transactionsRepo, TRANSACTION_PKEYS, type NewTransaction, type TransactionRow, type TransactionsRepo } from './transactions.repository.ts'
 
 type Clock = () => Date
@@ -91,7 +92,7 @@ async function write<T>(
   r: TransactionsRepo,
   userId: string,
   stockId: string,
-  fn: (tx: Tx, stock: { currency: TransactionCurrency }, log: Transaction[]) => Promise<{ result: T; next: Transaction[] }>,
+  fn: (tx: Tx, stock: { currency: TransactionCurrency }, log: Transaction[]) => Promise<{ result: T; next: Transaction[]; cashPortfolios?: string[] }>,
   namesPortfolio = false,
 ): Promise<T> {
   return await db.transaction(async (tx) => {
@@ -100,7 +101,9 @@ async function write<T>(
     const stock = await r.lockStock(tx, userId, stockId)
     if (!stock) throw notFound()
     const log = (await r.listEntries(tx, userId, stockId)).map(toTransaction)
-    const { result, next } = await fn(tx, stock, log)
+    const { result, next, cashPortfolios } = await fn(tx, stock, log)
+    // Portfolio Cash FR-006, after negative_position: every portfolio the write touched keeps a non-negative balance.
+    if (cashPortfolios) await assertCash(tx, userId, cashPortfolios)
     await r.syncPositions(tx, userId, stockId, next)
     return result
   })
@@ -204,7 +207,7 @@ export async function create(
   return write(db, r, userId, stockId, async (tx, stock, log) => {
     const portfolio = await resolvePortfolio(tx, userId, parsed.data.portfolioId, stock.currency)
     const { transaction, next } = await addInTx(tx, r, userId, stockId, portfolio.currency, log, parsed.data, now(), portfolio.id)
-    return { result: (await answer(tx, userId, next, transaction)) as Answer, next }
+    return { result: (await answer(tx, userId, next, transaction)) as Answer, next, cashPortfolios: [portfolio.id] }
   }, true)
 }
 
@@ -274,7 +277,7 @@ export async function update(
     if (!row) throw notFound()
     const saved = toTransaction(row)
     const finalLog = next.map((t) => (t.id === id ? saved : t))
-    return { result: (await answer(tx, userId, finalLog, saved)) as Answer, next: finalLog }
+    return { result: (await answer(tx, userId, finalLog, saved)) as Answer, next: finalLog, cashPortfolios: [current.portfolioId, portfolioId] }
   }, true)
 }
 
@@ -292,8 +295,8 @@ export async function remove(
     assertNotNegative(next)
     await r.deleteEntry(tx, userId, stockId, id)
     const { total, positions } = await positionsIn(tx, userId, next)
-    return { result: { snapshot: current, position: total, positions }, next }
-  })
+    return { result: { snapshot: current, position: total, positions }, next, cashPortfolios: [current.portfolioId] }
+  }, true)
 }
 
 const RESTORE_KEYS = ['id', 'portfolioId', 'type', 'date', 'time', 'shares', 'price', 'fee', 'currency', 'note', 'openingBalance', 'seq', 'createdAt', 'updatedAt']
@@ -364,7 +367,7 @@ export async function restore(
     const transaction = toTransaction(row)
     const next = [...log, transaction]
     checkNext(next, log, transaction, true, log)
-    return { result: (await answer(tx, userId, next, transaction)) as Answer, next }
+    return { result: (await answer(tx, userId, next, transaction)) as Answer, next, cashPortfolios: [stamps.data.portfolioId] }
   }, true)
 }
 

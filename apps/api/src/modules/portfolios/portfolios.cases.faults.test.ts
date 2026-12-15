@@ -1,7 +1,7 @@
-import { BackupV11 } from '@investhesis/domain'
+import { BackupV12 } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 import * as real from './portfolios.repository.ts'
 
 // Portfolios v1.0 T-010: TC-A-1909, 1919, 1929, 1930, 1931, 1936, 1943, 1945 (faults, snapshot, privacy). DB-backed.
@@ -58,7 +58,11 @@ describe('atomic writes', () => {
       await pool().query('alter table app.share_transactions drop constraint if exists tx_probe_1909')
     }
     expect([await count('portfolios', id), await count('share_transactions', id)]).toEqual([0, 0])
-    expect((await post(app, `/stocks/${s}/transactions`, { type: 'buy', date: '2026-01-10', shares: '1', price: '1' })).statusCode).toBe(201)
+    // The retry: no Main was left behind (its name is free), and once Main exists and is funded the trade goes in.
+    const main = await post(app, '/portfolios', { currency: 'USD', name: 'Main' })
+    expect(main.statusCode).toBe(201)
+    await fundFor(t.handle, id, main.json().id, 'USD', '10')
+    expect((await post(app, `/stocks/${s}/transactions`, { type: 'buy', date: '2026-01-10', shares: '1', price: '1', portfolioId: main.json().id })).statusCode).toBe(201)
   })
 
   it('TC-A-1936 a restore with a fault after the insert stores nothing', async () => {
@@ -80,16 +84,17 @@ describe('backup snapshot and privacy', () => {
     const { id, app } = await fresh()
     const dime = (await post(app, '/portfolios', { currency: 'THB', name: 'Dime' })).json()
     const s = await seedStock(t.handle, id, 'SNAP1929')
+    await fundFor(t.handle, id, dime.id, 'THB', '100')
     await post(app, `/stocks/${s}/transactions`, { type: 'buy', date: '2026-01-10', shares: '1', price: '1', portfolioId: dime.id })
     midway.run = async () => {
       midway.run = undefined
       await pool().query("insert into app.portfolios (user_id, name, name_key, currency) values ($1, 'Late', 'late', 'USD')", [id])
     }
-    const body = BackupV11.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const body = BackupV12.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(body.portfolios.map((p) => p.name)).toEqual(['Dime'])
     const ids = new Set(body.portfolios.map((p) => p.id))
     for (const x of body.transactions) expect(ids.has(x.portfolioId)).toBe(true)
-    const next = BackupV11.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
+    const next = BackupV12.parse((await app.inject({ method: 'GET', url: '/exports/backup.json' })).json())
     expect(next.portfolios.map((p) => p.name)).toEqual(['Dime', 'Late'])
   })
 
@@ -140,6 +145,7 @@ describe('limits and the invariant', () => {
     const { id, app } = await fresh()
     const pfs = [(await post(app, '/portfolios', { currency: 'THB', name: 'A' })).json().id, (await post(app, '/portfolios', { currency: 'THB', name: 'B' })).json().id]
     const s = await seedStock(t.handle, id, 'INV1919')
+    for (const p of pfs) await fundFor(t.handle, id, p, 'THB', '1000000')
     let seed = 1919
     const rnd = (k: number) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed % k)
     for (let i = 0; i < 60; i++) {

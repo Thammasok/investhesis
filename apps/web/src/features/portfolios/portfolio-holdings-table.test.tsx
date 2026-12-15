@@ -9,7 +9,7 @@ import { makeStock } from '@/test/stock-fixtures'
 import { DEFAULT_SETTINGS, StubApi } from '@/test/stub-api'
 
 const STAMP = '2026-01-01T00:00:00.000Z'
-const dime: PortfolioSummary = { id: 'dime', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null } }
+const dime: PortfolioSummary = { id: 'dime', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 0, transactions: 0, costBasis: { USD: null, THB: null }, cash: { THB: '0.0000', USD: '0.0000' } }
 const held = (n: number) =>
   Array.from({ length: n }, (_, i) =>
     makeStock({ ticker: `T${String(i + 1).padStart(3, '0')}`, name: `Company ${i + 1}`, portfolios: [{ portfolioId: 'dime', shares: '10.0000', averageCost: `${i + 1}.0000`, costCurrency: 'THB' }] }),

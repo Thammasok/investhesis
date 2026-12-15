@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 import * as real from './portfolios.repository.ts'
 
 // Portfolio currency v1.1 T-008: TC-A-2007 (atomicity under faults) and TC-A-2024 (log privacy). DB-backed.
@@ -80,7 +80,11 @@ describe('atomicity with a currency in play', () => {
       expect(res.statusCode).toBe(500)
     })
     expect(await counts(id)).toMatchObject({ portfolios: [], trades: 0, holdings: 0, cache: 0 })
-    expect((await app.inject({ method: 'POST', url: `/stocks/${s}/transactions`, payload: buy() })).statusCode).toBe(201)
+    // The retry: no Main was left behind (its name is free), and once Main exists and is funded the trade goes in.
+    const main = await app.inject({ method: 'POST', url: '/portfolios', payload: { currency: 'USD', name: 'Main' } })
+    expect(main.statusCode).toBe(201)
+    await fundFor(t.handle, id, main.json().id, 'USD', '100')
+    expect((await app.inject({ method: 'POST', url: `/stocks/${s}/transactions`, payload: buy({ portfolioId: main.json().id }) })).statusCode).toBe(201)
   })
 
   it('TC-A-2007 (d) a failure after the stock insert of firstBuy leaves no stock', async () => {
@@ -103,6 +107,9 @@ describe('log privacy', () => {
     const used = (await app.inject({ method: 'POST', url: '/portfolios', payload: { name: S.name, description: S.desc, currency: 'USD' } })).json().id as string
     const thb = (await app.inject({ method: 'POST', url: '/portfolios', payload: { name: 'Plain', currency: 'THB' } })).json().id as string
     const unset = (await pool().query("insert into app.portfolios (user_id, name, name_key) values ($1,'SENTINEL-2024-UNSET','sentinel-2024-unset') returning id", [id])).rows[0].id as string
+    // two buys of about 6.9e13 each (the 201 and the firstBuy) need the cash first
+    // (a deposit and the summary's balance hold at most 14 whole digits, so the second deposit comes after the first buy)
+    await fundFor(t.handle, id, used, 'USD', '99999999999999')
     const s = await seedStock(t.handle, id, `PV${id.slice(0, 6).toUpperCase()}`)
     const body = (portfolioId: string) => buy({ portfolioId, shares: S.shares, price: S.price, fee: S.fee })
     const results = [
@@ -111,7 +118,10 @@ describe('log privacy', () => {
       await app.inject({ method: 'POST', url: `/stocks/${s}/transactions`, payload: body(thb) }), // 409 mismatch
       await app.inject({ method: 'PATCH', url: `/portfolios/${used}`, payload: { name: `${S.name}-2`, currency: 'THB' } }), // 409 locked
       await app.inject({ method: 'PATCH', url: `/portfolios/${unset}`, payload: { currency: 'USD', description: S.desc } }), // 200
-      await app.inject({ method: 'POST', url: '/stocks', payload: { ticker: 'PV2', market: 'US', exchange: 'NASDAQ', name: 'n', firstBuy: body(used) } }),
+      await (async () => {
+        await fundFor(t.handle, id, used, 'USD', '99999999999999')
+        return app.inject({ method: 'POST', url: '/stocks', payload: { ticker: 'PV2', market: 'US', exchange: 'NASDAQ', name: 'n', firstBuy: body(used) } })
+      })(),
       await app.inject({ method: 'GET', url: '/exports/backup.json' }),
     ]
     expect(results.map((r) => r.statusCode)).toEqual([201, 409, 409, 409, 200, 201, 200])

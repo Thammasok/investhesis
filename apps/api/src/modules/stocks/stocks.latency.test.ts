@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, mainPortfolio, type TestApp } from '../../../test/db.ts'
+import { fundFor } from '../../../test/seed.ts'
 
 let t: TestApp
 beforeAll(async () => {
@@ -71,6 +72,8 @@ describe('NFR-002 holding writes against local Supabase', () => {
     const sets = await series(50, async (i) => (await patch(i, {})).statusCode)
     const clears = await series(50, async (i) => (await patch(i, null)).statusCode)
     const portfolioId = await mainPortfolio(t.handle.pool, t.userId)
+    // 50 buys of 1 share at 2: a buy needs cash since Portfolio Cash
+    await fundFor(t.handle, t.userId, portfolioId, 'USD', '1000')
     const posts = await series(50, async (i) =>
       (await t.app.inject({ method: 'POST', url: '/stocks', payload: { ticker: `HPOST${i}`, market: 'US', exchange: 'NASDAQ', name: 'Held', firstBuy: { type: 'buy', date: '2026-01-02', shares: '1', price: '2', portfolioId } } })).statusCode,
     )

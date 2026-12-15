@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV11 } from '@investhesis/domain'
+import { BackupV12 } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { csv } from '../../../test/fixtures/imports/build.ts'
 import { filePart, multipart } from '../../../test/multipart.ts'
@@ -110,8 +110,8 @@ describe('imports with many chains', () => {
     const a = await joinChain(t.handle, userId, s, 'a', null)
     const res = await u.inject({ method: 'GET', url: '/exports/backup.json' })
     expect(res.statusCode).toBe(200)
-    const body = BackupV11.parse(res.json())
-    expect(body.formatVersion).toBe(11)
+    const body = BackupV12.parse(res.json())
+    expect(body.formatVersion).toBe(12)
     expect(body.chains.map((c) => c.id)).toEqual([b, a])
     const stock = body.stocks.find((x) => x.id === s)
     expect(stock?.chains.map((c) => c.chainId)).toEqual([b, a])

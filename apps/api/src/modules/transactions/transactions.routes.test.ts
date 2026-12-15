@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { holdingOfPosition, positionOf, type Transaction } from '@investhesis/domain'
 import { buildTestApp, mainPortfolio, newUserId, portfolioFor, withPortfolio, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 import { uuidv7 } from '../../lib/ids.ts'
 
 let t: TestApp
@@ -25,7 +25,19 @@ const thbStock = async (tk: string) => {
   await t.handle.pool.query("update app.stocks set market='TH', exchange='SET', currency='THB' where id=$1", [id])
   return id
 }
-const post = async (s: string, body: unknown) => call(t.app, 'POST', `/stocks/${s}/transactions`, await withPortfolio(t.handle.pool, U, body, s))
+/** Trades through the API need cash: each portfolio a test trades in is funded once with plenty of both currencies. */
+const funded = new Set<string>()
+const fund = async (user: string, portfolioId: string) => {
+  if (funded.has(portfolioId)) return
+  funded.add(portfolioId)
+  for (const c of ['USD', 'THB'] as const) await fundFor(t.handle, user, portfolioId, c, '1000000000')
+}
+const post = async (s: string, body: unknown) => {
+  const withP = await withPortfolio(t.handle.pool, U, body, s)
+  const p = (withP as { portfolioId?: string } | null)?.portfolioId
+  if (typeof p === 'string') await fund(U, p)
+  return call(t.app, 'POST', `/stocks/${s}/transactions`, withP)
+}
 const list = async (s: string) => (await call(t.app, 'GET', `/stocks/${s}/transactions`)).json()
 const holdingRow = async (s: string) =>
   (await t.handle.pool.query('select shares::text, average_cost::text, cost_currency from app.holdings where stock_id=$1', [s])).rows[0] as
@@ -112,7 +124,9 @@ describe('transactions routes', () => {
 
   it("TC-U-1637 another user's stock or entry is 404", async () => {
     const sv = await stock('SS1637V', V)
-    const ev = (await call(appV, 'POST', `/stocks/${sv}/transactions`, buy())).json().transaction.id
+    const pv = await portfolioFor(t.handle.pool, V, 'USD')
+    await fund(V, pv)
+    const ev = (await call(appV, 'POST', `/stocks/${sv}/transactions`, buy({ portfolioId: pv }))).json().transaction.id
     const codes = [
       (await call(t.app, 'GET', `/stocks/${sv}/transactions`)).statusCode,
       (await post(sv, buy())).statusCode,

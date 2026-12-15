@@ -36,6 +36,15 @@ export async function lockStock(tx: DbOrTx, userId: string, stockId: string): Pr
   return row ? { currency: row.currency as 'USD' | 'THB' } : undefined
 }
 
+/** The portfolios that hold at least one trade of the stock. */
+export async function portfolioIdsOfStock(db: DbOrTx, userId: string, stockId: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ id: shareTransactions.portfolioId })
+    .from(shareTransactions)
+    .where(and(eq(shareTransactions.userId, userId), eq(shareTransactions.stockId, stockId)))
+  return rows.map((r) => r.id)
+}
+
 export async function stockExists(db: DbOrTx, userId: string, stockId: string): Promise<boolean> {
   const [row] = await db.select({ id: stocks.id }).from(stocks).where(and(eq(stocks.id, stockId), eq(stocks.userId, userId)))
   return row !== undefined
@@ -143,6 +152,7 @@ export async function isHeldUnknown(db: DbOrTx, userId: string, stockId: string)
 
 export const transactionsRepo = {
   stockExists,
+  portfolioIdsOfStock,
   lockStock,
   listEntries,
   listEntriesForPortfolio,

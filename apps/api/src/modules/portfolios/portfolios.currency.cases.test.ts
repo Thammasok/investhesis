@@ -1,8 +1,8 @@
-import { BackupV11 } from '@investhesis/domain'
+import { BackupV12 } from '@investhesis/domain'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 
 // Portfolio currency v1.1 T-008: TC-A-2000..2006, 2017, 2019, 2029
 // (docs/features/portfolios/v1.1/test-cases.md). DB-backed. The 409 extensions sit at the top level of the problem body.
@@ -40,6 +40,7 @@ const currencyOf = async (id: string) => (await pool().query('select currency fr
 const buy = (portfolioId: string, extra: Record<string, unknown> = {}) => ({ type: 'buy', date: '2026-01-10', shares: '5', price: '10', portfolioId, ...extra })
 /** Empties a user between race rounds: stocks (and their trades) first, then portfolios. */
 async function wipe(user: string) {
+  await pool().query('delete from app.cash_entries where user_id=$1', [user])
   await pool().query('delete from app.stocks where user_id=$1', [user])
   await pool().query('delete from app.portfolios where user_id=$1', [user])
 }
@@ -139,6 +140,8 @@ describe('the lock rule', () => {
     const { id, app } = await fresh()
     const p = await make(app, 'P', 'USD')
     const other = await make(app, 'Other', 'USD')
+    await fundFor(t.handle, id, p.id, 'USD', '1000')
+    await fundFor(t.handle, id, other.id, 'USD', '1000')
     const s = await seedStock(t.handle, id, `SO${id.slice(0, 6).toUpperCase()}`)
     await call(app, 'POST', `/stocks/${s}/transactions`, buy(p.id))
     await call(app, 'POST', `/stocks/${s}/transactions`, { type: 'sell', date: '2026-01-11', shares: '5', price: '11', portfolioId: p.id })
@@ -177,7 +180,7 @@ describe('isolation', () => {
     expect(await currencyOf(bp.id)).toBe('THB')
     const list = (await call(a.app, 'GET', '/portfolios')).json().items.map((p: { name: string }) => p.name)
     expect(list).toEqual(['A own'])
-    const backup = BackupV11.parse((await call(a.app, 'GET', '/exports/backup.json')).json())
+    const backup = BackupV12.parse((await call(a.app, 'GET', '/exports/backup.json')).json())
     expect(backup.portfolios.map((p) => p.name)).toEqual(['A own'])
   })
 })
@@ -189,6 +192,9 @@ describe('races', () => {
     for (let i = 0; i < 50; i++) {
       const p = await make(app, `P${i}`, 'USD')
       const s = await seedStock(t.handle, id, `R5${i}`)
+      // cash in both currencies: the trade is in USD or in THB, whichever side of the currency change it lands on
+      await fundFor(t.handle, id, p.id, 'USD', '1000')
+      await fundFor(t.handle, id, p.id, 'THB', '1000')
       const [patch, add] = await Promise.all([
         call(app, 'PATCH', `/portfolios/${p.id}`, { currency: 'THB' }),
         call(app, 'POST', `/stocks/${s}/transactions`, buy(p.id)),
@@ -210,6 +216,7 @@ describe('races', () => {
     for (let i = 0; i < 50; i++) {
       const m = await unset(id, `M${i}`)
       const s = await seedStock(t.handle, id, `R6${i}`)
+      await fundFor(t.handle, id, m, 'USD', '1000')
       // a portfolio list exists, so the id is required: fine.
       const [patch, add] = await Promise.all([
         call(app, 'PATCH', `/portfolios/${m}`, { currency: 'USD' }),
@@ -226,6 +233,8 @@ describe('races', () => {
   it('TC-A-2019 two writes racing across currencies on one stock: exactly one wins (30 rounds)', async () => {
     const { id, app } = await fresh()
     const [a, b] = [await make(app, 'A', 'USD'), await make(app, 'B', 'THB')]
+    await fundFor(t.handle, id, a.id, 'USD', '100000')
+    await fundFor(t.handle, id, b.id, 'THB', '100000')
     for (let i = 0; i < 30; i++) {
       const s = await seedStock(t.handle, id, `R19${i}`)
       const [x, y] = await Promise.all([

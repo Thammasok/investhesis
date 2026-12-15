@@ -1,4 +1,5 @@
 import {
+  CashEntryInput,
   StockInput,
   latestThesisDate,
   resolveEconomicCycle,
@@ -19,6 +20,8 @@ import { sweepOrphanCompanies } from '../relations/sweep.ts'
 import { lockPortfolios } from '../portfolios/portfolio-lock.ts'
 import { addInTx, resolvePortfolio } from '../transactions/transactions.service.ts'
 import { transactionsRepo } from '../transactions/transactions.repository.ts'
+import { assertCash } from '../cash/cash-check.ts'
+import { cashRepo } from '../cash/cash.repository.ts'
 import { deleteHolding, upsertHeldUnknown } from './holdings-writes.ts'
 import * as repo from './stocks.repository.ts'
 
@@ -126,14 +129,21 @@ const issues = (error: { issues: { path: PropertyKey[]; message: string }[] }): 
 
 /** Checks `firstBuy` before anything is written: a buy that parses, dated no later than today. */
 function parseFirstBuy(firstBuy: unknown, now: () => Date) {
-  const parsed = transactionInput({ today: latestThesisDate(now()) }).safeParse(firstBuy)
+  // `deposit` (Portfolio Cash FR-008) is not a trade field: take it out before the trade is checked.
+  const { deposit, ...trade } = typeof firstBuy === 'object' && firstBuy !== null && !Array.isArray(firstBuy) ? (firstBuy as Record<string, unknown>) : { deposit: undefined, ...(firstBuy as object) }
+  const today = latestThesisDate(now())
+  const parsed = transactionInput({ today }).safeParse(firstBuy === null || typeof firstBuy !== 'object' || Array.isArray(firstBuy) ? firstBuy : trade)
   const errors: FieldError[] = parsed.success ? [] : issues(parsed.error)
   if (parsed.success) {
     if (parsed.data.type !== 'buy') errors.push({ path: 'firstBuy.type', message: 'must be buy' })
     if (parsed.data.note?.includes('\u0000')) errors.push({ path: 'firstBuy.note', message: 'must not contain a NUL character' })
+    if (deposit !== undefined) {
+      const amount = CashEntryInput({ today }).safeParse({ kind: 'deposit', date: parsed.data.date, currency: 'USD', amount: deposit })
+      if (!amount.success) errors.push(...amount.error.issues.map((i) => ({ path: 'firstBuy.deposit', message: i.message })))
+    }
   }
   if (errors.length > 0 || !parsed.success) throw new AppError({ status: 400, code: 'validation_failed', errors })
-  return parsed.data
+  return { buy: parsed.data, deposit: deposit === undefined ? undefined : String(deposit) }
 }
 
 export async function createStock(
@@ -145,7 +155,8 @@ export async function createStock(
   firstBuy?: unknown,
   now: () => Date = () => new Date(),
 ): Promise<StockView> {
-  const buy = firstBuy === undefined || firstBuy === null ? undefined : parseFirstBuy(firstBuy, now)
+  const first = firstBuy === undefined || firstBuy === null ? undefined : parseFirstBuy(firstBuy, now)
+  const buy = first?.buy
   const row = toNewStock(input)
   const id = row.id
   const wanted = [...new Set(listIds)]
@@ -158,8 +169,17 @@ export async function createStock(
       if (buy) {
         await lockPortfolios(tx, userId)
         const portfolio = await resolvePortfolio(tx, userId, buy.portfolioId, row.currency as 'USD' | 'THB')
+        // Portfolio Cash FR-008: the deposit goes in first, in the trade's currency, on the buy's date.
+        if (first?.deposit !== undefined) {
+          const at = now()
+          await cashRepo.insertEntry(tx, userId, {
+            portfolioId: portfolio.id, kind: 'deposit', entryDate: buy.date, entryTime: null, currency: portfolio.currency,
+            amount: first.deposit, rate: null, amountReceived: null, stockId: null, note: null, createdAt: at, updatedAt: at,
+          })
+        }
         const { next } = await addInTx(tx, transactionsRepo, userId, id, portfolio.currency, [], buy, now(), portfolio.id)
         await transactionsRepo.syncPositions(tx, userId, id, next)
+        await assertCash(tx, userId, [portfolio.id], { field: 'firstBuy' })
       }
       const refs = input.chains ?? []
       if (refs.length > 0) await setStockChains(tx, userId, id, refs)
@@ -237,8 +257,14 @@ export async function deleteStock(db: Db, userId: string, id: string): Promise<v
   const deleted = await db.transaction(async (tx) => {
     await lockChains(tx, userId)
     await lockRelations(tx, userId)
+    // Portfolio Cash ADR-005: removing the stock removes its trades, so every portfolio they were in is checked afterwards.
+    await lockPortfolios(tx, userId)
+    const portfolioIds = await transactionsRepo.portfolioIdsOfStock(tx, userId, id)
     const gone = await repo.deleteStock(tx, userId, id)
-    if (gone) await sweepOrphanCompanies(tx, userId)
+    if (gone) {
+      await sweepOrphanCompanies(tx, userId)
+      await assertCash(tx, userId, portfolioIds)
+    }
     return gone
   })
   if (!deleted) throw notFound()

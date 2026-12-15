@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 
 // Portfolios v1.0 T-004: TC-U-1940..1949 (the routes, the rules and the 404s). DB-backed.
 let t: TestApp
@@ -62,6 +62,8 @@ describe('portfolio routes', () => {
     const nvda = await seedStock(t.handle, id, 'NVDA1943')
     const msft = await seedStock(t.handle, id, 'MSFT1943')
     const ptt = (await call(app, 'POST', '/stocks', { ticker: 'PTT1943', market: 'TH', exchange: 'SET', name: 'PTT' })).json().id
+    await fundFor(t.handle, id, dime.id, 'USD', '10000')
+    await fundFor(t.handle, id, sbito.id, 'THB', '10000')
     await trade(app, nvda, dime.id)
     await trade(app, msft, dime.id, { shares: '4', price: '50' })
     await trade(app, msft, dime.id, { type: 'sell', date: '2026-02-01', shares: '4', price: '60' })
@@ -76,6 +78,7 @@ describe('portfolio routes', () => {
     const { app, id } = await fresh()
     const [dime, empty] = [await make(app, 'Dime'), await make(app, 'Empty')]
     const s = await seedStock(t.handle, id, 'S1944')
+    await fundFor(t.handle, id, dime.id, 'USD', '10000')
     await trade(app, s, dime.id)
     const busy = await call(app, 'DELETE', `/portfolios/${dime.id}`)
     expect([busy.statusCode, busy.json().code, busy.json().transactions]).toEqual([409, 'portfolio_not_empty', 1])
@@ -114,6 +117,8 @@ describe('portfolio routes', () => {
     const { app, id } = await fresh()
     const [main, dime] = [await make(app, 'Main'), await make(app, 'Dime')]
     const [a, b] = [await seedStock(t.handle, id, 'A1947'), await seedStock(t.handle, id, 'B1947')]
+    await fundFor(t.handle, id, main.id, 'USD', '10000')
+    await fundFor(t.handle, id, dime.id, 'USD', '10000')
     await trade(app, a, main.id)
     await trade(app, a, main.id, { shares: '5', price: '120', date: '2026-01-11' })
     await trade(app, b, main.id, { shares: '2', price: '10' })
@@ -126,6 +131,8 @@ describe('portfolio routes', () => {
     const rows = (await pool().query('select stock_id, portfolio_id, shares::text from app.portfolio_holdings where user_id=$1 order by stock_id', [id])).rows
     expect(rows.map((r) => r.portfolio_id)).toEqual([dime.id, dime.id])
     expect(rows.find((r) => r.stock_id === a)?.shares).toBe('16.0000')
+    // Main's own deposit stays behind (a move carries trades only) and would keep it from being deleted
+    await pool().query('delete from app.cash_entries where portfolio_id=$1', [main.id])
     expect((await call(app, 'DELETE', `/portfolios/${main.id}`)).statusCode).toBe(200)
     const empty = await call(app, 'POST', `/portfolios/${dime.id}/move`, { to: dime.id })
     expect(empty.statusCode).toBe(400)

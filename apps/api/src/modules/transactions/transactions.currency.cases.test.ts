@@ -1,8 +1,8 @@
-import { BackupV7, BackupV11 } from '@investhesis/domain'
+import { BackupV7, BackupV12 } from '@investhesis/domain'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 
 // Portfolio currency v1.1 T-008: TC-A-2008..2016, 2018, 2020, 2026 (docs/features/portfolios/v1.1/test-cases.md). DB-backed.
 let t: TestApp
@@ -20,9 +20,20 @@ const fresh = async () => {
   const id = newUserId()
   return { id, app: await t.appFor(id) }
 }
-const make = async (app: FastifyInstance, name: string, currency: Cur) => (await call(app, 'POST', '/portfolios', { name, currency })).json().id as string
-const unset = async (user: string, name: string) =>
-  (await pool().query('insert into app.portfolios (user_id, name, name_key) values ($1,$2,$3) returning id', [user, name, name.toLowerCase()])).rows[0].id as string
+/** Trades through the API need cash: every portfolio made here holds plenty of both currencies. */
+const fundBoth = async (user: string, portfolio: string) => {
+  for (const c of ['USD', 'THB'] as const) await fundFor(t.handle, user, portfolio, c, '1000000')
+}
+const make = async (app: FastifyInstance, name: string, currency: Cur) => {
+  const id = (await call(app, 'POST', '/portfolios', { name, currency })).json().id as string
+  await fundBoth((await pool().query('select user_id from app.portfolios where id=$1', [id])).rows[0].user_id as string, id)
+  return id
+}
+const unset = async (user: string, name: string) => {
+  const id = (await pool().query('insert into app.portfolios (user_id, name, name_key) values ($1,$2,$3) returning id', [user, name, name.toLowerCase()])).rows[0].id as string
+  await fundBoth(user, id)
+  return id
+}
 const buy = (portfolioId?: string, extra: Record<string, unknown> = {}) => ({ type: 'buy', date: '2026-12-01', shares: '5', price: '10', ...(portfolioId && { portfolioId }), ...extra })
 const add = (app: FastifyInstance, stock: string, body: object) => call(app, 'POST', `/stocks/${stock}/transactions`, body)
 const logOf = async (stock: string) => (await pool().query('select id, currency, portfolio_id from app.share_transactions where stock_id=$1 order by seq', [stock])).rows
@@ -63,9 +74,10 @@ describe('the decision table of a new trade', () => {
 
   it('TC-A-2008 D10 no portfolios yet and no portfolioId: Main is created in the stock currency', async () => {
     const { id, app } = await fresh()
-    const s = await seedStock(t.handle, id, `D10${id.slice(0, 5).toUpperCase()}`)
-    const res = await add(app, s, buy())
-    expect([res.statusCode, res.json().transaction.currency]).toEqual([201, 'USD'])
+    // Since Portfolio Cash only `firstBuy.deposit` can create Main (a trade alone has no cash to start from).
+    const res = await call(app, 'POST', '/stocks', { ticker: `D10${id.slice(0, 5).toUpperCase()}`, market: 'US', exchange: 'NASDAQ', name: 'n', firstBuy: buy(undefined, { deposit: '1000' }) })
+    const first = (await call(app, 'GET', `/stocks/${res.json().id}/transactions`)).json().transactions[0]
+    expect([res.statusCode, first.currency]).toEqual([201, 'USD'])
   })
 
   it('TC-A-2008 D11 firstBuy into a USD portfolio for a Thai stock is stored in USD', async () => {
@@ -192,7 +204,7 @@ describe('edit, move and restore keep the stored currency', () => {
   it('TC-A-2013 Move all is never refused and each trade keeps its currency', async () => {
     const { id, app } = await fresh()
     const m = await unset(id, 'M')
-    const target = await make(app, 'T', 'THB')
+    const target = await make(app, 'T', 'THB') // moved trades need its cash
     const empty = await unset(id, 'N')
     const us = await seedStock(t.handle, id, `V13${id.slice(0, 5).toUpperCase()}`)
     const th = await seedStock(t.handle, id, `W13${id.slice(0, 5).toUpperCase()}`)
@@ -209,6 +221,8 @@ describe('edit, move and restore keep the stored currency', () => {
     const back = await call(app, 'POST', `/portfolios/${target}/move`, { to: empty })
     expect([back.statusCode, back.json().moved]).toEqual([200, 2])
     expect((await pool().query('select currency from app.portfolios where id=$1', [target])).rows[0].currency).toBe('THB')
+    // a portfolio with cash entries cannot be deleted: clear the test's own deposits first
+    await pool().query('delete from app.cash_entries where portfolio_id=$1', [target])
     expect((await call(app, 'DELETE', `/portfolios/${target}`)).statusCode).toBe(200)
     expect((await caches(id)).holdings.map((h) => h.shares)).toEqual(['3.0000', '3.0000'])
   })
@@ -241,9 +255,10 @@ describe('Main, firstBuy and the backup', () => {
   it('TC-A-2015 the auto-created Main takes the stock currency; later adds need portfolioId', async () => {
     for (const [market, exchange, want] of [['US', 'NASDAQ', 'USD'], ['TH', 'SET', 'THB']] as const) {
       const { app } = await fresh()
-      const s = (await call(app, 'POST', '/stocks', { ticker: `MN${want}`, market, exchange, name: 'n' })).json().id as string
-      const res = await add(app, s, buy())
-      expect([res.statusCode, res.json().transaction.currency]).toEqual([201, want])
+      // Since Portfolio Cash only `firstBuy.deposit` can create Main.
+      const made = await call(app, 'POST', '/stocks', { ticker: `MN${want}`, market, exchange, name: 'n', firstBuy: buy(undefined, { deposit: '1000' }) })
+      const first = (await call(app, 'GET', `/stocks/${made.json().id}/transactions`)).json().transactions[0]
+      expect([made.statusCode, first.currency]).toEqual([201, want])
       const items = (await call(app, 'GET', '/portfolios')).json().items
       expect(items.map((p: { name: string; currency: string; transactions: number }) => [p.name, p.currency, p.transactions])).toEqual([['Main', want, 1]])
       const second = (await call(app, 'POST', '/stocks', { ticker: `MM${want}`, market, exchange, name: 'n' })).json().id as string
@@ -254,7 +269,7 @@ describe('Main, firstBuy and the backup', () => {
 
   it('TC-A-2016 firstBuy follows the portfolio: set, unset and none', async () => {
     const { id, app } = await fresh()
-    const body = (ticker: string, portfolioId?: string) => ({ ticker, market: 'TH', exchange: 'SET', name: ticker, firstBuy: buy(portfolioId, { price: '35' }) })
+    const body = (ticker: string, portfolioId?: string) => ({ ticker, market: 'TH', exchange: 'SET', name: ticker, firstBuy: buy(portfolioId, { price: '35', ...(portfolioId ? {} : { deposit: '1000' }) }) })
     // none: Main in THB
     const none = await call(app, 'POST', '/stocks', body('FB0'))
     expect(none.statusCode).toBe(201)
@@ -277,8 +292,8 @@ describe('Main, firstBuy and the backup', () => {
     await add(app, s, buy(p))
     await pool().query("insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency) values ($1,$2,$3,'buy','2026-01-10',1,1,'USD')", [id, s, m])
     const res = await call(app, 'GET', '/exports/backup.json')
-    const body = BackupV11.parse(res.json())
-    expect(body.formatVersion).toBe(11)
+    const body = BackupV12.parse(res.json())
+    expect(body.formatVersion).toBe(12)
     expect(body.portfolios.map((x) => [x.name, x.currency])).toEqual([['M', null], ['P', 'USD'], ['R', 'THB']])
     expect(BackupV7.safeParse(res.json()).success).toBe(false)
     const csv = (await call(app, 'GET', '/exports/backup.csv')).payload.replace(/^﻿/, '')

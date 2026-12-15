@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { BackupV11, EXPORT_COLUMNS } from '@investhesis/domain'
+import { BackupV12, EXPORT_COLUMNS } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { seedStock } from '../../../test/seed.ts'
@@ -51,8 +51,8 @@ describe('ceoStyle on stocks, exports and imports', () => {
     await year(a, 2023, 'visionary')
     await year(b, 2022, 'other')
     const res = await call('GET', '/exports/backup.json')
-    const body = BackupV11.parse(res.json())
-    expect(body.formatVersion).toBe(11)
+    const body = BackupV12.parse(res.json())
+    expect(body.formatVersion).toBe(12)
     const mine = body.ceoYears.filter((r) => [a, b].includes(r.stockId))
     const expected = [...mine].sort((x, y) => (x.stockId < y.stockId ? -1 : x.stockId > y.stockId ? 1 : y.year - x.year))
     expect(mine).toEqual(expected)

@@ -54,6 +54,7 @@ const ProblemOut = z.object({
   currency: z.string().optional(),
   date: z.string().optional(),
   limit: z.number().optional(),
+  missing: z.string().optional(),
   portfolioId: z.string().optional(),
   field: z.string().optional(),
 })

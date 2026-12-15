@@ -6,7 +6,7 @@ import { loadConfig } from '../../config/env.ts'
 import { createDb, type DbHandle } from '../../db/client.ts'
 import { bearer, makeKeys, signTestToken, supabaseEnv, type TestKeys } from '../../../test/auth.ts'
 import { mainPortfolio, testDatabaseUrl } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 
 // TC-A-1600 and TC-A-1649: the transaction routes need a signed-in user; TC-A-1646: no value reaches a log line.
 let app: FastifyInstance
@@ -29,6 +29,7 @@ beforeAll(async () => {
 })
 afterAll(async () => {
   await handle.pool.query('delete from app.stocks where user_id = $1', [SUB])
+  await handle.pool.query('delete from app.cash_entries where user_id = $1', [SUB])
   await handle.pool.query('delete from app.portfolios where user_id = $1', [SUB])
   await app.close()
   await handle.close()
@@ -62,7 +63,9 @@ describe('transaction routes need an identity', () => {
     const headers = bearer(await signTestToken(keys, { sub: SUB }))
     const sentinels = ['777123.5', '888456.25', '999789.75', 'SENTINEL-NOTE-1649']
     logs.length = 0
-    const body = { ...entry, portfolioId: await mainPortfolio(handle.pool, SUB), shares: sentinels[0], price: sentinels[1], fee: sentinels[2], note: sentinels[3] }
+    const portfolioId = await mainPortfolio(handle.pool, SUB)
+    await fundFor(handle, SUB, portfolioId, 'USD', '1000000000000')
+    const body = { ...entry, portfolioId, shares: sentinels[0], price: sentinels[1], fee: sentinels[2], note: sentinels[3] }
     const created = await app.inject({ method: 'POST', url: `/stocks/${stockId}/transactions`, headers, payload: body })
     const bad = await app.inject({ method: 'POST', url: `/stocks/${stockId}/transactions`, headers, payload: { ...body, date: '2999-01-01' } })
     const refused = await app.inject({ method: 'POST', url: `/stocks/${stockId}/transactions`, headers, payload: { ...body, type: 'sell', shares: '999999' } })

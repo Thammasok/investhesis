@@ -39,6 +39,15 @@ export function listTrades(db: DbOrTx, userId: string, portfolioId: string): Pro
     .where(and(eq(shareTransactions.userId, userId), eq(shareTransactions.portfolioId, portfolioId)))
 }
 
+/** Every cash entry of the user for the backup: by portfolio, then in the log's order (date, time with none first, seq). */
+export function listEntriesForUser(db: DbOrTx, userId: string): Promise<CashRow[]> {
+  return db
+    .select()
+    .from(cashEntries)
+    .where(eq(cashEntries.userId, userId))
+    .orderBy(asc(cashEntries.portfolioId), asc(cashEntries.entryDate), sql`${cashEntries.entryTime} asc nulls first`, asc(cashEntries.seq))
+}
+
 export async function countEntries(db: DbOrTx, userId: string, portfolioId: string): Promise<number> {
   const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(cashEntries).where(mine(userId, portfolioId))
   return row?.n ?? 0
@@ -103,6 +112,7 @@ export async function stockTradedIn(db: DbOrTx, userId: string, portfolioId: str
 export const cashRepo = {
   listEntries,
   listTrades,
+  listEntriesForUser,
   countEntries,
   findEntry,
   insertEntry,

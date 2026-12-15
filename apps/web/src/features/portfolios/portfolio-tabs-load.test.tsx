@@ -12,7 +12,7 @@ vi.mock('./components/ring/load-ring', () => ({ loadRing: () => load.fn() }))
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }), Toaster: () => null }))
 
 const STAMP = '2026-01-01T00:00:00.000Z'
-const summary: PortfolioSummary = { id: 'd', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 1, transactions: 1, costBasis: { USD: null, THB: '10.00' } }
+const summary: PortfolioSummary = { id: 'd', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 1, transactions: 1, costBasis: { USD: null, THB: '10.00' }, cash: { THB: '0.0000', USD: '0.0000' } }
 const stock = makeStock({ id: 'n', ticker: 'NVDA', name: 'NVDA Corporation', market: 'TH', portfolios: [{ portfolioId: 'd', shares: '1.0000', averageCost: '10.0000', costCurrency: 'THB' }] })
 
 describe('ring chunk on the tabbed page (portfolios v1.3 R-7)', () => {

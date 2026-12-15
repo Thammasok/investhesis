@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { parseDecimal, positionsOf, holdingOfPosition, type Transaction } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 import { toTransaction } from './transactions.service.ts'
 import { listEntries } from './transactions.repository.ts'
 
@@ -17,8 +17,12 @@ afterAll(() => t.cleanup())
 const call = (app: FastifyInstance, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: unknown) =>
   app.inject({ method, url, ...(payload !== undefined && { payload: payload as object }) })
 const pool = () => t.handle.pool
-const portfolio = async (user: string, name: string): Promise<string> =>
-  (await pool().query("insert into app.portfolios (user_id, name, name_key, currency) values ($1,$2,$3,'USD') returning id", [user, name, name.toLowerCase()])).rows[0].id
+/** A USD portfolio holding plenty of USD, since trades through the API need cash. */
+const portfolio = async (user: string, name: string): Promise<string> => {
+  const id = (await pool().query("insert into app.portfolios (user_id, name, name_key, currency) values ($1,$2,$3,'USD') returning id", [user, name, name.toLowerCase()])).rows[0].id as string
+  await fundFor(t.handle, user, id, 'USD', '100000000')
+  return id
+}
 const buy = (extra: Record<string, unknown> = {}) => ({ type: 'buy', date: '2026-01-10', shares: '10', price: '100', ...extra })
 const sell = (extra: Record<string, unknown> = {}) => ({ type: 'sell', date: '2026-02-01', shares: '5', price: '1', ...extra })
 const post = (s: string, body: unknown, app = t.app) => call(app, 'POST', `/stocks/${s}/transactions`, body)
@@ -31,13 +35,14 @@ describe('transactions with portfolios', () => {
   it('TC-U-1930 first trade without portfolios creates Main', async () => {
     const a = newUserId()
     const app = await t.appFor(a)
-    const s = await seedStock(t.handle, a, 'PF1930')
-    const res = await post(s, buy(), app)
+    // Since Portfolio Cash the first trade can only create Main with a deposit in `firstBuy`.
+    const res = await call(app, 'POST', '/stocks', { ticker: 'PF1930', market: 'US', exchange: 'NASDAQ', name: 'PF1930', firstBuy: buy({ deposit: '1000' }) })
     expect(res.statusCode).toBe(201)
     const pf = (await pool().query('select id, name from app.portfolios where user_id=$1', [a])).rows
     expect(pf.map((r) => r.name)).toEqual(['Main'])
-    expect(res.json().transaction.portfolioId).toBe(pf[0].id)
-    expect(res.json().positions).toHaveLength(1)
+    const log = (await call(app, 'GET', `/stocks/${res.json().id}/transactions`)).json()
+    expect(log.transactions[0].portfolioId).toBe(pf[0].id)
+    expect(log.positions).toHaveLength(1)
   })
 
   it('TC-U-1931 portfolioId is required once portfolios exist', async () => {
@@ -140,6 +145,7 @@ describe('transactions with portfolios', () => {
     const second = (await post(s, buy({ portfolioId: sbito, date: '2026-01-11' }), app)).json().transaction
     const del = (await call(app, 'DELETE', `/stocks/${s}/transactions/${second.id}`)).json()
     expect(del.snapshot.portfolioId).toBe(sbito)
+    await pool().query('delete from app.cash_entries where portfolio_id=$1', [sbito]) // the test's own deposit
     await pool().query('delete from app.portfolios where id=$1', [sbito])
     const res = await call(app, 'POST', `/stocks/${s}/transactions/restore`, { entry: del.snapshot })
     expect([res.statusCode, res.json().code]).toEqual([409, 'portfolio_gone'])
@@ -148,7 +154,7 @@ describe('transactions with portfolios', () => {
   it('TC-U-1939 POST /stocks with firstBuy and no portfolio creates Main atomically', async () => {
     const a = newUserId()
     const app = await t.appFor(a)
-    const ok = await call(app, 'POST', '/stocks', { ticker: 'PF1939', market: 'US', exchange: 'NASDAQ', name: 'x', firstBuy: buy() })
+    const ok = await call(app, 'POST', '/stocks', { ticker: 'PF1939', market: 'US', exchange: 'NASDAQ', name: 'x', firstBuy: buy({ deposit: '1000' }) })
     expect(ok.statusCode).toBe(201)
     expect((await pool().query('select name from app.portfolios where user_id=$1', [a])).rows.map((r) => r.name)).toEqual(['Main'])
     expect(ok.json().portfolios).toHaveLength(1)
@@ -158,7 +164,7 @@ describe('transactions with portfolios', () => {
     await pool().query('alter table app.portfolio_holdings drop constraint if exists pf_probe')
     await pool().query('alter table app.portfolio_holdings add constraint pf_probe check (average_cost is distinct from 4242.4242) not valid')
     try {
-      const res = await call(appB, 'POST', '/stocks', { ticker: 'PF1939B', market: 'US', exchange: 'NASDAQ', name: 'x', firstBuy: buy({ price: '4242.4242' }) })
+      const res = await call(appB, 'POST', '/stocks', { ticker: 'PF1939B', market: 'US', exchange: 'NASDAQ', name: 'x', firstBuy: buy({ price: '4242.4242', deposit: '50000' }) })
       expect(res.statusCode).toBe(500)
     } finally {
       await pool().query('alter table app.portfolio_holdings drop constraint if exists pf_probe')

@@ -1,8 +1,9 @@
 import { parse } from 'csv-parse/sync'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV11, EXPORT_COLUMNS } from '@investhesis/domain'
-import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
+import { BackupV12, EXPORT_COLUMNS } from '@investhesis/domain'
+import { buildTestApp, newUserId, portfolioFor, type TestApp } from '../../../test/db.ts'
+import { fundFor } from '../../../test/seed.ts'
 
 const NOW = new Date('2026-11-24T09:30:00.000Z')
 let t: TestApp
@@ -24,6 +25,12 @@ const post = async (a: FastifyInstance, url: string, payload: unknown, method: '
   if (res.statusCode >= 300) throw new Error(`${url} answered ${res.statusCode}: ${res.payload}`)
   return res.json()
 }
+// A buy needs cash: a funded portfolio in the stock's currency, named by the first buy.
+const funded = async (userId: string, currency: 'USD' | 'THB', firstBuy: Json): Promise<Json> => {
+  const portfolioId = await portfolioFor(t.handle.pool, userId, currency)
+  await fundFor(t.handle, userId, portfolioId, currency, '100000000000')
+  return { ...firstBuy, portfolioId }
+}
 const stock = (ticker: string, extra: Json = {}) => ({ ticker, market: 'US', exchange: 'NASDAQ', name: `${ticker} Inc`, ...extra })
 const th = (ticker: string, extra: Json = {}) => ({ ticker, market: 'TH', exchange: 'SET', name: `${ticker} PCL`, ...extra })
 const json = async (a = app) => {
@@ -43,7 +50,7 @@ describe('backup export (account with data)', () => {
   let core: Json
   beforeAll(async () => {
     // Arrange: PTT (TH, held), AAPL (US, not held), a list with AAPL added first, settings
-    ptt = await post(app, '/stocks', th('PTT', { firstBuy: { type: 'buy', date: '2026-01-02', shares: '1000', price: '34.5' } }))
+    ptt = await post(app, '/stocks', th('PTT', { firstBuy: await funded(u, 'THB', { type: 'buy', date: '2026-01-02', shares: '1000', price: '34.5' }) }))
     aapl = await post(app, '/stocks', stock('AAPL'))
     core = await post(app, '/lists', { name: 'Core' })
     await post(app, `/lists/${core.id}/stocks`, { stockId: aapl.id })
@@ -57,9 +64,9 @@ describe('backup export (account with data)', () => {
     expect(res.statusCode).toBe(200)
     expect(res.headers['content-type']).toContain('application/json')
     expect(res.headers['content-disposition']).toBe('attachment; filename="investhesis-backup-2026-11-24.json"')
-    expect(BackupV11.safeParse(body).success).toBe(true)
+    expect(BackupV12.safeParse(body).success).toBe(true)
     expect(body['format']).toBe('investhesis-backup')
-    expect(body['formatVersion']).toBe(11)
+    expect(body['formatVersion']).toBe(12)
     expect(body['exportedAt']).toBe(NOW.toISOString())
     expect(body['stocks'].map((s: Json) => s['ticker'])).toEqual(['PTT', 'AAPL']) // TH before US
     expect(body['stocks'][0]['holding']).toEqual({ shares: '1000.0000', averageCost: '34.5000', costCurrency: 'THB' })
@@ -72,7 +79,7 @@ describe('backup export (account with data)', () => {
 
   it('TC-A-501 carries no user id, no list ids on stocks and no unexpected key', async () => {
     const { res, body } = await json()
-    expect(Object.keys(body).sort()).toEqual(['ceoYears', 'chains', 'exportedAt', 'financials', 'format', 'formatVersion', 'lists', 'notes', 'outsideCompanies', 'portfolios', 'relations', 'settings', 'stocks', 'theses', 'transactions', 'watchPoints'])
+    expect(Object.keys(body).sort()).toEqual(['cash', 'ceoYears', 'chains', 'exportedAt', 'financials', 'format', 'formatVersion', 'lists', 'notes', 'outsideCompanies', 'portfolios', 'relations', 'settings', 'stocks', 'theses', 'transactions', 'watchPoints'])
     for (const s of body['stocks']) expect(s).not.toHaveProperty('listIds')
     for (const word of [u, 'userId', 'user_id', 'listIds']) expect(res.payload).not.toContain(word)
   })
@@ -118,7 +125,7 @@ describe('backup export (other cases)', () => {
     const empty = newUserId()
     const a = await t.appFor(empty)
     const { body } = await json(a)
-    expect(BackupV11.safeParse(body).success).toBe(true)
+    expect(BackupV12.safeParse(body).success).toBe(true)
     expect(body['stocks']).toEqual([])
     expect(body['lists']).toEqual([])
     expect(body['settings']).toEqual({ concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null })
@@ -134,7 +141,7 @@ describe('backup export (other cases)', () => {
     const w = newUserId()
     const ax = await t.appFor(x)
     const aw = await t.appFor(w)
-    const sx = await post(ax, '/stocks', stock('XONLY', { firstBuy: { type: 'buy', date: '2026-01-02', shares: '11', price: '22' } }))
+    const sx = await post(ax, '/stocks', stock('XONLY', { firstBuy: await funded(x, 'USD', { type: 'buy', date: '2026-01-02', shares: '11', price: '22' }) }))
     const lx = await post(ax, '/lists', { name: 'X list' })
     await post(ax, `/lists/${lx['id']}/stocks`, { stockId: sx['id'] })
     await ax.inject({ method: 'PATCH', url: '/settings', payload: { concentrationThreshold: 35 } })
@@ -154,8 +161,9 @@ describe('backup export (other cases)', () => {
   })
 
   it('TC-A-503 keeps exact decimals and held-with-unknown-amounts in both formats', async () => {
-    const a = await t.appFor(newUserId())
-    await post(a, '/stocks', stock('DEC1', { firstBuy: { type: 'buy', date: '2026-01-02', shares: '0.0001', price: '99999999999999.9999' } }))
+    const au = newUserId()
+    const a = await t.appFor(au)
+    await post(a, '/stocks', stock('DEC1', { firstBuy: await funded(au, 'USD', { type: 'buy', date: '2026-01-02', shares: '0.0001', price: '99999999999999.9999' }) }))
     await post(a, '/stocks', stock('DEC2', { holding: {} }))
     await post(a, '/stocks', stock('DEC3'))
     const { body } = await json(a)
@@ -192,7 +200,7 @@ describe('backup export (other cases)', () => {
       expect(Object.keys(op['responses'])).toEqual(expect.arrayContaining(['200', '401', '503']))
     }
     const body = doc['paths']['/exports/backup.json']['get']['responses']['200']['content']['application/json']['schema']
-    expect(Object.keys(body['properties']).sort()).toEqual(['ceoYears', 'chains', 'exportedAt', 'financials', 'format', 'formatVersion', 'lists', 'notes', 'outsideCompanies', 'portfolios', 'relations', 'settings', 'stocks', 'theses', 'transactions', 'watchPoints'])
+    expect(Object.keys(body['properties']).sort()).toEqual(['cash', 'ceoYears', 'chains', 'exportedAt', 'financials', 'format', 'formatVersion', 'lists', 'notes', 'outsideCompanies', 'portfolios', 'relations', 'settings', 'stocks', 'theses', 'transactions', 'watchPoints'])
     expect(doc['paths']['/exports/backup.csv']['get']['produces'] ?? Object.keys(doc['paths']['/exports/backup.csv']['get']['responses']['200']['content'] ?? {})).toEqual(expect.arrayContaining(['text/csv']))
     const preview = doc['paths']['/imports/preview']['post']['responses']['200']['content']['application/json']['schema']
     expect(preview['properties']['ignoredColumns']).toMatchObject({ type: 'array', items: { type: 'string' } })

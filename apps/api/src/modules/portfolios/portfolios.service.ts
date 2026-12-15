@@ -11,6 +11,7 @@ import {
 } from '@investhesis/domain'
 import type { Db, DbOrTx } from '../../db/client.ts'
 import { AppError } from '../../lib/app-error.ts'
+import { assertCash } from '../cash/cash-check.ts'
 import { syncPositions } from '../transactions/holdings-writes.ts'
 import { listEntries } from '../transactions/transactions.repository.ts'
 import { toTransaction } from '../transactions/transactions.service.ts'
@@ -31,6 +32,7 @@ export const toSummary = (r: PortfolioSummaryRow): PortfolioSummary => ({
   heldStocks: r.heldStocks,
   transactions: r.transactions,
   costBasis: { USD: r.costUsd, THB: r.costThb },
+  cash: { THB: r.cashThb, USD: r.cashUsd },
 })
 
 const toPortfolio = (r: PortfolioRow): Portfolio => ({
@@ -107,8 +109,8 @@ export async function patchPortfolio(db: Db, userId: string, id: string, patch: 
   })
 }
 
-const notEmpty = (transactions: number) =>
-  new AppError({ status: 409, code: 'portfolio_not_empty', detail: 'This portfolio still has transactions.', extensions: { transactions } })
+const notEmpty = (transactions: number, cashEntries = 0) =>
+  new AppError({ status: 409, code: 'portfolio_not_empty', detail: 'This portfolio still has transactions or cash entries.', extensions: { transactions, cashEntries } })
 
 export async function deletePortfolio(db: Db, userId: string, id: string, r: PortfoliosRepo = portfoliosRepo): Promise<{ snapshot: Portfolio }> {
   try {
@@ -117,7 +119,8 @@ export async function deletePortfolio(db: Db, userId: string, id: string, r: Por
       const current = await r.findOwnedPortfolio(tx, userId, id)
       if (!current) throw notFound()
       const used = await r.countTransactionsIn(tx, userId, id)
-      if (used > 0) throw notEmpty(used)
+      const cash = await r.countCashEntriesIn(tx, userId, id)
+      if (used > 0 || cash > 0) throw notEmpty(used, cash)
       if ((await r.countPortfolios(tx, userId)) <= 1) {
         throw new AppError({ status: 409, code: 'last_portfolio', detail: 'The last portfolio cannot be deleted.' })
       }
@@ -127,7 +130,7 @@ export async function deletePortfolio(db: Db, userId: string, id: string, r: Por
   } catch (error) {
     // The FK is the backstop: a trade that slipped in leaves the delete refused, not half done.
     if ((error as { code?: string; cause?: { code?: string } }).code === '23503' || (error as { cause?: { code?: string } }).cause?.code === '23503') {
-      throw notEmpty(0)
+      throw notEmpty(0, 0)
     }
     throw error
   }
@@ -190,6 +193,8 @@ export async function movePortfolio(
       const log = (await listEntries(tx, userId, stockId)).map(toTransaction)
       await syncPositions(tx, userId, stockId, log)
     }
+    // Portfolio Cash FR-013: the trades leave one balance and land on another, so both are checked.
+    await assertCash(tx, userId, [id, body.to])
     return { moved, stocks: stockIds.length }
   })
 }

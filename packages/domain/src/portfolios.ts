@@ -93,6 +93,8 @@ export interface PortfolioSummary extends Portfolio {
   transactions: number
   /** Sums of held positions' shares x average cost, 2 places, per currency. */
   costBasis: { USD: string | null; THB: string | null }
+  /** Portfolio Cash: the balance in each currency, 4 places (cash entries plus the cash effect of the trades). */
+  cash: { THB: string; USD: string }
 }
 
 /** One held row of a stock in a portfolio (the shape `GET /stocks` carries). */

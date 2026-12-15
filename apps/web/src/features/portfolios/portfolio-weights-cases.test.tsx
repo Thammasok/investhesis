@@ -18,7 +18,7 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 // Component cases of the weights ring and trade list (portfolios v1.2 test-cases.md: TC-C-2200..2204, 2207, 2208).
 const STAMP = '2026-01-01T00:00:00.000Z'
 const dime = (extra: Partial<PortfolioSummary> = {}): PortfolioSummary => ({
-  id: 'd', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 3, transactions: 60, costBasis: { USD: null, THB: '1000.00' }, ...extra,
+  id: 'd', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 3, transactions: 60, costBasis: { USD: null, THB: '1000.00' }, cash: { THB: '0.0000', USD: '0.0000' }, ...extra,
 })
 const held = (ticker: string, cost: string, currency: 'USD' | 'THB' = 'THB', shares = '1.0000') =>
   makeStock({ id: `id-${ticker}`, ticker, name: `${ticker} Corporation`, market: currency === 'USD' ? 'US' : 'TH', portfolios: [{ portfolioId: 'd', shares, averageCost: cost, costCurrency: currency }] })

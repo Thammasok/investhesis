@@ -1,8 +1,8 @@
-import { BackupV6, BackupV11, applyStockFilters, positionOf } from '@investhesis/domain'
+import { BackupV6, BackupV12, applyStockFilters, positionOf } from '@investhesis/domain'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import { fundFor, seedStock } from '../../../test/seed.ts'
 
 // Portfolios v1.0 T-010: TC-A-1900..1945 (docs/features/portfolios/v1.0/test-cases.md). DB-backed.
 let t: TestApp
@@ -21,6 +21,8 @@ const fresh = async () => {
 }
 const make = async (app: FastifyInstance, name: string, currency: 'USD' | 'THB' = 'USD') =>
   (await call(app, 'POST', '/portfolios', { currency, name })).json() as { id: string; name: string }
+// Since Portfolio Cash a buy needs cash: a deposit straight into the table, far before any test trade.
+const fund = (userId: string, portfolio: { id: string }, currency: 'USD' | 'THB' = 'USD') => fundFor(t.handle, userId, portfolio.id, currency, '1000000')
 const tx = (app: FastifyInstance, stock: string, body: Record<string, unknown>) =>
   call(app, 'POST', `/stocks/${stock}/transactions`, { type: 'buy', date: '2026-01-10', shares: '10', price: '100', ...body })
 const log = async (app: FastifyInstance, stock: string) => (await call(app, 'GET', `/stocks/${stock}/transactions`)).json()
@@ -66,6 +68,7 @@ describe('portfolio lifecycle', () => {
     const { app, id } = await fresh()
     const [dime, empty] = [await make(app, 'Dime'), await make(app, 'Empty')]
     const s = await seedStock(t.handle, id, 'D1912')
+    await fund(id, dime)
     await tx(app, s, { portfolioId: dime.id })
     const busy = await call(app, 'DELETE', `/portfolios/${dime.id}`)
     expect([busy.statusCode, busy.json().code, busy.json().transactions]).toEqual([409, 'portfolio_not_empty', 1])
@@ -110,6 +113,8 @@ describe('positions per portfolio', () => {
     const { app, id } = await fresh()
     const dime = await make(app, 'Dime')
     const sbito = await make(app, 'SBITO')
+    await fund(id, dime)
+    await fund(id, sbito)
     const s = await seedStock(t.handle, id, `P${Math.random().toString(36).slice(2, 8).toUpperCase()}`)
     for (const [who, body] of rows) {
       const res = await tx(app, s, { portfolioId: who === 'D' ? dime.id : sbito.id, ...body })
@@ -157,6 +162,7 @@ describe('positions per portfolio', () => {
   it('TC-A-1903 a one-portfolio log equals positionOf and GET /stocks holding is the total', async () => {
     const { app, id } = await fresh()
     const main = await make(app, 'Main')
+    await fund(id, main)
     const s = await seedStock(t.handle, id, 'ONE1903')
     let seed = 1903
     const rnd = (k: number) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), seed % k)
@@ -181,6 +187,8 @@ describe('per portfolio negative rule', () => {
     const { app, id } = await fresh()
     const dime = await make(app, 'Dime')
     const sbito = await make(app, 'SBITO')
+    await fund(id, dime)
+    await fund(id, sbito)
     const s = await seedStock(t.handle, id, `N${Math.random().toString(36).slice(2, 8).toUpperCase()}`)
     return { app, id, dime, sbito, s }
   }
@@ -224,6 +232,8 @@ describe('per portfolio negative rule', () => {
     const del = await call(r.app, 'DELETE', `/stocks/${r.s}/transactions/${other.id}`)
     expect(del.statusCode).toBe(200)
     await call(r.app, 'POST', `/portfolios/${r.sbito.id}/move`, { to: r.dime.id })
+    // SBITO's own deposit stays behind (a move carries trades only) and would keep it from being deleted
+    await pool().query('delete from app.cash_entries where portfolio_id=$1', [r.sbito.id])
     expect((await call(r.app, 'DELETE', `/portfolios/${r.sbito.id}`)).statusCode).toBe(200)
     const gone = await call(r.app, 'POST', `/stocks/${r.s}/transactions/restore`, { entry: del.json().snapshot })
     expect([gone.statusCode, gone.json().code]).toEqual([409, 'portfolio_gone'])
@@ -245,10 +255,11 @@ describe('per portfolio negative rule', () => {
 
 describe('implicit Main and first buys', () => {
   it('TC-A-1908 the first trade creates Main; once portfolios exist the id is required', async () => {
-    const { app, id } = await fresh()
-    const s = await seedStock(t.handle, id, 'MAIN1908')
-    const first = await tx(app, s, {})
+    // Since Portfolio Cash a trade alone cannot create Main (no cash to start from); `firstBuy.deposit` can.
+    const { app } = await fresh()
+    const first = await call(app, 'POST', '/stocks', { ticker: 'MAIN1908', market: 'US', exchange: 'NASDAQ', name: 'MAIN1908', firstBuy: { type: 'buy', date: '2026-01-10', shares: '10', price: '100', deposit: '1000' } })
     expect(first.statusCode).toBe(201)
+    const s = first.json().id as string
     const items = (await call(app, 'GET', '/portfolios')).json().items
     expect(items.map((p: { name: string; transactions: number }) => [p.name, p.transactions])).toEqual([['Main', 1]])
     const missing = await tx(app, s, { date: '2026-01-11' })
@@ -257,7 +268,7 @@ describe('implicit Main and first buys', () => {
 
   it('TC-A-1910 POST /stocks firstBuy: Main when none, id required after, a foreign id leaves no stock', async () => {
     const { app } = await fresh()
-    const buy = { type: 'buy', date: '2026-01-10', shares: '3', price: '10' }
+    const buy = { type: 'buy', date: '2026-01-10', shares: '3', price: '10', deposit: '1000' }
     const body = (ticker: string, extra: object = {}) => ({ ticker, market: 'US', exchange: 'NASDAQ', name: ticker, firstBuy: { ...buy, ...extra } })
     expect((await call(app, 'POST', '/stocks', body('FB1'))).statusCode).toBe(201)
     expect((await call(app, 'GET', '/portfolios')).json().items.map((p: { name: string }) => p.name)).toEqual(['Main'])
@@ -273,6 +284,7 @@ describe('implicit Main and first buys', () => {
     const { app, id } = await fresh()
     const dime = await make(app, 'Dime')
     const s = await seedStock(t.handle, id, 'DEL1944')
+    await fund(id, dime)
     await tx(app, s, { portfolioId: dime.id })
     expect((await call(app, 'DELETE', `/stocks/${s}`)).statusCode).toBe(204)
     const n = async (table: string) => Number((await pool().query(`select count(*)::int c from app.${table} where user_id=$1`, [id])).rows[0].c)
@@ -285,6 +297,8 @@ describe('moves', () => {
     const { app, id } = await fresh()
     const [dime, sbito] = [await make(app, 'Dime'), await make(app, 'SBITO')]
     const [a, b] = [await seedStock(t.handle, id, 'MA1914'), await seedStock(t.handle, id, 'MB1914')]
+    await fund(id, dime)
+    await fund(id, sbito)
     for (const [s, p, d] of [[a, dime, '2026-01-10'], [a, dime, '2026-01-12'], [b, dime, '2026-01-11'], [b, dime, '2026-01-13'], [a, sbito, '2026-01-11'], [b, sbito, '2026-01-12']] as const) await tx(app, s, { portfolioId: p.id, date: d })
     const res = await call(app, 'POST', `/portfolios/${dime.id}/move`, { to: sbito.id })
     expect([res.statusCode, res.json()]).toEqual([200, { moved: 4, stocks: 2 }])
@@ -309,6 +323,8 @@ describe('moves', () => {
       const { app, id } = await fresh()
       const [a, b] = [await make(app, 'A'), await make(app, 'B')]
       const s = await seedStock(t.handle, id, `RC${run}`)
+      await fund(id, a)
+      await fund(id, b)
       await tx(app, s, { portfolioId: a.id })
       const [moved, added] = await Promise.all([call(app, 'POST', `/portfolios/${a.id}/move`, { to: b.id }), tx(app, s, { portfolioId: a.id, date: '2026-01-11' })])
       expect(moved.statusCode).toBe(200)
@@ -337,10 +353,12 @@ describe('summaries and compatibility', () => {
     const dime = await make(app, 'Dime')
     const [usd, sold] = [await seedStock(t.handle, id, 'U1917'), await seedStock(t.handle, id, 'S1917')]
     const thb = (await call(app, 'POST', '/stocks', { ticker: 'T1917', market: 'TH', exchange: 'SET', name: 'T' })).json().id
+    const baht = await make(app, 'Baht', 'THB')
+    await fund(id, dime)
+    await fund(id, baht, 'THB')
     await tx(app, usd, { portfolioId: dime.id, shares: '3', price: '10.005' })
     await tx(app, sold, { portfolioId: dime.id })
     await tx(app, sold, { portfolioId: dime.id, type: 'sell', date: '2026-02-01' })
-    const baht = await make(app, 'Baht', 'THB')
     await tx(app, thb, { portfolioId: baht.id, shares: '100', price: '35.5' })
     const items = (await call(app, 'GET', '/portfolios')).json().items as { name: string }[]
     expect(items.find((p) => p.name === 'Dime')).toMatchObject({ heldStocks: 1, transactions: 3, costBasis: { USD: '30.02', THB: null } })
@@ -351,10 +369,11 @@ describe('summaries and compatibility', () => {
     const { app, id } = await fresh()
     const dime = await make(app, 'Dime')
     const s = await seedStock(t.handle, id, 'BK1927')
+    await fund(id, dime)
     await tx(app, s, { portfolioId: dime.id })
-    const body = BackupV11.parse((await call(app, 'GET', '/exports/backup.json')).json())
-    expect([body.formatVersion, body.portfolios.map((x) => x.name), body.transactions[0]?.portfolioId]).toEqual([11, ['Dime'], dime.id])
-    const v6 = { ...body, formatVersion: 6, portfolios: undefined, ceoYears: undefined, financials: undefined, notes: undefined, transactions: body.transactions.map(({ portfolioId: _p, ...rest }) => rest) }
+    const body = BackupV12.parse((await call(app, 'GET', '/exports/backup.json')).json())
+    expect([body.formatVersion, body.portfolios.map((x) => x.name), body.transactions[0]?.portfolioId]).toEqual([12, ['Dime'], dime.id])
+    const v6 = { ...body, formatVersion: 6, portfolios: undefined, cash: undefined, ceoYears: undefined, financials: undefined, notes: undefined, transactions: body.transactions.map(({ portfolioId: _p, ...rest }) => rest) }
     expect(BackupV6.safeParse(JSON.parse(JSON.stringify(v6))).success).toBe(true)
   })
 
@@ -381,6 +400,7 @@ describe('summaries and compatibility', () => {
     const { app, id } = await fresh()
     const dime = await make(app, 'Dime')
     const s = await seedStock(t.handle, id, 'OLD1941')
+    await fund(id, dime)
     await tx(app, s, { portfolioId: dime.id })
     const stock = (await call(app, 'GET', `/stocks/${s}`)).json()
     expect(Object.keys(stock.holding).sort()).toEqual(['averageCost', 'costCurrency', 'shares'])
@@ -422,6 +442,8 @@ describe('filter over API data', () => {
   it('TC-A-1943 the portfolio filter matches held stocks by id, empty means held nowhere, OR within and AND across', async () => {
     const { app, id } = await fresh()
     const [dime, sbito] = [await make(app, 'Dime'), await make(app, 'SBITO')]
+    await fund(id, dime)
+    await fund(id, sbito)
     const [a, b, c] = [await seedStock(t.handle, id, 'FA1943'), await seedStock(t.handle, id, 'FB1943'), await seedStock(t.handle, id, 'FC1943')]
     await tx(app, a, { portfolioId: dime.id })
     await tx(app, b, { portfolioId: sbito.id })

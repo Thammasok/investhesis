@@ -10,7 +10,7 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 
 const STAMP = '2026-01-01T00:00:00.000Z'
 const dime = (extra: Partial<PortfolioSummary> = {}): PortfolioSummary => ({
-  id: 'd', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 5, transactions: 3, costBasis: { USD: null, THB: '1000.00' }, ...extra,
+  id: 'd', name: 'Dime', description: null, currency: 'THB', createdAt: STAMP, updatedAt: STAMP, heldStocks: 5, transactions: 3, costBasis: { USD: null, THB: '1000.00' }, cash: { THB: '0.0000', USD: '0.0000' }, ...extra,
 })
 const held = (ticker: string, cost: string) =>
   makeStock({ id: ticker.toLowerCase(), ticker, name: `${ticker} Corporation`, market: 'TH', portfolios: [{ portfolioId: 'd', shares: '1.0000', averageCost: cost, costCurrency: 'THB' }] })

@@ -52,13 +52,13 @@ export const balancesOf = (ledger: Ledger): { THB: string; USD: string } => {
  * merged log, else 409 `insufficient_cash` with the first negative date and the deepest shortfall. Call inside the
  * write's transaction, after the write: the throw rolls it back. Returns each portfolio's ledger.
  */
-export async function assertCash(tx: DbOrTx, userId: string, portfolioIds: string[]): Promise<Map<string, Ledger>> {
+export async function assertCash(tx: DbOrTx, userId: string, portfolioIds: string[], extra: Record<string, unknown> = {}): Promise<Map<string, Ledger>> {
   const out = new Map<string, Ledger>()
   for (const portfolioId of new Set(portfolioIds)) {
     const ledger = await ledgerOf(tx, userId, portfolioId)
     const negative = firstNegativeCash(ledger)
     if (negative !== null) {
-      throw new AppError({ status: 409, code: 'insufficient_cash', extensions: { portfolioId, currency: negative.currency, date: negative.date, missing: negative.missing } })
+      throw new AppError({ status: 409, code: 'insufficient_cash', extensions: { portfolioId, currency: negative.currency, date: negative.date, missing: negative.missing, ...extra } })
     }
     out.set(portfolioId, ledger)
   }

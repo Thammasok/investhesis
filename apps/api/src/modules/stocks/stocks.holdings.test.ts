@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, withPortfolio, type TestApp } from '../../../test/db.ts'
 import { csv } from '../../../test/fixtures/imports/build.ts'
 import { filePart, multipart } from '../../../test/multipart.ts'
-import { seedList, seedMembership, seedStock } from '../../../test/seed.ts'
+import { fundFor, seedList, seedMembership, seedStock } from '../../../test/seed.ts'
 import { REDACT_PATHS } from '../../lib/logger.ts'
 
 const logs: string[] = []
@@ -31,12 +31,20 @@ type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 async function withPf(a: FastifyInstance, method: Method, url: string, payload: unknown): Promise<unknown> {
   if (method !== 'POST' || typeof payload !== 'object' || payload === null) return payload
   const user = a === app ? t.userId : V
-  if (url.endsWith('/transactions')) return withPortfolio(t.handle.pool, user, payload, url.split('/')[2])
+  if (url.endsWith('/transactions')) return funded(user, await withPortfolio(t.handle.pool, user, payload, url.split('/')[2]))
   const firstBuy = (payload as { firstBuy?: unknown }).firstBuy
   if (url === '/stocks' && typeof firstBuy === 'object' && firstBuy !== null) {
-    return { ...payload, firstBuy: await withPortfolio(t.handle.pool, user, firstBuy, { currency: (payload as { market?: string }).market === 'TH' ? 'THB' : 'USD' }) }
+    return { ...payload, firstBuy: await funded(user, await withPortfolio(t.handle.pool, user, firstBuy, { currency: (payload as { market?: string }).market === 'TH' ? 'THB' : 'USD' })) }
   }
   return payload
+}
+/** Since Portfolio Cash a buy needs cash: every buy these tests send is covered by a deposit (straight SQL) into its portfolio first. */
+async function funded<T>(user: string, body: T): Promise<T> {
+  const { portfolioId, type } = body as { portfolioId?: string; type?: string }
+  if (portfolioId === undefined || type !== 'buy') return body
+  const { rows } = await t.handle.pool.query('select currency from app.portfolios where id = $1 and user_id = $2', [portfolioId, user])
+  if (rows[0]?.currency) await fundFor(t.handle, user, portfolioId, rows[0].currency, '1000000000')
+  return body
 }
 const call = async (a: FastifyInstance, method: Method, url: string, payload?: unknown) => {
   const body = await withPf(a, method, url, payload)

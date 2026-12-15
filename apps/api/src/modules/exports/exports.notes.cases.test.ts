@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { BackupV11, EXPORT_COLUMNS, noteText } from '@investhesis/domain'
+import { BackupV12, EXPORT_COLUMNS, noteText } from '@investhesis/domain'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
 import { filePart, multipart } from '../../../test/multipart.ts'
 import { seedNote, sizedDoc } from '../../../test/notes.ts'
@@ -27,7 +27,7 @@ afterAll(() => t.cleanup())
 const backup = async (app: TestApp['app']) => {
   const res = await app.inject({ method: 'GET', url: '/exports/backup.json' })
   expect(res.statusCode).toBe(200)
-  return { raw: res.payload, body: BackupV11.parse(res.json()) }
+  return { raw: res.payload, body: BackupV12.parse(res.json()) }
 }
 
 describe('backup version 11, notes (cases)', () => {
@@ -48,7 +48,7 @@ describe('backup version 11, notes (cases)', () => {
     }
     const { body, raw } = await backup(app)
     expect(late).not.toBe('')
-    expect(body.formatVersion).toBe(11)
+    expect(body.formatVersion).toBe(12)
     expect(body.notes.map((n) => n.title)).not.toContain('late')
     const order = body.notes.map((n) => `${n.stockId}|${n.updatedAt}|${n.id}`)
     const sorted = [...body.notes].sort((a, b) => (a.stockId < b.stockId ? -1 : a.stockId > b.stockId ? 1 : a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : a.id < b.id ? 1 : -1))

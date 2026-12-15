@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackupV11 } from '@investhesis/domain'
+import { BackupV12 } from '@investhesis/domain'
 import { buildApp } from '../../app.ts'
 import { AppError } from '../../lib/app-error.ts'
 import { loadConfig } from '../../config/env.ts'
@@ -156,8 +156,8 @@ describe('language setting', () => {
     const csvNull = (await b.inject({ method: 'GET', url: '/exports/backup.csv' })).payload
     const parsed = JSON.parse(jsonTh)
 
-    expect(BackupV11.safeParse(parsed).success).toBe(true)
-    expect(parsed.formatVersion).toBe(11)
+    expect(BackupV12.safeParse(parsed).success).toBe(true)
+    expect(parsed.formatVersion).toBe(12)
     expect(Object.keys(parsed.settings).sort()).toEqual(['concentrationThreshold', 'usdThbRate', 'usdThbRateUpdatedAt'])
     expect(jsonTh).not.toMatch(/"language"/)
     expect(jsonTh).toBe(jsonEn)
