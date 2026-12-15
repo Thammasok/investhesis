@@ -17,6 +17,7 @@ export async function deleteUserRows(handle: DbHandle, ...userIds: string[]): Pr
   await handle.pool.query('delete from app.chains where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.lists where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.outside_companies where user_id = any($1)', [userIds])
+  await handle.pool.query('delete from app.cash_entries where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.stocks where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.portfolios where user_id = any($1)', [userIds])
   await handle.pool.query('delete from app.ai_connections where user_id = any($1)', [userIds])
