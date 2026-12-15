@@ -567,11 +567,6 @@
       "`software-engineer-backend`, `react-vite-developer`",
       "Each now has a table of this repo's stack, but the general examples below it (Express, Prisma, TanStack) remain.",
       "An agent has to read the table before the examples."
-    ],
-    [
-      "`references/e2e-playwright.md` (2 files)",
-      "A note now points to `CLAUDE.md`, but the content is still the Pacta example.",
-      "Useful for general Playwright practice only."
     ]
   ],
   "H": {

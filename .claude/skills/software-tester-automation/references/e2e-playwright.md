@@ -1,302 +1,161 @@
-# E2E Automation Reference (Playwright)
+# E2E tests with Playwright (Investhesis)
 
-> **Investhesis:** this file was written for another project (Pacta). In this repo the E2E suite is
-> the root `e2e/` folder (`pnpm test:e2e`, Chromium, the real API on local Supabase, a fresh
-> admin-created user per test, `e2e/lib/` helpers, the `parallel` / `serial` / `final` projects).
-> The source of truth is `CLAUDE.md`, "Tests and the Investhesis gate"; where this file differs
-> (`apps/web/e2e/`, `vite preview`, a mocked `/api`, `@pacta/web`, tenants), follow `CLAUDE.md`.
-> Read the rest for general Playwright practice only. (PROC-R7)
-> The checkout examples below show the TC → spec structure only.
+How the E2E suite of this repo is built and how to add to it. Written from `e2e/` on 2026-12-15. The
+commands, ports and gate rules are in `CLAUDE.md` ("Tests and the Investhesis gate") and
+`.claude/rules/test-gate.md`; a feature's test ids, helpers and pinned findings are in
+`docs/overview/code-map/tests.md`. If this file disagrees with them or with the code in `e2e/`, they
+are right: fix this file in the same commit.
 
-## Configuration
+## When a case is an E2E case
 
-```ts
-// playwright.config.ts
-import { defineConfig, devices } from '@playwright/test';
+The suite is slow (about 11 minutes, 2,000 tests), so most cases stay in Vitest. Put a case here only
+when it needs a real browser or the real stack:
 
-export default defineConfig({
-  testDir:        './e2e',
-  fullyParallel:  true,
-  retries:        process.env.CI ? 2 : 0,
-  workers:        process.env.CI ? 2 : undefined,
-  reporter:       [['html', { open: 'never' }], ['github']],
+- a journey through real sign-in, the real API and the real database;
+- real layout: scrolling, pinned columns, 360 px overflow, focus order, measured contrast, axe;
+- what leaves the browser: requests, storage, downloads, the clipboard;
+- wall-clock timing in a real browser.
 
-  use: {
-    baseURL:    process.env.BASE_URL ?? 'http://localhost:4173',
-    trace:      'on-first-retry',
-    screenshot: 'only-on-failure',
-    video:      'retain-on-failure',
-  },
+Logic, validation, a component's states and an API's status codes belong in the domain, API and web
+Vitest suites.
 
-  projects: [
-    // Setup project — login and store auth state
-    { name: 'setup', testMatch: '**/auth.setup.ts' },
+## Layout
 
-    {
-      name:         'chromium',
-      use:          { ...devices['Desktop Chrome'] },
-      dependencies: ['setup'],
-    },
-    {
-      name: 'mobile-chrome',
-      use:  { ...devices['Pixel 7'] },
-      dependencies: ['setup'],
-    },
-  ],
-
-  webServer: {
-    command:             'pnpm build && pnpm preview --port 4173 --strictPort',
-    url:                 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-  },
-});
+```
+e2e/
+  playwright.config.ts   three projects, workers, the two server pairs
+  global-setup.ts        run lock, power guard, waits for the servers, warms up Vite
+  <prefix>-<area>.spec.ts
+  lib/
+    kit.ts               users, sessions, sign-in helpers (re-exports scripts/lib/stack.ts)
+    sl.ts                apiAs, newUser, us/th stock builders, toast, h1, settled (re-exports kit.ts)
+    <prefix>.ts          one feature's seeds and locators (fs.ts, sr.ts, vcm.ts, ...)
+    states.ts            the screen states the a11y and responsive walkers visit
+    state-tests.ts       stateTests(): one test per state and variant
+    projects.ts          FINAL_SPECS, the @serial tag, E2E_WORKERS
+    quiet.ts             waitForQuietMachine, bestOf for timing specs
+    axe.ts, contrast.ts  accessibility helpers
+    *.test.ts            pure tests of these helpers (Vitest, `pnpm test:e2e-lib`)
+  quick-map.json         app path prefix -> spec globs, read by `pnpm test:quick`
+  .output/               reports, traces, server logs (git-ignored)
 ```
 
----
+A spec file is named `<feature prefix>-<area>.spec.ts` (`sl-` stock lists, `hc-` holdings, `sr-` stock
+relations, and so on) and is flat in `e2e/`. Common areas: the flows, `-keyboard`, `-a11y`,
+`-responsive`, `-privacy`, `-thai`, `-perf`. There are no page objects: a feature's helper file exports
+seed functions and locator functions.
 
-## Auth setup — login once, reuse state
-
-```ts
-// e2e/auth.setup.ts
-import { test as setup, expect } from '@playwright/test';
-import path from 'path';
-
-const customerFile = path.join(import.meta.dirname, '.auth/customer.json');
-const adminFile    = path.join(import.meta.dirname, '.auth/admin.json');
-
-setup('authenticate as customer', async ({ page }) => {
-  await page.goto('/auth/sign-in');
-  await page.getByLabel('Email').fill('test.customer@example.com');
-  await page.getByLabel('Password').fill('Password1!');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL('/dashboard');
-  await page.context().storageState({ path: customerFile });
-});
-
-setup('authenticate as admin', async ({ page }) => {
-  await page.goto('/auth/sign-in');
-  await page.getByLabel('Email').fill('test.admin@example.com');
-  await page.getByLabel('Password').fill('AdminPass1!');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL('/admin');
-  await page.context().storageState({ path: adminFile });
-});
-```
-
-```ts
-// e2e/fixtures.ts — extend base test with pre-authenticated contexts
-import { test as base } from '@playwright/test';
-import path from 'path';
-
-type Fixtures = { customerPage: Page; adminPage: Page };
-
-export const test = base.extend<Fixtures>({
-  customerPage: async ({ browser }, use) => {
-    const ctx  = await browser.newContext({
-      storageState: path.join(import.meta.dirname, '.auth/customer.json'),
-    });
-    const page = await ctx.newPage();
-    await use(page);
-    await ctx.close();
-  },
-
-  adminPage: async ({ browser }, use) => {
-    const ctx  = await browser.newContext({
-      storageState: path.join(import.meta.dirname, '.auth/admin.json'),
-    });
-    const page = await ctx.newPage();
-    await use(page);
-    await ctx.close();
-  },
-});
-
-export { expect } from '@playwright/test';
-```
-
----
-
-## Page Object Model
-
-```ts
-// e2e/pages/checkout-page.ts
-import { type Page, type Locator, expect } from '@playwright/test';
-
-export class CheckoutPage {
-  readonly emailInput:   Locator;
-  readonly addressInput: Locator;
-  readonly placeOrderBtn:Locator;
-  readonly errorAlert:   Locator;
-  readonly confirmation: Locator;
-
-  constructor(private page: Page) {
-    this.emailInput    = page.getByLabel('Email');
-    this.addressInput  = page.getByLabel('Delivery address');
-    this.placeOrderBtn = page.getByRole('button', { name: 'Place order' });
-    this.errorAlert    = page.getByRole('alert');
-    this.confirmation  = page.getByRole('heading', { name: /order confirmed/i });
-  }
-
-  async goto()                          { await this.page.goto('/checkout'); }
-  async fillEmail(email: string)        { await this.emailInput.fill(email); }
-  async fillAddress(address: string)    { await this.addressInput.fill(address); }
-  async submit()                        { await this.placeOrderBtn.click(); }
-
-  async waitForConfirmation()           { await expect(this.confirmation).toBeVisible(); }
-  async getOrderId() {
-    const text = await this.page.getByTestId('order-id').textContent();
-    return text?.trim();
-  }
-}
-```
-
----
-
-## Full E2E test file
-
-```ts
-// e2e/checkout.spec.ts
-import { test, expect } from './fixtures';
-import { CheckoutPage } from './pages/checkout-page';
-
-test.describe('Checkout flow', () => {
-
-  // TC-E2E-01: authenticated customer completes purchase
-  test('TC-E2E-01: customer can complete purchase and sees confirmation', async ({ customerPage }) => {
-    // Arrange — seed product via API shortcut (faster than UI navigation)
-    await customerPage.request.post('/api/test/seed/cart', {
-      data: { items: [{ productId: 'SKU-001', qty: 2 }] },
-    });
-
-    const checkout = new CheckoutPage(customerPage);
-
-    // Act
-    await checkout.goto();
-    await checkout.fillAddress('123 Main St, London, SW1A 1AA');
-    await checkout.submit();
-
-    // Assert
-    await checkout.waitForConfirmation();
-    const orderId = await checkout.getOrderId();
-    expect(orderId).toMatch(/^[0-9a-f-]{36}$/i);
-
-    // Assert URL changed to confirmation page
-    await expect(customerPage).toHaveURL(/\/orders\/.+\/confirmation/);
-  });
-
-  // TC-E2E-02: unauthenticated user redirected to sign-in
-  test('TC-E2E-02: guest is redirected to sign-in with cart preserved', async ({ page }) => {
-    // Arrange — no auth (plain page, no fixture)
-    await page.goto('/checkout');
-
-    // Assert
-    await expect(page).toHaveURL('/auth/sign-in?redirect=%2Fcheckout');
-  });
-
-  // TC-E2E-03: out-of-stock item blocked at checkout
-  test('TC-E2E-03: shows out-of-stock error when item depleted between cart and checkout', async ({ customerPage }) => {
-    // Arrange — seed cart with out-of-stock item
-    await customerPage.request.post('/api/test/seed/cart', {
-      data: { items: [{ productId: 'SKU-OUT-OF-STOCK', qty: 1 }] },
-    });
-
-    const checkout = new CheckoutPage(customerPage);
-    await checkout.goto();
-    await checkout.submit();
-
-    // Assert — error displayed, no confirmation
-    await expect(checkout.errorAlert).toContainText(/out of stock/i);
-    await expect(checkout.confirmation).not.toBeVisible();
-  });
-
-  // TC-E2E-04: admin can view any order
-  test('TC-E2E-04: admin can view order details of any customer', async ({ adminPage, customerPage }) => {
-    // Arrange — customer places an order
-    const res     = await customerPage.request.post('/api/orders', {
-      data: { items: [{ productId: 'SKU-001', qty: 1 }] },
-    });
-    const orderId = (await res.json()).orderId;
-
-    // Act — admin views the same order
-    await adminPage.goto(`/admin/orders/${orderId}`);
-
-    // Assert
-    await expect(adminPage.getByTestId('order-id')).toHaveText(orderId);
-    await expect(adminPage.getByTestId('customer-email')).toBeVisible();
-  });
-});
-```
-
----
-
-## API shortcuts inside E2E tests
-
-Use `page.request` to call your API directly for Arrange/Cleanup steps —
-never drive setup through the UI.
-
-```ts
-// ✅ Fast, stable setup via API
-await page.request.post('/api/test/seed/product', {
-  data: { id: 'SKU-001', name: 'Widget', stock: 10, priceCents: 2490 },
-});
-
-// ✅ Cleanup via API  
-await page.request.delete(`/api/test/orders/${orderId}`);
-
-// ❌ Slow, brittle setup via UI
-await page.goto('/admin/products/new');
-await page.getByLabel('Product name').fill('Widget');
-// ... 10 more lines just for test data setup
-```
-
----
-
-## Waiting strategies — avoid flakiness
-
-```ts
-// ❌ Avoid 'networkidle' — discouraged by Playwright, never settles with polling (job status)
-await page.waitForLoadState('networkidle');
-
-// ✅ Wait for a specific element (auto-waits up to timeout)
-await expect(page.getByRole('heading', { name: /confirmed/i })).toBeVisible();
-
-// ✅ Wait for URL change
-await page.waitForURL(/\/orders\/.+\/confirmation/);
-
-// ✅ Wait for API response before asserting UI
-const [response] = await Promise.all([
-  page.waitForResponse(r => r.url().includes('/api/orders') && r.status() === 201),
-  page.getByRole('button', { name: 'Place order' }).click(),
-]);
-const body = await response.json();
-expect(body.orderId).toBeDefined();
-
-// ❌ Never use fixed timeouts
-await page.waitForTimeout(2000); // ← flaky: sometimes too short, always too slow
-```
-
----
-
-## Running Playwright
+## Running
 
 ```bash
-# All tests
-pnpm exec playwright test
-
-# Specific file
-pnpm exec playwright test e2e/checkout.spec.ts
-
-# Specific TC by name (grep)
-pnpm exec playwright test --grep "TC-E2E-01"
-
-# Headed mode (watch the browser)
-pnpm exec playwright test --headed
-
-# Debug mode (pause on each step)
-pnpm exec playwright test --debug
-
-# UI mode (interactive test runner)
-pnpm exec playwright test --ui
-
-# Generate report after run
-pnpm exec playwright show-report
+pnpm test:e2e                      # everything (starts local Supabase and both server pairs)
+pnpm test:e2e sr-entries           # one file
+pnpm test:e2e -g "TC-E-1503"       # one test
+pnpm test:e2e vc-perf --no-deps    # one final spec alone
+pnpm test:e2e sr-entries --repeat-each=5   # a new spec, before its task goes to review
+pnpm test:quick                    # the specs the current change selects, repeated 3 times
 ```
+
+Never beside the unit suites or another E2E run: the run holds `e2e/.output/e2e-run.lock`. On a
+failure read `e2e/.output/results/<test>/error-context.md` first (it has the page's accessibility tree),
+then the trace. A machine on battery or in Low Power Mode prints a warning at the start; believe it.
+
+## The shape of a test
+
+```ts
+import { expect, test } from '@playwright/test'
+import { openFs, seedFsA, starOf } from './lib/fs.ts'
+
+test.describe('favorite stars', () => {
+  test('TC-E-1770: a press fills the star at once and it stays after a reload', async ({ page }) => {
+    const { user, api, stocks } = await seedFsA()          // a fresh user, seeded through the real API
+    await openFs(page, user)                               // signed in without the sign-in form
+    await starOf(page, 'AAPL').click()
+    await expect(starOf(page, 'AAPL')).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(async () => (await api.getStock(stocks.AAPL.id))['favorite']).toBe(true)
+    await page.reload()
+    await expect(starOf(page, 'AAPL')).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+```
+
+- **The title starts with the `TC-` id** from the feature's `test-cases.md`; the report scripts match on
+  it. A case pinned to a known finding carries the finding id (`TC-E-2682 [F-FIN-1] ...`) and is
+  declared with `test.fail`; remove the `test.fail` when the finding is fixed.
+- **Every test makes its own user.** `newUser(prefix)` or `makeUser(prefix)` creates a confirmed
+  `@example.test` user through the Admin API (sign-up is closed, the web has no sign-up form). Never
+  share a user between tests, and never count rows across the database: other workers write at the
+  same time, so every count is scoped to the test's own user.
+- **Seed and read back through the real API.** `apiAs(user)` signs in from node and gives typed calls
+  (`api.stock(...)`, `api.call(method, path, body)`). Assert what was saved by reading it back, with
+  `expect.poll` when the save is still in flight.
+- **Sign in without the form.** `openSignedIn(page, user, path)` stores a session before the app's
+  scripts run and opens `path`. Use the form (`signInUI`) only in the auth specs.
+- **A feature gets a helper file.** Seeds are named datasets (`seedFsA`), locators are functions of
+  `page` (`starOf(page, 'AAPL')`). Put a helper in `e2e/lib/<prefix>.ts` once two specs need it.
+- **Locators by role and accessible name**, in English (`locale: 'en-US'`). Scope sidebar queries to
+  `page.getByRole('navigation', { name: 'Main' })`: the breadcrumb page also has `role="link"`. A
+  `data-` attribute is used only where there is no role to ask for (`[data-sonner-toast]`,
+  `[data-relations-section]`).
+- **A failing server answer** is made with `page.route(...)` and `route.fulfill({ status: 500,
+  contentType: 'application/problem+json', ... })`, then `route.continue()` for the retry.
+
+## The three projects
+
+| Project | Which tests | How they run |
+|---|---|---|
+| `parallel` | every test not in the two below | spread per test over `E2E_WORKERS` (default 4) |
+| `serial` | tests tagged `@serial` | one worker, beside `parallel` |
+| `final` | the files in `FINAL_SPECS` (`e2e/lib/projects.ts`) | one worker, after both; skipped when either failed |
+
+**`@serial`.** The mock-mode pair (web :5273, API :3100, `MOCK_API_ORIGIN`, `E2E_MOCK_WEB_PORT`) serves
+one fixed user, so any test that reaches it is tagged:
+
+```ts
+test('TC-E-422: mock-mode smoke: ...', { tag: '@serial' }, async ({ page }) => { ... })
+```
+
+`e2e/lib/serial-scan.test.ts` fails the unit suite when such a test is untagged.
+
+**`final`.** A spec with a wall-clock assertion goes in `FINAL_SPECS` from the start, so it does not
+measure the other workers' load. It waits for a quiet CPU in a `beforeAll` (`waitForQuietMachine`),
+measures a median or p95 over several repeats, and may use `bestOf` for up to three rounds. It logs
+its figures (`console.log('TC-E-126 ...')`); they go into `docs/overview/performance-baseline.md` at the
+feature gate. `e2e/lib/quiet.test.ts` fails when a final timing spec does not wait. Never raise a budget
+to get green: a missed budget on a quiet machine is a finding.
+
+## Screen-state walkers (a11y and responsive)
+
+The axe, contrast and 360 px checks visit every state of a feature's screens through
+`stateTests({ id, title, states, seed, enter, check, variants?, fails? })`, which declares one test
+per state and variant (`TC-E-124: ... — <state> (<variant>)`). To cover a new screen state, add an
+entry to the feature's list in `e2e/lib/states.ts` (names are unique). The seed is shared by the states
+of one worker, so mark a state `fresh: true` when entering it writes data. `fails(state, variant)`
+pins only the states a known finding breaks. `E2E_AUDIT=1 pnpm test:e2e audit-states` finds states
+that write without being marked.
+
+## Waiting
+
+`retries: 0`: a test that passes only sometimes is a failing test. Wait for the real signal.
+
+- No `waitForTimeout` as a guess. The few uses in the suite wait for a fixed product time (a 5 s Undo
+  toast, a colour transition) and say so in a comment.
+- After a menu or picker closes, wait for its content to leave the page before typing or pressing a
+  key: focus returns to the trigger only when the content unmounts.
+- A toggle ignores a press on the pressed button: wait for the other button to be pressed before
+  clicking back.
+- Wait for the specific busy block, not any `aria-busy` element (the page skeleton is one).
+- Before a full page load, wait for a save in flight to land (`expect.poll` on the API), or the load
+  cancels it.
+- `settled(page)` (`networkidle`) after opening a page keeps a late Vite reload from wiping typed input.
+
+## Adding a spec
+
+1. The case is in the feature's `test-cases.md` with a `TC-E-` id.
+2. Write `e2e/<prefix>-<area>.spec.ts`; put shared seeds and locators in `e2e/lib/<prefix>.ts`.
+3. A wall-clock spec: add the file to `FINAL_SPECS`. A mock-pair test: tag it `@serial`.
+4. A new feature folder: add its path prefix and spec globs to `e2e/quick-map.json`.
+5. Run it with `--repeat-each=5` on the default workers. One failure in the repeats is a race: fix the
+   wait.
+6. Add the ids, files and helpers to the feature's section of `docs/overview/code-map/tests.md`, and to
+   its report script (`scripts/<feature>-report.mjs`).

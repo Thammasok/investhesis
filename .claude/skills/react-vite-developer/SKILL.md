@@ -74,7 +74,7 @@ Read only what the task needs — each file is self-contained.
 | UI system (Tailwind tokens, shadcn/ui, Radix, dark mode) | `references/ui-system.md` |
 | Node-based UIs (React Flow / `@xyflow/react`) | `references/react-flow.md` |
 | Unit & component testing (Vitest, RTL, MSW) | `references/testing.md` |
-| E2E testing (Playwright: general patterns; this repo's setup is in `CLAUDE.md`, "Tests and the Investhesis gate") | `references/e2e-playwright.md` |
+| E2E testing (Playwright: what a web change must keep in step; the full guide is in `software-tester-automation`) | `references/e2e-playwright.md` |
 | Build optimization & deployment | `references/build-deploy.md` |
 
 ## Scaffolding
