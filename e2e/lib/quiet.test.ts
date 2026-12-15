@@ -14,8 +14,8 @@ describe('quiet machine guard for the wall-clock specs', () => {
 
   it('isQuiet needs the last samples in a row at or under the limit', () => {
     expect(isQuiet([0.05])).toBe(false)
-    expect(isQuiet([0.05, 0.3, 0.05])).toBe(false)
-    expect(isQuiet([0.3, QUIET_BUSY_SHARE, 0.05])).toBe(true)
+    expect(isQuiet([0.05, QUIET_BUSY_SHARE + 0.01, 0.05])).toBe(false)
+    expect(isQuiet([QUIET_BUSY_SHARE, QUIET_BUSY_SHARE, 0.05])).toBe(true)
   })
 
   it('every final timing spec waits for a quiet machine before it measures', () => {

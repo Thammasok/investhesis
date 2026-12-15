@@ -28,7 +28,7 @@ busy cores just before measuring is a better one.
 
 ## Changes (owner decision 2026-12-14: "set new limits and analyse")
 
-1. Quiet guard: every final timing spec waits in a `beforeAll` until at most 20 % of all cores are busy for two 3 s
+1. Quiet guard: every final timing spec waits in a `beforeAll` until at most 30 % of all cores are busy (20 % until 2026-12-15) for two 3 s
    samples (up to 90 s), then measures; if the machine never gets quiet it logs the busiest processes
    (`e2e/lib/quiet.ts`, test `e2e/lib/quiet.test.ts`).
 2. TC-E-718 moved from `tl-entries.spec.ts` (`parallel`, beside three other workers) to `tl-perf.spec.ts` (`final`).

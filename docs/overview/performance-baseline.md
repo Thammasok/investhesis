@@ -24,7 +24,7 @@ It is a summary, not the source: each row names the test and the report the figu
 - **Desktop noise (2026-12-14):** other apps on the owner's Mac (browsers, WindowServer) take the
   performance cores in bursts, and a slow spell can last minutes; in one the same commit measured
   1.3 s and 226 ms where it measured 0.67 s and 145 ms ten minutes later. Each `final` timing spec
-  therefore waits for a quiet CPU (`e2e/lib/quiet.ts`, at most 20 % busy) and measures up to three
+  therefore waits for a quiet CPU (`e2e/lib/quiet.ts`, at most 30 % busy since 2026-12-15, 20 % before) and measures up to three
   rounds (`bestOf`), asserting on the first round within budget. Budgets are unchanged; a real
   slowdown misses all three rounds. Also needed for a clean gate: lid open (clamshell sleep froze a run)
   and, better, the charger in.

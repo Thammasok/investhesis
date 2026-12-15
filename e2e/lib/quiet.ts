@@ -12,9 +12,9 @@ import { cpus } from 'node:os'
 
 /**
  * Busy share of all cores at or under which the machine counts as quiet. Docker's VM (the Supabase stack) alone keeps
- * about 6 % busy; at 18-29 % (a browser window, the editor) the figures were still the quiet ones, so 20 % (2026-12-14).
+ * about 6 % busy; at 18-29 % (a browser window, the editor) the figures were still the quiet ones, so 20 % (2026-12-14); 30 % since 2026-12-15 (owner decision: this machine idles at 15-19 % and the guard kept waiting).
  */
-export const QUIET_BUSY_SHARE = 0.2
+export const QUIET_BUSY_SHARE = 0.3
 /** How long one sample looks at the CPU. */
 export const SAMPLE_MS = 3_000
 /** Quiet samples in a row before measuring. */
