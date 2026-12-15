@@ -7,6 +7,7 @@ export { openPw, ringCard, seedPwA, legendOf } from './pw.ts'
 export const tabList = (page: Page): Locator => page.getByRole('tablist')
 export const stocksTab = (page: Page): Locator => page.getByRole('tab', { name: 'Stocks' })
 export const weightsTab = (page: Page): Locator => page.getByRole('tab', { name: 'Weights' })
+export const cashTab = (page: Page): Locator => page.getByRole('tab', { name: 'Cash' })
 export const holdings = (page: Page): Locator => page.getByRole('table', { name: 'Stocks held in Dime' })
 
 export type PtState = { name: string; fresh?: boolean; modal?: boolean; run: (page: Page, c: PwSeed) => Promise<void> }

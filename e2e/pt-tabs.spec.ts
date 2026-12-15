@@ -10,7 +10,7 @@ test.describe('portfolio detail tabs', () => {
     const { user, portfolios } = await seedPwA()
     const base = `/portfolios/${portfolios.Dime.id}`
     await openPw(page, user, base)
-    await expect(tabList(page).getByRole('tab')).toHaveText(['Stocks', 'Weights'])
+    await expect(tabList(page).getByRole('tab')).toHaveText(['Stocks', 'Weights', 'Cash'])
     await expect(stocksTab(page)).toHaveAttribute('aria-selected', 'true')
     await expect(holdings(page)).toBeVisible()
     await weightsTab(page).click()
@@ -62,12 +62,13 @@ test.describe('portfolio detail tabs', () => {
     expect(chunks.length).toBeGreaterThan(0)
   })
 
-  test('TC-E-2300: a portfolio with nothing held has no tabs', async ({ page }) => {
+  // portfolio-cash ADR-010: a new portfolio needs Cash before its first buy, so the three tabs always show.
+  test('TC-E-2300: a portfolio with nothing held still has the three tabs and the empty card on Stocks', async ({ page }) => {
     const { user, portfolios } = await seedPwA()
     for (const which of ['Sold', 'Empty'] as const) {
       await openPw(page, user, `/portfolios/${portfolios[which].id}`)
       await expect(page.getByText(`Nothing held in ${which}`)).toBeVisible()
-      await expect(page.getByRole('tablist')).toHaveCount(0)
+      await expect(tabList(page).getByRole('tab')).toHaveText(['Stocks', 'Weights', 'Cash'])
     }
   })
 })
