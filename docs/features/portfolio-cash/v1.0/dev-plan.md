@@ -66,6 +66,10 @@ none is deleted or loosened.
 - depends_on: []
 - status: doing
 - size: M
+- friction: this plan's 3000 id range was already in use by AI Providers v1.1 (committed tests, a report script that counts every file in the range); moved to 3200 (5c51de7)
+- friction: the ends of two T-002 id ranges were left at 3013 and 3015 by that move (a regex matched only `TC-U-` prefixes), fixed in the commit that moved T-007 to review
+- friction: `CashPatch({ today })` cannot know the kind it patches; the schema takes `kind` too (packages/domain/src/cash.ts)
+- friction: pointing Backup at BackupV12 broke two older tests that asserted the alias was V10 or V11 (financials-file.test.ts, notes.cases.test.ts; 5166ad4)
 ```
 
 #### Acceptance criteria
@@ -185,8 +189,8 @@ call it with the trade list it loads; keep the function free of the clock.
 
 - [ ] `pnpm db:reset` applies the migration; running its insert again adds no row
 - [ ] `schema.drift.test.ts` passes with the new table
-- [ ] Constraint tests in `apps/api/src/db/cash.constraints.test.ts` pass (TC-U-3210..3013)
-- [ ] `scripts/portfolio-cash-integration.test.ts` (under `pnpm test:supabase`) covers TC-U-3214..3015
+- [ ] Constraint tests in `apps/api/src/db/cash.constraints.test.ts` pass (TC-U-3210..3213)
+- [ ] `scripts/portfolio-cash-integration.test.ts` (under `pnpm test:supabase`) covers TC-U-3214..3215
 
 #### Test cases (TDD contract)
 
@@ -657,8 +661,12 @@ unit:
   §Accessibility Audit. Save as docs/features/portfolio-cash/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: doing
+- status: review
 - size: M
+- friction: design.md REDACT_PATHS lacks `missing` and `date`, which appear in 409 bodies; NFR-004 forbids amounts in logs, so TC-A-3288 asserts none appear (test-cases.md TC-A-3288)
+- friction: requirements.md FR-001 does not say whether the 5,000 limit is per portfolio or per investor; only this plan implies per portfolio (test-cases.md R-1)
+- friction: ux-design.md sample balances (310.25) differ from what its sample entries sum to, so the cases use computed numbers (test-cases.md TC-C-3200)
+- friction: ten behaviours were undecided in requirements, design and ux-design: R-1..R-10 in test-cases.md, 11 cases blocked until the owner answers (7024944)
 ```
 
 #### Acceptance criteria
