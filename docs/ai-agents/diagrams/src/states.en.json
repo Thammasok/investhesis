@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Task states in dev-plan.md",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "Task status"
+    },
+    {
+      "id": "side",
+      "label": "Interruptions"
+    }
+  ],
+  "states": [
+    {
+      "id": "backlog",
+      "type": "start",
+      "lane": "main",
+      "col": 0,
+      "step": "01",
+      "label": "backlog",
+      "sublabel": "waits for depends_on"
+    },
+    {
+      "id": "doing",
+      "type": "active",
+      "lane": "main",
+      "col": 1,
+      "step": "02",
+      "label": "doing",
+      "sublabel": "agent develops, TDD"
+    },
+    {
+      "id": "test",
+      "type": "decision",
+      "lane": "main",
+      "col": 2,
+      "step": "03",
+      "label": "test",
+      "sublabel": "task gate"
+    },
+    {
+      "id": "review",
+      "type": "waiting",
+      "lane": "main",
+      "col": 3,
+      "step": "04",
+      "label": "review",
+      "sublabel": "waits for the owner"
+    },
+    {
+      "id": "done",
+      "type": "success",
+      "lane": "main",
+      "col": 4,
+      "step": "05",
+      "label": "done",
+      "sublabel": "owner approved"
+    },
+    {
+      "id": "blocked",
+      "type": "failure",
+      "lane": "side",
+      "col": 0,
+      "label": "blocked",
+      "sublabel": "blocked_reason"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t-block",
+      "from": "doing",
+      "to": "blocked",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "labelDx": -24,
+      "label": "agent is stuck"
+    },
+    {
+      "id": "t-unblock",
+      "from": "blocked",
+      "to": "doing",
+      "variant": "emphasis",
+      "label": "owner unblocks"
+    },
+    {
+      "id": "t-reject",
+      "from": "review",
+      "to": "doing",
+      "variant": "dashed",
+      "route": "top-channel",
+      "fromSide": "top",
+      "toSide": "top",
+      "label": "owner rejects"
+    }
+  ]
+}

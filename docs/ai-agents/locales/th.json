@@ -1,0 +1,799 @@
+{
+  "title": "AI agents: skill และ workflow ของ Investhesis",
+  "lead": "เอกสารนี้อธิบายว่า skill ใน `.claude/skills/` ทำงานร่วมกันอย่างไร ตั้งแต่ไอเดียจนถึงโค้ดที่ผ่านการ review และวงรอบการปรับปรุงกระบวนการหลังจบแต่ละ feature",
+  "sourceNote": "เขียนจากไฟล์จริง ณ วันที่ 2026-12-15 แหล่งความจริงคือ `SKILL.md` ของแต่ละ skill และ `.claude/rules/` ถ้าเอกสารนี้ขัดกับไฟล์เหล่านั้น ให้เชื่อไฟล์เหล่านั้น เมื่อ skill หรือ rule เปลี่ยน ให้แก้ข้อความใน `docs/ai-agents/locales/th.json` และ `en.json` แล้วรัน `node docs/ai-agents/build.mjs` ใน commit เดียวกัน",
+  "nav": [
+    [
+      "overview",
+      "ภาพรวม"
+    ],
+    [
+      "workflow",
+      "Workflow ของหนึ่ง feature"
+    ],
+    [
+      "skills",
+      "รายการ skill"
+    ],
+    [
+      "loop",
+      "วงรอบการปรับปรุง"
+    ],
+    [
+      "gaps",
+      "จุดที่ยังไม่ตรง"
+    ]
+  ],
+  "layers": [
+    [
+      "Skills",
+      "`.claude/skills/`",
+      "บทบาทของ agent แต่ละตัวและวิธีทำงาน มี 14 ตัว"
+    ],
+    [
+      "Rules",
+      "`.claude/rules/`",
+      "โหลดทุก session และชนะ skill เมื่อขัดกัน มีสามไฟล์: `architecture.md`, `git.md` และ `test-gate.md`"
+    ],
+    [
+      "Knowledges",
+      "`.claude/knowledges/`",
+      "บันทึกอ้างอิงที่หลาย skill ใช้ร่วมกัน เช่น TDD, 3A และ template ของ retrospective"
+    ]
+  ],
+  "principles": [
+    "**เจ้าของตัดสินใจ agent เสนอ** ทุก phase ของการวางแผนต้องได้คำยืนยัน, task ออกจาก `review` ได้ด้วยคำว่า `approve` เท่านั้น, action ของ retrospective ถูกนำไปใช้เมื่อได้ `accept` เท่านั้น",
+    "**Test gate** ไม่มีคำขอ review ถ้า full suite ไม่เขียวบน `HEAD` นั้น",
+    "**ทำบน `main`** commit เล็ก ตาม Conventional Commits, push และ tag เมื่อเจ้าของสั่ง",
+    "**หนึ่ง feature หนึ่งโฟลเดอร์** `docs/features/<feature>/v<version>/` และหนึ่ง phase หนึ่งไฟล์"
+  ],
+  "sequence": [
+    [
+      "เจ้าของ",
+      "solution-planner",
+      "อธิบาย feature",
+      ""
+    ],
+    [
+      "solution-planner",
+      "เจ้าของ",
+      "`requirements.md` (Phase 1)",
+      "ยืนยัน"
+    ],
+    [
+      "solution-planner",
+      "เจ้าของ",
+      "`design.md` (Phase 2)",
+      "ยืนยัน"
+    ],
+    [
+      "solution-planner",
+      "เจ้าของ",
+      "`ux-design.md` (Phase 3, ข้ามได้ถ้าไม่มีหน้าจอ)",
+      "ยืนยัน"
+    ],
+    [
+      "solution-planner",
+      "เจ้าของ",
+      "`dev-plan.md` และแถวใน `docs/todo.md` (Phase 4)",
+      "สั่งเริ่มพัฒนา"
+    ],
+    [
+      "orchestrator",
+      "engineer skills",
+      "task brief ของทุก task ที่ `depends_on` เสร็จแล้ว",
+      ""
+    ],
+    [
+      "engineer skills",
+      "orchestrator",
+      "เสร็จ, task gate เขียว, status `review`",
+      ""
+    ],
+    [
+      "orchestrator",
+      "tester skills",
+      "ออกแบบ test cases แล้ว automate",
+      ""
+    ],
+    [
+      "tester skills",
+      "orchestrator",
+      "`test-cases.md`, `test-report.md`",
+      ""
+    ],
+    [
+      "orchestrator",
+      "orchestrator",
+      "Feature gate: full suite 7 ขั้น",
+      ""
+    ],
+    [
+      "orchestrator",
+      "เจ้าของ",
+      "gate report และ `retrospective.md`",
+      "`approve` / `reject T-XXX` และ `accept` / `reject <FEAT>-Rn`"
+    ],
+    [
+      "process-improver",
+      "process-improver",
+      "แก้ skill, rule และ docs ทีละ commit",
+      ""
+    ]
+  ],
+  "phases": [
+    [
+      "1 Requirements",
+      "actors, use cases, `FR-xxx`, `NFR-xxx`, constraints, out of scope",
+      "`requirements.md`",
+      "NFR ด้านความเร็วเริ่มจาก `docs/overview/performance-baseline.md` และต้องบอกขนาดข้อมูล"
+    ],
+    [
+      "2 System design",
+      "architecture, data model, API contracts, ADR, `## Capacity`",
+      "`design.md`",
+      "เทียบทุกหน้าจอและ endpoint กับ limit ที่วัดไว้; headroom ต่ำกว่า 20 % ต้อง spike หรือเปลี่ยน pattern"
+    ],
+    [
+      "3 UX/UI",
+      "wireframe และ component spec (shadcn/ui, Tailwind v4, states, responsive, a11y)",
+      "`ux-design.md`",
+      "ข้ามเมื่อเป็น backend ล้วน"
+    ],
+    [
+      "4 Dev plan",
+      "แตก task `T-xxx` พร้อม acceptance criteria และ unit test cases (given / when / then)",
+      "`dev-plan.md`",
+      "เพิ่มแถวใน `docs/todo.md`; ทุก task เริ่มที่ `backlog`"
+    ]
+  ],
+  "taskKinds": [
+    "**Engineering** (`software-engineer-backend` หรือ `react-vite-developer`): task ที่แตะทั้ง API และ web ต้องแยกเป็นสอง task",
+    "**Design test cases** (`software-tester-design`): ทำคู่ขนานกับ engineering ได้ เพราะขึ้นกับ requirements และ design เท่านั้น",
+    "**Automate tests** (`software-tester-automation`): ขึ้นกับ engineering ทุก task และ task ออกแบบ test"
+  ],
+  "taskSteps": [
+    "เริ่มบน `main` ที่ tree สะอาด ไม่รัน full suite ก่อนเริ่ม",
+    "พัฒนาแบบ TDD ตาม test cases ใน task ระหว่างทำใช้ `pnpm test:quick`",
+    "**Task gate:** ขั้น 1-6 ของ full suite แล้ว `pnpm test:quick` สำหรับ E2E ที่การแก้ไขเลือก (รัน `pnpm test:e2e` ทั้งหมดแทนเมื่อขึ้น `shared code changed` หรือเป็นงานนอก dev plan)",
+    "commit, บันทึกผล gate, ย้าย task ไป `review` แล้วทำ task ถัดไปต่อทันที task ที่อยู่ใน `review` นับว่าเสร็จสำหรับ `depends_on`",
+    "ถ้ามีอะไรเสียเวลาที่ skill, rule, plan หรือ spec ป้องกันได้ ให้เพิ่มบรรทัด `- friction: <หนึ่งบรรทัด> (<sha | test id | file>)` ใน YAML ของ task นั้น"
+  ],
+  "blockerNote": "**Blocker หยุดงานทันที:** task เป็น `blocked` พร้อม `blocked_reason`, agent บอกเจ้าของว่าลองอะไรไปแล้ว แล้วรอ",
+  "ownerCommands": [
+    "status",
+    "show T-XXX",
+    "approve T-XXX",
+    "reject T-XXX: <reason>",
+    "unblock T-XXX",
+    "pause",
+    "resume",
+    "reassign T-XXX to <agent>"
+  ],
+  "suite": [
+    [
+      "1",
+      "`pnpm db:start && pnpm db:reset`",
+      "Docker"
+    ],
+    [
+      "2",
+      "`pnpm test:supabase`",
+      "Supabase ในเครื่อง"
+    ],
+    [
+      "3",
+      "`pnpm lint`",
+      ""
+    ],
+    [
+      "4",
+      "`pnpm typecheck`",
+      ""
+    ],
+    [
+      "5",
+      "`pnpm test`",
+      "Supabase ในเครื่อง"
+    ],
+    [
+      "6",
+      "`pnpm build`",
+      ""
+    ],
+    [
+      "7",
+      "`pnpm test:e2e`",
+      "Playwright chromium"
+    ]
+  ],
+  "gateSteps": [
+    "รัน **full suite** ทั้ง 7 ขั้นบน `HEAD` (ครั้งแรกที่ E2E รันครบพร้อม `final`)",
+    "ถ้าแดง: หา task ต้นเหตุ (`git bisect`), แก้ใน commit ของตัวเอง แล้วรันใหม่ทั้งหมด",
+    "เมื่อเขียว: อัปเดต `docs/overview/performance-baseline.md`, เขียน `retrospective.md`, เพิ่ม action ใน `docs/overview/retrospectives.md` (สามไฟล์นี้ commit หลังรันได้โดยไม่ต้องรันใหม่)",
+    "ส่ง gate report (`⏸ HUMAN REVIEW REQUIRED`) พร้อมตัวเลขจริงของการรันนั้น แล้วหยุดรอ"
+  ],
+  "ownerAnswers": [
+    "`approve` (ทุก task), `approve T-XXX` หรือ `reject T-XXX: <notes>`",
+    "`accept <FEAT>-Rn` หรือ `reject <FEAT>-Rn: <เหตุผล>` สำหรับ action ของ retrospective"
+  ],
+  "release": "เมื่อทุก task เป็น `done`: agent **ถามก่อนทุกครั้ง** แล้วจึงทำ `chore(release): vX.Y.Z`, annotated tag และตั้ง `status: done` ใน front matter ของ plan หนึ่ง feature plan ที่เสร็จคือ MINOR หนึ่งขั้น push เมื่อเจ้าของสั่ง (`.claude/rules/git.md`)",
+  "featureFiles": [
+    [
+      "requirements.md",
+      "solution-planner Phase 1"
+    ],
+    [
+      "design.md",
+      "solution-planner Phase 2"
+    ],
+    [
+      "ux-design.md",
+      "solution-planner Phase 3 (ถ้ามีหน้าจอ)"
+    ],
+    [
+      "dev-plan.md",
+      "solution-planner Phase 4, แก้ status โดย orchestrator"
+    ],
+    [
+      "test-cases.md",
+      "software-tester-design"
+    ],
+    [
+      "test-report.md",
+      "software-tester-automation (ตาราง pass/fail ต่อ TC id จาก `pnpm test:report:*`)"
+    ],
+    [
+      "retrospective.md",
+      "เขียนที่ feature gate"
+    ]
+  ],
+  "featureFilesNote": "เวอร์ชันใหม่คือโฟลเดอร์ใหม่ ไม่เขียนทับเวอร์ชันเก่า ไฟล์ข้าม feature: `docs/todo.md` (ดัชนีของ orchestrator), `docs/overview/performance-baseline.md`, `docs/overview/retrospectives.md`, `docs/overview/process-reviews/`",
+  "altIntro": "ทางเข้าอีกแบบ ใช้เมื่ออยากได้ requirements และ architecture ที่ลึกกว่าของ `solution-planner` ทุก phase ต้องได้คำว่า `APPROVE` ก่อนไปต่อ ไฟล์ที่ได้ลงโฟลเดอร์เดียวกับทางหลัก และจบที่ feature gate เหมือนกัน",
+  "altPhases": [
+    [
+      "1 Requirements",
+      "`requirements-engineering` (story map, AC)"
+    ],
+    [
+      "2 System design",
+      "`solution-architecture` (ADR, service map)"
+    ],
+    [
+      "2.5 Domain contracts",
+      "`domain-contract-designer` (เฉพาะระบบหลาย domain; repo นี้ข้าม)"
+    ],
+    [
+      "3 Test design",
+      "`software-tester-design`"
+    ],
+    [
+      "4-5 Task breakdown, orchestration",
+      "`orchestrator`"
+    ],
+    [
+      "6a / 6b Engineering",
+      "`react-vite-developer` / `software-engineer-backend`"
+    ],
+    [
+      "7 Test automation",
+      "`software-tester-automation`"
+    ],
+    [
+      "8 Test execution",
+      "`software-tester-execution`"
+    ]
+  ],
+  "F": {
+    "when": "ใช้เมื่อ",
+    "input": "Input",
+    "does": "ทำอะไร",
+    "output": "Output",
+    "next": "ส่งต่อให้",
+    "here": "ใน repo นี้"
+  },
+  "useLabel": {
+    "core": "ใช้ทุก feature",
+    "task": "agent ของ task",
+    "side": "ใช้เมื่อเรียก",
+    "idle": "ยังไม่ใช้"
+  },
+  "groups": [
+    [
+      "plan",
+      "วางแผน"
+    ],
+    [
+      "control",
+      "ควบคุม"
+    ],
+    [
+      "build",
+      "พัฒนา"
+    ],
+    [
+      "test",
+      "ทดสอบ"
+    ],
+    [
+      "improve",
+      "ปรับปรุง"
+    ]
+  ],
+  "skills": [
+    {
+      "name": "solution-planner",
+      "group": "plan",
+      "use": "core",
+      "count": "เขียน dev plan ทุกไฟล์",
+      "one": "ไอเดีย → requirements, design, UX, dev plan",
+      "when": "เริ่ม feature ใหม่หรือเวอร์ชันใหม่ของ feature",
+      "input": "คำอธิบาย feature, `docs/overview/performance-baseline.md`, เอกสารของเวอร์ชันก่อน",
+      "does": "4 phases ทีละขั้น ยืนยันกับเจ้าของทุกขั้น หยุดแล้วกลับมาต่อจากไฟล์ได้",
+      "output": "`requirements.md`, `design.md`, `ux-design.md`, `dev-plan.md`, แถวใน `docs/todo.md`",
+      "next": "`orchestrator`"
+    },
+    {
+      "name": "requirements-engineering",
+      "group": "plan",
+      "use": "side",
+      "count": "ไม่ใช่ agent ของ task",
+      "one": "requirements เชิงลึก: story map, AC, validation",
+      "when": "ต้องการเก็บ requirements ละเอียดกว่า Phase 1 ของ planner (story mapping, ถามทีละ story, วิเคราะห์ข้อขัดแย้ง, traceability, change request)",
+      "output": "story map, user stories พร้อม acceptance criteria, NFR",
+      "next": "`solution-architecture`, `software-tester-design`"
+    },
+    {
+      "name": "solution-architecture",
+      "group": "plan",
+      "use": "side",
+      "count": "ไม่ใช่ agent ของ task",
+      "one": "เลือก architecture, DDD, ADR, trade-off",
+      "when": "ต้องตัดสินใจเชิง architecture ที่มีทางเลือกหลายทาง",
+      "does": "ถามบริบท → เลือก style → DDD → เลือก pattern → วิเคราะห์ trade-off → เขียน ADR",
+      "output": "ADR, trade-off matrix, service map",
+      "next": "`domain-contract-designer`, engineering skills, `software-tester-design`"
+    },
+    {
+      "name": "domain-contract-designer",
+      "group": "plan",
+      "use": "idle",
+      "count": "ไม่มี",
+      "one": "contract ระหว่าง domain (`domain-contract.yaml`)",
+      "when": "ระบบมีหลาย domain ที่คุยกันข้าม network หรือใช้ stack ต่างกัน",
+      "output": "`domain-contract.yaml` ต่อ domain และ build order",
+      "here": "ไม่ใช้ เพราะเป็น API เดียวกับ SPA เดียว"
+    },
+    {
+      "name": "skill-orchestrator",
+      "group": "control",
+      "use": "side",
+      "count": "ไม่ใช่ agent ของ task",
+      "one": "pipeline 8 phases พร้อม gate ทุก phase",
+      "when": "อยากเดินทั้ง pipeline 8 phases โดยมี gate `APPROVE` ทุก phase",
+      "does": "ไม่ลงมือเอง; เรียก skill ที่ถูกต้องของแต่ละ phase, แสดง pipeline state, รอคำยืนยัน ก่อน Phase 1 ตรวจ `docs/overview/retrospectives.md` ว่ามีแถว `accepted` ที่ยังไม่ได้ apply หรือไม่"
+    },
+    {
+      "name": "orchestrator",
+      "group": "control",
+      "use": "core",
+      "count": "ไม่ใช่ agent ของ task",
+      "one": "แจก task จาก dev plan, ติดตาม status, review gate",
+      "when": "เริ่มหรือทำต่อจาก `dev-plan.md`, ถามสถานะ, unblock, approve หรือ reject task",
+      "input": "`dev-plan.md`, `docs/todo.md`",
+      "does": "วนรอบ: แสดง dashboard → หา task ที่พร้อม → ส่ง task brief → รับรายงาน → review gate แก้เฉพาะบรรทัด `status:` (และรับบรรทัด `friction:` จาก agent)",
+      "output": "ที่ feature gate: gate report และ `retrospective.md`",
+      "next": "คำตอบ accept / reject ของเจ้าของ → `process-improver`"
+    },
+    {
+      "name": "software-engineer-backend",
+      "group": "build",
+      "use": "task",
+      "count": "80 task",
+      "one": "API: Fastify, Zod, Drizzle, migration",
+      "when": "task ที่แตะ `apps/api` หรือ `packages/domain`",
+      "input": "task brief, `design.md` (API contracts, data model), unit test cases ของ task",
+      "does": "routes → service → repository, Zod validation, migration ใน `supabase/migrations/`, auth, logging ทำแบบ TDD และทุก query scope ด้วย `userId`",
+      "output": "โค้ด, test, commit; task ไป `review` หลัง task gate เขียว",
+      "next": "`software-tester-automation`"
+    },
+    {
+      "name": "react-vite-developer",
+      "group": "build",
+      "use": "task",
+      "count": "85 task",
+      "one": "Web: React, Vite, Tailwind, shadcn/ui",
+      "when": "task ที่แตะ `apps/web`",
+      "input": "task brief, `ux-design.md`, API contract",
+      "does": "routes, views, components, loaders และ actions, i18n, a11y หลัก: bundle คือ product (lazy route, import fence), สามสถานะเสมอ (loading, empty, error), TypeScript strict",
+      "output": "โค้ด, test, commit; task ไป `review` หลัง task gate เขียว",
+      "next": "`software-tester-automation`"
+    },
+    {
+      "name": "ai-engineer",
+      "group": "build",
+      "use": "idle",
+      "count": "ไม่มี",
+      "one": "LLM: prompt, RAG, agent, eval",
+      "when": "ส่วนที่เรียก LLM: prompt, structured output, RAG, agent loop, guardrails, eval harness",
+      "does": "กฎใน planner: feature ที่มี LLM ต้องมี eval task แยก และ ADR ของกลไกอยู่ใน `design.md`",
+      "here": "ยังไม่มี task (ai-providers v1.0 เก็บ key เท่านั้น ยังไม่ส่ง prompt: ADR-006)"
+    },
+    {
+      "name": "devops-engineer",
+      "group": "build",
+      "use": "idle",
+      "count": "ไม่มี",
+      "one": "Docker, CI/CD, infrastructure",
+      "when": "Dockerfile, CI/CD, IaC, observability, runbook",
+      "here": "ยังไม่มี task; มี `docs/overview/runbooks/deploy.md`"
+    },
+    {
+      "name": "software-tester-design",
+      "group": "test",
+      "use": "task",
+      "count": "28 task",
+      "one": "ออกแบบ `TC-xxx` และ test data",
+      "when": "task \"design test cases\" ของ dev plan",
+      "input": "`requirements.md`, `design.md`, `ux-design.md`",
+      "does": "กำหนด SUT → business flows → เทคนิค (EP, BVA, decision table, state transition) → test data → เขียน `TC-U/A/C/E-xxxx`",
+      "output": "`test-cases.md` (ช่วง id ของ feature, coverage matrix)",
+      "next": "`software-tester-automation`"
+    },
+    {
+      "name": "software-tester-automation",
+      "group": "test",
+      "use": "task",
+      "count": "37 task",
+      "one": "เปลี่ยน `TC-xxx` เป็น test ที่รันได้",
+      "when": "task \"automate tests\" ของ dev plan",
+      "input": "`test-cases.md` และโค้ดของ engineering task ทุกตัว",
+      "does": "เขียน test ทุกระดับ: Vitest (domain, API, web), Playwright (E2E) หนึ่ง test หนึ่งเหตุผลที่จะ fail, Arrange / Act / Assert, ชื่อ test ขึ้นต้นด้วย TC id, ไม่ skip หรือลด assertion เพื่อให้เขียว; finding จริงปักด้วย `it.fails` / `test.fail` พร้อม id",
+      "output": "ไฟล์ test, script `pnpm test:report:<feature>`, `test-report.md`",
+      "next": "feature gate"
+    },
+    {
+      "name": "software-tester-execution",
+      "group": "test",
+      "use": "task",
+      "count": "2 task",
+      "one": "อ่านผล, triage defect, ตัดสินคุณภาพ",
+      "when": "มีผลรันที่ต้องแปล triage หรือตัดสิน",
+      "does": "triage failure (product, test, environment), ตรวจ SLA, exploratory testing, ตัดสิน PASS / PASS WITH CONDITIONS / FAIL",
+      "here": "ใช้น้อย เพราะ automation task เขียน `test-report.md` และ feature gate ทำหน้าที่ตัดสิน"
+    },
+    {
+      "name": "process-improver",
+      "group": "improve",
+      "use": "core",
+      "count": "ไม่ใช่ agent ของ task",
+      "one": "นำ action ที่ accept ไปใช้, review กระบวนการ",
+      "when": "เจ้าของพิมพ์ `accept <ID>` / `reject <ID>: <เหตุผล>` หรือ \"review the process\"; และหลัง feature gate ทุกครั้งที่สาม",
+      "input": "`docs/overview/retrospectives.md`, `retrospective.md`",
+      "does": "**Apply:** บันทึกคำตัดสิน, แก้ไฟล์เป้าหมาย, commit ทีละ action, ตั้งแถวเป็น `done (sha)` **Review:** ตรวจว่า action ได้ผลไหม, หา friction ที่เกิดซ้ำ, รายงานตัวเลข, หา skill และ rule ที่ล้าสมัยหรือขัดกัน",
+      "output": "การแก้ใน `.claude/`, `docs/` และ `CLAUDE.md`; รายงานใน `docs/overview/process-reviews/` พร้อม action `PROC-Rn`",
+      "here": "action ที่เป็นโค้ดหรือ script ไม่ทำเอง ส่งเป็น dev task"
+    }
+  ],
+  "countNote": "คอลัมน์ \"ใช้ใน dev plan\" นับจากบรรทัด `agent:` ของ dev plan ทุกไฟล์ใน `docs/features/` (21 feature) ณ 2026-12-15",
+  "loopGoal": "เป้าหมาย: ปัญหาที่เจอใน feature หนึ่งต้องถูกแก้ที่ไฟล์ซึ่งจะกันไม่ให้เกิดซ้ำใน feature ถัดไป และต้องตรวจได้ว่าการแก้นั้นได้ผล",
+  "loopBranches": [
+    "`reject: <เหตุผล>` → แถวเป็น `rejected` และจบ",
+    "`accept` และเป้าหมายเป็น skill, rule หรือ docs → `process-improver` แก้เอง",
+    "`accept` และเป้าหมายเป็นโค้ดหรือ script → เป็น dev task ตาม test gate"
+  ],
+  "retroRules": [
+    "**เมื่อไร:** ที่ feature gate หลัง full suite เขียว ก่อนส่ง gate report",
+    "**Template:** `.claude/knowledges/retrospective.md` **ไฟล์:** `docs/features/<feature>/v<version>/retrospective.md`",
+    "ทุกข้อต้องมีหลักฐาน (sha, test id, task id, ไฟล์); action ไม่เกิน 5 ข้อ; ห้าม action ที่ทำให้ gate หย่อนลง",
+    "แต่ละ action มี **Verify by**: คำถามใช่หรือไม่ที่ feature ถัดไปตอบได้จากหลักฐาน",
+    "ตรวจก่อนว่า action ที่ `done` แล้วได้ผลใน feature นี้หรือปัญหากลับมา",
+    "ส่วนของไฟล์: Facts, What worked, Feedback between roles, Proposed actions, For the owner (สามบรรทัดที่ยกไปไว้ใน gate report)"
+  ],
+  "statuses": [
+    [
+      "`pending`",
+      "เจ้าของยังไม่ตอบ"
+    ],
+    [
+      "`accepted`",
+      "เจ้าของรับแล้ว ยังไม่ได้ apply"
+    ],
+    [
+      "`done (sha)`",
+      "apply แล้ว"
+    ],
+    [
+      "`rejected (เหตุผล)`",
+      "ไม่ทำ"
+    ]
+  ],
+  "idNote": "`docs/overview/retrospectives.md` คือแหล่งความจริงของสถานะ action ทุกข้อ Id `<FEAT>-Rn` มาจาก retrospective ของ feature และ `PROC-Rn` มาจาก process review",
+  "applySteps": [
+    "บันทึกคำตัดสินในตารางและใน `retrospective.md` ของ feature",
+    "อ่านหลักฐาน (commit, test report) ของ action นั้น",
+    "ถ้าเป้าหมายเป็นโค้ดหรือ script: ไม่ทำเอง รายงานว่า \"needs a dev task\"",
+    "ค้นหาข้อความที่ขัดหรือซ้ำใน skill, rule และ `CLAUDE.md` อื่น แล้วแก้ใน commit เดียวกัน",
+    "แก้ให้เล็กที่สุดตรงจุดที่ agent จะอ่านตอนต้องใช้ ลงท้ายด้วย id เช่น `(AI-R3)`",
+    "เติม `Verify by` ถ้ายังไม่มี",
+    "commit `docs(claude): ... (<ID>)` แล้วตั้งแถวเป็น `done (sha)`",
+    "สรุปให้เจ้าของ: ไฟล์ที่แก้, sha, `Verify by`, action ที่ต้องเป็น dev task, action ที่ยัง `pending`"
+  ],
+  "reviewIntro": "รันหลัง feature gate ทุกครั้งที่สาม (นับจากไฟล์ล่าสุดใน `docs/overview/process-reviews/`) หรือเมื่อเจ้าของสั่ง \"review the process\" ไม่แก้อะไรนอกจากรายงานของตัวเองและแถว `pending` ใหม่",
+  "reviewParts": [
+    [
+      "Applied actions",
+      "action ที่ `done` ได้ผลไหม: `worked`, `not yet tested`, `came back`"
+    ],
+    [
+      "Recurring themes",
+      "friction ใดเกิดจากสาเหตุเดียวกันใน 2 feature ขึ้นไป"
+    ],
+    [
+      "Numbers",
+      "จำนวนรอบ gate จนเขียว, เวลา gate และ E2E, fix commit หลัง review, regression ที่เจอที่ feature gate, จำนวน finding ที่ปักไว้, task ที่ blocked, ขนาดของ `CLAUDE.md` rules และ skills"
+    ],
+    [
+      "Skills and rules health",
+      "stale, conflict, duplicate, unused, dead weight ใน `CLAUDE.md`, gap"
+    ],
+    [
+      "Proposed actions",
+      "`PROC-Rn` ไม่เกิน 7 ข้อ, จำนวนที่ลบหรือรวมต้องไม่น้อยกว่าที่เพิ่ม"
+    ]
+  ],
+  "loopRules": [
+    "ไม่มีการแก้ skill, rule หรือ `CLAUDE.md` ถ้าไม่มีแถว `accepted`",
+    "ทุกข้อค้นพบมีหลักฐาน",
+    "ห้ามทำให้ gate หย่อนลง คำถามเรื่อง budget ไปที่เจ้าของในฐานะการตัดสินใจ",
+    "แก้ให้เล็กที่สุดที่ต้นเหตุ",
+    "การลบนับเป็นการปรับปรุง",
+    "ทุกการแก้ไขตามรอยกลับไปที่ action id ได้"
+  ],
+  "loopStatus": [
+    "Retrospective: 1 ไฟล์ (ai-providers v1.0)",
+    "Action จาก retrospective: AI-R1 ถึง AI-R6 `done`; AI-R7 `accepted` รอเป็น dev task (แก้ script ต้องผ่าน test gate)",
+    "Action จากรายการจุดที่ยังไม่ตรง: PROC-R1 ถึง PROC-R12 `done` (เจ้าของสั่งแก้ 2026-12-15)",
+    "Process review: ยังไม่เคยรัน"
+  ],
+  "gapsIntro": "รายการเดิมมี 13 ข้อ แก้แล้วเมื่อ 2026-12-15 (PROC-R1 ถึง PROC-R12 และ AI-R1 ถึง AI-R4 ใน `docs/overview/retrospectives.md`) ที่เหลือด้านล่างคือสิ่งที่ยังเปิดอยู่ เมื่อข้อใดถูกแก้แล้วให้ลบออก",
+  "gaps": [
+    [
+      "AI-R7",
+      "`accepted` แต่ยังไม่ได้ทำ: gate script ต้องเตือนเมื่อใช้แบตเตอรี่หรือเครื่องอาจ sleep เป็นการแก้ script จึงต้องเป็น dev task",
+      "การรัน gate ยังอาจเสียไปเพราะเครื่อง sleep"
+    ],
+    [
+      "`domain-contract-designer`, `devops-engineer`, `ai-engineer`",
+      "ไม่มี task ใดใน dev plan ใช้ เก็บไว้เพราะ `skill-orchestrator` อ้าง Phase 2.5 และสองตัวหลังอาจได้ใช้",
+      "โหลดคำอธิบาย skill ที่ยังไม่ได้ใช้"
+    ],
+    [
+      "`software-engineer-backend`, `react-vite-developer`",
+      "มีตาราง stack ของ repo นี้แล้ว แต่ตัวอย่างทั่วไปด้านล่าง (Express, Prisma, TanStack) ยังอยู่",
+      "agent ต้องอ่านตารางก่อนตัวอย่าง"
+    ],
+    [
+      "`references/e2e-playwright.md` (2 ไฟล์)",
+      "มีหมายเหตุชี้ไป `CLAUDE.md` แล้ว แต่เนื้อหายังเป็นตัวอย่างของ Pacta",
+      "ใช้ได้เฉพาะแนวปฏิบัติทั่วไปของ Playwright"
+    ]
+  ],
+  "H": {
+    "layers": "สามชั้นที่ควบคุมงาน",
+    "layer": "ชั้น",
+    "where": "ที่อยู่",
+    "role": "หน้าที่",
+    "onePage": "ทางหลักในหนึ่งภาพ",
+    "onePageNote": "กล่องที่ซ้อนกันทำคู่ขนานได้ เส้นทางนี้คือทางที่ dev plan ทั้ง 21 feature ใช้จริง",
+    "principles": "หลักที่ไม่เปลี่ยน",
+    "sequence": "ลำดับทั้งหมด",
+    "from": "จาก",
+    "to": "ถึง",
+    "what": "ส่งอะไร",
+    "ownerSays": "เจ้าของตอบ",
+    "step1": "ขั้นที่ 1: วางแผน",
+    "step1Note": "ทำทีละ phase หยุดให้เจ้าของยืนยันทุก phase และหยุดกลางทางแล้วกลับมาต่อจากไฟล์ได้",
+    "phase": "Phase",
+    "does": "ทำอะไร",
+    "file": "ไฟล์ที่ได้",
+    "key": "จุดสำคัญ",
+    "taskKinds": "ทุก dev plan มี task สามแบบ",
+    "step2": "ขั้นที่ 2: พัฒนา",
+    "step2Note": "`orchestrator` อ่าน `dev-plan.md` แล้วแก้เฉพาะบรรทัด `status:` ของแต่ละ task (ไม่สร้างไฟล์ใหม่ทับ)",
+    "states": "สถานะของ task",
+    "statesAlt": "backlog ไป doing ไป test ไป review ไป done; doing ไป blocked และกลับ; review กลับไป doing เมื่อ reject",
+    "inTask": "สิ่งที่เกิดในแต่ละ task",
+    "commands": "คำสั่งที่เจ้าของพิมพ์ได้ทุกเมื่อ",
+    "step3": "ขั้นที่ 3: Feature gate และ review",
+    "step3Note": "เมื่อทุก task อยู่ใน `review`:",
+    "suite": "Full suite (Investhesis gate)",
+    "command": "คำสั่ง",
+    "needs": "ต้องมี",
+    "ownerAnswers": "เจ้าของตอบ",
+    "step4": "ขั้นที่ 4: Release (เมื่อเจ้าของสั่ง)",
+    "files": "ไฟล์ของหนึ่ง feature",
+    "writtenBy": "เขียนโดย",
+    "alt": "ทางเลือก: `skill-orchestrator` (8 phases)",
+    "skill": "Skill",
+    "summary": "สรุป",
+    "group": "กลุ่ม",
+    "oneLine": "หน้าที่หนึ่งบรรทัด",
+    "inPlans": "ใช้ใน dev plan",
+    "status": "สถานะ",
+    "retro": "Retrospective ของ feature",
+    "branches": "เมื่อเจ้าของตอบ",
+    "table": "ตาราง action กลาง",
+    "meaning": "ความหมาย",
+    "apply": "Apply mode",
+    "applyNote": "เจ้าของพิมพ์ `accept AI-R3`, `reject AI-R1: <เหตุผล>` หรือ `apply accepted actions` แล้ว `process-improver` ทำต่อ action ทีละข้อ:",
+    "review": "Review mode",
+    "part": "ส่วน",
+    "answers": "ตอบคำถาม",
+    "loopRules": "กฎของวงรอบนี้",
+    "loopStatus": "สถานะปัจจุบัน (2026-12-15)",
+    "found": "สิ่งที่พบ",
+    "effect": "ผล",
+    "fileCol": "ไฟล์",
+    "contents": "สารบัญ",
+    "updated": "อัปเดต",
+    "language": "ภาษา"
+  },
+  "diagrams": {
+    "note": "ลากเพื่อเลื่อน และซูมได้ด้วยปุ่มมุมขวาล่าง แถบเครื่องมือของแผนภาพมีเฉพาะภาษาอังกฤษ",
+    "open": "เปิดแผนภาพเต็มจอ",
+    "main": {
+      "title": "หนึ่ง feature จากไอเดียถึง skill ที่ดีขึ้น",
+      "lanes": {
+        "owner": "เจ้าของ",
+        "improve": "ปรับปรุง",
+        "control": "วางแผนและควบคุม",
+        "eng": "พัฒนา",
+        "test": "ทดสอบ"
+      },
+      "nodes": {
+        "idea": [
+          "ไอเดีย",
+          "คำขอ feature"
+        ],
+        "review": [
+          "เจ้าของ review",
+          "approve / accept / reject"
+        ],
+        "improver": [
+          "process-improver",
+          "แก้ skill และ rule"
+        ],
+        "planner": [
+          "solution-planner",
+          "4 phases"
+        ],
+        "orch": [
+          "orchestrator",
+          "แจก task"
+        ],
+        "gate": [
+          "Feature gate",
+          "full suite 7 ขั้น"
+        ],
+        "be": [
+          "software-engineer-backend",
+          "apps/api"
+        ],
+        "fe": [
+          "react-vite-developer",
+          "apps/web"
+        ],
+        "td": [
+          "software-tester-design",
+          "ออกแบบ TC-xxx"
+        ],
+        "ta": [
+          "software-tester-automation",
+          "test ที่รันได้"
+        ]
+      },
+      "edges": {
+        "e-plan": "dev-plan.md",
+        "e-be": "task brief",
+        "e-td-ta": "test-cases.md",
+        "e-gate": "test-report.md",
+        "e-review": "gate report",
+        "e-accept": "accept / reject",
+        "e-loop": "feature ถัดไป"
+      }
+    },
+    "loop": {
+      "title": "วงรอบการปรับปรุง",
+      "lanes": {
+        "work": "งานของ feature",
+        "owner": "เจ้าของ",
+        "improver": "process-improver"
+      },
+      "nodes": {
+        "friction": [
+          "ทำ task",
+          "บรรทัด friction:"
+        ],
+        "gate": [
+          "Feature gate",
+          "full suite เขียว"
+        ],
+        "retro": [
+          "retrospective.md",
+          "action ไม่เกิน 5 ข้อ"
+        ],
+        "devtask": [
+          "Dev task",
+          "เป้าหมายเป็นโค้ดหรือ script"
+        ],
+        "next": [
+          "Feature ถัดไป",
+          ""
+        ],
+        "decide": [
+          "เจ้าของตัดสิน",
+          "accept / reject"
+        ],
+        "rejected": [
+          "rejected",
+          "บันทึกเหตุผล"
+        ],
+        "apply": [
+          "Apply mode",
+          "แก้, commit, done (sha)"
+        ],
+        "review": [
+          "Review mode",
+          "ทุก feature ที่สาม"
+        ]
+      },
+      "edges": {
+        "e3": "action ที่ pending",
+        "e4": "accept",
+        "e5": "reject",
+        "e6": "accept, เป้าหมายเป็นโค้ด",
+        "e10": "PROC-Rn"
+      }
+    },
+    "states": {
+      "title": "สถานะของ task ใน dev-plan.md",
+      "lanes": {
+        "main": "สถานะของ task",
+        "side": "การหยุดชะงัก"
+      },
+      "nodes": {
+        "backlog": [
+          "backlog",
+          "รอ depends_on"
+        ],
+        "doing": [
+          "doing",
+          "agent พัฒนาแบบ TDD"
+        ],
+        "test": [
+          "test",
+          "task gate"
+        ],
+        "review": [
+          "review",
+          "รอเจ้าของ"
+        ],
+        "done": [
+          "done",
+          "เจ้าของ approve แล้ว"
+        ],
+        "blocked": [
+          "blocked",
+          "blocked_reason"
+        ]
+      },
+      "edges": {
+        "t-block": "agent ติด",
+        "t-unblock": "เจ้าของ unblock",
+        "t-reject": "เจ้าของ reject"
+      }
+    }
+  },
+  "updated": "2026-12-15"
+}

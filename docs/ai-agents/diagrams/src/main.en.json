@@ -1,0 +1,205 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "One feature, from idea to improved skills",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "owner",
+      "label": "Owner"
+    },
+    {
+      "id": "improve",
+      "label": "Improvement"
+    },
+    {
+      "id": "control",
+      "label": "Planning and control"
+    },
+    {
+      "id": "eng",
+      "label": "Engineering"
+    },
+    {
+      "id": "test",
+      "label": "Testing"
+    }
+  ],
+  "mainPath": [
+    "idea",
+    "planner",
+    "orch",
+    "be",
+    "ta",
+    "gate",
+    "review"
+  ],
+  "nodes": [
+    {
+      "id": "idea",
+      "lane": "owner",
+      "col": 0,
+      "type": "external",
+      "label": "Idea",
+      "sublabel": "feature request"
+    },
+    {
+      "id": "review",
+      "lane": "owner",
+      "col": 5,
+      "type": "external",
+      "width": 150,
+      "label": "Owner review",
+      "sublabel": "approve / accept / reject"
+    },
+    {
+      "id": "improver",
+      "lane": "improve",
+      "col": 3,
+      "type": "messagebus",
+      "width": 130,
+      "label": "process-improver",
+      "sublabel": "edits skills and rules"
+    },
+    {
+      "id": "planner",
+      "lane": "control",
+      "col": 1,
+      "type": "backend",
+      "width": 130,
+      "label": "solution-planner",
+      "sublabel": "4 phases"
+    },
+    {
+      "id": "orch",
+      "lane": "control",
+      "col": 2,
+      "type": "backend",
+      "width": 120,
+      "label": "orchestrator",
+      "sublabel": "assigns tasks"
+    },
+    {
+      "id": "gate",
+      "lane": "control",
+      "col": 5,
+      "type": "security",
+      "width": 130,
+      "label": "Feature gate",
+      "sublabel": "full suite, 7 steps"
+    },
+    {
+      "id": "be",
+      "lane": "eng",
+      "col": 3,
+      "type": "backend",
+      "width": 196,
+      "label": "software-engineer-backend",
+      "sublabel": "apps/api"
+    },
+    {
+      "id": "fe",
+      "lane": "eng",
+      "col": 4,
+      "type": "frontend",
+      "width": 160,
+      "label": "react-vite-developer",
+      "sublabel": "apps/web"
+    },
+    {
+      "id": "td",
+      "lane": "test",
+      "col": 3,
+      "type": "database",
+      "width": 176,
+      "label": "software-tester-design",
+      "sublabel": "TC-xxx cases"
+    },
+    {
+      "id": "ta",
+      "lane": "test",
+      "col": 4,
+      "type": "database",
+      "width": 200,
+      "label": "software-tester-automation",
+      "sublabel": "runnable tests"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-idea",
+      "from": "idea",
+      "to": "planner"
+    },
+    {
+      "id": "e-plan",
+      "from": "planner",
+      "to": "orch",
+      "variant": "emphasis",
+      "label": "dev-plan.md"
+    },
+    {
+      "id": "e-be",
+      "from": "orch",
+      "to": "be",
+      "label": "task brief"
+    },
+    {
+      "id": "e-fe",
+      "from": "orch",
+      "to": "fe"
+    },
+    {
+      "id": "e-td",
+      "from": "orch",
+      "to": "td"
+    },
+    {
+      "id": "e-be-ta",
+      "from": "be",
+      "to": "ta"
+    },
+    {
+      "id": "e-fe-ta",
+      "from": "fe",
+      "to": "ta"
+    },
+    {
+      "id": "e-td-ta",
+      "from": "td",
+      "to": "ta",
+      "label": "test-cases.md"
+    },
+    {
+      "id": "e-gate",
+      "from": "ta",
+      "to": "gate",
+      "variant": "emphasis",
+      "label": "test-report.md"
+    },
+    {
+      "id": "e-review",
+      "from": "gate",
+      "to": "review",
+      "variant": "emphasis",
+      "label": "gate report"
+    },
+    {
+      "id": "e-accept",
+      "from": "review",
+      "to": "improver",
+      "label": "accept / reject"
+    },
+    {
+      "id": "e-loop",
+      "from": "improver",
+      "to": "planner",
+      "variant": "dashed",
+      "role": "return",
+      "label": "next feature"
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "วงรอบการปรับปรุง",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "work",
+      "label": "งานของ feature"
+    },
+    {
+      "id": "owner",
+      "label": "เจ้าของ"
+    },
+    {
+      "id": "improver",
+      "label": "process-improver"
+    }
+  ],
+  "mainPath": [
+    "friction",
+    "gate",
+    "retro",
+    "decide",
+    "apply",
+    "next",
+    "review"
+  ],
+  "nodes": [
+    {
+      "id": "friction",
+      "lane": "work",
+      "col": 0,
+      "type": "backend",
+      "width": 120,
+      "label": "ทำ task",
+      "sublabel": "บรรทัด friction:"
+    },
+    {
+      "id": "gate",
+      "lane": "work",
+      "col": 1,
+      "type": "security",
+      "width": 120,
+      "label": "Feature gate",
+      "sublabel": "full suite เขียว"
+    },
+    {
+      "id": "retro",
+      "lane": "work",
+      "col": 2,
+      "type": "database",
+      "width": 136,
+      "label": "retrospective.md",
+      "sublabel": "action ไม่เกิน 5 ข้อ"
+    },
+    {
+      "id": "devtask",
+      "lane": "work",
+      "col": 4,
+      "type": "backend",
+      "width": 150,
+      "label": "Dev task",
+      "sublabel": "เป้าหมายเป็นโค้ดหรือ script"
+    },
+    {
+      "id": "next",
+      "lane": "work",
+      "col": 5,
+      "type": "frontend",
+      "width": 120,
+      "label": "Feature ถัดไป"
+    },
+    {
+      "id": "decide",
+      "lane": "owner",
+      "col": 3,
+      "type": "external",
+      "width": 124,
+      "label": "เจ้าของตัดสิน",
+      "sublabel": "accept / reject"
+    },
+    {
+      "id": "rejected",
+      "lane": "owner",
+      "col": 4,
+      "type": "external",
+      "label": "rejected",
+      "sublabel": "บันทึกเหตุผล"
+    },
+    {
+      "id": "apply",
+      "lane": "improver",
+      "col": 4,
+      "type": "messagebus",
+      "width": 150,
+      "label": "Apply mode",
+      "sublabel": "แก้, commit, done (sha)"
+    },
+    {
+      "id": "review",
+      "lane": "improver",
+      "col": 5,
+      "type": "messagebus",
+      "width": 124,
+      "label": "Review mode",
+      "sublabel": "ทุก feature ที่สาม"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "friction",
+      "to": "gate"
+    },
+    {
+      "id": "e2",
+      "from": "gate",
+      "to": "retro"
+    },
+    {
+      "id": "e3",
+      "from": "retro",
+      "to": "decide",
+      "variant": "emphasis",
+      "label": "action ที่ pending"
+    },
+    {
+      "id": "e4",
+      "from": "decide",
+      "to": "apply",
+      "variant": "emphasis",
+      "label": "accept"
+    },
+    {
+      "id": "e5",
+      "from": "decide",
+      "to": "rejected",
+      "role": "branch",
+      "label": "reject"
+    },
+    {
+      "id": "e6",
+      "from": "decide",
+      "to": "devtask",
+      "role": "branch",
+      "label": "accept, เป้าหมายเป็นโค้ด"
+    },
+    {
+      "id": "e7",
+      "from": "apply",
+      "to": "next"
+    },
+    {
+      "id": "e8",
+      "from": "devtask",
+      "to": "next"
+    },
+    {
+      "id": "e9",
+      "from": "next",
+      "to": "review"
+    },
+    {
+      "id": "e10",
+      "from": "review",
+      "to": "decide",
+      "variant": "dashed",
+      "role": "return",
+      "route": "bottom-channel",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "label": "PROC-Rn"
+    }
+  ]
+}

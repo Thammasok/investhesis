@@ -1,0 +1,799 @@
+{
+  "title": "AI agents: Investhesis skills and workflow",
+  "lead": "This document explains how the skills in `.claude/skills/` work together, from an idea to reviewed code, and how the process is improved after each feature.",
+  "sourceNote": "Written from the real files on 2026-12-15. The source of truth is each skill's `SKILL.md` and `.claude/rules/`; if this document disagrees with them, they are right. When a skill or rule changes, edit the text in `docs/ai-agents/locales/en.json` and `th.json`, then run `node docs/ai-agents/build.mjs` in the same commit.",
+  "nav": [
+    [
+      "overview",
+      "Overview"
+    ],
+    [
+      "workflow",
+      "Workflow of one feature"
+    ],
+    [
+      "skills",
+      "The skills"
+    ],
+    [
+      "loop",
+      "Improvement loop"
+    ],
+    [
+      "gaps",
+      "Known gaps"
+    ]
+  ],
+  "layers": [
+    [
+      "Skills",
+      "`.claude/skills/`",
+      "The role of each agent and how it works. There are 14."
+    ],
+    [
+      "Rules",
+      "`.claude/rules/`",
+      "Loaded in every session, and they win over a skill when the two disagree. There are three: `architecture.md`, `git.md` and `test-gate.md`."
+    ],
+    [
+      "Knowledges",
+      "`.claude/knowledges/`",
+      "Reference notes shared by several skills, such as TDD, 3A and the retrospective template."
+    ]
+  ],
+  "principles": [
+    "**The owner decides, agents propose.** Every planning phase needs a confirmation, a task leaves `review` only on `approve`, and a retrospective action is applied only after `accept`.",
+    "**Test gate.** No review request is sent unless the full suite is green on that `HEAD`.",
+    "**Work on `main`.** Small commits in Conventional Commits form; push and tag only when the owner says so.",
+    "**One feature, one folder:** `docs/features/<feature>/v<version>/`, with one file per phase."
+  ],
+  "sequence": [
+    [
+      "Owner",
+      "solution-planner",
+      "Describes the feature",
+      ""
+    ],
+    [
+      "solution-planner",
+      "Owner",
+      "`requirements.md` (Phase 1)",
+      "Confirms"
+    ],
+    [
+      "solution-planner",
+      "Owner",
+      "`design.md` (Phase 2)",
+      "Confirms"
+    ],
+    [
+      "solution-planner",
+      "Owner",
+      "`ux-design.md` (Phase 3, skipped when there is no screen)",
+      "Confirms"
+    ],
+    [
+      "solution-planner",
+      "Owner",
+      "`dev-plan.md` and a row in `docs/todo.md` (Phase 4)",
+      "Says to start development"
+    ],
+    [
+      "orchestrator",
+      "engineer skills",
+      "A task brief for every task whose `depends_on` are finished",
+      ""
+    ],
+    [
+      "engineer skills",
+      "orchestrator",
+      "Finished, task gate green, status `review`",
+      ""
+    ],
+    [
+      "orchestrator",
+      "tester skills",
+      "Design the test cases, then automate them",
+      ""
+    ],
+    [
+      "tester skills",
+      "orchestrator",
+      "`test-cases.md`, `test-report.md`",
+      ""
+    ],
+    [
+      "orchestrator",
+      "orchestrator",
+      "Feature gate: the full suite, 7 steps",
+      ""
+    ],
+    [
+      "orchestrator",
+      "Owner",
+      "The gate report and `retrospective.md`",
+      "`approve` / `reject T-XXX` and `accept` / `reject <FEAT>-Rn`"
+    ],
+    [
+      "process-improver",
+      "process-improver",
+      "Edits skills, rules and docs, one commit per action",
+      ""
+    ]
+  ],
+  "phases": [
+    [
+      "1 Requirements",
+      "Actors, use cases, `FR-xxx`, `NFR-xxx`, constraints, out of scope",
+      "`requirements.md`",
+      "Speed NFRs start from `docs/overview/performance-baseline.md` and must state the data size."
+    ],
+    [
+      "2 System design",
+      "Architecture, data model, API contracts, ADRs, `## Capacity`",
+      "`design.md`",
+      "Every screen and endpoint is compared with the measured limits; under 20 % headroom needs a spike or another pattern."
+    ],
+    [
+      "3 UX/UI",
+      "Wireframes and component specs (shadcn/ui, Tailwind v4, states, responsive, a11y)",
+      "`ux-design.md`",
+      "Skipped for backend-only work."
+    ],
+    [
+      "4 Dev plan",
+      "Tasks `T-xxx` with acceptance criteria and unit test cases (given / when / then)",
+      "`dev-plan.md`",
+      "Adds a row to `docs/todo.md`; every task starts in `backlog`."
+    ]
+  ],
+  "taskKinds": [
+    "**Engineering** (`software-engineer-backend` or `react-vite-developer`): a task that touches both the API and the web is split in two.",
+    "**Design test cases** (`software-tester-design`): can run beside engineering, because it depends only on the requirements and the design.",
+    "**Automate tests** (`software-tester-automation`): depends on every engineering task and on the test-design task."
+  ],
+  "taskSteps": [
+    "Start on `main` with a clean tree. The full suite is not run before a task.",
+    "Develop with TDD from the test cases in the task; use `pnpm test:quick` along the way.",
+    "**Task gate:** steps 1-6 of the full suite, then `pnpm test:quick` for the E2E specs the change selects (the whole `pnpm test:e2e` instead when it prints `shared code changed`, or for work outside a dev plan).",
+    "Commit, record the gate result, move the task to `review` and carry on with the next task. A task in `review` counts as finished for `depends_on`.",
+    "When something cost time that a skill, rule, plan or spec could have prevented, add a line `- friction: <one line> (<sha | test id | file>)` to the YAML of that task."
+  ],
+  "blockerNote": "**A blocker stops the work at once:** the task becomes `blocked` with a `blocked_reason`, the agent tells the owner what it tried, and waits.",
+  "ownerCommands": [
+    "status",
+    "show T-XXX",
+    "approve T-XXX",
+    "reject T-XXX: <reason>",
+    "unblock T-XXX",
+    "pause",
+    "resume",
+    "reassign T-XXX to <agent>"
+  ],
+  "suite": [
+    [
+      "1",
+      "`pnpm db:start && pnpm db:reset`",
+      "Docker"
+    ],
+    [
+      "2",
+      "`pnpm test:supabase`",
+      "local Supabase"
+    ],
+    [
+      "3",
+      "`pnpm lint`",
+      ""
+    ],
+    [
+      "4",
+      "`pnpm typecheck`",
+      ""
+    ],
+    [
+      "5",
+      "`pnpm test`",
+      "local Supabase"
+    ],
+    [
+      "6",
+      "`pnpm build`",
+      ""
+    ],
+    [
+      "7",
+      "`pnpm test:e2e`",
+      "Playwright chromium"
+    ]
+  ],
+  "gateSteps": [
+    "Run the **full suite**, all 7 steps, on `HEAD` (the first complete E2E run of the feature, with `final`).",
+    "If it is red: find the task that caused it (`git bisect`), fix it in its own commit, and run everything again.",
+    "When it is green: update `docs/overview/performance-baseline.md`, write `retrospective.md`, add its actions to `docs/overview/retrospectives.md` (these three files may be committed after the run without running again).",
+    "Post the gate report (`⏸ HUMAN REVIEW REQUIRED`) with the real numbers of that run, then stop and wait."
+  ],
+  "ownerAnswers": [
+    "`approve` (all tasks), `approve T-XXX` or `reject T-XXX: <notes>`",
+    "`accept <FEAT>-Rn` or `reject <FEAT>-Rn: <reason>` for the retrospective actions"
+  ],
+  "release": "When every task is `done`, the agent **asks first, every time**, then makes `chore(release): vX.Y.Z`, an annotated tag, and sets `status: done` in the plan front matter. One finished feature plan is one MINOR bump. Push only when the owner says so (`.claude/rules/git.md`).",
+  "featureFiles": [
+    [
+      "requirements.md",
+      "solution-planner Phase 1"
+    ],
+    [
+      "design.md",
+      "solution-planner Phase 2"
+    ],
+    [
+      "ux-design.md",
+      "solution-planner Phase 3 (when there is a screen)"
+    ],
+    [
+      "dev-plan.md",
+      "solution-planner Phase 4; orchestrator edits the statuses"
+    ],
+    [
+      "test-cases.md",
+      "software-tester-design"
+    ],
+    [
+      "test-report.md",
+      "software-tester-automation (pass/fail per TC id from `pnpm test:report:*`)"
+    ],
+    [
+      "retrospective.md",
+      "written at the feature gate"
+    ]
+  ],
+  "featureFilesNote": "A new version is a new folder; an old version is never overwritten. Files across features: `docs/todo.md` (the orchestrator index), `docs/overview/performance-baseline.md`, `docs/overview/retrospectives.md`, `docs/overview/process-reviews/`.",
+  "altIntro": "Another way in, for when deeper requirements and architecture are wanted than `solution-planner` gives. Every phase needs `APPROVE` before the next. Its files go to the same folder as the main path, and it ends at the same feature gate.",
+  "altPhases": [
+    [
+      "1 Requirements",
+      "`requirements-engineering` (story map, AC)"
+    ],
+    [
+      "2 System design",
+      "`solution-architecture` (ADR, service map)"
+    ],
+    [
+      "2.5 Domain contracts",
+      "`domain-contract-designer` (multi-domain systems only; skipped in this repo)"
+    ],
+    [
+      "3 Test design",
+      "`software-tester-design`"
+    ],
+    [
+      "4-5 Task breakdown, orchestration",
+      "`orchestrator`"
+    ],
+    [
+      "6a / 6b Engineering",
+      "`react-vite-developer` / `software-engineer-backend`"
+    ],
+    [
+      "7 Test automation",
+      "`software-tester-automation`"
+    ],
+    [
+      "8 Test execution",
+      "`software-tester-execution`"
+    ]
+  ],
+  "F": {
+    "when": "Use when",
+    "input": "Input",
+    "does": "What it does",
+    "output": "Output",
+    "next": "Hands over to",
+    "here": "In this repo"
+  },
+  "useLabel": {
+    "core": "Every feature",
+    "task": "Task agent",
+    "side": "On request",
+    "idle": "Not used yet"
+  },
+  "groups": [
+    [
+      "plan",
+      "Planning"
+    ],
+    [
+      "control",
+      "Control"
+    ],
+    [
+      "build",
+      "Engineering"
+    ],
+    [
+      "test",
+      "Testing"
+    ],
+    [
+      "improve",
+      "Improvement"
+    ]
+  ],
+  "skills": [
+    {
+      "name": "solution-planner",
+      "group": "plan",
+      "use": "core",
+      "count": "writes every dev plan",
+      "one": "Idea → requirements, design, UX, dev plan",
+      "when": "A new feature, or a new version of a feature, starts.",
+      "input": "The feature description, `docs/overview/performance-baseline.md`, the documents of the earlier version.",
+      "does": "Four phases, one at a time, each confirmed by the owner. Work can stop and resume from the files.",
+      "output": "`requirements.md`, `design.md`, `ux-design.md`, `dev-plan.md`, a row in `docs/todo.md`.",
+      "next": "`orchestrator`"
+    },
+    {
+      "name": "requirements-engineering",
+      "group": "plan",
+      "use": "side",
+      "count": "not a task agent",
+      "one": "Deep requirements: story map, acceptance criteria, validation",
+      "when": "Requirements are needed in more depth than the planner Phase 1 gives (story mapping, one story at a time, conflict analysis, traceability, change requests).",
+      "output": "A story map, user stories with acceptance criteria, NFRs.",
+      "next": "`solution-architecture`, `software-tester-design`"
+    },
+    {
+      "name": "solution-architecture",
+      "group": "plan",
+      "use": "side",
+      "count": "not a task agent",
+      "one": "Architecture choice, DDD, ADRs, trade-offs",
+      "when": "An architecture decision has several real options.",
+      "does": "Asks for context → picks a style → DDD → picks patterns → analyses trade-offs → writes ADRs.",
+      "output": "ADRs, a trade-off matrix, a service map.",
+      "next": "`domain-contract-designer`, the engineering skills, `software-tester-design`"
+    },
+    {
+      "name": "domain-contract-designer",
+      "group": "plan",
+      "use": "idle",
+      "count": "none",
+      "one": "Contracts between domains (`domain-contract.yaml`)",
+      "when": "A system has several domains that talk over the network or use different stacks.",
+      "output": "One `domain-contract.yaml` per domain, and a build order.",
+      "here": "Not used: there is one API and one SPA."
+    },
+    {
+      "name": "skill-orchestrator",
+      "group": "control",
+      "use": "side",
+      "count": "not a task agent",
+      "one": "An 8-phase pipeline with a gate after every phase",
+      "when": "The whole 8-phase pipeline is wanted, with an `APPROVE` gate after each phase.",
+      "does": "It builds nothing itself: it calls the right skill for each phase, shows the pipeline state and waits for the confirmation. Before Phase 1 it checks `docs/overview/retrospectives.md` for `accepted` rows not yet applied."
+    },
+    {
+      "name": "orchestrator",
+      "group": "control",
+      "use": "core",
+      "count": "not a task agent",
+      "one": "Assigns tasks from the dev plan, tracks status, holds the review gate",
+      "when": "Development starts or resumes from `dev-plan.md`; a status question; unblock, approve or reject a task.",
+      "input": "`dev-plan.md`, `docs/todo.md`",
+      "does": "A loop: show the dashboard → find the ready tasks → send a task brief → take the report → review gate. It edits only the `status:` line (and accepts a `friction:` line from an agent).",
+      "output": "At the feature gate: the gate report and `retrospective.md`.",
+      "next": "The owner accept / reject answers → `process-improver`"
+    },
+    {
+      "name": "software-engineer-backend",
+      "group": "build",
+      "use": "task",
+      "count": "80 tasks",
+      "one": "API: Fastify, Zod, Drizzle, migrations",
+      "when": "A task touches `apps/api` or `packages/domain`.",
+      "input": "The task brief, `design.md` (API contracts, data model), the unit test cases of the task.",
+      "does": "Routes → service → repository, Zod validation, migrations in `supabase/migrations/`, auth, logging. TDD, and every query is scoped by `userId`.",
+      "output": "Code, tests, commits; the task goes to `review` after a green task gate.",
+      "next": "`software-tester-automation`"
+    },
+    {
+      "name": "react-vite-developer",
+      "group": "build",
+      "use": "task",
+      "count": "85 tasks",
+      "one": "Web: React, Vite, Tailwind, shadcn/ui",
+      "when": "A task touches `apps/web`.",
+      "input": "The task brief, `ux-design.md`, the API contract.",
+      "does": "Routes, views, components, loaders and actions, i18n, a11y. Principles: the bundle is part of the product (lazy routes, import fences), always three states (loading, empty, error), strict TypeScript.",
+      "output": "Code, tests, commits; the task goes to `review` after a green task gate.",
+      "next": "`software-tester-automation`"
+    },
+    {
+      "name": "ai-engineer",
+      "group": "build",
+      "use": "idle",
+      "count": "none",
+      "one": "LLM work: prompts, RAG, agents, evals",
+      "when": "A part calls an LLM: prompts, structured output, RAG, an agent loop, guardrails, an eval harness.",
+      "does": "Planner rule: a feature with an LLM gets its own eval task, and the ADR for the mechanism is in `design.md`.",
+      "here": "No task yet (ai-providers v1.0 only stores keys and sends no prompt: ADR-006)."
+    },
+    {
+      "name": "devops-engineer",
+      "group": "build",
+      "use": "idle",
+      "count": "none",
+      "one": "Docker, CI/CD, infrastructure",
+      "when": "Dockerfiles, CI/CD, IaC, observability, runbooks.",
+      "here": "No task yet; `docs/overview/runbooks/deploy.md` exists."
+    },
+    {
+      "name": "software-tester-design",
+      "group": "test",
+      "use": "task",
+      "count": "28 tasks",
+      "one": "Designs the `TC-xxx` cases and the test data",
+      "when": "The \"design test cases\" task of a dev plan.",
+      "input": "`requirements.md`, `design.md`, `ux-design.md`",
+      "does": "Defines the SUT → business flows → techniques (EP, BVA, decision tables, state transition) → test data → writes `TC-U/A/C/E-xxxx`.",
+      "output": "`test-cases.md` (the id range of the feature, a coverage matrix).",
+      "next": "`software-tester-automation`"
+    },
+    {
+      "name": "software-tester-automation",
+      "group": "test",
+      "use": "task",
+      "count": "37 tasks",
+      "one": "Turns the `TC-xxx` cases into runnable tests",
+      "when": "The \"automate tests\" task of a dev plan.",
+      "input": "`test-cases.md` and the code of every engineering task.",
+      "does": "Writes tests at every level: Vitest (domain, API, web), Playwright (E2E). One test, one reason to fail; Arrange / Act / Assert; every title starts with its TC id; never skip or loosen to get green. A real finding is pinned with `it.fails` / `test.fail` and an id.",
+      "output": "Test files, a `pnpm test:report:<feature>` script, `test-report.md`.",
+      "next": "The feature gate"
+    },
+    {
+      "name": "software-tester-execution",
+      "group": "test",
+      "use": "task",
+      "count": "2 tasks",
+      "one": "Reads results, triages defects, gives the quality verdict",
+      "when": "Test results need reading, triage or a verdict.",
+      "does": "Triages failures (product, test, environment), checks SLAs, does exploratory testing, and decides PASS / PASS WITH CONDITIONS / FAIL.",
+      "here": "Rarely used: the automation task writes `test-report.md` and the feature gate gives the verdict."
+    },
+    {
+      "name": "process-improver",
+      "group": "improve",
+      "use": "core",
+      "count": "not a task agent",
+      "one": "Applies accepted actions and reviews the process",
+      "when": "The owner types `accept <ID>` / `reject <ID>: <reason>` or \"review the process\"; and after every third feature gate.",
+      "input": "`docs/overview/retrospectives.md`, `retrospective.md`",
+      "does": "**Apply:** records the decision, edits the target file, commits one action at a time, sets the row to `done (sha)`. **Review:** checks whether applied actions worked, finds friction that recurs, reports the numbers, and lists stale or conflicting skills and rules.",
+      "output": "Edits in `.claude/`, `docs/` and `CLAUDE.md`; a report in `docs/overview/process-reviews/` with `PROC-Rn` actions.",
+      "here": "It does not apply an action whose target is code or a script; that becomes a dev task."
+    }
+  ],
+  "countNote": "The \"In dev plans\" column counts the `agent:` lines of every dev plan in `docs/features/` (21 features) on 2026-12-15.",
+  "loopGoal": "The goal: a problem met in one feature is fixed in the file that stops it from coming back in the next one, and it must be possible to check that the fix worked.",
+  "loopBranches": [
+    "`reject: <reason>` → the row becomes `rejected`, and that is the end of it.",
+    "`accept`, and the target is a skill, rule or doc → `process-improver` makes the edit.",
+    "`accept`, and the target is code or a script → it becomes a dev task under the test gate."
+  ],
+  "retroRules": [
+    "**When:** at the feature gate, after the full suite is green and before the gate report.",
+    "**Template:** `.claude/knowledges/retrospective.md`. **File:** `docs/features/<feature>/v<version>/retrospective.md`.",
+    "Every item cites evidence (a sha, test id, task id or file); at most 5 actions; never an action that loosens the gate.",
+    "Each action has a **Verify by**: a yes/no check the next feature can answer from evidence.",
+    "First check whether the actions already `done` worked in this feature or the problem came back.",
+    "Sections: Facts, What worked, Feedback between roles, Proposed actions, For the owner (three lines quoted in the gate report)."
+  ],
+  "statuses": [
+    [
+      "`pending`",
+      "The owner has not answered."
+    ],
+    [
+      "`accepted`",
+      "The owner accepted it; not applied yet."
+    ],
+    [
+      "`done (sha)`",
+      "Applied."
+    ],
+    [
+      "`rejected (reason)`",
+      "Not to be done."
+    ]
+  ],
+  "idNote": "`docs/overview/retrospectives.md` is the source of truth for the status of every action. An id `<FEAT>-Rn` comes from a feature retrospective, `PROC-Rn` from a process review.",
+  "applySteps": [
+    "Record the decision in the table and in the feature `retrospective.md`.",
+    "Read the evidence (commits, test report) of the action.",
+    "If the target is code or a script: do not apply it; report \"needs a dev task\".",
+    "Search the other skills, rules and `CLAUDE.md` for text that conflicts or repeats, and fix it in the same commit.",
+    "Make the smallest edit, at the place the agent reads when it matters, ending with the id, for example `(AI-R3)`.",
+    "Fill in `Verify by` if the row has none.",
+    "Commit `docs(claude): ... (<ID>)`, then set the row to `done (sha)`.",
+    "Summarise for the owner: files changed, sha, `Verify by`, actions that need a dev task, actions still `pending`."
+  ],
+  "reviewIntro": "Runs after every third feature gate (counted from the newest file in `docs/overview/process-reviews/`) or when the owner says \"review the process\". It changes nothing but its own report and new `pending` rows.",
+  "reviewParts": [
+    [
+      "Applied actions",
+      "Did each `done` action work: `worked`, `not yet tested`, `came back`?"
+    ],
+    [
+      "Recurring themes",
+      "Which friction has the same cause in two or more features?"
+    ],
+    [
+      "Numbers",
+      "Gate runs until green, gate and E2E time, fix commits after review, regressions first seen at the feature gate, pinned findings, blocked tasks, the size of `CLAUDE.md`, the rules and the skills."
+    ],
+    [
+      "Skills and rules health",
+      "Stale, conflict, duplicate, unused, dead weight in `CLAUDE.md`, gap."
+    ],
+    [
+      "Proposed actions",
+      "At most 7 `PROC-Rn`; removals and merges at least as many as additions."
+    ]
+  ],
+  "loopRules": [
+    "No skill, rule or `CLAUDE.md` change without an `accepted` row.",
+    "Every finding cites evidence.",
+    "Never loosen the gate. A budget question goes to the owner as a decision.",
+    "The smallest edit, at the cause.",
+    "A removal counts as an improvement.",
+    "Every edit traces back to an action id."
+  ],
+  "loopStatus": [
+    "Retrospectives: 1 file (ai-providers v1.0).",
+    "Retrospective actions: AI-R1 to AI-R6 are `done`; AI-R7 is `accepted` and waits for a dev task (a script change goes through the test gate).",
+    "Known-gap actions: PROC-R1 to PROC-R12 are `done` (the owner asked for the fixes on 2026-12-15).",
+    "Process review: never run yet."
+  ],
+  "gapsIntro": "The first list had 13 rows. They were fixed on 2026-12-15 (PROC-R1 to PROC-R12 and AI-R1 to AI-R4 in `docs/overview/retrospectives.md`). What is still open is below. Remove a row once it is fixed.",
+  "gaps": [
+    [
+      "AI-R7",
+      "`accepted` but not done: the gate script should warn on battery or when the machine can sleep. It is a script change, so it needs a dev task.",
+      "A gate run can still be lost to sleep."
+    ],
+    [
+      "`domain-contract-designer`, `devops-engineer`, `ai-engineer`",
+      "No dev-plan task uses them. Kept because `skill-orchestrator` refers to Phase 2.5 and the last two may be used.",
+      "Descriptions of unused skills are loaded."
+    ],
+    [
+      "`software-engineer-backend`, `react-vite-developer`",
+      "Each now has a table of this repo's stack, but the general examples below it (Express, Prisma, TanStack) remain.",
+      "An agent has to read the table before the examples."
+    ],
+    [
+      "`references/e2e-playwright.md` (2 files)",
+      "A note now points to `CLAUDE.md`, but the content is still the Pacta example.",
+      "Useful for general Playwright practice only."
+    ]
+  ],
+  "H": {
+    "layers": "Three layers steer the work",
+    "layer": "Layer",
+    "where": "Where",
+    "role": "Role",
+    "onePage": "The main path in one picture",
+    "onePageNote": "Stacked boxes can run side by side. This is the path all 21 feature dev plans really took.",
+    "principles": "What never changes",
+    "sequence": "The whole sequence",
+    "from": "From",
+    "to": "To",
+    "what": "What is passed",
+    "ownerSays": "The owner answers",
+    "step1": "Step 1: Plan",
+    "step1Note": "One phase at a time, each confirmed by the owner. Work can stop midway and resume from the files.",
+    "phase": "Phase",
+    "does": "What it does",
+    "file": "File",
+    "key": "Key point",
+    "taskKinds": "Every dev plan has three kinds of task",
+    "step2": "Step 2: Develop",
+    "step2Note": "`orchestrator` reads `dev-plan.md` and edits only the `status:` line of each task (it never regenerates the file).",
+    "states": "Task states",
+    "statesAlt": "backlog to doing to test to review to done; doing to blocked and back; review back to doing on a reject",
+    "inTask": "What happens in each task",
+    "commands": "Commands the owner can type at any time",
+    "step3": "Step 3: Feature gate and review",
+    "step3Note": "When every task is in `review`:",
+    "suite": "The full suite (Investhesis gate)",
+    "command": "Command",
+    "needs": "Needs",
+    "ownerAnswers": "The owner answers",
+    "step4": "Step 4: Release (when the owner says so)",
+    "files": "The files of one feature",
+    "writtenBy": "Written by",
+    "alt": "The alternative: `skill-orchestrator` (8 phases)",
+    "skill": "Skill",
+    "summary": "Summary",
+    "group": "Group",
+    "oneLine": "In one line",
+    "inPlans": "In dev plans",
+    "status": "Status",
+    "retro": "The feature retrospective",
+    "branches": "When the owner answers",
+    "table": "The action table",
+    "meaning": "Meaning",
+    "apply": "Apply mode",
+    "applyNote": "The owner types `accept AI-R3`, `reject AI-R1: <reason>` or `apply accepted actions`; `process-improver` then does this for each action:",
+    "review": "Review mode",
+    "part": "Part",
+    "answers": "Question it answers",
+    "loopRules": "Rules of the loop",
+    "loopStatus": "Current state (2026-12-15)",
+    "found": "What was found",
+    "effect": "Effect",
+    "fileCol": "File",
+    "contents": "Contents",
+    "updated": "Updated",
+    "language": "Language"
+  },
+  "diagrams": {
+    "note": "Drag to pan and zoom with the buttons at the bottom right. The toolbar switches the theme and exports the picture.",
+    "open": "Open the diagram full size",
+    "main": {
+      "title": "One feature, from idea to improved skills",
+      "lanes": {
+        "owner": "Owner",
+        "improve": "Improvement",
+        "control": "Planning and control",
+        "eng": "Engineering",
+        "test": "Testing"
+      },
+      "nodes": {
+        "idea": [
+          "Idea",
+          "feature request"
+        ],
+        "review": [
+          "Owner review",
+          "approve / accept / reject"
+        ],
+        "improver": [
+          "process-improver",
+          "edits skills and rules"
+        ],
+        "planner": [
+          "solution-planner",
+          "4 phases"
+        ],
+        "orch": [
+          "orchestrator",
+          "assigns tasks"
+        ],
+        "gate": [
+          "Feature gate",
+          "full suite, 7 steps"
+        ],
+        "be": [
+          "software-engineer-backend",
+          "apps/api"
+        ],
+        "fe": [
+          "react-vite-developer",
+          "apps/web"
+        ],
+        "td": [
+          "software-tester-design",
+          "TC-xxx cases"
+        ],
+        "ta": [
+          "software-tester-automation",
+          "runnable tests"
+        ]
+      },
+      "edges": {
+        "e-plan": "dev-plan.md",
+        "e-be": "task brief",
+        "e-td-ta": "test-cases.md",
+        "e-gate": "test-report.md",
+        "e-review": "gate report",
+        "e-accept": "accept / reject",
+        "e-loop": "next feature"
+      }
+    },
+    "loop": {
+      "title": "The improvement loop",
+      "lanes": {
+        "work": "Feature work",
+        "owner": "Owner",
+        "improver": "process-improver"
+      },
+      "nodes": {
+        "friction": [
+          "Task work",
+          "friction: lines"
+        ],
+        "gate": [
+          "Feature gate",
+          "full suite green"
+        ],
+        "retro": [
+          "retrospective.md",
+          "up to 5 actions"
+        ],
+        "devtask": [
+          "Dev task",
+          "code or script target"
+        ],
+        "next": [
+          "Next feature",
+          ""
+        ],
+        "decide": [
+          "Owner decides",
+          "accept / reject"
+        ],
+        "rejected": [
+          "rejected",
+          "reason recorded"
+        ],
+        "apply": [
+          "Apply mode",
+          "edit, commit, done (sha)"
+        ],
+        "review": [
+          "Review mode",
+          "every third feature"
+        ]
+      },
+      "edges": {
+        "e3": "pending actions",
+        "e4": "accept",
+        "e5": "reject",
+        "e6": "accept, code target",
+        "e10": "PROC-Rn"
+      }
+    },
+    "states": {
+      "title": "Task states in dev-plan.md",
+      "lanes": {
+        "main": "Task status",
+        "side": "Interruptions"
+      },
+      "nodes": {
+        "backlog": [
+          "backlog",
+          "waits for depends_on"
+        ],
+        "doing": [
+          "doing",
+          "agent develops, TDD"
+        ],
+        "test": [
+          "test",
+          "task gate"
+        ],
+        "review": [
+          "review",
+          "waits for the owner"
+        ],
+        "done": [
+          "done",
+          "owner approved"
+        ],
+        "blocked": [
+          "blocked",
+          "blocked_reason"
+        ]
+      },
+      "edges": {
+        "t-block": "agent is stuck",
+        "t-unblock": "owner unblocks",
+        "t-reject": "owner rejects"
+      }
+    }
+  },
+  "updated": "2026-12-15"
+}
