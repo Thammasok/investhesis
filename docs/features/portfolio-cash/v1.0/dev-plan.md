@@ -270,8 +270,11 @@ unit:
   85 %. Covers FR-001..FR-007, NFR-001..NFR-004.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: doing
+- status: review
 - size: M
+- friction: settings.language.test.ts TC-A-1011 pins every path of the OpenAPI spec, so each new route breaks it; the plan did not list that test (87f7662)
+- friction: a log-privacy test that searched whole log lines for a digit string failed by chance, because a responseTime float (1.67349999999999) can contain any run of digits; match string values only (a68e08c)
+- friction: TC-E-1334 (vcm-views.spec.ts) failed in two of the task gates of 2026-12-15 for one cause: the chain menu button takes focus back after Move up, an Enter that lands on it opens the menu and the page goes inert; fixed twice, 24e3d45 and a8e02d9
 ```
 
 #### Acceptance criteria
@@ -379,7 +382,7 @@ unit:
   Covers FR-005, FR-006, FR-008, FR-011, FR-013, FR-014.
 - agent: software-engineer-backend
 - depends_on: [T-003]
-- status: backlog
+- status: doing
 - size: L
 ```
 
