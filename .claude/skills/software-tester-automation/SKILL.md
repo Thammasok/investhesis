@@ -205,6 +205,11 @@ tests/
 - [ ] Does the test fail for the right reason when the implementation is broken?
 - [ ] Are async operations properly awaited — no floating promises?
 - [ ] Is cleanup handled — no state leaking into subsequent tests?
+- [ ] Has each new E2E spec passed `pnpm test:e2e <spec> --repeat-each=5` on the default 4 workers
+      before the task goes to review? (`pnpm test:quick` repeats 3 times; a new spec gets 5.) A
+      spec that fails once in the repeats is flaky: fix the wait, do not re-run.
+- [ ] Is every wall-clock assertion in a quiet pass from the start: `*.timing.test.ts` (API),
+      `TIMING_FILES` (web) or `FINAL_SPECS` (E2E)? (AI-R4)
 
 ---
 
