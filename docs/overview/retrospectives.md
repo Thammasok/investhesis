@@ -39,7 +39,7 @@ written in the archive. An action that came back did not reach the cause: propos
 | PROC-R6 | no task or code proposes TanStack Router, TanStack Query or Zustand | `41709a0` |
 | PROC-R7 | no artifact names Cadence, Pacta or ADR-003 as this repo's | `41709a0` |
 | PROC-R8 | no backend task proposes Express, NestJS or Prisma | `41709a0` |
-| PROC-R13 | every hand-written UI component of a feature has a comment naming the shadcn parts considered; the owner finds none that shadcn covers | `ce05bd3` |
+| PROC-R13 | every hand-written UI component of a feature has a comment naming the shadcn parts considered; the owner finds none that shadcn covers; `native-allowlist.ts` gets no new "as built" entry | `ce05bd3` |
 | PROC-R10 | no feature needs it back | `dc0cc33` |
 | PROC-R11 | agents read the code-map section before changing an area; no convention is missed for lack of it | `5646be4` |
 
