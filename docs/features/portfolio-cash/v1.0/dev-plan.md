@@ -64,12 +64,13 @@ none is deleted or loosened.
   FR-006, FR-014, NFR-005.
 - agent: software-engineer-backend
 - depends_on: []
-- status: test
+- status: review
 - size: M
 - friction: this plan's 3000 id range was already in use by AI Providers v1.1 (committed tests, a report script that counts every file in the range); moved to 3200 (5c51de7)
 - friction: the ends of two T-002 id ranges were left at 3013 and 3015 by that move (a regex matched only `TC-U-` prefixes), fixed in the commit that moved T-007 to review
 - friction: `CashPatch({ today })` cannot know the kind it patches; the schema takes `kind` too (packages/domain/src/cash.ts)
 - friction: pointing Backup at BackupV12 broke two older tests that asserted the alias was V10 or V11 (financials-file.test.ts, notes.cases.test.ts; 5166ad4)
+- friction: moving the `Backup` alias to BackupV12 broke e2e/ai-privacy.spec.ts (TC-E-2945), which parsed the download with `Backup`; only a full E2E run found it, because the search for users of the alias covered apps/ and packages/ but not e2e/ (6bff3d4)
 ```
 
 #### Acceptance criteria
@@ -181,8 +182,10 @@ call it with the trade list it loads; keep the function free of the clock.
   it; schema.drift.test.ts must pass. Covers FR-001, FR-012, NFR-003.
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: review
 - size: S
+- friction: design.md's check `(kind = 'conversion') = (rate is not null and amount_received is not null)` lets a deposit with only a rate through, which TC-U-3210 says must fail; the migration checks each column against kind (36175bc)
+- friction: app.cash_entries has no cascade from portfolios, so apps/api/test/db.ts deleteUserRows had to delete cash rows first or every DB test's cleanup would fail once a cash row exists (36175bc)
 ```
 
 #### Acceptance criteria
@@ -267,7 +270,7 @@ unit:
   85 %. Covers FR-001..FR-007, NFR-001..NFR-004.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: backlog
+- status: doing
 - size: M
 ```
 
