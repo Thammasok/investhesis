@@ -30,6 +30,10 @@ Also:
 - No native `<button>`, `<input>`, `<select>`, `<textarea>`, `<dialog>` or `<table>` in feature code
   when `components/ui/` has the part. The exceptions are the hidden file input of a drop zone and
   the inside of a component covered by step 4.
+  The web suite enforces it: `src/components/native-scan/native-element-scan.test.ts` (TC-U-1231..1236)
+  fails on such an element outside `components/ui/`, naming the component to use. A real exception
+  goes in `native-allowlist.ts` with its file, tag, count and reason; never add an entry just to get
+  green, and remove an "as built" entry when its element moves to the shadcn component.
 - Style with the theme tokens of `src/index.css` (`bg-primary`, `text-muted-foreground`), not with
   literal colours: the contrast suite was measured against them.
 - Do not change a file in `components/ui/` for one feature's need: pass `className` or wrap it. A
