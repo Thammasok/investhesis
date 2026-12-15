@@ -141,12 +141,20 @@ test.describe('resilience and the mock-mode pair', () => {
     expect(new URL(page.url()).pathname).toBe('/concentration')
     await expect(h1(page)).toHaveText('Concentration')
 
+    // A buy needs cash since Portfolio Cash: the fixed mock user (it keeps its data across runs) gets a funded USD portfolio.
+    const mine = (await fetch(`${MOCK_API_ORIGIN}/portfolios`).then((r) => r.json())) as { items: { id: string; name: string; currency: string | null }[] }
+    const usd = mine.items.find((p) => p.currency === 'USD') ?? ((await fetch(`${MOCK_API_ORIGIN}/portfolios`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: `Mock ${Date.now().toString(36)}`, currency: 'USD' }) }).then((r) => r.json())) as { id: string; name: string; currency: string })
+    const cash = (await fetch(`${MOCK_API_ORIGIN}/portfolios/${usd.id}/cash`).then((r) => r.json())) as { balances: { USD: string } }
+    if (Number(cash.balances.USD) < 1000) await fetch(`${MOCK_API_ORIGIN}/portfolios/${usd.id}/cash`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'deposit', date: '2000-01-01', currency: 'USD', amount: '100000' }) })
+
     // Act 2: a held stock, then a rate
     const ticker = `MK${Date.now().toString(36).toUpperCase().slice(-6)}`
     await page.goto(`${mockWeb}/stocks/new`)
     await fillStockForm(page, { market: 'US', ticker, exchange: 'NASDAQ', name: 'Mock held' })
     await page.getByRole('checkbox', { name: 'I already hold this stock' }).check()
     await page.getByRole('radio', { name: /I know the trade/ }).check()
+    await page.getByLabel('Portfolio').click()
+    await page.getByRole('option', { name: new RegExp(`^${usd.name}`) }).click()
     await page.getByLabel('Shares').fill('2')
     await page.getByLabel('Price per share').fill('3')
     await saveStock(page).click()

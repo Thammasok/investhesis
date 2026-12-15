@@ -105,7 +105,9 @@ test.describe('trades on the stock page', () => {
 
   test('TC-E-1607: the held mark is replaced by the first trade', async ({ page }) => {
     const { user, api, stocks } = await seedSsA()
-    await api.addPortfolio({ name: 'Baht', currency: 'THB' })
+    // A buy needs cash since Portfolio Cash: the portfolio the test buys into is funded first.
+    const baht = (await api.addPortfolio({ name: 'Baht', currency: 'THB' })).body
+    await api.fund(baht.id, 'THB', '100000')
     await openStock(page, user, stocks.PTTEP.id)
     await expect(positionCard(page)).toContainText('Held · amount not recorded')
     await positionCard(page).getByRole('button', { name: 'Clear held mark' }).click()

@@ -40,7 +40,7 @@ export async function seedPcA(user?: TestUser): Promise<PcSeed> {
   const tmp = await pf('Tmp THB', 'THB')
   await trade(stocks.CPALL, tmp, { shares: '200', price: '60' })
   await must(api.movePortfolio(tmp.id, Main.id))
-  await must(api.deletePortfolio(tmp.id))
+  await must(api.removeEmptied(tmp.id))
   setCurrencyNull(Main.id)
   return { user: owner, api, portfolios: { DimeUsd, DimeThb, Main: { ...Main, currency: null } }, stocks }
 }

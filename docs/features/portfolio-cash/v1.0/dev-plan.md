@@ -383,6 +383,12 @@ unit:
 - agent: software-engineer-backend
 - depends_on: [T-003]
 - status: doing
+- friction: TC-U-3235 expected missing "400.0000" in the plan, which is a miscalculation (300 is right); the test uses 300 (cash.rules.test.ts)
+- friction: a trade alone can no longer create Main, since the new Main has no cash; 8 API tests (TC-U-2034, TC-U-1930, TC-A-1908, TC-A-1910, TC-A-2008 D10, TC-A-2015 and the retries of TC-A-1909, TC-A-2007 c) now create it through firstBuy.deposit, and TC-A-1605 P13 (cost about 1e28) is written by SQL (3e720ad)
+- friction: the plan's Changed behaviour paragraph did not list the E2E seeds that move a trade into another portfolio (a move checks the target's cash too) or delete the emptied one (a portfolio with a cash entry is not empty): apiAs.movePortfolio funds the target in both currencies and removeEmptied clears the entries first (e2e/lib/sl.ts)
+- friction: until T-006 gives the Add stock form its Deposit field, no UI first buy can create Main; TC-E-1609, TC-E-2009 and TC-E-422 pick a Main funded through the API, and the form text "created with this trade, in THB" is no longer asserted (T-006 restores it)
+- friction: a numeric(18,4) cast overflowed at 1e14 in the portfolio summary and a shortfall of 1e14 failed the opening-deposit migration (a valid trade costs up to 1e28): GET /portfolios sums in numeric and rounds, the migration skips such a portfolio (7fd245e)
+- friction: parallel E2E seeds raced to the first deposit of a portfolio (20 trades at once): the funding promise is kept per portfolio and currency (e2e/lib/sl.ts)
 - size: L
 ```
 

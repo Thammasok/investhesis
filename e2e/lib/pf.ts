@@ -41,7 +41,7 @@ export async function seedPfA(user?: TestUser): Promise<PfSeed> {
   const baht = await created(api.addPortfolio({ name: 'SBITO THB', currency: 'THB' }))
   await trade(stocks.PTT, baht, { shares: '100', price: '35' })
   await created(api.movePortfolio(baht.id, portfolios.SBITO.id))
-  await created(api.deletePortfolio(baht.id))
+  await created(api.removeEmptied(baht.id))
   await api.saveSettings({ usdThbRate: '35' })
   return { user: owner, api, portfolios, stocks }
 }

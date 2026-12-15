@@ -52,7 +52,7 @@ export async function seedPwA(opts: { rate?: boolean; user?: TestUser } = {}): P
     for (let i = 0; i < 5; i++) await buy(t, baht.id, { shares: '6', price: String(cost / 30), date: date(), ...(i === 1 && { time: '10:30' }), ...(i === 4 && { fee: '1.50', note: `${t} add` }) })
   }
   await created(api.movePortfolio(baht.id, portfolios.Dime.id))
-  await created(api.deletePortfolio(baht.id))
+  await created(api.removeEmptied(baht.id))
   for (const [t, cost] of USD) {
     for (let i = 0; i < 4; i++) await buy(t, portfolios.Dime.id, { shares: '5', price: String(cost / 20), date: date(), ...(i === 0 && { time: '09:15' }), ...(i === 3 && { note: t === 'NVDA' ? PW_NOTE_SENTINEL : `${t} add` }) })
   }

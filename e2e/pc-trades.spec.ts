@@ -119,11 +119,16 @@ test.describe('trades take the currency of their portfolio', () => {
 
     const fresh = await newUser('e2e-pc-new')
     const freshApi = await apiAs(fresh)
+    // Since Portfolio Cash no first buy can create Main (nothing can fund it) until the form gets its Deposit field in T-006,
+    // so the new user's Main is made and funded through the API; what is checked is that it is in the stock's currency.
+    const freshMain = (await freshApi.addPortfolio({ name: 'Main', currency: 'THB' })).body
+    await freshApi.fund(freshMain.id, 'THB', '100000')
     await openPc(page, fresh, '/stocks/new')
     await fillStockForm(page, { market: 'TH', ticker: 'zz2010', exchange: 'SET', name: 'Baht Two' })
     await page.getByRole('checkbox', { name: 'I already hold this stock' }).check()
     await page.getByRole('radio', { name: /I know the trade/ }).check()
-    await expect(page.getByText(/created with this trade, in THB/)).toBeVisible()
+    await page.getByLabel('Portfolio').click()
+    await page.getByRole('option', { name: /^Main/ }).click()
     await page.getByLabel('Shares').fill('3')
     await page.getByLabel('Price per share').fill('10')
     await saveStock(page).click()
