@@ -50,6 +50,23 @@ describe('portfolio cash T-002: the opening deposits', () => {
     expect(psql(`select count(*) from app.cash_entries where user_id = '${u1}';`).out).toBe('1')
   })
 
+  it('a shortfall too large for one entry is skipped, not an overflow that fails the migration', () => {
+    // Arrange: a trade costing 1e15 in a portfolio of the second user
+    const r = psql(`\\set ON_ERROR_STOP on
+      insert into app.portfolios (user_id, name, name_key, currency) values ('${u2}', 'Huge', 'huge', 'USD');
+      insert into app.share_transactions (user_id, stock_id, portfolio_id, type, trade_date, shares, price, currency)
+        select '${u2}', '${s2}', id, 'buy', '2026-11-01', 10000000000, 100000, 'USD' from app.portfolios where user_id = '${u2}' and name_key = 'huge';`)
+    expect(r.status, r.err).toBe(0)
+    const huge = psql(`select id from app.portfolios where user_id = '${u2}' and name_key = 'huge';`).out
+
+    // Act
+    const result = run()
+
+    // Assert
+    expect(result.status, result.err).toBe(0)
+    expect(opening(huge)).toBe('none')
+  })
+
   it('the whole file runs twice on a migrated database without error', () => {
     expect(psql(`\\set ON_ERROR_STOP on\n${migration}`).status).toBe(0)
   })

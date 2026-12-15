@@ -29,7 +29,8 @@ alter table app.cash_entries enable row level security;   -- no policy
 
 -- Opening deposits: one row per portfolio whose running trade balance goes below zero, dated its first trade,
 -- for exactly the deepest shortfall, so every existing portfolio starts with no negative balance. A portfolio
--- that already has an opening entry is skipped. A portfolio's trades share one currency.
+-- that already has an opening entry is skipped. A portfolio's trades share one currency. A shortfall of 1e14 or
+-- more does not fit one entry (numeric(18,4)); such a portfolio is skipped, not allowed to fail the whole migration.
 with deltas as (
   select user_id, portfolio_id, currency, trade_date, trade_time, seq,
          case when type = 'sell' then round(shares * price, 4) - coalesce(fee, 0)
@@ -45,4 +46,4 @@ select user_id, portfolio_id, 'opening', first_date, currency, -min(bal)
 from running
 where not exists (select 1 from app.cash_entries c where c.portfolio_id = running.portfolio_id and c.kind = 'opening')
 group by user_id, portfolio_id, currency, first_date
-having min(bal) < 0;
+having min(bal) < 0 and -min(bal) < 100000000000000;
