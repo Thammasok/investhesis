@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { chromium, type FullConfig } from '@playwright/test'
 import { holdLock } from '../scripts/lib/e2e-lock.ts'
+import { guardPower } from '../scripts/lib/power.ts'
 
 const AUTH_HEALTH = 'http://127.0.0.1:54321/auth/v1/health'
 
@@ -17,13 +18,15 @@ async function up(url: string): Promise<boolean> {
  * `pnpm test:e2e` starts the stack first; this waits until Auth and the API answer. It also holds the E2E run lock
  * (`scripts/lib/e2e-lock.ts`) for the whole run, so the unit suites and test:quick refuse to start beside it; the
  * returned function is Playwright's teardown, and the exit hook covers a run stopped by Ctrl+C. A killed run leaves a
- * lock whose PID is dead, which counts as stale.
+ * lock whose PID is dead, which counts as stale. It also keeps the machine awake for the run (`scripts/lib/power.ts`).
  */
 export default async function globalSetup(config: FullConfig) {
   // Playwright loads this file as CommonJS, so import.meta is not available: the repo root is next to the config's folder.
   const root = join(dirname(config.configFile ?? join(process.cwd(), 'e2e/playwright.config.ts')), '..')
   mkdirSync(join(root, 'e2e/.output'), { recursive: true })
   const release = holdLock(root)
+  // AI-R7: no idle sleep while the run lasts, and a warning when it starts on battery (a closed lid still sleeps).
+  guardPower('test:e2e')
   process.once('exit', release)
   for (const [name, url] of [
     ['local Supabase (run pnpm db:start)', AUTH_HEALTH],

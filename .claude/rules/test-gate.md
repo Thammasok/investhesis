@@ -87,6 +87,13 @@ That is an environment problem, not flakiness to fix in the tests. Every Playwri
 or is not Playwright counts as stale), and test:quick, `pnpm test` and `pnpm test:report:unit` refuse to start with
 exit code 3 while it is held. Wait for the run to finish; delete the file only when no E2E run is going.
 
+## Keep the machine awake
+
+A Mac that sleeps mid-run loses the run (30-50 min on 2026-12-14; retrospective action AI-R7). Every Playwright run and
+`scripts/gate-timing.mjs` hold a `caffeinate` assertion for as long as they last (`scripts/lib/power.ts`), so the
+machine does not idle to sleep. On battery they also print a warning: closing the lid on battery sleeps whatever is
+held. Plug in the charger or keep the lid open; a run lost to sleep is an environment problem, so run it again.
+
 ## The full suite (Investhesis gate)
 
 Run from the repo root, in this order (stop at the first failing step, fix, restart the list):

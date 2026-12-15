@@ -15,6 +15,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { guardPower } from './lib/power.ts'
 
 const root = join(import.meta.dirname, '..')
 const speedDir = join(root, 'e2e/.output/speed')
@@ -123,7 +124,8 @@ function writeTimings(all) {
 mkdirSync(speedDir, { recursive: true })
 // Keep the machine from idling to sleep while the series runs (macOS; a closed lid on battery still sleeps, and such a
 // run is then marked `interrupted` in gate-runs.json by hand, with the reason, and left out of the series).
-if (process.platform === 'darwin') spawn('caffeinate', ['-i', '-s', '-w', String(process.pid)], { stdio: 'ignore', detached: true }).unref()
+// On battery it also prints a warning (AI-R7).
+guardPower('gate-timing')
 console.log(`gate-timing: ${runs} run(s) of ${steps.map((s) => s.name).join(', ')} at ${sha}${dirty ? ' (dirty tree)' : ''}`)
 
 if (flag('--warm')) {
