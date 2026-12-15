@@ -62,4 +62,3 @@ description: When and how to use this knowledge
 | `feature-flag` | Safely introduce changes behind toggles |
 | `retrospective` | Evidence-based feature retrospective at the feature gate; agents propose, the owner decides |
 | `parallel-change` | Backward-incompatible changes via expand-migrate-contract |
-| `symlink-skills` | Share skills across repos via symlinks |
