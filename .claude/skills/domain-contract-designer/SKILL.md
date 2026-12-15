@@ -145,7 +145,7 @@ domain to the correct engineering skill:
 | `node` / `typescript` (browser SPA) | `react-vite-developer` |
 | any other stack | *no engineering skill installed — escalate to the owner* |
 
-This repo is locked to TypeScript end to end (ADR-003), so those are the only two
+This repo is locked to TypeScript end to end (owner decision 2026-11-21, `CLAUDE.md` "Stack"), so those are the only two
 engineering skills available. Do not emit a contract whose `implementation.stack` has
 no corresponding skill.
 

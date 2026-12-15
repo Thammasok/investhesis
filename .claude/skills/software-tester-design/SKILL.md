@@ -237,7 +237,7 @@ Save output files at these paths before handing off:
 
 See `skill-orchestrator` for the full project path structure.
 
-> **Repo house rule (Cadence) — artifacts are structured Markdown.**
+> **Repo house rule (Investhesis) — artifacts are structured Markdown.**
 > Phase artifacts live at `docs/features/{feature}/{version}/test-cases.md` — one file per phase, Markdown with
 > YAML front matter. Follow the conventions in `.claude/skills/solution-planner/SKILL.md`.
 

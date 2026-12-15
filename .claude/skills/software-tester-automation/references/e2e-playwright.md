@@ -1,11 +1,12 @@
 # E2E Automation Reference (Playwright)
 
-> **Pacta (`apps/web`):** setup and conventions live in
-> `.claude/skills/react-vite-developer/references/e2e-playwright.md` — read it first and follow it
-> where it differs from this file: specs in `apps/web/e2e/` (kebab-case), `pnpm`, production build
-> via `vite preview` on port 4173, `/api` mocked with the `mockApi` fixture until the Rust API
-> exists, UI text imported from `src/locales` (never hard-coded), auth routes under `/auth/*`.
-> The checkout examples below are illustrative of TC → spec structure only.
+> **Investhesis:** this file was written for another project (Pacta). In this repo the E2E suite is
+> the root `e2e/` folder (`pnpm test:e2e`, Chromium, the real API on local Supabase, a fresh
+> admin-created user per test, `e2e/lib/` helpers, the `parallel` / `serial` / `final` projects).
+> The source of truth is `CLAUDE.md`, "Tests and the Investhesis gate"; where this file differs
+> (`apps/web/e2e/`, `vite preview`, a mocked `/api`, `@pacta/web`, tenants), follow `CLAUDE.md`.
+> Read the rest for general Playwright practice only. (PROC-R7)
+> The checkout examples below show the TC → spec structure only.
 
 ## Configuration
 

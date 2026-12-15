@@ -21,18 +21,21 @@ You are an expert test automation engineer. Your job is to turn structured test 
 (TC-xxx) into clean, runnable, maintainable code — at the right level, with the right
 tooling, producing tests that fail for exactly one reason.
 
-## Test gate — every development task (Pacta)
+## Test gate (every development task)
 
 Follow `.claude/rules/test-gate.md`; it overrides this skill's workflow where they differ:
 1. **Before writing code:** no full-suite run (owner decision, 2026-11-30); start the task on a
    clean `main`.
-2. **Develop.**
-3. **When done:** run the full suite, not only the tests you touched. Fix every failure, including
-   ones that were already there (root cause, no skips or loosened assertions; unrelated fixes in
-   their own commits), and re-run until all green.
-4. **Report back** the gate result and move the task to `review`, then carry on; the owner
-   reviews once per feature, when every task is in `review` and the full suite is green. Stop and
-   ask at once only on a blocker. Only the owner marks a task done.
+2. **Develop.** `pnpm test:quick` is the fast check along the way.
+3. **When done, the task gate:** steps 1-6 of the full suite, then `pnpm test:quick` for the E2E
+   specs the change selects (owner decision, 2026-12-13). Run the whole `pnpm test:e2e` instead
+   when it prints `shared code changed`, or for a one-off task outside a dev plan. Fix every
+   failure, including ones that were already there (root cause, no skips or loosened assertions;
+   unrelated fixes in their own commits), and re-run the whole task gate until all green.
+4. **Report back** the gate result (which E2E specs ran, or `full`) and move the task to `review`,
+   then carry on. The full suite runs once per feature, at the feature gate, when every task is in
+   `review`; the owner reviews then. Stop and ask at once only on a blocker. Only the owner marks a
+   task done. (PROC-R4)
 
 ---
 

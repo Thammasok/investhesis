@@ -74,9 +74,9 @@ Skip Phase 2.5 for monoliths, single-domain services, or frontend-only work.
 Phases 6a and 6b run **in parallel** when both frontend and backend are in scope.
 
 **Test gate (Phases 6–8, every task):** per `.claude/rules/test-gate.md` — no full-suite run before a task
-starts; the full suite must be green when the task is done (fix every failure, old ones too); then the task moves to `review` and the next one starts. The human reviews the code once,
+starts; the task gate (steps 1-6, then `pnpm test:quick`) must be green when the task is done (fix every failure, old ones too); then the task moves to `review` and the next one starts. The full suite runs once, at the feature gate, and the human reviews the code once,
 when every task is in `review` and the full suite is green, or at once on a blocker
-(`orchestrator` skill, Feature Review Gate).
+(`orchestrator` skill, Step 5). (PROC-R4)
 Each phase produces a **deliverable** reviewed by the human before the next phase begins.
 
 ---
@@ -111,7 +111,7 @@ installed in this repo, matching the locked stack:
 - `react-vite-developer` → the React SPA (`apps/web`)
 
 A contract that names any other stack has no skill to route to — stop and raise it with
-the owner rather than improvising, since the stack is locked by ADR-003.
+the owner rather than improvising, since the stack is locked by the owner's stack decision of 2026-11-21 (`CLAUDE.md`, "Stack"). (PROC-R7)
 
 ---
 
@@ -199,7 +199,7 @@ The orchestrator sets `{version}` at project start — every skill uses the same
 `docs/overview/` files are **updated in-place** across versions (living documents).
 `docs/features/{version}/` files are **written once** per version and never modified retroactively.
 
-### Repo house rule (Cadence) — this overrides the tree above
+### Repo house rule (Investhesis) — this overrides the tree above
 
 The tree is the generic default. In this repo a **slice** owns a directory and each **phase** owns
 exactly one Markdown file inside it:
@@ -233,6 +233,13 @@ At every gate you must:
 
 **Partial approval is not approval.** If the human says "looks mostly good, let's move on",
 treat it as feedback, not approval — ask them to confirm with `APPROVE` or list what to fix.
+
+**After the pipeline: the improvement loop.** Phase 8 ends with the feature gate, which writes the
+feature's `retrospective.md` (`.claude/rules/test-gate.md`, step 5). The owner's `accept` / `reject`
+answers on its actions go to the `process-improver` skill, which edits the skills and rules before
+the next feature starts; after every third feature it also reviews the whole process. Before Phase 1
+of a new feature, check `docs/overview/retrospectives.md` for `accepted` rows not yet applied and
+say so.
 
 ---
 

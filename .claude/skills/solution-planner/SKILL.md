@@ -217,26 +217,27 @@ to make a link resolve.
 
 **When to run:** Run for any feature with user-facing screens, components, or UI flows. **Skip this phase for backend-only features** (no screens, no UI changes) and proceed directly to Phase 4.
 
-**Design source of truth:** This project's screens are already designed as shadcn/ui-based HTML
-mockups in `.claude/design/`. Do not invent new colors, radii, or component conventions — this
-phase maps requirements to what already exists there, and only produces new lo-fi/hi-fi specs for
-screens or states the mockups don't cover.
+**Design source of truth:** the app that is already built (there are no separate mockup files).
+Do not invent new colors, radii or component conventions: this phase maps the requirements to what
+exists and specifies only what is new. (PROC-R5)
 
-- `.claude/design/Diatome Requirements.dc.html` — authoritative functional spec; read the
-  relevant numbered section for the feature before speccing any screen
-- `.claude/design/Diatome {Screen}.dc.html` — per-screen mockups (Login, Signup, Verify
-  Email, Forgot/Reset Password, Dashboard, Portfolio, Cashflow, Budget, Sidebar, Topbar)
-- `.claude/design/diatome-theme.css` — shadcn/ui theme tokens (colors, chart palette,
-  sidebar tokens); reuse existing tokens rather than picking new values
-- `.claude/design/Theme Preview.dc.html` — rendered preview of the theme tokens above
+- `apps/web/src/index.css` — the theme tokens (light and dark, `--chart-1..8`, sidebar tokens),
+  tuned to WCAG AA; reuse a token rather than picking a value
+- `apps/web/src/components/ui/` — the installed shadcn/ui components (nova preset); name a
+  component to add with `shadcn add` when the set lacks it
+- Shared building blocks: `components/data-table/` (every table), `components/page-header.tsx`,
+  `components/date-picker.tsx`, `features/stock-filters/` (`FilterToolbar`, `ScopeSelect`), and
+  the dialog, focus and Undo-toast patterns described in `CLAUDE.md`
+- The `ux-design.md` of the nearest existing feature in `docs/features/`, for patterns to repeat
+- The catalogues in `apps/web/src/i18n/locales/{en,th}/`: every new text needs both languages
 
 **Steps:**
 1. Read `requirements.md` + `design.md`
-2. Identify which `.claude/design/*.dc.html` mockup(s) cover the screens in scope; read the
-   matching section of `Diatome Requirements.dc.html` for field-level/edge-case detail
-3. Produce lo-fi wireframes and hi-fi component specs **only** for new screens, states, or
-   variations not already covered by the existing mockups — reference the existing mockup file
-   directly for anything it already covers instead of re-specifying it
+2. Find the existing screens and components the feature touches or resembles (run the app or read
+   the views) and the earlier `ux-design.md` that covers them
+3. Produce lo-fi wireframes and hi-fi component specs for new screens, states and variations;
+   for anything an existing screen already does, name the component and file instead of
+   re-specifying it
 4. For critical or complex new flows, also invoke design review
 5. Confirm with user that designs are approved before proceeding to Phase 4
 6. Write `docs/features/[feature-name]/v[version]/ux-design.md`
@@ -244,15 +245,15 @@ screens or states the mockups don't cover.
 **Lo-fi wireframe rules:**
 - Structure and layout only — no colors, no typography styling
 - Every **new** screen or state in scope must be wireframed (happy path + error + empty states);
-  screens fully covered by an existing `.dc.html` mockup can be referenced by filename instead
+  a screen an existing view already covers can be referenced by its file instead
 - Annotate key interactions, user flow, and layout intent
 - ASCII wireframes go inside `<pre>` so their alignment survives
 
 **Hi-fi component spec rules:**
 - Map every element to a specific shadcn/ui component with exact `variant` and `size`, consistent
-  with how the existing mockups in `.claude/design/` use that component
-- Specify Tailwind CSS v4 classes per element, using theme tokens from `diatome-theme.css`
-  (e.g. `--primary`, `--chart-1..5`, `--sidebar-*`) rather than hardcoded colors
+  with how the existing views in `apps/web/src/` use that component
+- Specify Tailwind CSS v4 classes per element, using theme tokens from `apps/web/src/index.css`
+  (e.g. `--primary`, `--chart-1..8`, `--sidebar-*`) rather than hardcoded colors
 - Define all interactive states: default, hover, focus, disabled, error, loading
 - Specify responsive breakpoints (mobile → tablet → desktop layout changes)
 - Document accessibility requirements (WCAG AA contrast, aria roles, keyboard nav)
@@ -352,13 +353,13 @@ requires: design.md
 
 | Agent | When to assign |
 |---|---|
-| `software-engineer-backend` | Express/Fastify/NestJS routes, controllers, services, repository-pattern data access, migrations, auth (JWT/OAuth2), messaging, Dockerfile — lives under `src/{domain}/` |
-| `react-vite-developer` | Vite + React SPA routes (TanStack Router), components, hooks, state management (Zustand/TanStack Query), shadcn/ui components per the approved `ux-design.html` / `.claude/design/` mockups — lives under `src/frontend/` |
+| `software-engineer-backend` | Fastify routes, services, repositories (Drizzle), Zod schemas, migrations in `supabase/migrations/`, auth, logging, and the shared rules in `packages/domain` — lives under `apps/api/` and `packages/domain/` (PROC-R6) |
+| `react-vite-developer` | Vite + React SPA: React Router v8 routes in data mode (loaders and actions; no TanStack Router, TanStack Query or Zustand in this repo), views, components, hooks, i18n catalogues, shadcn/ui components per the approved `ux-design.md` — lives under `apps/web/` (PROC-R6) |
 | `ai-engineer` | The AI-specific work the Phase 2 ADRs settled: prompts and prompt templates, structured-output schemas and their validation, the RAG pipeline (chunking strategy, embedding choice, hybrid search, reranking), the agent loop and its tool definitions, guardrails, and the eval harness |
 | `software-tester-design` | Designs all formal TC-xxx test cases (unit boundaries, API, E2E, integration) — runs in parallel with engineering tasks; depends only on requirements/design |
 | `software-tester-automation` | Converts TC-xxx cases into runnable scripts — depends on ALL engineering tasks + the design task |
 
-> Never assign a task that touches both `src/{domain}/` and `src/frontend/` to a single agent — split into a `software-engineer-backend` task and a `react-vite-developer` task. Backend tasks should follow the layered architecture and conventions in `.claude/skills/software-engineer-backend/SKILL.md` rather than being re-specified here.
+> Never assign a task that touches both `apps/api/` (or `packages/domain/`) and `apps/web/` to a single agent — split into a `software-engineer-backend` task and a `react-vite-developer` task. Backend tasks should follow the layered architecture and conventions in `.claude/skills/software-engineer-backend/SKILL.md` rather than being re-specified here.
 
 > **Split an AI task along the same seam.** `ai-engineer` owns the retrieval *strategy*, the prompt,
 > the agent loop, and the eval; `software-engineer-backend` owns the route that calls it, the vector

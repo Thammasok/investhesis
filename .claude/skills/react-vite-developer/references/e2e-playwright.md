@@ -1,4 +1,11 @@
-# E2E Testing with Playwright (Pacta web)
+# E2E Testing with Playwright
+
+> **Investhesis:** this file was written for another project (Pacta). In this repo the E2E suite is
+> the root `e2e/` folder (`pnpm test:e2e`, Chromium, the real API on local Supabase, a fresh
+> admin-created user per test, `e2e/lib/` helpers, the `parallel` / `serial` / `final` projects).
+> The source of truth is `CLAUDE.md`, "Tests and the Investhesis gate"; where this file differs
+> (`apps/web/e2e/`, `vite preview`, a mocked `/api`, `@pacta/web`, tenants), follow `CLAUDE.md`.
+> Read the rest for general Playwright practice only. (PROC-R7)
 
 Contents: [When to write one](#when-to-write-an-e2e-test) · [Layout](#layout) · [Setup](#setup) ·
 [Two modes](#two-modes-mocked-and-integration) · [Fixtures](#fixtures) · [Locale & theme](#locale-and-theme) ·

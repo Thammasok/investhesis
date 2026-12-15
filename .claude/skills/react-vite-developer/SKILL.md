@@ -12,7 +12,7 @@ description: >
   Also trigger for "scaffold a React app", "set up Vite", "build a dashboard SPA", "add
   routing", "optimize my bundle", "fix my vite config", or "why is my build so big".
   Always trigger for any Vite-based React work, even without the word Vite. This project is
-  locked to a Vite SPA (ADR-003) — a request for Next.js, SSR, RSC, or the App Router is a
+  locked to a Vite SPA (owner decision 2026-11-21) — a request for Next.js, SSR, RSC, or the App Router is a
   stack change, so raise it with the owner instead of building it.
 ---
 
@@ -26,18 +26,21 @@ That constraint shapes every decision below. Without a server render pass, the u
 whatever the first paint gives them — so bundle size, route-level code splitting, and honest
 loading states aren't polish, they're the product.
 
-## Test gate — every development task (Pacta)
+## Test gate (every development task)
 
 Follow `.claude/rules/test-gate.md`; it overrides this skill's workflow where they differ:
 1. **Before writing code:** no full-suite run (owner decision, 2026-11-30); start the task on a
    clean `main`.
-2. **Develop.**
-3. **When done:** run the full suite, not only the tests you touched. Fix every failure, including
-   ones that were already there (root cause, no skips or loosened assertions; unrelated fixes in
-   their own commits), and re-run until all green.
-4. **Report back** the gate result and move the task to `review`, then carry on; the owner
-   reviews once per feature, when every task is in `review` and the full suite is green. Stop and
-   ask at once only on a blocker. Only the owner marks a task done.
+2. **Develop.** `pnpm test:quick` is the fast check along the way.
+3. **When done, the task gate:** steps 1-6 of the full suite, then `pnpm test:quick` for the E2E
+   specs the change selects (owner decision, 2026-12-13). Run the whole `pnpm test:e2e` instead
+   when it prints `shared code changed`, or for a one-off task outside a dev plan. Fix every
+   failure, including ones that were already there (root cause, no skips or loosened assertions;
+   unrelated fixes in their own commits), and re-run the whole task gate until all green.
+4. **Report back** the gate result (which E2E specs ran, or `full`) and move the task to `review`,
+   then carry on. The full suite runs once per feature, at the feature gate, when every task is in
+   `review`; the owner reviews then. Stop and ask at once only on a blocker. Only the owner marks a
+   task done. (PROC-R4)
 
 ---
 
@@ -46,7 +49,7 @@ Follow `.claude/rules/test-gate.md`; it overrides this skill's workflow where th
 | Situation | Where it belongs |
 |---|---|
 | Vite + React SPA (any size) | **This skill** |
-| Next.js, App Router, RSC, Server Actions, SSR/SSG | Out of scope — contradicts ADR-003; escalate to the owner |
+| Next.js, App Router, RSC, Server Actions, SSR/SSG | Out of scope — contradicts the owner's stack decision (2026-11-21, `CLAUDE.md` "Stack"); escalate to the owner |
 | Browser extension (WXT, MV3) | No skill installed — escalate to the owner |
 | Backend API the SPA calls | `software-engineer-backend` |
 | Visual design, wireframes, design tokens as a *design* artifact | No skill installed; `.claude/docs/dashboard-mockup.html` is the visual target |
@@ -71,7 +74,7 @@ Read only what the task needs — each file is self-contained.
 | UI system (Tailwind tokens, shadcn/ui, Radix, dark mode) | `references/ui-system.md` |
 | Node-based UIs (React Flow / `@xyflow/react`) | `references/react-flow.md` |
 | Unit & component testing (Vitest, RTL, MSW) | `references/testing.md` |
-| E2E testing (Playwright: setup, mocked/integration modes, Pacta journeys) | `references/e2e-playwright.md` |
+| E2E testing (Playwright: general patterns; this repo's setup is in `CLAUDE.md`, "Tests and the Investhesis gate") | `references/e2e-playwright.md` |
 | Build optimization & deployment | `references/build-deploy.md` |
 
 ## Scaffolding
@@ -151,6 +154,23 @@ usually telling you the data model is wrong. `unknown` + a narrowing check is al
 honest fix.
 
 ---
+
+## This repo (Investhesis): read before the default stack
+
+The defaults below are general advice. This repo's choices are fixed (owner decision 2026-11-21)
+and `CLAUDE.md` ("`apps/web`") is the source of truth; where the table below differs, follow this
+list. (PROC-R6)
+
+| Concern | In this repo |
+|---|---|
+| Routing | React Router v8 in **data mode** (`src/routers/router.tsx`, lazy views in `src/views/`); loaders and actions are attached per feature (`<feature>-routes.tsx`) and close over the API client |
+| Server state | Route loaders, actions and fetchers. No TanStack Query: a query-only address change must send no request (`routers/should-revalidate.ts`) |
+| Client state | `useState` and the address (search params written with `replace`); small module stores with `useSyncExternalStore`. No Zustand, no Redux |
+| Forms | Plain `useState`, validated with the Zod schemas of `@investhesis/domain`. No form library |
+| UI | Tailwind v4, shadcn/ui (radix base, nova preset), sonner toasts, the shared `components/data-table/` |
+| i18n | `react-i18next`, catalogues in `src/i18n/locales/{en,th}/`; `literal-scan.test.ts` fails on untranslated text |
+| API | `lib/api-client.ts` (`createApiClient`) only; the web never talks to the database |
+| Tests | Vitest + Testing Library (jsdom) with `renderApp` and `StubApi`; Playwright lives in the root `e2e/` |
 
 ## Default stack
 
