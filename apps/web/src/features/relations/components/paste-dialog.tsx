@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldLabel } from '@/components/ui/field'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { serverMessageText } from '@/i18n/messages'
@@ -264,10 +265,10 @@ function PasteFlow({ stock, reads, onSaved, onCancel }: Omit<Props, 'open' | 'on
               <h3 id="paste-watch" className="text-sm font-medium">
                 {t('relations:paste.watchTitle')} <span className="font-normal text-muted-foreground tabular-nums">· {preview.watchPoints.length}</span>
               </h3>
-              <label className="flex items-center gap-2 text-sm">
+              <Label className="leading-normal font-normal">
                 <Checkbox checked={watchAll} onCheckedChange={(v) => setWatchAll(v === true)} />
                 {t('relations:paste.watchAll', { count: preview.watchPoints.length })}
-              </label>
+              </Label>
             </div>
             <ol className="list-decimal space-y-1 pl-6 text-sm marker:text-muted-foreground">
               {preview.watchPoints.map((p, i) => (
@@ -395,13 +396,13 @@ function EntryRow({
           <legend className="text-sm text-muted-foreground">{t('paste.supplies')}</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             {suppliers.map((s) => (
-              <label key={s.key} className="flex items-center gap-2 text-sm">
+              <Label key={s.key} className="leading-normal font-normal">
                 <Checkbox
                   checked={row.tier2.includes(s.key)}
                   onCheckedChange={(v) => onChange({ tier2: v === true ? [...row.tier2, s.key] : row.tier2.filter((k) => k !== s.key) })}
                 />
                 {s.name}
-              </label>
+              </Label>
             ))}
           </div>
           {needsTier2 ? <p className="text-sm text-foreground">{t('paste.needSupplier')}</p> : null}

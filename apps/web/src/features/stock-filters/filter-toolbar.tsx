@@ -161,15 +161,9 @@ function ActiveBadge({ text, removeLabel, onRemove }: { text: string; removeLabe
   return (
     <Badge variant="secondary" className="max-w-64 gap-1 pr-0.5" title={text}>
       <span className="truncate">{text}</span>
-      <button
-        type="button"
-        data-remove=""
-        aria-label={removeLabel}
-        onClick={onRemove}
-        className="rounded-sm p-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <XIcon className="size-3" aria-hidden="true" />
-      </button>
+      <Button type="button" variant="ghost" size="icon-xs" data-remove="" aria-label={removeLabel} onClick={onRemove}>
+        <XIcon aria-hidden="true" />
+      </Button>
     </Badge>
   )
 }

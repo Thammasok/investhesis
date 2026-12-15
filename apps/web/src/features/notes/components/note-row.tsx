@@ -2,6 +2,7 @@ import type { NoteSummary } from '@investhesis/domain'
 import { PinIcon } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
 import { isEdited, rowDate } from '../format'
 
 type Props = { note: NoteSummary; onOpen: (note: NoteSummary) => void }
@@ -12,13 +13,15 @@ export function NoteRow({ note, onOpen }: Props) {
   const excerptId = useId()
   const date = rowDate(note)
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       data-note-row={note.id}
       aria-label={t(note.pinned ? 'row.namePinned' : 'row.name', { title: note.title, date })}
       aria-describedby={note.excerpt ? excerptId : undefined}
       onClick={() => onOpen(note)}
-      className="group flex w-full gap-3 rounded-md px-2 py-2.5 text-start hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      // A whole row as one button: Button's one-line, centred, fixed-height defaults are turned off.
+      className="group h-auto w-full items-stretch justify-start gap-3 rounded-md border-0 px-2 py-2.5 text-start font-normal whitespace-normal hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent"
     >
       <span className="flex w-4 shrink-0 justify-center pt-0.5" aria-hidden="true">
         {note.pinned ? <PinIcon className="size-4 text-foreground group-hover:text-accent-foreground" /> : null}
@@ -36,6 +39,6 @@ export function NoteRow({ note, onOpen }: Props) {
           </span>
         ) : null}
       </span>
-    </button>
+    </Button>
   )
 }
