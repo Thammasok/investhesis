@@ -64,7 +64,7 @@ none is deleted or loosened.
   FR-006, FR-014, NFR-005.
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: test
 - size: M
 - friction: this plan's 3000 id range was already in use by AI Providers v1.1 (committed tests, a report script that counts every file in the range); moved to 3200 (5c51de7)
 - friction: the ends of two T-002 id ranges were left at 3013 and 3015 by that move (a regex matched only `TC-U-` prefixes), fixed in the commit that moved T-007 to review
@@ -181,7 +181,7 @@ call it with the trade list it loads; keep the function free of the clock.
   it; schema.drift.test.ts must pass. Covers FR-001, FR-012, NFR-003.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: doing
 - size: S
 ```
 
@@ -700,6 +700,9 @@ unit:
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007]
 - status: backlog
 - size: L
+- friction: adding domain MESSAGES entries needs en and th entries in apps/web/src/i18n/locales/*/validation.ts (messages.test.ts TC-U-1034); the plan did not list it (ab7bf96)
+- friction: `pnpm test:quick` with its default ref `main` selects nothing on main after a commit ("nothing to test"), so the E2E part of a task gate is skipped silently; pass the commit before the task as ref (scripts/test-quick.mjs)
+- friction: packages/domain/src is in no e2e/quick-map.json entry, so a domain-only task always prints `shared code changed` and needs the full pnpm test:e2e (e2e/quick-map.json)
 ```
 
 #### Acceptance criteria
