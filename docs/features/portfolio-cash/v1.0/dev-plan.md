@@ -490,8 +490,17 @@ unit:
   FR-004, FR-007..FR-009, FR-015, NFR-006, NFR-007.
 - agent: react-vite-developer
 - depends_on: [T-003]
-- status: doing
+- status: review
 - size: L
+- friction: the plan and design.md say the entry budget is 136,000 B, but the test constant is 136,500 B (9517f76) and the entry was already 136,119 B before this task (chains-v2-cases-static.test.tsx)
+- friction: the plan listed TC-U-3240..3247 only, but ADR-010 also changed portfolio-panel.test.tsx TC-U-2252, portfolio-tabs.test.tsx TC-U-2301 and TC-U-2306 and the E2E specs pt-tabs, pt-keyboard and pt-thai (TC-E-2300, 2302, 2305), found only by test:quick (ddbbdef)
+- friction: "re-reads only what the action needs" needs the app-shell /me rule in router.tsx and a route split, which the plan never mentions (cash-flows.test.tsx)
+- friction: useFilterState.setKept flushes synchronously, so calling it from an effect gave "Maximum update depth exceeded" (cash-flows.test.tsx)
+- friction: two test-id schemes cover the same web behaviour (TC-U-3240..3247 in dev-plan.md, TC-C-3200..3257 in test-cases.md), so extra tests have no clean id
+- friction: the wireframe shows trade rows as "ADBE · 5 @ $506.00" but the T-003 log row has no shares or price, so the design cannot be built as drawn (cash-columns.tsx)
+- friction: problems.test.ts TC-U-1035 greps source for code: '...', so any new API code needs a problems entry in both languages
+- friction: TC-U-1543 failed once in an agent's full web run and passed every time after; two web-timing tests (TC-C-1545, TC-C-2146) failed while another test run shared the machine (gate run 03:19, passed alone at 03:35)
+- friction: a gate script that kept going after a failed step started an E2E run that loaded the machine for 10 minutes (script error, 03:22)
 ```
 
 #### Acceptance criteria
@@ -589,7 +598,7 @@ unit:
   entry count. Covers FR-010, FR-011, FR-013, ADR-005.
 - agent: react-vite-developer
 - depends_on: [T-004, T-005]
-- status: backlog
+- status: doing
 - size: M
 ```
 
