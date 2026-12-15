@@ -3,13 +3,13 @@
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EXIT_E2E_ACTIVE, busyMessage, findE2eRun } from './lib/e2e-lock.ts'
-import { powerWarning, readPowerSource } from './lib/power.ts'
+import { powerWarnings } from './lib/power.ts'
 
 const run = findE2eRun(join(dirname(fileURLToPath(import.meta.url)), '..'))
 if (run) {
   console.error(busyMessage(process.argv[2] ?? 'test', run))
   process.exit(EXIT_E2E_ACTIVE)
 }
-// The unit suites take minutes too: warn on battery, where a closed lid sleeps and fails them on timeouts (AI-R7).
-const warning = powerWarning(process.argv[2] ?? 'test', readPowerSource())
-if (warning) console.warn(`\n${warning}\n`)
+// The unit suites take minutes too: warn on battery, where a closed lid sleeps and fails them on
+// timeouts, and in Low Power Mode, which slows them (AI-R7).
+for (const warning of powerWarnings(process.argv[2] ?? 'test')) console.warn(`\n${warning}\n`)

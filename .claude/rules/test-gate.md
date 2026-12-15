@@ -92,7 +92,8 @@ exit code 3 while it is held. Wait for the run to finish; delete the file only w
 A Mac that sleeps mid-run loses the run (30-50 min on 2026-12-14; retrospective action AI-R7). Every Playwright run and
 `scripts/gate-timing.mjs` hold a `caffeinate` assertion for as long as they last (`scripts/lib/power.ts`), so the
 machine does not idle to sleep. On battery they, `pnpm test` and `pnpm test:report:unit` also print a warning: closing the lid on battery sleeps whatever is
-held. Plug in the charger or keep the lid open; a run lost to sleep is an environment problem, so run it again.
+held. They warn too when Low Power Mode is on: it slows the CPU several times over, so the run crawls and the
+wall-clock specs of `final` miss their budgets; turn it off before a gate run. Plug in the charger or keep the lid open; a run lost to sleep is an environment problem, so run it again.
 
 ## The full suite (Investhesis gate)
 
