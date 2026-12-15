@@ -15,10 +15,10 @@ the task (using `pnpm test:quick` along the way), run the full **Investhesis gat
 `pnpm db:start && pnpm db:reset`, `pnpm test:supabase`, `pnpm lint`, `pnpm typecheck`,
 `pnpm test`, `pnpm build` and `pnpm test:e2e`.
 
-**Test ids.** This slice uses the 3000 range:
+**Test ids.** This slice uses the 3200 range (the 3000 range is AI Providers v1.1's: its report script counts every file in it, so the two slices must not share ids):
 
-- `TC-U-30xx` for the task contracts below;
-- `TC-A-30xx`, `TC-C-30xx` and `TC-E-30xx` from
+- `TC-U-32xx` for the task contracts below;
+- `TC-A-32xx`, `TC-C-32xx` and `TC-E-32xx` from
   [T-007](#t-007--design-test-cases--portfolio-cash).
 
 Every test title starts with its id.
@@ -79,7 +79,7 @@ none is deleted or loosened.
 
 ```yaml
 unit:
-  - id: TC-U-3000
+  - id: TC-U-3200
     scenario: each kind parses with its own fields only
     given: CashEntryInput({ today: "2026-12-13" })
     when: parse a deposit, a withdrawal, a conversion and a dividend; then a deposit with rate, a conversion with currency, a dividend with currency
@@ -87,7 +87,7 @@ unit:
     test_data:
       input: [{ kind: "deposit", date: "2026-12-01", currency: "THB", amount: "50000" }, { kind: "withdrawal", date: "2026-12-01", currency: "USD", amount: "10.5" }, { kind: "conversion", date: "2026-12-01", from: "THB", amount: "100000", rate: "35.2" }, { kind: "dividend", date: "2026-12-01", stockId: "00000000-0000-4000-8000-000000000001", amount: "12.4" }, { kind: "deposit", date: "2026-12-01", currency: "THB", amount: "1", rate: "35" }, { kind: "conversion", date: "2026-12-01", from: "THB", amount: "1", rate: "35", currency: "USD" }, { kind: "dividend", date: "2026-12-01", stockId: "00000000-0000-4000-8000-000000000001", amount: "1", currency: "USD" }]
       expected: [ok, ok, ok, ok, rate, currency, currency]
-  - id: TC-U-3001
+  - id: TC-U-3201
     scenario: amount, rate and date boundaries
     given: CashEntryInput({ today: "2026-12-13" })
     when: parse deposits with amount "0", "-1", "0.0001", "1.00001", 1 (number); a conversion with rate "35.1234567"; a deposit dated "2026-12-14" and "2026-02-30"; kind "opening"
@@ -95,7 +95,7 @@ unit:
     test_data:
       input: ["0", "-1", "0.0001", "1.00001", 1, "rate 35.1234567", "2026-12-14", "2026-02-30", "opening"]
       expected: [amount, amount, ok, amount, amount, rate, date, date, kind]
-  - id: TC-U-3002
+  - id: TC-U-3202
     scenario: conversion received is exact and half up at 4 places
     given: conversionReceived
     when: called with (THB, "100000", "35.2"), (USD, "2840.9091", "35.2"), (THB, "1", "3")
@@ -103,7 +103,7 @@ unit:
     test_data:
       input: [["THB", "100000", "35.2"], ["USD", "2840.9091", "35.2"], ["THB", "1", "3"]]
       expected: ["2840.9091", "100000.0003", "0.3333"]
-  - id: TC-U-3003
+  - id: TC-U-3203
     scenario: a trade's cash effect
     given: tradeCash
     when: a buy of 3 at 10.12345 fee 1; a sell of 3 at 10.12345 fee 1; a sell of 1 at 0.5 fee 1
@@ -111,7 +111,7 @@ unit:
     test_data:
       input: [{ type: "buy", shares: "3", price: "10.12345", fee: "1" }, { type: "sell", shares: "3", price: "10.12345", fee: "1" }, { type: "sell", shares: "1", price: "0.5", fee: "1" }]
       expected: ["-31.3704", "29.3704", "-0.5000"]
-  - id: TC-U-3004
+  - id: TC-U-3204
     scenario: same-day order puts cash before trades (ADR-002)
     given: a buy of USD 100 on 2026-12-01 created first (seq 1), a USD 100 deposit on 2026-12-01 created later (seq 9), both with no time
     when: cashLedger then firstNegativeCash
@@ -119,7 +119,7 @@ unit:
     test_data:
       input: { trades: [{ type: "buy", date: "2026-12-01", time: null, shares: "1", price: "100", fee: null, seq: 1, currency: "USD" }], entries: [{ kind: "deposit", date: "2026-12-01", time: null, currency: "USD", amount: "100", seq: 9 }] }
       expected: { order: ["deposit", "buy"], balanceUsd: ["100.0000", "0.0000"], negative: null }
-  - id: TC-U-3005
+  - id: TC-U-3205
     scenario: time orders within a day, and a withdrawal before a same-day sell goes negative
     given: a 12:00 sell adding USD 500 and a withdrawal of USD 500 with no time, same date, nothing before
     when: firstNegativeCash(cashLedger(...))
@@ -127,7 +127,7 @@ unit:
     test_data:
       input: { trades: [{ type: "sell", date: "2026-12-05", time: "12:00", shares: "5", price: "100", fee: null, seq: 2, currency: "USD" }], entries: [{ kind: "withdrawal", date: "2026-12-05", time: null, currency: "USD", amount: "500", seq: 3 }] }
       expected: { currency: "USD", date: "2026-12-05", missing: "500.0000" }
-  - id: TC-U-3006
+  - id: TC-U-3206
     scenario: a conversion moves both balances and missing reports the worst point
     given: THB 100,000 deposit 2026-11-28; conversion THB 100,000 at 35.2 on 2026-11-30; buy USD 5 x 600 on 2026-12-01
     when: cashLedger then firstNegativeCash
@@ -135,7 +135,7 @@ unit:
     test_data:
       input: see given
       expected: { currency: "USD", date: "2026-12-01", missing: "159.0909" }
-  - id: TC-U-3007
+  - id: TC-U-3207
     scenario: available cash is the lowest balance from the date on
     given: USD deposit 1,000 on 2026-12-01, buy USD 800 on 2026-12-10
     when: availableFrom(ledger, "USD", "2026-12-05") and ("2026-12-11")
@@ -143,7 +143,7 @@ unit:
     test_data:
       input: ["2026-12-05", "2026-12-11"]
       expected: ["200.0000", "200.0000"]
-  - id: TC-U-3008
+  - id: TC-U-3208
     scenario: patch per kind
     given: CashPatch({ today: "2026-12-13" })
     when: parse for a deposit { time: null, note: null }; for an opening { amount: "10" } and { currency: "USD" }; for any kind { kind: "withdrawal" }
@@ -151,7 +151,7 @@ unit:
     test_data:
       input: [deposit-null-clears, opening-amount, opening-currency, kind-change]
       expected: [ok, ok, currency, kind]
-  - id: TC-U-3009
+  - id: TC-U-3209
     scenario: backup v12
     given: BackupV12
     when: parse a v11 backup relabelled 12 with no cash; the same with cash: [one deposit, one conversion]; a cash row with an unknown key
@@ -185,14 +185,14 @@ call it with the trade list it loads; keep the function free of the clock.
 
 - [ ] `pnpm db:reset` applies the migration; running its insert again adds no row
 - [ ] `schema.drift.test.ts` passes with the new table
-- [ ] Constraint tests in `apps/api/src/db/cash.constraints.test.ts` pass (TC-U-3010..3013)
-- [ ] `scripts/portfolio-cash-integration.test.ts` (under `pnpm test:supabase`) covers TC-U-3014..3015
+- [ ] Constraint tests in `apps/api/src/db/cash.constraints.test.ts` pass (TC-U-3210..3013)
+- [ ] `scripts/portfolio-cash-integration.test.ts` (under `pnpm test:supabase`) covers TC-U-3214..3015
 
 #### Test cases (TDD contract)
 
 ```yaml
 unit:
-  - id: TC-U-3010
+  - id: TC-U-3210
     scenario: kind-specific columns are enforced by the database
     given: a portfolio of the test user
     when: insert a conversion without rate; a deposit with rate; a deposit with stock_id; a deposit with amount 0
@@ -200,7 +200,7 @@ unit:
     test_data:
       input: [conversion-no-rate, deposit-with-rate, deposit-with-stock, deposit-zero]
       expected: 23514
-  - id: TC-U-3011
+  - id: TC-U-3211
     scenario: a portfolio with cash cannot be deleted by SQL
     given: a portfolio with one deposit
     when: delete from app.portfolios where id = it
@@ -208,7 +208,7 @@ unit:
     test_data:
       input: delete portfolio
       expected: 23503
-  - id: TC-U-3012
+  - id: TC-U-3212
     scenario: deleting a stock keeps its dividend
     given: a dividend linked to stock S
     when: delete stock S
@@ -216,7 +216,7 @@ unit:
     test_data:
       input: delete stock
       expected: { stock_id: null, amount: "12.4000" }
-  - id: TC-U-3013
+  - id: TC-U-3213
     scenario: another user's portfolio id cannot be used
     given: user A's portfolio P and user B
     when: insert a cash entry with user_id B and portfolio_id P
@@ -224,7 +224,7 @@ unit:
     test_data:
       input: cross-user insert
       expected: 23503
-  - id: TC-U-3014
+  - id: TC-U-3214
     scenario: opening deposits on populated data
     given: before the migration, portfolio P1 (USD) with buy 10 x 50 fee 1 on 2026-11-01, sell 4 x 60 on 2026-11-05, buy 2 x 100 on 2026-11-06; P2 with only a sell; P3 with no trades
     when: the migration runs, then its insert runs again
@@ -232,7 +232,7 @@ unit:
     test_data:
       input: see given
       expected: { P1: { amount: "501.0000", date: "2026-11-01", currency: "USD" }, P2: none, P3: none }
-  - id: TC-U-3015
+  - id: TC-U-3215
     scenario: the Data API refuses the table
     given: the local stack with the anon and authenticated keys
     when: GET /rest/v1/cash_entries with each key
@@ -279,7 +279,7 @@ unit:
 
 ```yaml
 unit:
-  - id: TC-U-3020
+  - id: TC-U-3220
     scenario: deposit then list
     given: an empty USD portfolio P
     when: POST /portfolios/P/cash { kind deposit, date 2026-12-01, currency THB, amount "50000" }, then GET /portfolios/P/cash
@@ -287,7 +287,7 @@ unit:
     test_data:
       input: { kind: "deposit", date: "2026-12-01", currency: "THB", amount: "50000" }
       expected: { status: 201, balances: { THB: "50000.0000", USD: "0.0000" } }
-  - id: TC-U-3021
+  - id: TC-U-3221
     scenario: a withdrawal past the balance is refused and writes nothing
     given: P with THB 50,000
     when: POST withdrawal THB 60,000 dated 2026-12-02
@@ -295,7 +295,7 @@ unit:
     test_data:
       input: { kind: "withdrawal", date: "2026-12-02", currency: "THB", amount: "60000" }
       expected: { status: 409, code: "insufficient_cash", missing: "10000.0000" }
-  - id: TC-U-3022
+  - id: TC-U-3222
     scenario: conversion stores the received amount
     given: P with THB 100,000
     when: POST conversion { from THB, amount "100000", rate "35.2", date 2026-12-02 }
@@ -303,7 +303,7 @@ unit:
     test_data:
       input: { kind: "conversion", date: "2026-12-02", from: "THB", amount: "100000", rate: "35.2" }
       expected: { amountReceived: "2840.9091", THB: "0.0000", USD: "2840.9091" }
-  - id: TC-U-3023
+  - id: TC-U-3223
     scenario: deleting a deposit that a later buy needs is refused
     given: P (USD) with deposit USD 1,000 on 2026-12-01 and (seeded) buy 1 x 800 on 2026-12-10
     when: DELETE the deposit
@@ -311,7 +311,7 @@ unit:
     test_data:
       input: DELETE deposit
       expected: { status: 409, date: "2026-12-10", missing: "800.0000" }
-  - id: TC-U-3024
+  - id: TC-U-3224
     scenario: delete then restore (Undo)
     given: P with deposits A (THB 10) and B (THB 20)
     when: DELETE B, then POST /restore { entry: snapshot }, then POST /restore again
@@ -319,7 +319,7 @@ unit:
     test_data:
       input: B
       expected: [200, 201, 409]
-  - id: TC-U-3025
+  - id: TC-U-3225
     scenario: dividends
     given: USD portfolio P with a buy of ADBE; stock KO never traded in P; THB portfolio Q with currency NULL
     when: POST dividend ADBE USD 12.4; dividend KO; dividend into Q
@@ -327,7 +327,7 @@ unit:
     test_data:
       input: [ADBE, KO, Q]
       expected: [201, 409, 409]
-  - id: TC-U-3026
+  - id: TC-U-3226
     scenario: isolation
     given: user A's portfolio P with one entry E; user B
     when: B calls GET /portfolios/P/cash, PATCH and DELETE E, POST to P, and POST a dividend in B's portfolio naming A's stock
@@ -335,7 +335,7 @@ unit:
     test_data:
       input: B's calls
       expected: 404
-  - id: TC-U-3027
+  - id: TC-U-3227
     scenario: patch writes only on change and re-checks
     given: P with deposit USD 1,000 (updatedAt t0) and seeded buy USD 800 later
     when: PATCH { amount: "1000.0000" }; PATCH { amount: "700" }; PATCH { note: "salary" }
@@ -343,7 +343,7 @@ unit:
     test_data:
       input: [same, smaller, note]
       expected: [200-unchanged, 409, 200]
-  - id: TC-U-3028
+  - id: TC-U-3228
     scenario: limit and concurrency
     given: P with 5,000 entries (seeded by SQL); P2 with THB 100
     when: POST one more to P; two parallel withdrawals of THB 60 from P2
@@ -387,7 +387,7 @@ unit:
 
 ```yaml
 unit:
-  - id: TC-U-3030
+  - id: TC-U-3230
     scenario: a buy needs cash, a sell adds it
     given: USD portfolio P with USD 1,000 on 2026-12-01, stock ADBE
     when: POST buy 2 x 450 fee 1 on 2026-12-02; POST buy 1 x 200 on 2026-12-03; POST sell 1 x 500 fee 1 on 2026-12-04; POST buy 1 x 200 on 2026-12-05
@@ -395,7 +395,7 @@ unit:
     test_data:
       input: see when
       expected: [201, 409, 201, 201]
-  - id: TC-U-3031
+  - id: TC-U-3231
     scenario: backdating a buy is checked against later trades
     given: P USD 1,000 on 2026-12-01, buy 800 on 2026-12-10
     when: POST buy 1 x 300 dated 2026-12-05
@@ -403,7 +403,7 @@ unit:
     test_data:
       input: { type: "buy", date: "2026-12-05", shares: "1", price: "300" }
       expected: { status: 409, date: "2026-12-10", missing: "100.0000" }
-  - id: TC-U-3032
+  - id: TC-U-3232
     scenario: deleting a sell is checked and takes the portfolio lock
     given: P USD 0 after a buy, then a sell adding 500, then a withdrawal of 500
     when: DELETE the sell
@@ -411,7 +411,7 @@ unit:
     test_data:
       input: DELETE sell
       expected: 409
-  - id: TC-U-3033
+  - id: TC-U-3233
     scenario: moving a trade checks both portfolios
     given: USD portfolios A (USD 1,000, buy 800) and B (USD 100)
     when: PATCH the buy { portfolioId: B }
@@ -419,7 +419,7 @@ unit:
     test_data:
       input: { portfolioId: "B" }
       expected: { status: 409, portfolioId: "B", missing: "700.0000" }
-  - id: TC-U-3034
+  - id: TC-U-3234
     scenario: first buy with a deposit creates Main and funds it
     given: a user with no portfolios
     when: POST /stocks (US stock) with firstBuy { type buy, date 2026-12-13, shares 10, price 120, fee 1, deposit "1201" }; and another user the same without deposit
@@ -427,7 +427,7 @@ unit:
     test_data:
       input: [with-deposit, without]
       expected: [201, 409]
-  - id: TC-U-3035
+  - id: TC-U-3235
     scenario: deleting a stock whose sells fund a withdrawal
     given: P with buy and sell of ADBE adding net USD 400, then a withdrawal USD 400
     when: DELETE /stocks/ADBE
@@ -435,7 +435,7 @@ unit:
     test_data:
       input: DELETE stock
       expected: 409
-  - id: TC-U-3036
+  - id: TC-U-3236
     scenario: portfolio delete, move all and list
     given: portfolio E with only a deposit; portfolio A (USD 1,000, buy 800); portfolio B (USD 0)
     when: DELETE E; POST /portfolios/A/move { to: B }; GET /portfolios
@@ -443,7 +443,7 @@ unit:
     test_data:
       input: see when
       expected: [409, 409, cash-present]
-  - id: TC-U-3037
+  - id: TC-U-3237
     scenario: backup v12
     given: a user with a deposit, a conversion, a dividend and trades
     when: GET /exports/backup.json
@@ -489,7 +489,7 @@ unit:
 
 ```yaml
 unit:
-  - id: TC-U-3040
+  - id: TC-U-3240
     scenario: the tab address
     given: readPortfolioTab
     when: called with ?tab=cash, ?tab=weights, ?tab=bad, no tab
@@ -497,7 +497,7 @@ unit:
     test_data:
       input: ["cash", "weights", "bad", null]
       expected: ["cash", "weights", "stocks+note", "stocks"]
-  - id: TC-U-3041
+  - id: TC-U-3241
     scenario: Cash tab shows balances and rows, newest first
     given: StubApi answering GET /portfolios/P/cash with a deposit, a conversion and a buy row
     when: render /portfolios/P?tab=cash
@@ -505,7 +505,7 @@ unit:
     test_data:
       input: three rows
       expected: { rows: 3, firstKind: "Buy" }
-  - id: TC-U-3042
+  - id: TC-U-3242
     scenario: empty and failed states
     given: an empty cash answer; then a rejected cash read
     when: render the tab
@@ -513,7 +513,7 @@ unit:
     test_data:
       input: [empty, rejected]
       expected: [empty-state, local-error]
-  - id: TC-U-3043
+  - id: TC-U-3243
     scenario: conversion dialog computes what you receive
     given: the dialog on Convert, from THB
     when: type amount 100000 and rate 35.2
@@ -521,7 +521,7 @@ unit:
     test_data:
       input: { amount: "100000", rate: "35.2" }
       expected: "You receive $2,840.91"
-  - id: TC-U-3044
+  - id: TC-U-3244
     scenario: live insufficient-cash problem
     given: balances THB 50,000 and the dialog on Withdraw THB
     when: type 60000
@@ -529,7 +529,7 @@ unit:
     test_data:
       input: "60000"
       expected: { requests: 0, error: "10,000.00 short" }
-  - id: TC-U-3045
+  - id: TC-U-3245
     scenario: delete with Undo and focus
     given: three entries, delete the middle one
     when: confirm Delete, then press Undo in the toast within 5000 ms
@@ -537,7 +537,7 @@ unit:
     test_data:
       input: middle row
       expected: [delete, restore]
-  - id: TC-U-3046
+  - id: TC-U-3246
     scenario: portfolio card balances
     given: GET /portfolios with cash { THB "12500", USD "310.25" } on Dime and { THB "0", USD "0" } on Main
     when: render /portfolios
@@ -545,7 +545,7 @@ unit:
     test_data:
       input: two portfolios
       expected: ["Cash ฿12,500.00 · $310.25", "Cash ฿0.00 · $0.00"]
-  - id: TC-U-3047
+  - id: TC-U-3247
     scenario: Thai
     given: renderInThai on the Cash tab and each dialog kind
     when: inspect visible and aria text
@@ -587,7 +587,7 @@ unit:
 
 ```yaml
 unit:
-  - id: TC-U-3050
+  - id: TC-U-3250
     scenario: cash line and shortfall
     given: Dime (USD) with USD 310.25 on 2026-12-01; Add trade, Buy, date 2026-12-01
     when: type shares 5, price 506
@@ -595,7 +595,7 @@ unit:
     test_data:
       input: { shares: "5", price: "506" }
       expected: { short: "2,219.75", requests: 0 }
-  - id: TC-U-3051
+  - id: TC-U-3251
     scenario: Add cash nested flow
     given: the shortfall above
     when: press Add cash, keep the prefilled deposit, save
@@ -603,7 +603,7 @@ unit:
     test_data:
       input: prefilled deposit
       expected: { posted: "2219.75", focus: "Shares" }
-  - id: TC-U-3052
+  - id: TC-U-3252
     scenario: a sell never shows a problem
     given: USD 0 cash
     when: Sell 1 at 500
@@ -611,7 +611,7 @@ unit:
     test_data:
       input: sell
       expected: no error
-  - id: TC-U-3053
+  - id: TC-U-3253
     scenario: server 409 maps to the same field
     given: the stub answers POST transactions with 409 insufficient_cash { currency USD, date 2026-12-10, missing "100" }
     when: submit a buy that looked funded
@@ -619,7 +619,7 @@ unit:
     test_data:
       input: 409
       expected: tx-cash-error
-  - id: TC-U-3054
+  - id: TC-U-3254
     scenario: first-buy deposit
     given: Add stock with no portfolios (Main (new)), price 120, shares 10, fee 1
     when: tick I bought this stock and fill the trade
@@ -627,7 +627,7 @@ unit:
     test_data:
       input: { shares: "10", price: "120", fee: "1" }
       expected: ["1201", "2000"]
-  - id: TC-U-3055
+  - id: TC-U-3255
     scenario: delete stock refused
     given: DELETE /stocks/ADBE answers 409 insufficient_cash { portfolioId Dime, currency USD, date 2026-12-05, missing "1000" }
     when: confirm Delete stock
@@ -646,8 +646,8 @@ unit:
   all test levels: unit boundaries, API (happy path + error paths + auth), frontend
   component, and E2E flows. Run Steps 0–4 (SUT definition → business flow → field specs
   → scenarios → test data). Output must be in TC-xxx format for software-tester-automation.
-  Inputs: requirements.md, design.md, ux-design.md of this slice. Ids in the 3000 range
-  (TC-A-30xx API, TC-C-30xx component, TC-E-30xx E2E), after the TC-U ids used above. Must
+  Inputs: requirements.md, design.md, ux-design.md of this slice. Ids in the 3200 range
+  (TC-A-32xx API, TC-C-32xx component, TC-E-32xx E2E), after the TC-U ids used above. Must
   cover every FR and NFR; the cash balance rule by decision table (entry kind x add/edit/delete/
   restore x before/after a dependent trade, and trade add/edit/move/delete/restore, firstBuy,
   stock delete, move all); boundaries of amounts (4 places), rates (6 places), dates (today, future,
