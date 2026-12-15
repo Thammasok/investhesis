@@ -107,7 +107,9 @@ When an agent reports completion or a problem:
 Review is per feature, not per task (`.claude/rules/test-gate.md`, steps 4-5). When **every** task
 of the dev plan is in `review`:
 
-1. Run the full suite (all 7 steps, the whole E2E run with `final`) on `HEAD`. A failure → find the
+1. The plan's automate-tests task owns the feature gate and has run the full suite as its own
+   gate (AI-R2). If anything was committed since, or the plan has no such task, run the full
+   suite (all 7 steps, the whole E2E run with `final`) on `HEAD`. A failure → find the
    task that caused it, fix it in its own commit, run the whole suite again.
 2. Do Step 6 (performance baseline, retrospective).
 3. Post the gate report in the format of `.claude/rules/test-gate.md` ("Gate report") and stop

@@ -475,7 +475,8 @@ unit:
 - description: >
   Using the software-tester-automation skill, convert the TC-xxx cases from T-002 into
   runnable scripts at the appropriate levels (Unit, API, Frontend Component, E2E).
-  Run the full suite against the implementation.
+  This is the last task of the plan and it owns the feature gate: its gate is the full suite
+  (all 7 steps, the whole E2E run with `final`) on HEAD, not the task gate.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002]
 - status: backlog
@@ -487,8 +488,10 @@ unit:
 - [ ] All TC-* from T-002 automated and passing
 - [ ] Coverage >= [threshold]%
 - [ ] Test report produced with pass/fail per TC-id
+- [ ] Full suite green on HEAD, unrelated failures included; the run (sha, numbers) is in the report
 
-**Notes** — Report "T-XXX done" with the full test report when all TCs pass.
+**Notes** — Report "T-XXX done" with the full test report when all TCs pass. Do not move this task
+to `review` while any step of the full suite is red, whoever caused the failure. (AI-R2)
 
 ## Status Legend
 

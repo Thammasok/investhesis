@@ -19,7 +19,10 @@ differ.
    - the task changes a final spec (`FINAL_SPECS`): also run it alone with
      `pnpm test:e2e <spec> --no-deps`;
    - the task is a one-off fix or refactor outside a dev plan (it is reviewed on its own, so its
-     gate is the full suite).
+     gate is the full suite);
+   - the task is the plan's automate-tests task (the last one): it owns the feature gate of step 5,
+     so its gate is the full suite with `final`, and it does not move to `review` until that is
+     green on `HEAD`, unrelated failures included (retrospective action AI-R2).
    Everything run must pass, including tests the task did not touch (a failure that was already
    there is fixed too, since no baseline caught it). How to fix a failure:
    - Find the root cause; fix the product or the test, whichever is wrong. Never skip, delete,
@@ -34,7 +37,8 @@ differ.
    the task to `review` (never to `done`; only the owner approves). Don't stop: carry on with the
    next task. A task in `review` counts as finished for `depends_on`.
 5. **Feature gate and review.** When every task of the `dev-plan.md` is in `review`, run the full
-   suite (all 7 steps, the whole E2E run with `final`) on `HEAD`. This is the first full E2E run
+   suite (all 7 steps, the whole E2E run with `final`) on `HEAD`. The automate-tests task has run
+   it as its own gate (step 3); run it again only if anything was committed since. This is the first full E2E run
    of the feature, so a regression from an earlier task can show up here: find the task that
    caused it (`git bisect` works, the commits are small), fix it in its own commit
    (`fix(...)` / `test(...)`), and run the full suite again. When it is all green, post the
