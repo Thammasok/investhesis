@@ -16,6 +16,8 @@ import { listsRoutes } from './modules/lists/lists.routes.ts'
 import { settingsRoutes } from './modules/settings/settings.routes.ts'
 import type { PortfoliosRepo } from './modules/portfolios/portfolios.repository.ts'
 import { portfoliosRoutes } from './modules/portfolios/portfolios.routes.ts'
+import { cashRoutes } from './modules/cash/cash.routes.ts'
+import type { CashRepo } from './modules/cash/cash.repository.ts'
 import { transactionsRoutes } from './modules/transactions/transactions.routes.ts'
 import type { TransactionsRepo } from './modules/transactions/transactions.repository.ts'
 import { thesesRoutes } from './modules/theses/theses.routes.ts'
@@ -54,6 +56,8 @@ export type AppDeps = {
   financialsRepo?: Partial<FinancialsRepo>
   /** Test seam: replaces repository calls of the transactions module to inject failures. */
   transactionsRepo?: Partial<TransactionsRepo>
+  /** Test seam: replaces repository calls of the cash module to inject failures. */
+  cashRepo?: Partial<CashRepo>
   /** Defaults to the real adapters (or the fake ones with AI_PROVIDERS=fake); tests pass their own. */
   aiProviders?: Record<AiProvider, AiProviderPort>
   /** Test seam: replaces repository calls of the ai-connections module to inject failures. */
@@ -103,6 +107,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(financialsRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()), repo: deps.financialsRepo })
   await app.register(portfoliosRoutes, { db: deps.db?.db, repo: deps.portfoliosRepo })
   await app.register(transactionsRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()), repo: deps.transactionsRepo })
+  await app.register(cashRoutes, { db: deps.db?.db, now: deps.now ?? (() => new Date()), repo: deps.cashRepo })
   await app.register(chainsRoutes, { db: deps.db?.db, repo: deps.chainsRepo })
   await app.register(relationsRoutes, { db: deps.db?.db })
   await app.register(watchPointsRoutes, { db: deps.db?.db })
