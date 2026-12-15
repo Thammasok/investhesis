@@ -64,7 +64,7 @@ none is deleted or loosened.
   FR-006, FR-014, NFR-005.
 - agent: software-engineer-backend
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -657,7 +657,7 @@ unit:
   §Accessibility Audit. Save as docs/features/portfolio-cash/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 
