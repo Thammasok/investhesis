@@ -382,7 +382,7 @@ unit:
   Covers FR-005, FR-006, FR-008, FR-011, FR-013, FR-014.
 - agent: software-engineer-backend
 - depends_on: [T-003]
-- status: doing
+- status: review
 - friction: TC-U-3235 expected missing "400.0000" in the plan, which is a miscalculation (300 is right); the test uses 300 (cash.rules.test.ts)
 - friction: a trade alone can no longer create Main, since the new Main has no cash; 8 API tests (TC-U-2034, TC-U-1930, TC-A-1908, TC-A-1910, TC-A-2008 D10, TC-A-2015 and the retries of TC-A-1909, TC-A-2007 c) now create it through firstBuy.deposit, and TC-A-1605 P13 (cost about 1e28) is written by SQL (3e720ad)
 - friction: the plan's Changed behaviour paragraph did not list the E2E seeds that move a trade into another portfolio (a move checks the target's cash too) or delete the emptied one (a portfolio with a cash entry is not empty): apiAs.movePortfolio funds the target in both currencies and removeEmptied clears the entries first (e2e/lib/sl.ts)
@@ -490,7 +490,7 @@ unit:
   FR-004, FR-007..FR-009, FR-015, NFR-006, NFR-007.
 - agent: react-vite-developer
 - depends_on: [T-003]
-- status: backlog
+- status: doing
 - size: L
 ```
 
