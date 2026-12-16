@@ -15,11 +15,8 @@ or rejected its row moves to the archive.
 
 | Id | Feature | Action (short) | Target | Verify by (next feature) | Status |
 |---|---|---|---|---|---|
-| CASH-R1 | portfolio-cash | Planner: a changed shared rule or alias needs a "who else uses it" search over `apps/`, `packages/`, `e2e/`, `scripts/` and a list of the tests and seeds it changes, written into the plan | `.claude/skills/solution-planner/` | no task `friction:` line about a test, seed or alias the plan did not list | accepted |
-| CASH-R2 | portfolio-cash | `scripts/db-start.mjs` recovers from a leftover container (stop the project's stack, retry once); the gate docs say a gate script stops at the first failed step | `scripts/db-start.mjs`, `.claude/rules/test-gate.md` | no gate run lost to a half-stopped stack | accepted |
-| CASH-R3 | portfolio-cash | One test-id scheme per slice: the planner lists the task contract ids and the tester's `test-cases.md` maps each to its TC-A/C/E ids | `.claude/skills/solution-planner/`, `.claude/skills/software-tester-design/` | no `friction:` line about two id schemes | accepted |
-| CASH-R4 | portfolio-cash | Requirements checklist: scope of every limit (per portfolio or per investor), largest amount, blank text, time zone of "today", before design starts | `.claude/skills/requirements-engineering/` | test design lists fewer than 3 cases blocked by owner questions | accepted |
-| CASH-R5 | portfolio-cash | `pnpm test:quick` with the default ref on a clean `main` falls back to the last commit instead of selecting nothing | `scripts/test-quick.mjs` | no `friction:` line about test:quick selecting nothing | accepted |
+| CASH-R2 | portfolio-cash | `scripts/db-start.mjs` recovers from a leftover container (stop the project's stack, retry once); the gate docs say a gate script stops at the first failed step | `scripts/db-start.mjs`, `.claude/rules/test-gate.md` | no gate run lost to a half-stopped stack | accepted: docs half done (`cb38562`), script half needs a dev task |
+| CASH-R5 | portfolio-cash | `pnpm test:quick` with the default ref on a clean `main` falls back to the last commit instead of selecting nothing | `scripts/test-quick.mjs` | no `friction:` line about test:quick selecting nothing | accepted: needs a dev task (code) |
 
 ## To verify
 
@@ -46,6 +43,9 @@ written in the archive. An action that came back did not reach the cause: propos
 | PROC-R13 | every hand-written UI component of a feature has a comment naming the shadcn parts considered; the owner finds none that shadcn covers; `native-allowlist.ts` gets no new "as built" entry | `ce05bd3` |
 | PROC-R10 | no feature needs it back | `dc0cc33` |
 | PROC-R11 | agents read the code-map section before changing an area; no convention is missed for lack of it | `5646be4` |
+| CASH-R1 | no task `friction:` line about a test, seed or alias the plan did not list | `59305a0` |
+| CASH-R3 | no `friction:` line about two id schemes | `66e2aa1` |
+| CASH-R4 | test design lists fewer than 3 cases blocked by owner questions | `a8213bd` |
 
 ## Recurring themes
 
