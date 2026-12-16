@@ -349,7 +349,12 @@ requires: design.md
 **Steps:**
 1. Read `requirements.md` + `design.md` + `ux-design.md` (if it exists)
 2. Decompose into tasks using WBS (see `refs/task-breakdown.md`)
-3. For each engineering task, embed **unit-level** `test_cases` (given/when/then) as the TDD contract
+3. For each engineering task, embed **unit-level** `test_cases` (given/when/then) as the TDD contract.
+   When a task changes a shared rule, alias, type or set (a Zod schema alias such as `Backup`, a check that
+   now runs on every write, the list of OpenAPI paths, the visible tabs), search `apps/`, `packages/`,
+   `e2e/` and `scripts/` for what uses it, and list the tests, fakes and seeds that must change in a
+   "Changed behaviour" paragraph of the plan. Each keeps its id and assertion. A search that skips `e2e/`
+   or `scripts/` misses seeds and helpers (CASH-R1)
 4. Add one `software-tester-design` task (runs in parallel with engineering — no implementation dependency)
 5. Add one `software-tester-automation` task (depends on all engineering tasks + the design task)
 6. For an LLM feature, add one `ai-engineer` **eval** task — the harness, the golden set, and the
