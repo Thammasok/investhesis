@@ -97,7 +97,10 @@ wall-clock specs of `final` miss their budgets; turn it off before a gate run. P
 
 ## The full suite (Investhesis gate)
 
-Run from the repo root, in this order (stop at the first failing step, fix, restart the list):
+Run from the repo root, in this order (stop at the first failing step, fix, restart the list). A script or
+loop that runs the steps checks each exit code and stops at the first failure (`set -e` around `bash -c` did
+not stop it), and a Supabase stack that is half up (`db:start` fails with a container name conflict) is
+stopped with `pnpm db:stop` and started again before any test result is believed (CASH-R2):
 
 | # | Command | Needs |
 |---|---|---|
