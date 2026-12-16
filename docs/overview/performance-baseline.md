@@ -126,6 +126,8 @@ p95 bar of 300-500 ms:
 | Financials read from the browser / three-file preview | p95 20 ms / 10 ms | 300 ms / 1 s | TC-E-2673 |
 | Relation delete / restore (sweep, batched checks) | about 120 / 75 ms; restore p95 210 ms alone, 350 ms under load | 300 ms | **F-SR-4** |
 | Token verification | p95 within 5 ms | 5 ms | TC-A-016, user-auth v1.0 |
+| Cash entry POST / trade save with 1,000 trades and 1,000 cash entries in the portfolio (balance rule re-run in memory under the portfolio lock) | p95 20 ms / 22 ms (median 17 / 19) | 500 ms | TC-E-3229, TC-U-3229, portfolio-cash v1.0, 2026-12-16 |
+| Cash tab first page after the tab press, 1,000 trades + 1,000 entries (pattern 1: the log is read once, paged in the browser) | p95 102 ms; full reload to first row about 430 ms | 1 s | TC-E-3229, portfolio-cash v1.0, 2026-12-16 |
 
 **Where it stops:** the API is not the bottleneck anywhere yet. The slow ones are multi-step
 transactions under an advisory lock (relations restore, imports); batch the queries (as relations

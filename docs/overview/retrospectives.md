@@ -15,7 +15,11 @@ or rejected its row moves to the archive.
 
 | Id | Feature | Action (short) | Target | Verify by (next feature) | Status |
 |---|---|---|---|---|---|
-| (none) | | | | | |
+| CASH-R1 | portfolio-cash | Planner: a changed shared rule or alias needs a "who else uses it" search over `apps/`, `packages/`, `e2e/`, `scripts/` and a list of the tests and seeds it changes, written into the plan | `.claude/skills/solution-planner/` | no task `friction:` line about a test, seed or alias the plan did not list | pending |
+| CASH-R2 | portfolio-cash | `scripts/db-start.mjs` recovers from a leftover container (stop the project's stack, retry once); the gate docs say a gate script stops at the first failed step | `scripts/db-start.mjs`, `.claude/rules/test-gate.md` | no gate run lost to a half-stopped stack | pending |
+| CASH-R3 | portfolio-cash | One test-id scheme per slice: the planner lists the task contract ids and the tester's `test-cases.md` maps each to its TC-A/C/E ids | `.claude/skills/solution-planner/`, `.claude/skills/software-tester-design/` | no `friction:` line about two id schemes | pending |
+| CASH-R4 | portfolio-cash | Requirements checklist: scope of every limit (per portfolio or per investor), largest amount, blank text, time zone of "today", before design starts | `.claude/skills/requirements-engineering/` | test design lists fewer than 3 cases blocked by owner questions | pending |
+| CASH-R5 | portfolio-cash | `pnpm test:quick` with the default ref on a clean `main` falls back to the last commit instead of selecting nothing | `scripts/test-quick.mjs` | no `friction:` line about test:quick selecting nothing | pending |
 
 ## To verify
 
