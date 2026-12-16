@@ -15,8 +15,6 @@ or rejected its row moves to the archive.
 
 | Id | Feature | Action (short) | Target | Verify by (next feature) | Status |
 |---|---|---|---|---|---|
-| CASH-R2 | portfolio-cash | `scripts/db-start.mjs` recovers from a leftover container (stop the project's stack, retry once); the gate docs say a gate script stops at the first failed step | `scripts/db-start.mjs`, `.claude/rules/test-gate.md` | no gate run lost to a half-stopped stack | accepted: docs half done (`cb38562`), script half needs a dev task |
-| CASH-R5 | portfolio-cash | `pnpm test:quick` with the default ref on a clean `main` falls back to the last commit instead of selecting nothing | `scripts/test-quick.mjs` | no `friction:` line about test:quick selecting nothing | accepted: needs a dev task (code) |
 
 ## To verify
 
@@ -46,6 +44,8 @@ written in the archive. An action that came back did not reach the cause: propos
 | CASH-R1 | no task `friction:` line about a test, seed or alias the plan did not list | `59305a0` |
 | CASH-R3 | no `friction:` line about two id schemes | `66e2aa1` |
 | CASH-R4 | test design lists fewer than 3 cases blocked by owner questions | `a8213bd` |
+| CASH-R2 | no gate run lost to a half-stopped stack | `d79b098` |
+| CASH-R5 | no `friction:` line about test:quick selecting nothing | `eaab7e9` |
 
 ## Recurring themes
 
