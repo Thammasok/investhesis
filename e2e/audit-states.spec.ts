@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, type Page } from '@playwright/test'
 import { backupDiff } from './lib/backup-diff.ts'
+import { CASH_STATES, seedCashA } from './lib/cash.ts'
 import { seedFilterDataset } from './lib/sfe.ts'
 import { API_ORIGIN, apiAs, newUser, openSignedIn, type Api, type TestUser } from './lib/sl.ts'
 import {
@@ -121,6 +122,15 @@ test.describe('coupling audit: which screen states write data', () => {
   test('value chains graph (VCG_STATES)', async ({ page }) => {
     const ctx = await seedForGraph()
     await audit(page, 'vcg', { user: ctx.user, noRate: ctx.noRate.user, plain: ctx.plain, empty: ctx.empty }, VCG_STATES, (state) => enterVc(page, state, ctx))
+  })
+
+  test('portfolio cash (CASH_STATES)', async ({ page }) => {
+    const ctx = await seedCashA()
+    await audit(page, 'cash', { user: ctx.user }, CASH_STATES, async (state) => {
+      // The states share this page here: drop the aborted read of cash-error before the next one.
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+      await state.run(page, ctx)
+    })
   })
 
   test('search, filter and export (SFE_STATES)', async ({ page }) => {

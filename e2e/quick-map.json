@@ -136,12 +136,14 @@
   "apps/web/src/features/transactions/": [
     "ss-*",
     "pc-*",
-    "dt-*"
+    "dt-*",
+    "cash-trades*"
   ],
   "apps/api/src/modules/transactions/": [
     "ss-*",
     "pc-*",
-    "pw-*"
+    "pw-*",
+    "cash-trades*"
   ],
   "apps/web/src/theme/": [
     "ut-*"
@@ -155,7 +157,8 @@
     "dt-*",
     "pw-*",
     "pt-*",
-    "pwl-*"
+    "pwl-*",
+    "cash-trades*"
   ],
   "apps/api/src/modules/portfolios/": [
     "pf-portfolios*",
@@ -197,5 +200,11 @@
   ],
   "scripts/lib/dev-secret.ts": [
     "ai-*"
+  ],
+  "apps/web/src/features/cash/": [
+    "cash-*"
+  ],
+  "apps/api/src/modules/cash/": [
+    "cash-*"
   ]
 }

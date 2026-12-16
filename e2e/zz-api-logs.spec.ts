@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { conversionReceived } from '../packages/domain/src/index.ts'
 
 // Runs last: it is in the `final` project, which starts after `parallel` and `serial` and runs its files in name order
 // on one worker, so the log holds everything the API printed while every other spec ran (TC-E-010 and TC-E-021 among
@@ -58,3 +59,12 @@ test('TC-E-2931: no AI key typed by an E2E run, nor a slice of it, reaches the A
   for (const line of log.split('\n').filter((l) => l.includes('ai key check'))) expect(line).not.toMatch(/sk-|AIza|apiKey|authorization/i)
 })
 
+// Portfolio cash T-008: cash-privacy types these into the cash dialogs; after every spec has run, no log line holds them, nor the computed received amount.
+test('TC-E-3218: no cash note, amount or rate typed by an E2E run, nor the computed received amount, reaches the API or dev-server output', () => {
+  const log = readFileSync(join(__dirname, '.output/dev-server.log'), 'utf8')
+    .split('\n')
+    .filter((l) => !l.includes('[vite]'))
+    .join('\n')
+  const received = conversionReceived('THB', '7777.7777', '35.123456')
+  for (const sentinel of ['SENTINEL-NOTE-E3218', '7777.7777', '35.123456', received]) expect(log, sentinel).not.toContain(sentinel)
+})

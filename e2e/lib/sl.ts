@@ -19,6 +19,12 @@ export type SavedPortfolio = { id: string; name: string; description: string | n
 export type SavedList = { id: string; name: string; stockCount: number }
 export type CeoRow = { id: string; stockId: string; year: number; ceoName: string; style: string; note: string | null; createdAt: string; updatedAt: string }
 
+/** Portfolio cash (portfolio-cash T-008): one row of a portfolio's cash log, and the log with its two balances. */
+export type CashLogRow = { source: 'cash' | 'trade'; id: string; kind: string; date: string; time: string | null; thb: string | null; usd: string | null; balanceThb: string; balanceUsd: string; stock: { id: string; ticker: string; name: string } | null } & Seed
+export type CashLog = { balances: { THB: string; USD: string }; entries: CashLogRow[] }
+export type CashEntry = { id: string; portfolioId: string; kind: string; date: string; time: string | null; currency: 'USD' | 'THB'; amount: string; rate: string | null; amountReceived: string | null; stockId: string | null; note: string | null; seq: number; createdAt: string; updatedAt: string }
+export type CashProblem = { code?: string; status?: number; portfolioId?: string; currency?: string; date?: string; missing?: string; limit?: number; errors?: { path: string; message: string }[] }
+
 export type SavedAiConnection = { provider: string; model: string; keyHint: string; active: boolean; check: { status: string; checkedAt: string } | null; createdAt: string; updatedAt: string }
 export type TestUser = { id: string; email: string; password: string }
 export type NoteDoc = { type: 'doc'; content: Seed[] }
@@ -212,6 +218,14 @@ export async function apiAs(user: { email: string; password?: string }, origin =
     portfolioFor,
     /** An exact deposit (raw status and body); `addTransaction` and `stock` fund by themselves. */
     fund,
+    /** The large 2000-01-01 deposit `addTransaction` makes, in the portfolio's own currency (or the one named), once per portfolio. */
+    fundFor: fundOnce,
+    /** Portfolio cash: the log (newest first, with balances) and the four writes, answering the raw status and body so a test can assert 400, 404 and 409. */
+    cash: (portfolioId: string) => must<CashLog>('GET', `/portfolios/${portfolioId}/cash`),
+    addCash: (portfolioId: string, body: Seed) => call<{ entry: CashEntry; balances: { THB: string; USD: string } } & CashProblem>('POST', `/portfolios/${portfolioId}/cash`, body),
+    patchCash: (portfolioId: string, entryId: string, body: Seed) => call<{ entry: CashEntry; balances: { THB: string; USD: string } } & CashProblem>('PATCH', `/portfolios/${portfolioId}/cash/${entryId}`, body),
+    deleteCash: (portfolioId: string, entryId: string) => call<{ snapshot: CashEntry; balances: { THB: string; USD: string } } & CashProblem>('DELETE', `/portfolios/${portfolioId}/cash/${entryId}`),
+    restoreCash: (portfolioId: string, entry: Seed) => call<{ entry: CashEntry; balances: { THB: string; USD: string } } & CashProblem>('POST', `/portfolios/${portfolioId}/cash/restore`, { entry }),
     /** For a test that moves trades through the page: the target needs the cash of the trades it receives (any currency). */
     fundBoth,
     clearCash,
