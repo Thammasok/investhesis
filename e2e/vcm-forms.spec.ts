@@ -267,7 +267,9 @@ test.describe('import and export', () => {
     await expect(summaryLine(page)).toContainText('created')
     const mine = chainApi(await apiAs(fresh))
     // A CSV carries no chain order: the chains are created in order of first appearance in the file's rows.
-    expect((await mine.chains()).map((c) => c.name).sort()).toEqual([VCM.ai, VCM.gaming, VCM.oil].sort())
+    // `summaryLine` also matches the preview's "N new chains will be created", so the line can show before the import
+    // has run: wait for the chains themselves (the same expected names), not for that text.
+    await expect.poll(async () => (await mine.chains()).map((c) => c.name).sort()).toEqual([VCM.ai, VCM.gaming, VCM.oil].sort())
     const restored = await (await apiAs(fresh)).stocks()
     expect(JSON.stringify(restored.find((s) => s.ticker === 'NVDA')?.chains)).toContain('Midstream')
     const old = csvOf(['ticker', 'market', 'exchange', 'name', 'value_chain', 'value_chain_position'], [['OLD1', 'US', 'NYSE', 'Old Corp', 'Legacy', 'Upstream']])
