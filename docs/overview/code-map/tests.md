@@ -47,3 +47,14 @@ Thai and English UI tests (ids `TC-U/A/C/E-10xx`, listed in `docs/features/i18n/
 ## Stock relations tests
 
 Stock relations tests (ids `TC-U/A/C/E-15xx`, listed in `docs/features/stock-relations/v1.0/test-cases.md`, results in `test-report.md`; `pnpm test:report:unit` and `pnpm test:e2e` first, then `pnpm test:report:sr`, `scripts/stock-relations-report.mjs`): domain `relations.test.ts`, `relations-paste.test.ts`; API `modules/relations/relations.{routes,cases,paste,privacy,supabase,atomicity}.test.ts`, `watch-points.routes.test.ts`, and the quiet-pass `relations.timing.test.ts`/`paste.timing.test.ts` (TC-A-1546 p95 with 500 stocks and 2,000 relations, TC-A-1547 the paste); `scripts/relations-integration.test.ts` (TC-A-1502..1504: RLS, Data API refusal, migration on populated data; runs under `pnpm test:supabase`); web `features/relations/{relations,paste-watch}-cases.test.tsx` (TC-U), `relations-cases-{section,dialogs,paste,thai,static}.test` with `cases-helpers.tsx` (dataset, `section`, `entryOf`, `STAMP`) and `features/chains/chains-relations-cases{,-b,-timing}.test.tsx` (the three chains files are in `TIMING_FILES`); E2E `e2e/sr-{entries,paste,chains,responsive,a11y,keyboard,privacy,perf}.spec.ts` with `e2e/lib/sr.ts` (`seedSrA` = dataset SR-A, `seedBare`, `seedChainRel`, `relApi`, `addViaUi`, locators) and the `SR_STATES` of `sr-a11y.spec.ts` (13 states x four variants). `sr-perf.spec.ts` (TC-E-1514, 300 relations among 60 stocks, median of 5 under 300 ms; measured about 80 ms) is in `FINAL_SPECS`, so run it alone with `pnpm test:e2e sr-perf --no-deps`. An `aria-disabled` button needs `click({ force: true })` in Playwright (it is never "enabled").
+
+## Portfolio cash tests
+
+API and migration cases `TC-A-3200..3302` (portfolio-cash T-008 part 1). Blocked by an open question (not automated): 3221..3225, 3282..3284, 3302.
+
+- `apps/api/src/modules/cash/cash.cases.test.ts`: 3200..3220, 3226..3229 (entries, arithmetic, list, validation, same-day order).
+- `cash.cases.rules.test.ts`: 3230..3248 (decision table 1). `cash.cases.trades.test.ts`: 3250..3273 (decision table 2).
+- `cash.cases.concurrency.test.ts`: 3275..3281. `cash.cases.privacy.test.ts`: 3285, 3287..3289 (3287 has two `it.fails`: `[F-CASH-1]` the 409 codes are not named in the OpenAPI spec, `[F-CASH-2]` the write bodies are declared `{}`). `cash.cases.supabase.test.ts`: 3286.
+- `cash.cases.backup.test.ts`: 3290..3293, 3295. `cash.cases.timing.test.ts`: 3294 (timing config; p95 11, 13, 9 ms on 2026-12-16).
+- `scripts/portfolio-cash-migration.test.ts`: 3296..3301 (run by `pnpm test:supabase`).
+- Case deviations: 3203 needs USD 4,000 (not 3,000); 3208 and 3298 use 0.5 x 10.1235 (shares and price take 4 places); 3213 does not assert 2026-12-14 (R-9); 3252 date step starts from a fresh F1; 3267/3269 answer 204; 3277 uses a buy of 400.
