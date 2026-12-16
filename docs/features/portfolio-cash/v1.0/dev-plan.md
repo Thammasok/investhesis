@@ -598,8 +598,14 @@ unit:
   entry count. Covers FR-010, FR-011, FR-013, ADR-005.
 - agent: react-vite-developer
 - depends_on: [T-004, T-005]
-- status: doing
+- status: review
 - size: M
+- friction: the plan gives TC-U-3250 as "$310.25" with a same-day deposit, but the domain availableFrom returns $0.00 for it (it starts from the balance before the date); the web asks from the next day instead (trade-cash.ts), found only by running the test
+- friction: T-004's E2E workarounds said "until T-006" but only the first-buy specs (TC-E-1609, 2009, 414, 422) could go back to the Deposit path; TC-E-1641, 1622, 1607 and 2010 buy through the trade dialog and still fund first; a per-spec list would have saved the analysis
+- friction: the entry chunk had 383 B of headroom and the plan did not say what a string costs; the marginal cost (about 350 B of catalogue) was found only by building
+- friction: the plan's default funding for StubApi (funded) conflicts with T-005's empty-log default; the plan should have named which default wins (stub-api.ts)
+- friction: test:quick printed shared code changed and had already run 2,451 E2E tests in 28.7 min, so the full run that the rule then requires repeated most of it (about 30 min more)
+- friction: TC-C-3237 (a moved edit), 3238 and 3245 have no dedicated test after T-006
 ```
 
 #### Acceptance criteria
@@ -719,7 +725,7 @@ unit:
   409 codes, BackupV12, fundFor, commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007]
-- status: backlog
+- status: doing
 - size: L
 - friction: adding domain MESSAGES entries needs en and th entries in apps/web/src/i18n/locales/*/validation.ts (messages.test.ts TC-U-1034); the plan did not list it (ab7bf96)
 - friction: `pnpm test:quick` with its default ref `main` selects nothing on main after a commit ("nothing to test"), so the E2E part of a task gate is skipped silently; pass the commit before the task as ref (scripts/test-quick.mjs)
