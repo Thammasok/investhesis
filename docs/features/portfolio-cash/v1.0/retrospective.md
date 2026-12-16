@@ -2,7 +2,7 @@
 feature: portfolio-cash v1.0
 date: 2026-12-16
 head: 198c392
-status: proposed
+status: decided
 ---
 
 # Retrospective: Portfolio Cash v1.0
@@ -44,11 +44,11 @@ is not a lint or typing repair). The other lines under "To verify" are not shown
 
 | Id | Action | Target file | Evidence | Verify by | Owner decision |
 |---|---|---|---|---|---|
-| CASH-R1 | Plans list every test and seed a changed rule or alias touches, from a search of `apps/`, `packages/`, `e2e/`, `scripts/` | `.claude/skills/solution-planner/` | 87f7662, 6bff3d4, ddbbdef | no friction line about an unlisted test or seed | pending |
-| CASH-R2 | `db-start.mjs` recovers from a leftover container; gate scripts stop at the first failed step | `scripts/db-start.mjs`, `.claude/rules/test-gate.md` | gate log 2026-12-16 | no gate run lost to a half-stopped stack | pending |
-| CASH-R3 | One id scheme per slice, with a map from task contract ids to TC-A/C/E | `.claude/skills/solution-planner/`, `.claude/skills/software-tester-design/` | T-005 friction | no friction line about two id schemes | pending |
-| CASH-R4 | Requirements checklist for limits, ceilings, blank text and time zone | `.claude/skills/requirements-engineering/` | R-1..R-10 | fewer than 3 cases blocked by owner questions | pending |
-| CASH-R5 | `test:quick` on a clean `main` falls back to the last commit | `scripts/test-quick.mjs` | T-008 friction | no friction line about test:quick selecting nothing | pending |
+| CASH-R1 | Plans list every test and seed a changed rule or alias touches, from a search of `apps/`, `packages/`, `e2e/`, `scripts/` | `.claude/skills/solution-planner/` | 87f7662, 6bff3d4, ddbbdef | no friction line about an unlisted test or seed | accepted (owner 2026-12-16) |
+| CASH-R2 | `db-start.mjs` recovers from a leftover container; gate scripts stop at the first failed step | `scripts/db-start.mjs`, `.claude/rules/test-gate.md` | gate log 2026-12-16 | no gate run lost to a half-stopped stack | accepted (owner 2026-12-16) |
+| CASH-R3 | One id scheme per slice, with a map from task contract ids to TC-A/C/E | `.claude/skills/solution-planner/`, `.claude/skills/software-tester-design/` | T-005 friction | no friction line about two id schemes | accepted (owner 2026-12-16) |
+| CASH-R4 | Requirements checklist for limits, ceilings, blank text and time zone | `.claude/skills/requirements-engineering/` | R-1..R-10 | fewer than 3 cases blocked by owner questions | accepted (owner 2026-12-16) |
+| CASH-R5 | `test:quick` on a clean `main` falls back to the last commit | `scripts/test-quick.mjs` | T-008 friction | no friction line about test:quick selecting nothing | accepted (owner 2026-12-16) |
 
 ## For the owner (also quoted in the gate report)
 
