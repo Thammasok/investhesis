@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FINAL_SPECS } from '../e2e/lib/projects.ts'
 import { EXIT_E2E_ACTIVE, busyMessage, findE2eRun } from './lib/e2e-lock.ts'
-import { changedTestFiles, expandSpecs, importsOf, repeatCount, resolveSpecs, specsImporting } from './lib/quick-map.ts'
+import { changedTestFiles, chooseRef, expandSpecs, importsOf, repeatCount, resolveSpecs, specsImporting } from './lib/quick-map.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SHARED_LINE = 'shared code changed: run the full gate before review'
@@ -28,7 +28,12 @@ const PACKAGES = [
 ]
 
 const started = Date.now()
-const ref = process.argv[2] ?? 'main'
+const rev = (name) => {
+  const run = spawnSync('git', ['rev-parse', '--verify', '--quiet', name], { cwd: root, encoding: 'utf8' })
+  return run.status === 0 ? run.stdout.trim() : null
+}
+const { ref, note: refNote } = chooseRef(process.argv[2], rev('main'), rev('HEAD')) // CASH-R5
+if (refNote) console.log(`test:quick: ${refNote}`)
 const repeat = repeatCount(process.env.TEST_QUICK_REPEAT) // race finder, AI-R6
 
 // Never beside an E2E run (test-gate.md): its browsers, servers and database load made the Vitest suites time out.

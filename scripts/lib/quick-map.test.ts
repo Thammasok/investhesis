@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changedTestFiles, DEFAULT_REPEAT, expandSpecs, importsOf, repeatCount, resolveSpecs, specsImporting } from './quick-map.ts'
+import { changedTestFiles, chooseRef, DEFAULT_REPEAT, expandSpecs, importsOf, repeatCount, resolveSpecs, specsImporting } from './quick-map.ts'
 
 describe('resolveSpecs', () => {
   it('TC-U-1213: a feature folder maps to its specs', () => {
@@ -164,5 +164,19 @@ describe('race finder (AI-R6)', () => {
     // Assert
     expect(web).toEqual(['src/a.test.tsx', 'src/c.timing.test.ts'])
     expect(domain).toEqual([])
+  })
+})
+
+describe('chooseRef', () => {
+  it('TC-U-1231: with no ref on a clean main the last commit is compared, so a committed task selects its specs', () => {
+    expect(chooseRef(undefined, 'abc', 'abc')).toEqual({ ref: 'HEAD~1', note: expect.stringContaining('last commit') })
+  })
+
+  it.each([
+    ['an explicit ref is used as given, even on main', 'v0.24.0', 'abc', 'abc', 'v0.24.0'],
+    ['off main the default stays main', undefined, 'abc', 'def', 'main'],
+    ['a missing main or HEAD sha keeps main (the ref check then reports it)', undefined, null, 'def', 'main'],
+  ])('TC-U-1232: %s', (_name, arg, mainSha, headSha, ref) => {
+    expect(chooseRef(arg, mainSha, headSha)).toEqual({ ref, note: null })
   })
 })

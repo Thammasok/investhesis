@@ -97,3 +97,16 @@ export function repeatCount(value: string | undefined): number {
 export function changedTestFiles(changed: readonly string[], dir: string): string[] {
   return changed.filter((p) => p.startsWith(dir) && /\.test\.tsx?$/.test(p)).map((p) => p.slice(dir.length))
 }
+
+/**
+ * The ref test:quick compares against (CASH-R5). With no argument the ref is `main`, but on a clean `main` that is
+ * HEAD itself, so `git diff main...HEAD` is empty and a committed task selected nothing ("nothing to test"). Then the
+ * last commit is the change under test. An explicit ref is used as given.
+ */
+export function chooseRef(arg: string | undefined, mainSha: string | null, headSha: string | null): { ref: string; note: string | null } {
+  if (arg !== undefined) return { ref: arg, note: null }
+  if (mainSha !== null && mainSha === headSha) {
+    return { ref: 'HEAD~1', note: 'HEAD is main, so the last commit is compared (pass the commit before your task as ref to cover more)' }
+  }
+  return { ref: 'main', note: null }
+}
