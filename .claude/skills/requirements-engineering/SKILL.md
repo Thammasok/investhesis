@@ -764,6 +764,10 @@ A User Flow (also called a Business Flow or End-to-End Flow) captures **the comp
 - [ ] No contradictions between requirements
 - [ ] All NFRs include measurable thresholds
 - [ ] All edge cases and exceptions addressed
+- [ ] Every limit states its scope (per account, per container) and what the system answers past it;
+      the largest accepted amount or length is named; blank or whitespace-only text has a rule; the time
+      zone behind "today" is named. An unanswered one becomes an owner question now, not a blocked test
+      case later (CASH-R4)
 - [ ] Stakeholders have reviewed and signed off
 - [ ] Requirements are technology-neutral (unless constrained)
 - [ ] Glossary of terms defined
