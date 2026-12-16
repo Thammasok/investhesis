@@ -355,7 +355,10 @@ requires: design.md
    `e2e/` and `scripts/` for what uses it, and list the tests, fakes and seeds that must change in a
    "Changed behaviour" paragraph of the plan. Each keeps its id and assertion. A search that skips `e2e/`
    or `scripts/` misses seeds and helpers (CASH-R1)
-4. Add one `software-tester-design` task (runs in parallel with engineering — no implementation dependency)
+4. Add one `software-tester-design` task (runs in parallel with engineering — no implementation dependency).
+   Give each slice one id scheme: the engineering tasks' contract ids use their own range (`TC-U-nn`), and the
+   design task ends with a table that maps each contract id to the `TC-A` / `TC-C` / `TC-E` ids that automate
+   it, so no extra test lacks an id (CASH-R3)
 5. Add one `software-tester-automation` task (depends on all engineering tasks + the design task)
 6. For an LLM feature, add one `ai-engineer` **eval** task — the harness, the golden set, and the
    regression threshold from `design.md`. It is a deliverable of its own, never a line item inside
@@ -461,7 +464,8 @@ unit:
   Using the software-tester-design skill, produce structured TC-xxx test cases covering
   all test levels: unit boundaries, API (happy path + error paths + auth), frontend
   component, and E2E flows. Run Steps 0–4 (SUT definition → business flow → field specs
-  → scenarios → test data). Output must be in TC-xxx format for software-tester-automation.
+  → scenarios → test data). Output must be in TC-xxx format for software-tester-automation, with a
+  table mapping each engineering task's contract id to the TC ids that automate it.
 - agent: software-tester-design
 - depends_on: []
 - status: backlog

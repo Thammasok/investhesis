@@ -144,6 +144,10 @@ Every test case must have:
 - Test data (concrete values)
 - Priority (P1 smoke / P2 regression / P3 edge)
 
+When the dev plan gives engineering tasks their own contract ids (`TC-U-nn`), end the test-case file with a
+table that maps each of those ids to the TC-A / TC-C / TC-E ids that cover it, and keep one id scheme per
+slice (CASH-R3).
+
 ---
 
 ## Test Case Template
