@@ -167,7 +167,7 @@ the cases was checked by hand against `percentOneDecimal` (one decimal, half up)
   owner. Covers FR-001..FR-005, FR-009, FR-011, FR-012, NFR-004..NFR-006.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: doing
 - size: M
 ```
 
