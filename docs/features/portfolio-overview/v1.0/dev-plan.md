@@ -67,7 +67,7 @@ The figures this dataset gives, in THB:
   never here). Covers FR-002..FR-009, NFR-002.
 - agent: react-vite-developer
 - depends_on: []
-- status: doing
+- status: review
 - size: M
 ```
 
