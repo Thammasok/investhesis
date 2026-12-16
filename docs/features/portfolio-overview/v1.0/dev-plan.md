@@ -167,8 +167,14 @@ the cases was checked by hand against `percentOneDecimal` (one decimal, half up)
   owner. Covers FR-001..FR-005, FR-009, FR-011, FR-012, NFR-004..NFR-006.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: doing
+- status: review
 - size: M
+- friction: the plan says the entry chunk is at most 136,000 B, but the repo budget is 136,500 B (owner decision 2026-12-14) and main was already at 136,096 B; the figure to hold should be named in the task (entry 136,111 B at T-002, catalogues 71,299 B)
+- friction: TC-U-3111 asks for a sort click in Combined holdings, which does not exist until T-003; it was covered with a query-only navigation, and T-005 owns the sort click
+- friction: the plan said "/portfolios keeps revalidateUnlessQueryOnly" but the index route had none, so a query-only change re-read all three routes; added in this task
+- friction: ux-design gives By currency no tab stop, but axe (scrollable-region-focusable) needs a focusable scrolling box, so the table box is a focusable region (R-9 answered by the tool, not the owner)
+- friction: the rate text is `formatRate` (`35.00`), while TC-C-3149 wrote `฿35.0000`; T-005 should use the app's formatter
+- friction: existing tests (portfolios-page TC-U-1970/1971, TC-C-1900, E2E TC-E-1900) assumed card names were the only h2 and the header total line; the plan did not list them as tests to update
 ```
 
 #### Acceptance criteria
