@@ -40,11 +40,14 @@ describe('portfolios page', () => {
   it('TC-U-1970: cards in name order with converted totals', async () => {
     renderApp('/portfolios', api([dime, sbito]))
     expect(await screen.findByRole('heading', { level: 1, name: 'Portfolios' })).toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Dime', 'SBITO'])
-    expect(screen.getByText('≈ ฿525,881.95 at ฿34.5281/USD')).toBeInTheDocument()
-    expect(screen.getByText('$15,230.55')).toBeInTheDocument()
-    expect(screen.getByText('฿1,620,000.00')).toBeInTheDocument()
-    expect(screen.getByText(/Total at cost ฿2,145,881\.95 · 2 portfolios/)).toBeInTheDocument()
+    const cards = within(screen.getByRole('list', { name: 'Portfolios' }))
+    expect(cards.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Dime', 'SBITO'])
+    expect(cards.getByText('≈ ฿525,881.95 at ฿34.5281/USD')).toBeInTheDocument()
+    expect(cards.getByText('$15,230.55')).toBeInTheDocument()
+    expect(cards.getByText('฿1,620,000.00')).toBeInTheDocument()
+    // The header total line moved into the Overview (portfolio-overview T-002): the same figure, as the summary's Total.
+    expect(screen.queryByText(/Total at cost/)).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Overview' })).getByText('Invested at cost ฿2,145,881.95 · Cash ฿0.00')).toBeInTheDocument()
     expect(screen.getByText('US growth names')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^View\s*Dime$/ })).toHaveAttribute('href', '/portfolios/d')
   })
@@ -55,7 +58,7 @@ describe('portfolios page', () => {
     expect(screen.queryByText(/≈/)).not.toBeInTheDocument()
     expect(screen.getAllByText(/USD not converted: no USD\/THB rate\./).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: 'Set it in Concentration settings.' })[0]).toHaveAttribute('href', '/concentration')
-    expect(screen.getByText(/Total at cost ฿1,620,000\.00/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Overview' })).getByText('Invested at cost ฿1,620,000.00 · Cash ฿0.00')).toBeInTheDocument()
   })
 
   it('TC-U-1972: create with a taken name shows the field error and an Open link, and stays open', async () => {

@@ -7,9 +7,9 @@ import { ApiError, type ApiClient } from '@/lib/api-client'
 import type { Settings } from '@/features/stock-filters/page-data'
 import type { ListSummary, Stock } from '@/features/stocks/types'
 
-export type PortfoliosPageData = { portfolios: PortfolioSummary[]; settings: Settings }
+export type PortfoliosPageData = { portfolios: PortfolioSummary[]; settings: Settings; stocks: Stock[] }
 /** One trade of the portfolio's list, with the stock it belongs to (`GET /portfolios/{id}/transactions`). */
-export type PortfolioPageData = PortfoliosPageData & {
+export type PortfolioPageData = Omit<PortfoliosPageData, 'stocks'> & {
   portfolio: PortfolioSummary
   stocks: Stock[]
   lists: ListSummary[]
@@ -18,12 +18,16 @@ export type PortfolioPageData = PortfoliosPageData & {
 /** What a delete answers and a restore takes back. */
 export type PortfolioSnapshot = { id: string; name: string; description: string | null; createdAt: string; updatedAt: string }
 
-/** Loader of `/portfolios`: the portfolios and the settings (for the USD/THB rate). */
+/** Loader of `/portfolios`: the portfolios, the stocks (held rows) and the settings (the USD/THB rate), read together (overview ADR-002). */
 export const createPortfoliosLoader =
   (api: ApiClient) =>
   async (): Promise<PortfoliosPageData> => {
-    const [portfolios, settings] = await Promise.all([api.get<{ items: PortfolioSummary[] }>('/portfolios'), api.get<Settings>('/settings')])
-    return { portfolios: portfolios.items, settings }
+    const [portfolios, stocks, settings] = await Promise.all([
+      api.get<{ items: PortfolioSummary[] }>('/portfolios'),
+      api.get<{ items: Stock[] }>('/stocks'),
+      api.get<Settings>('/settings'),
+    ])
+    return { portfolios: portfolios.items, stocks: stocks.items, settings }
   }
 
 /** Loader of `/portfolios/:id`; an unknown id is the not-found page. */

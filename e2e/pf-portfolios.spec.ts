@@ -7,7 +7,8 @@ test.describe('portfolio cards', () => {
     const { user } = await seedPfA()
     await openPf(page, user)
     await expect(h1(page)).toHaveText('Portfolios')
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Dime', 'Main', 'SBITO'])
+    // The Overview section (portfolio-overview) is the first h2; the cards follow it.
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Overview', 'Dime', 'Main', 'SBITO'])
     await expect(cardOf(page, 'Dime')).toContainText('$1,000.00')
     await expect(cardOf(page, 'SBITO')).toContainText('฿3,500.00')
   })

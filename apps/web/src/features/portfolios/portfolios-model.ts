@@ -33,18 +33,6 @@ export function cardFigures(portfolio: Pick<PortfolioSummary, 'costBasis'>, rate
   return { thb, usd, converted, counted: (thb ?? 0n) + (converted ?? 0n), usdLeftOut: usd !== null && converted === null }
 }
 
-/** The page total: every portfolio's converted cost, USD left out without a rate. */
-export function pageTotal(portfolios: readonly PortfolioSummary[], rate: string | null): { total: bigint; usdLeftOut: boolean } {
-  let total = 0n
-  let usdLeftOut = false
-  for (const p of portfolios) {
-    const f = cardFigures(p, rate)
-    total += f.counted
-    usdLeftOut ||= f.usdLeftOut
-  }
-  return { total, usdLeftOut }
-}
-
 export type HoldingRow = {
   stock: Stock
   shares: string

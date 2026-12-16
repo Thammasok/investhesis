@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router'
 import type { ApiClient } from '@/lib/api-client'
 import { PORTFOLIO_CASH_ROUTE_ID } from '@/routers/route-ids'
+import { revalidateUnlessQueryOnly } from '@/routers/should-revalidate'
 import type { RouteHandle } from '@/routers/route-handle'
 import type { PortfolioPageData } from './portfolios-data'
 
@@ -16,7 +17,8 @@ export function portfoliosRoutes(api: ApiClient): RouteObject {
         index: true,
         lazy: async () => {
           const [{ createPortfoliosLoader, createPortfoliosAction }, view] = await Promise.all([data(), import('@/views/portfolios')])
-          return { Component: view.Component, loader: createPortfoliosLoader(api), action: createPortfoliosAction(api) }
+          // The combined holdings table keeps sort and page in the query string (overview FR-010): a query-only change reads nothing.
+          return { Component: view.Component, loader: createPortfoliosLoader(api), action: createPortfoliosAction(api), shouldRevalidate: revalidateUnlessQueryOnly }
         },
       },
       {

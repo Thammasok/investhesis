@@ -18,6 +18,8 @@ export class StubApi {
   constructor(routes: Record<string, unknown> = {}) {
     // A user with no portfolio, unless a test scripts one (portfolios T-003 bridge).
     this.on('GET /portfolios', { items: [] })
+    // Unless a test scripts it, the investor has no stocks (the /portfolios loader reads them with the portfolios).
+    this.on('GET /stocks', { items: [] })
     this.on('GET /me', { id: 'user-1', email: 'investor@example.com', displayName: null })
     // Like the API: a patch answers the settings with the changed fields laid over the defaults.
     this.on('PATCH /settings', (request: Request) => ({ ...DEFAULT_SETTINGS, ...(request.body as object) }))

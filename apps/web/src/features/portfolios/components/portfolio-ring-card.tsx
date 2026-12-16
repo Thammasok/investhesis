@@ -1,45 +1,18 @@
-import { ChevronRightIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react'
-import { Component, lazy, Suspense, useId, useMemo, useState, type ReactNode } from 'react'
+import { ChevronRightIcon, InfoIcon } from 'lucide-react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { formatMoney } from '@/lib/number-format'
 import type { HoldingRow } from '../portfolios-model'
 import { ringSlices, VALUE_SCALE, type RingSlice } from '../portfolio-ring-model'
-import { loadRing } from './ring/load-ring'
 import type { RingDatum } from './ring/portfolio-ring'
+import { RingView } from './ring/ring-view'
+import { swatch } from './ring/swatch'
 
-// The ring is its own chunk and this is the only place that loads it (portfolios v1.2 ADR-004, NFR-002).
-let LazyRing = lazy(loadRing)
-/** A failed `lazy` keeps its rejection for good, so Try again swaps in a fresh one that calls `import()` again. */
-const reloadRing = () => {
-  LazyRing = lazy(loadRing)
-}
-
-/** Reads the current `LazyRing` when it mounts, so the remount after Try again picks up the fresh one. */
-function Ring(props: { data: readonly RingDatum[]; activeKey: string | null; onActiveChange: (key: string | null) => void; reducedMotion: boolean }) {
-  const Drawn = LazyRing
-  return <Drawn {...props} />
-}
-
-/** Catches a failed chunk so it never reaches the route's error page; the legend stays on screen. */
-class RingBoundary extends Component<{ fallback: (reset: () => void) => ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  reset = () => this.setState({ failed: false })
-  render() {
-    return this.state.failed ? this.props.fallback(this.reset) : this.props.children
-  }
-}
-
-const swatch = (slice: RingSlice) => (slice.colorIndex === 0 ? 'var(--muted-foreground)' : `var(--chart-${slice.colorIndex})`)
 const ROW = 'flex items-center gap-2 rounded-md px-2 py-1.5 outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[active=true]:bg-muted'
 const stockHref = (id: string) => `/stocks/${id}?tab=transactions#position`
 
@@ -104,37 +77,7 @@ export function PortfolioRingCard({ rows }: { rows: readonly HoldingRow[] }) {
             <p id={summaryId} className="sr-only">
               {t('ring.summary', { count: slices.reduce((n, s) => n + (s.stockId === null ? s.members.length : 1), 0), ticker: largest?.ticker ?? '', weight: largest?.weight ?? '' })}
             </p>
-            <RingBoundary
-              fallback={(reset) => (
-                <Alert className="absolute inset-0 overflow-auto">
-                  <TriangleAlertIcon aria-hidden="true" className="text-destructive" />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-foreground">{t('ring.loadFailed')}</p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        reloadRing()
-                        reset()
-                      }}
-                    >
-                      {t('ring.retry')}
-                    </Button>
-                  </div>
-                </Alert>
-              )}
-            >
-              <Suspense
-                fallback={
-                  <div aria-busy="true" role="status" aria-label={t('ring.loading')} className="size-full">
-                    <Skeleton aria-hidden="true" className="size-full rounded-full motion-reduce:animate-none" />
-                  </div>
-                }
-              >
-                <Ring data={data} activeKey={activeKey} onActiveChange={setActiveKey} reducedMotion={reducedMotion} />
-              </Suspense>
-            </RingBoundary>
+            <RingView data={data} activeKey={activeKey} onActiveChange={setActiveKey} reducedMotion={reducedMotion} />
             <div className="pointer-events-none absolute inset-0 grid place-content-center text-center" data-testid="ring-centre">
               {active ? (
                 <>

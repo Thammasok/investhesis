@@ -36,9 +36,11 @@ describe('TC-C-1900..1902 the cards', () => {
   it('TC-C-1900 cards in name order with counts, both bases and a View link', async () => {
     renderApp('/portfolios', api([dime, empty, sbito]))
     await screen.findByRole('heading', { level: 1, name: 'Portfolios' })
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Dime', 'Empty', 'SBITO'])
-    expect(screen.getByText('$1,000.00')).toBeInTheDocument()
-    expect(screen.getByText('฿3,500.00')).toBeInTheDocument()
+    // The Overview section above the cards has its own h2 and figures: the cards are the list.
+    const cards = within(screen.getByRole('list', { name: 'Portfolios' }))
+    expect(cards.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Dime', 'Empty', 'SBITO'])
+    expect(cards.getByText('$1,000.00')).toBeInTheDocument()
+    expect(cards.getByText('฿3,500.00')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^View\s*Dime$/ })).toHaveAttribute('href', '/portfolios/dime')
   })
 
