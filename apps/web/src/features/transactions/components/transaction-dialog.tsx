@@ -17,12 +17,17 @@ import { isLanguage } from '@/i18n/i18n'
 import { formatDay } from '@/lib/format-date'
 import { formatExactMoney, formatShares } from '@/lib/number-format'
 import { cn } from '@/lib/utils'
+import { CashEntryDialog } from '@/features/cash/components/cash-entry-dialog'
+import { typedDecimal } from '@/features/cash/cash-model'
+import { shortText } from '@/features/cash/cash-data'
+import type { CashReader } from '@/features/cash/use-portfolio-cash'
 import type { TransactionActionResult } from '../transaction-actions'
 import { defaultPortfolioId, type PortfolioChoice } from '../types'
 import { PortfolioOption } from './portfolio-option'
 import { useLanguageKey } from './use-language-key'
 import { issueText, PortfolioProblem } from './portfolio-problem'
 import { SetCurrencyDialog } from './set-currency-dialog'
+import { TradeCashLine, useShortText, useTradeCash, type TradeCashProblem } from './trade-cash'
 import {
   checkValues,
   createBody,
@@ -50,6 +55,8 @@ type Props = {
   entries: readonly Transaction[]
   /** The trade being edited. */
   entry?: Transaction | undefined
+  /** Reads a portfolio's cash for the cash line; without it the dialog says nothing about cash. */
+  cashRead?: CashReader | undefined
   open: boolean
   onOpenChange: (open: boolean) => void
   onSaved: (saved: TransactionSaved) => void
@@ -57,11 +64,11 @@ type Props = {
 }
 
 /** Add or edit one trade. The form mounts with the dialog, so every opening starts from the stored values. */
-export function TransactionDialog({ mode, stock, portfolios, entries, entry, open, onOpenChange, onSaved, onCloseAutoFocus }: Props) {
+export function TransactionDialog({ mode, stock, portfolios, entries, entry, cashRead, open, onOpenChange, onSaved, onCloseAutoFocus }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" onCloseAutoFocus={onCloseAutoFocus}>
-        <TransactionForm mode={mode} stock={stock} portfolios={portfolios} entries={entries} entry={entry} onSaved={onSaved} onCancel={() => onOpenChange(false)} />
+        <TransactionForm mode={mode} stock={stock} portfolios={portfolios} entries={entries} entry={entry} cashRead={cashRead} onSaved={onSaved} onCancel={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   )
@@ -70,8 +77,9 @@ export function TransactionDialog({ mode, stock, portfolios, entries, entry, ope
 const count = (s: string) => [...s].length
 const NEW_PORTFOLIO = '__new__'
 
-function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onCancel }: Omit<Props, 'open' | 'onOpenChange' | 'onCloseAutoFocus'> & { onCancel: () => void }) {
+function TransactionForm({ mode, stock, portfolios, entries, entry, cashRead, onSaved, onCancel }: Omit<Props, 'open' | 'onOpenChange' | 'onCloseAutoFocus'> & { onCancel: () => void }) {
   const { t, i18n } = useTranslation(['shares', 'portfolios'])
+  const { t: tc } = useTranslation('cash')
   const lng = isLanguage(i18n.language) ? i18n.language : 'en'
   const fetcher = useFetcher<TransactionActionResult>()
   const formRef = useRef<HTMLFormElement>(null)
@@ -86,6 +94,9 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
   const [values, setValues] = useState<FormValues>(() => (original ? valuesOf(original) : emptyValues(today, defaultPortfolioId(entries, portfolios))))
   const [clientErrors, setClientErrors] = useState<FieldErrors>({})
   const [settingCurrency, setSettingCurrency] = useState<PortfolioChoice | null>(null)
+  const [cashDialog, setCashDialog] = useState<{ open: boolean; target: TradeCashProblem | null; date: string }>({ open: false, target: null, date: '' })
+  // The server's refusal stays until the investor changes the trade or adds cash.
+  const [cashCleared, setCashCleared] = useState<unknown>(null)
   const selectRef = useRef<HTMLElement | null>(null)
   const languageKey = useLanguageKey(selectRef)
   // Edit keeps the stored currency; a new trade takes the portfolio's, or the stock's while Main is yet to be made. null = unknown.
@@ -114,7 +125,7 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
   const issueMessage = issue ? issueText(issue) : null
   const portfolioMessage = issueMessage ?? errors.portfolio
   const unsetPortfolio = issue?.kind === 'unset' ? (portfolios.find((p) => p.id === issue.portfolioId) ?? null) : null
-  const alert = result && !result.ok && !result.errors ? result.message : null
+  const alert = result && !result.ok && !result.errors && result.code !== 'insufficient_cash' ? result.message : null
   const gone = result && !result.ok && result.gone === true
 
   const focusField = (field: TransactionField) => {
@@ -128,6 +139,7 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
     handled.current = result
     sending.current = false
     if (result.ok) onSaved({ kind: result.intent === 'add-transaction' ? 'added' : 'updated', transaction: result.transaction })
+    else if (result.code === 'insufficient_cash') focusField('shares')
     else if (result.errors?.length) {
       const first = firstInvalid(Object.fromEntries(result.errors.map((e) => [e.field, e.message])))
       if (first) focusField(first)
@@ -136,6 +148,7 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setValues((v) => ({ ...v, [key]: value }))
+    if (key !== 'note') setCashCleared(result)
     setClientErrors(({ [key]: _gone, ...rest }) => rest)
   }
 
@@ -151,6 +164,24 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
         : t('errors.negative', { held: formatShares(preview.negative.held) ?? preview.negative.held, date: formatDay(preview.negative.date, lng) })
       : null
 
+  const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(values.date) ? values.date : null
+  const pendingTrade = checked.ok ? { type: checked.input.type, date: checked.input.date, time: checked.input.time ?? null, shares: checked.input.shares, price: checked.input.price, fee: checked.input.fee ?? null } : null
+  const cash = useTradeCash({
+    cashRead,
+    portfolios,
+    portfolioId: values.portfolioId,
+    original: original ? { id: original.id, portfolioId: original.portfolioId, currency: original.currency } : null,
+    date: dateOk,
+    pending: pendingTrade,
+  })
+  const shortFor = useShortText()
+  const serverShort = result && !result.ok && result.code === 'insufficient_cash' && result.short && cashCleared !== result ? result : null
+  const serverPortfolio = serverShort ? portfolios.find((p) => p.id === (serverShort.portfolioId ?? values.portfolioId)) : undefined
+  const cashTarget: TradeCashProblem | null =
+    cash.problem ?? (serverShort?.short && serverPortfolio ? { portfolioId: serverPortfolio.id, name: serverPortfolio.name, currency: serverShort.short.currency, date: serverShort.short.date, missing: serverShort.short.missing } : null)
+  const clientCashText = cash.problem ? shortFor(cash.problem, dateOk, cash.items.length > 1) : null
+  const cashMessage = clientCashText ?? (serverShort?.short ? shortText(serverShort.short) : null)
+
   const submit = () => {
     if (pending || sending.current) return
     if (!checked.ok) {
@@ -165,6 +196,10 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
     }
     if (negativeText) {
       setClientErrors({ shares: negativeText })
+      focusField('shares')
+      return
+    }
+    if (clientCashText) {
       focusField('shares')
       return
     }
@@ -196,7 +231,8 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
 
   const symbol = currency === 'THB' ? '฿' : currency === 'USD' ? '$' : null
   const noteCount = count(values.note.trim())
-  const describe = (field: TransactionField, extra = '') => [extra, errors[field] ? `tx-${field}-error` : ''].filter(Boolean).join(' ') || undefined
+  const describe = (field: TransactionField, extra = '') =>
+    [extra, errors[field] ? `tx-${field}-error` : '', cashMessage && (field === 'shares' || field === 'price') ? 'tx-cash-error' : ''].filter(Boolean).join(' ') || undefined
 
   return (
     <>
@@ -347,6 +383,20 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
         ))}
       </div>
 
+      <div className="space-y-2">
+        <TradeCashLine cash={cash} date={dateOk} />
+        {cashMessage ? (
+          <FieldError id="tx-cash-error" role={undefined}>
+            {cashMessage}
+            {cashTarget ? (
+              <Button type="button" variant="link" size="sm" className="ml-2 h-auto p-0" onClick={() => setCashDialog({ open: true, target: cashTarget, date: values.date })}>
+                {tc('trade.add')}
+              </Button>
+            ) : null}
+          </FieldError>
+        ) : null}
+      </div>
+
       <Field data-invalid={errors.note ? true : undefined}>
         <FieldLabel htmlFor="tx-note">{t('dialog.note')}</FieldLabel>
         <Textarea
@@ -392,6 +442,25 @@ function TransactionForm({ mode, stock, portfolios, entries, entry, onSaved, onC
         </Button>
       </DialogFooter>
     </form>
+    {cashDialog.target ? (
+      <CashEntryDialog
+        open={cashDialog.open}
+        onOpenChange={(open) => setCashDialog((d) => ({ ...d, open }))}
+        portfolio={{ id: cashDialog.target.portfolioId, name: cashDialog.target.name, currency: portfolios.find((p) => p.id === cashDialog.target?.portfolioId)?.currency ?? cashDialog.target.currency }}
+        read={cash.readOf(cashDialog.target.portfolioId)}
+        preset={{ kind: 'deposit', currency: cashDialog.target.currency, amount: typedDecimal(cashDialog.target.missing), date: cashDialog.date }}
+        onSaved={() => {
+          const id = cashDialog.target?.portfolioId
+          setCashDialog((d) => ({ ...d, open: false }))
+          setCashCleared(result)
+          if (id) cash.reload(id)
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          refs.current.shares?.focus()
+        }}
+      />
+    ) : null}
     <SetCurrencyDialog portfolio={settingCurrency} onOpenChange={(open) => !open && setSettingCurrency(null)} returnFocusTo={selectRef} />
     </>
   )

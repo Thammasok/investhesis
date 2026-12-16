@@ -63,7 +63,9 @@ export type Projection = { balances: Balances; problem: CashProblem | null }
 export function project(read: CashRead, change: { candidate?: Candidate; removing?: string }): Projection | null {
   const rows = read.entries
   const kept = rows.filter((r): r is CashRow => r.source === 'cash' && r.id !== change.removing && r.id !== change.candidate?.id)
-  const trades = rows.filter((r): r is Extract<CashLogRow, { source: 'trade' }> => r.source === 'trade').map((r, i) => tradeOf(r, i))
+  const tradeRows = rows.filter((r): r is Extract<CashLogRow, { source: 'trade' }> => r.source === 'trade')
+  // Newest first: a later trade of the same moment comes first, so its order is the reverse of the list's.
+  const trades = tradeRows.map((r, i) => tradeOf(r, tradeRows.length - i))
   const entries: (CashLike & { seq: number })[] = kept.map((r) => ({ kind: r.kind, date: r.date, time: r.time, currency: r.currency, amount: r.amount, seq: r.seq, rate: r.rate }))
   const c = change.candidate
   if (c) {

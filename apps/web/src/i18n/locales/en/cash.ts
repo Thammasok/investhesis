@@ -97,6 +97,13 @@ export default {
     "limit": "A portfolio can hold up to {{limit}} cash entries.",
     "notTraded": "This stock has no trades in this portfolio."
   },
+  "trade": {
+    "loading": "Cash: …",
+    "line": "Cash on {{date}}: {{cash}} · after: {{after}}",
+    "short": "Not enough {{currency}}: {{amount}} short.",
+    "add": "Add cash",
+    "depositHint": "Cash added to {{name}} before this buy."
+  },
   "problem": {
     "short": "Not enough {{currency}} on {{date}}: {{amount}} short.",
     "sameDay": "A same-day sell counts only if it has an earlier time."
@@ -111,6 +118,8 @@ export default {
     },
     "body": "{{what}} on {{date}}. Balances change from the date on.",
     "refused": "Deleting it leaves {{currency}} short by {{amount}} on {{date}}.",
+    "stockRefused": "Deleting {{ticker}} removes its sells, which leaves {{currency}} cash in {{name}} short by {{amount}} on {{date}}. Add cash to {{name}} first.",
+    "openCash": "Open {{name}} cash",
     "cancel": "Cancel",
     "close": "Close",
     "delete": "Delete",

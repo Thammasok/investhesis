@@ -15,6 +15,8 @@ import { changeRelation, isRelationIntent, type RelationActionResult } from '@/f
 import { changeNote, isNoteIntent, type NoteActionResult } from '@/features/notes/note-actions'
 import type { Note, NoteReads, NoteSummary } from '@/features/notes/types'
 import type { PastePreview, RelationReads, SavedStock, StockRelations } from '@/features/relations/types'
+import { cashReader } from '@/features/cash/cash-data'
+import type { CashReader } from '@/features/cash/use-portfolio-cash'
 import type { ListSummary, Stock } from './types'
 
 export type StocksPageData = { stocks: Stock[]; lists: ListSummary[]; portfolios: PortfolioSummary[] }
@@ -57,6 +59,8 @@ export type StockDetailData = {
   financials: Promise<FinancialsRead>
   /** The API client for the Financials import dialog, which calls its routes directly with multipart bodies. */
   financialsApi: ApiClient
+  /** Reads one portfolio's cash for the trade dialog (portfolio-cash FR-010), on demand. */
+  cashRead: CashReader
 }
 
 /**
@@ -85,7 +89,7 @@ export const createStockDetailLoader =
     const notes = api.get<{ items: NoteSummary[] }>(`/stocks/${encodeURIComponent(params.id ?? '')}/notes`).then((r) => r.items)
     notes.catch(() => undefined)
     const lists = await api.get<{ items: ListSummary[] }>('/lists')
-    return { lists: lists.items, theses, notes, noteReads: { get: (id) => api.get<Note>(`/notes/${encodeURIComponent(id)}`) }, ceoYears, transactions, portfolios, relations, financials, financialsApi: api, relationReads: relationReads(api) }
+    return { lists: lists.items, theses, notes, noteReads: { get: (id) => api.get<Note>(`/notes/${encodeURIComponent(id)}`) }, ceoYears, transactions, portfolios, relations, financials, financialsApi: api, cashRead: cashReader(api), relationReads: relationReads(api) }
   }
 
 /** The reads of the relation dialogs: the saved stocks and outside companies, and the figures of a link. */
@@ -111,7 +115,13 @@ export type HeldMarkResult =
 
 export type DetailActionResult =
   | { intent: Exclude<Intent, 'delete'>; ok: true; listId: string; listName: string }
-  | { intent: Intent; ok: false; message: string }
+  | {
+      intent: Intent
+      ok: false
+      message: string
+      /** `409 insufficient_cash` on a delete: the sells it would remove were funding later buys in this portfolio. */
+      refused?: { portfolioId: string; portfolioName: string; currency: 'USD' | 'THB'; date: string; missing: string }
+    }
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '')
 const isStatus = (error: unknown, status: number) => error instanceof ApiError && error.status === status
@@ -164,6 +174,10 @@ export const createStockDetailAction =
       }
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
+      if (intent === 'delete' && error.status === 409 && error.code === 'insufficient_cash') {
+        const refused = await refusedDelete(api, error)
+        if (refused) return { intent, ok: false, message: failureMessage(intent, error, listName, text(form, 'ticker')), refused }
+      }
       return { intent, ok: false, message: failureMessage(intent, error, listName, text(form, 'ticker')) }
     }
   }
@@ -179,6 +193,18 @@ async function changeHeldMark(api: ApiClient, id: string, intent: 'set-held-unkn
     if (error.code === 'has_transactions') return { intent, ok: false, message: i18n.t('shares:position.hasTrades') }
     return { intent, ok: false, message: i18n.t('shares:position.markFailed') }
   }
+}
+
+/** The refusal's portfolio by name (the problem carries only its id); `null` when the name cannot be read, so the plain failure shows. */
+async function refusedDelete(api: ApiClient, error: ApiError) {
+  const b = (typeof error.body === 'object' && error.body !== null ? error.body : {}) as Record<string, unknown>
+  const portfolioId = String(b.portfolioId ?? '')
+  const name = await api
+    .get<{ items: { id: string; name: string }[] }>('/portfolios')
+    .then((r) => r.items.find((p) => p.id === portfolioId)?.name ?? null)
+    .catch(() => null)
+  if (!name) return null
+  return { portfolioId, portfolioName: name, currency: b.currency === 'THB' ? ('THB' as const) : ('USD' as const), date: String(b.date ?? ''), missing: String(b.missing ?? '') }
 }
 
 function failureMessage(intent: Intent, error: ApiError, listName: string, ticker: string): string {
@@ -199,7 +225,7 @@ function failureMessage(intent: Intent, error: ApiError, listName: string, ticke
 
 export type ChainChoice = { id: string; name: string }
 
-export type StockNewData = { lists: ListSummary[]; chains: ChainChoice[]; portfolios: PortfolioChoice[] }
+export type StockNewData = { lists: ListSummary[]; chains: ChainChoice[]; portfolios: PortfolioChoice[]; cashRead: CashReader }
 
 const readChains = async (api: ApiClient): Promise<ChainChoice[]> =>
   (await api.get<{ chains: ChainChoice[] }>('/chains')).chains.map(({ id, name }) => ({ id, name }))
@@ -211,7 +237,7 @@ export const createStockNewLoader = (api: ApiClient) => async (): Promise<StockN
     readChains(api),
     api.get<{ items: PortfolioChoice[] }>('/portfolios'),
   ])
-  return { lists: lists.items, chains, portfolios: portfolios.items.map(({ id, name, description, currency, transactions }) => ({ id, name, description, currency, transactions })) }
+  return { lists: lists.items, chains, portfolios: portfolios.items.map(({ id, name, description, currency, transactions }) => ({ id, name, description, currency, transactions })), cashRead: cashReader(api) }
 }
 
 export type StockEditData = { chains: ChainChoice[] }
@@ -226,9 +252,16 @@ export type StockFormResult = {
   code: string
   errors: { path: string; message: string }[]
   existingStockId?: string
+  /** `409 insufficient_cash` at the first buy: the currency, the first day and the amount missing. */
+  short?: { currency: 'USD' | 'THB'; date: string; missing: string }
 }
 
 function failure(error: ApiError): StockFormResult {
+  if (error.code === 'insufficient_cash' && typeof error.body === 'object' && error.body !== null) {
+    const b = error.body as Record<string, unknown>
+    const short = { currency: b.currency === 'THB' ? 'THB' : 'USD', date: String(b.date ?? ''), missing: String(b.missing ?? '') } as const
+    return { ok: false, status: error.status, code: error.code, errors: error.errors, short }
+  }
   return { ok: false, status: error.status, code: error.code, errors: error.errors, existingStockId: error.existingStockId }
 }
 

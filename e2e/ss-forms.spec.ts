@@ -6,16 +6,11 @@ test.describe('Add stock with a first buy, Edit stock without a holding', () => 
   test('TC-E-1609: a first buy on Add stock', async ({ page }) => {
     const user = await newUser('e2e-ss-form')
     const api = await apiAs(user)
-    // A buy needs cash since Portfolio Cash, and the form has no Deposit field until T-006: a funded Main is picked instead.
-    const main = (await api.addPortfolio({ name: 'Main', currency: 'USD' })).body
-    await api.fund(main.id, 'USD', '100000')
     await openSignedIn(page, user, '/stocks/new')
     await settled(page)
     await fillStockForm(page, { market: 'US', ticker: 'nvda', exchange: 'NASDAQ', name: 'NVIDIA Corporation' })
     await page.getByRole('checkbox', { name: 'I already hold this stock' }).check()
     await page.getByRole('radio', { name: /I know the trade/ }).check()
-    await page.getByLabel('Portfolio').click()
-    await page.getByRole('option', { name: /^Main/ }).click()
     await page.getByLabel('Shares').fill('12.5')
     await page.getByLabel('Price per share').fill('80')
     await saveStock(page).click()

@@ -1,4 +1,5 @@
 import type { Transaction } from '@investhesis/domain'
+import { shortText } from '@/features/cash/cash-data'
 import { i18n } from '@/i18n/i18n'
 import { serverMessageText } from '@/i18n/messages'
 import { ApiError, type ApiClient } from '@/lib/api-client'
@@ -19,12 +20,14 @@ export type TransactionActionResult =
       /** The stock or the trade is gone: nothing more can be saved here. */
       gone?: boolean
       /** The server's refusal, so the dialog can tell a delete that a later sell blocks. */
-      code?: 'negative_position' | 'currency_mismatch' | 'portfolio_currency_unset' | 'transaction_limit' | 'portfolio_gone'
+      code?: 'negative_position' | 'currency_mismatch' | 'portfolio_currency_unset' | 'transaction_limit' | 'portfolio_gone' | 'insufficient_cash'
       /** For `negative_position`: the portfolio that would go below 0 and the day, so the dialog can name it. */
       portfolioId?: string
       date?: string
       /** For `currency_mismatch`: the currency of the stock's other trades, so the dialog can word the pick-time sentence. */
       logCurrency?: string
+      /** For `insufficient_cash`: the currency that would go below zero, the first day and by how much. */
+      short?: { currency: 'USD' | 'THB'; date: string; missing: string }
     }
 
 export const isTransactionIntent = (value: string): value is TransactionIntent =>
@@ -96,6 +99,12 @@ export async function changeTransaction(api: ApiClient, stockId: string, intent:
         const portfolioId = extension(error.body, 'portfolioId')
         const message = i18n.t('shares:dialog.portfolioUnset', { name: '' })
         return { intent, ok: false, code: 'portfolio_currency_unset', ...(portfolioId ? { portfolioId } : {}), message, errors: [{ field: 'portfolio', message }] }
+      }
+      if (error.code === 'insufficient_cash') {
+        const currency = extension(error.body, 'currency') === 'THB' ? 'THB' : 'USD'
+        const short = { currency, date: extension(error.body, 'date'), missing: extension(error.body, 'missing') } as const
+        const portfolioId = extension(error.body, 'portfolioId')
+        return { intent, ok: false, code: 'insufficient_cash', ...(portfolioId ? { portfolioId } : {}), short, message: shortText(short) }
       }
       if (error.code === 'transaction_limit') {
         return { intent, ok: false, code: 'transaction_limit', message: i18n.t('shares:section.limit', { limit: Number(extension(error.body, 'limit')) || 1000 }) }

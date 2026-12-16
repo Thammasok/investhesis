@@ -6,6 +6,7 @@ import { formatDay } from '@/lib/format-date'
 import { amountText } from './cash-model'
 import type { CashField } from './cash-form-model'
 import type { CashRead, CashSnapshot } from './cash-types'
+import type { CashReader } from './use-portfolio-cash'
 
 /** What the `/portfolios/:id` cash route holds: the read is not awaited, so a failure is the Cash tab's own error, never the route's. */
 export type CashPageData = { cash: Promise<CashRead> }
@@ -18,6 +19,12 @@ export const createCashLoader =
     cash.catch(() => undefined)
     return { cash }
   }
+
+/** One portfolio's cash log, read on demand by the trade dialog and the first-buy card. */
+export const cashReader =
+  (api: ApiClient): CashReader =>
+  (portfolioId) =>
+    api.get<CashRead>(`/portfolios/${encodeURIComponent(portfolioId)}/cash`)
 
 export type CashIntent = 'add-cash' | 'edit-cash' | 'delete-cash' | 'restore-cash'
 export const isCashIntent = (value: unknown): value is CashIntent => value === 'add-cash' || value === 'edit-cash' || value === 'delete-cash' || value === 'restore-cash'

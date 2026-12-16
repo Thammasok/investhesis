@@ -46,7 +46,8 @@ describe('stock form: first buy (create)', () => {
     await user.type(field(/^Price per share/), '200')
     await save(user)
     await waitFor(() => expect(api.callsTo('POST /stocks')).toHaveLength(1))
-    expect(body(api).firstBuy).toEqual({ type: 'buy', date: '2026-11-01', shares: '5', price: '200' })
+    // A new Main has no cash, so the card asks for a Deposit of the cost (portfolio-cash FR-011).
+    expect(body(api).firstBuy).toEqual({ type: 'buy', date: '2026-11-01', shares: '5', price: '200', deposit: '1000' })
     expect(body(api)).not.toHaveProperty('holding')
   })
 

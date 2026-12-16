@@ -42,8 +42,9 @@ export class StubApi {
     this.on('GET /stocks/:id/transactions', { position: EMPTY_POSITION, heldUnknown: false, transactions: [] })
     // Unless a test scripts it, a portfolio has no trades (the page streams them in next to its other reads).
     this.on('GET /portfolios/:id/transactions', { transactions: [] })
-    // Unless a test scripts it, a portfolio has no cash entries and no balance (the detail page streams the log in next to its other reads).
-    this.on('GET /portfolios/:id/cash', { balances: { THB: '0.0000', USD: '0.0000' }, entries: [] })
+    // Unless a test scripts it, a portfolio is funded: one huge deposit in each currency long ago, so a trade or a first buy
+    // meets no cash problem (portfolio-cash FR-010). A test of cash scripts its own log.
+    this.on('GET /portfolios/:id/cash', fundedCash())
     // Unless a test scripts it, a stock has no relations (so a page test does not meet a second failed section).
     this.on('GET /stocks/:id/relations', { parties: {}, relations: [], watchPoints: [] })
     // Unless a test scripts it, a stock has no notes (so a page test does not meet a failed section).
@@ -105,6 +106,16 @@ export class StubApi {
     }
   }
 }
+
+const HUGE = '1000000000.0000'
+const deposit = (id: string, currency: 'THB' | 'USD', seq: number) => ({
+  source: 'cash', id, kind: 'deposit', date: '2000-01-01', time: null, currency, amount: HUGE, rate: null, amountReceived: null, stock: null, note: null, seq,
+  createdAt: '2000-01-01T00:00:00.000Z', updatedAt: '2000-01-01T00:00:00.000Z',
+  thb: currency === 'THB' ? HUGE : null, usd: currency === 'USD' ? HUGE : null,
+  balanceThb: HUGE, balanceUsd: currency === 'USD' ? HUGE : '0.0000',
+})
+/** `GET /portfolios/:id/cash` of a portfolio with more cash than any test spends. */
+export const fundedCash = () => ({ balances: { THB: HUGE, USD: HUGE }, entries: [deposit('00000000-0000-4000-8000-0000000f0002', 'USD', 2), deposit('00000000-0000-4000-8000-0000000f0001', 'THB', 1)] })
 
 /** What `GET /settings` answers for a user with no settings row (design.md §Settings). */
 export const DEFAULT_SETTINGS = { concentrationThreshold: 40, usdThbRate: null, usdThbRateUpdatedAt: null, language: null, theme: null }

@@ -102,8 +102,6 @@ test.describe('privacy and isolation in the browser', () => {
     const user = await newUser('e2e-hc-priv')
     const api = await apiAs(user)
     await api.list('Core holdings')
-    // A buy needs cash since Portfolio Cash, and the form has no Deposit field until T-006: a funded portfolio is picked instead.
-    await api.fund((await api.addPortfolio({ name: 'Main', currency: 'USD' })).body.id, 'USD', '99999999999999')
     const requests: Request[] = []
     context.on('request', (r) => requests.push(r))
     await openSignedIn(page, user, '/stocks/new')
@@ -120,8 +118,6 @@ test.describe('privacy and isolation in the browser', () => {
     await fillStockForm(page, { market: 'US', ticker: 'PRIV', exchange: 'NASDAQ', name: 'Privacy Inc', selects: { gicsSector: 'Information Technology' } })
     await page.getByRole('checkbox', { name: 'I already hold this stock' }).check()
     await page.getByRole('radio', { name: /I know the trade/ }).check()
-    await page.getByLabel('Portfolio').click()
-    await page.getByRole('option', { name: /^Main/ }).click()
     await page.getByLabel('Shares').fill(SHARES)
     await page.getByLabel('Price per share').fill(COST)
     await saveStock(page).click()

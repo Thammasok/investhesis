@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next'
 import { Loader2Icon } from 'lucide-react'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useFetcher } from 'react-router'
+import { Link, useFetcher } from 'react-router'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,6 +14,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { amountText } from '@/features/cash/cash-model'
+import { isLanguage } from '@/i18n/i18n'
+import { formatDay } from '@/lib/format-date'
 import { SOLID_DESTRUCTIVE_LIGHT } from '@/lib/solid-destructive'
 import type { DetailActionResult } from '../stocks-data'
 import type { Stock } from '../types'
@@ -36,11 +40,17 @@ type DeleteStockDialogProps = {
 
 /** Confirms deleting a stock; focus starts on Cancel. Success redirects to /stocks from the action. */
 export function DeleteStockDialog({ stock, thesisCount, relationCount, financialPeriodCount = null, noteCount = null, open, onOpenChange, returnFocusTo }: DeleteStockDialogProps) {
-  const { t } = useTranslation(['stocks', 'common'])
+  const { t, i18n } = useTranslation(['stocks', 'common', 'cash'])
+  const lng = isLanguage(i18n.language) ? i18n.language : 'en'
+  const alertRef = useRef<HTMLDivElement>(null)
   const fetcher = useFetcher<DetailActionResult>()
   const submitted = useRef(false)
   const pending = fetcher.state !== 'idle'
   const failure = fetcher.data && !fetcher.data.ok && fetcher.data.intent === 'delete' ? fetcher.data.message : null
+  const refused = fetcher.data && !fetcher.data.ok && fetcher.data.intent === 'delete' ? (fetcher.data.refused ?? null) : null
+  useEffect(() => {
+    if (refused) alertRef.current?.focus()
+  }, [refused])
   const lists = stock.listIds.length
 
   const confirm = (event: React.MouseEvent) => {
@@ -76,12 +86,27 @@ export function DeleteStockDialog({ stock, thesisCount, relationCount, financial
               .join(' ')}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {failure ? (
+        {refused ? (
+          <Alert ref={alertRef} variant="destructive" role="alert" tabIndex={-1} className="outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <AlertDescription className="text-foreground">
+              {t('delete.stockRefused', { ns: 'cash', ticker: stock.ticker, currency: refused.currency, name: refused.portfolioName, amount: amountText(refused.missing), date: formatDay(refused.date, lng) })}
+            </AlertDescription>
+          </Alert>
+        ) : failure ? (
           <Alert variant="destructive">
             <AlertDescription>{failure}</AlertDescription>
           </Alert>
         ) : null}
         <AlertDialogFooter>
+          {refused ? (
+            <>
+              <Button asChild variant="outline">
+                <Link to={`/portfolios/${encodeURIComponent(refused.portfolioId)}?tab=cash`}>{t('delete.openCash', { ns: 'cash', name: refused.portfolioName })}</Link>
+              </Button>
+              <AlertDialogCancel>{t('delete.close', { ns: 'cash' })}</AlertDialogCancel>
+            </>
+          ) : (
+            <>
           <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -92,6 +117,8 @@ export function DeleteStockDialog({ stock, thesisCount, relationCount, financial
             {pending ? <Loader2Icon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
             {pending ? t('delete.deleting') : t('detail.delete')}
           </AlertDialogAction>
+            </>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

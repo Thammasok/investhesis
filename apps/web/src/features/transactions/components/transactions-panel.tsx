@@ -7,6 +7,7 @@ import type { TransactionActionResult } from '../transaction-actions'
 import { TransactionsContext, type FocusRequest, type TransactionsState } from '../transactions-context'
 import { TransactionDeleteDialog } from './transaction-delete-dialog'
 import { TransactionDialog, type TransactionSaved } from './transaction-dialog'
+import type { CashReader } from '@/features/cash/use-portfolio-cash'
 import type { PortfolioChoice, TransactionLog } from '../types'
 
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
   transactions: Promise<TransactionLog>
   /** The loader's unawaited read of `GET /portfolios`; a failure leaves the list empty (the dialog then offers Main (new)). */
   portfolios: Promise<PortfolioChoice[]>
+  /** Reads a portfolio's cash for the dialog's cash line; without it the dialog says nothing about cash. */
+  cashRead?: CashReader
   /** The page puts the Position cards and the section where its layout wants them. */
   children: React.ReactNode
   /** The number of trades once loaded, `null` while loading or after a failure (for the stock delete wording). */
@@ -29,7 +32,7 @@ type Props = {
 const UNDO_MS = 5000
 const menuSelector = (id: string) => `[data-transaction-menu="${CSS.escape(id)}"]`
 
-export function TransactionsPanel({ stock, transactions, portfolios: portfolioRead, children, onCount }: Props) {
+export function TransactionsPanel({ stock, transactions, portfolios: portfolioRead, cashRead, children, onCount }: Props) {
   const [portfolios, setPortfolios] = useState<PortfolioChoice[]>([])
   useEffect(() => {
     let current = true
@@ -139,6 +142,7 @@ export function TransactionsPanel({ stock, transactions, portfolios: portfolioRe
         mode={entryDialog.mode}
         stock={stock}
         portfolios={portfolios}
+        cashRead={cashRead}
         entries={entries}
         entry={entryDialog.entry}
         open={entryDialog.open}

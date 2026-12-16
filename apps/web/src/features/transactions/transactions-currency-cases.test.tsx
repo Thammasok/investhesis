@@ -88,14 +88,17 @@ describe('the Portfolio field', () => {
     open(stubs)
     const d = await openAdd()
     await fill(d)
-    const before = stubs.calls.length
+    // The pick reads the portfolio's cash once (portfolio-cash FR-010); no other request is made.
+    const others = () => stubs.calls.filter((c) => !c.path.endsWith('/cash')).length
+    const before = others()
     for (const [name, symbol, other] of [[/^Dime THB/, '฿', '$'], [/^Dime ·/, '$', '฿'], [/^Dime THB/, '฿', '$']] as const) {
       await pick(d, name)
       expect(d.getAllByText(symbol).length).toBe(2) // Price and Fee
       expect(d.queryByText(other)).not.toBeInTheDocument()
       expect(await d.findByText(new RegExp(`avg \\${symbol}4,100\\.0000`))).toBeInTheDocument()
     }
-    expect(stubs.calls.length).toBe(before)
+    expect(others()).toBe(before)
+    expect(stubs.calls.filter((c) => c.path.endsWith('/cash')).length).toBeLessThanOrEqual(2)
   })
 
   it('TC-C-2016 an unset portfolio is a problem on pick: described field, link button after the text, no addon or preview, nothing sent', async () => {

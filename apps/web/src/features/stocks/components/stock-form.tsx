@@ -15,7 +15,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PortfolioOption } from '@/features/transactions/components/portfolio-option'
@@ -32,6 +33,7 @@ import {
   createBody,
   defaultCycle,
   emptyValues,
+  firstBuyInput,
   firstInvalid,
   localToday,
   patchBody,
@@ -42,6 +44,11 @@ import {
   type FieldName,
   type FormValues,
 } from '../stock-form-model'
+import { MESSAGES } from '@investhesis/domain'
+import { amountText } from '@/features/cash/cash-model'
+import { usePortfolioCash, type CashReader } from '@/features/cash/use-portfolio-cash'
+import { shortText } from '@/features/cash/cash-data'
+import { checkDeposit, depositNeed, depositText } from '../first-buy-cash'
 import { BuyInput } from './buy-input'
 import type { ListSummary, Stock } from '../types'
 import { ValueChainsField, type ChainChoice } from './value-chains-field'
@@ -50,7 +57,7 @@ import { errorProps } from './form-field-props'
 import { TagInput } from './tag-input'
 
 type StockFormProps =
-  | { mode: 'create'; lists: ListSummary[]; chains: readonly ChainChoice[]; portfolios: readonly PortfolioChoice[]; inDialog?: boolean; onCancel?: () => void }
+  | { mode: 'create'; lists: ListSummary[]; chains: readonly ChainChoice[]; portfolios: readonly PortfolioChoice[]; cashRead?: CashReader; inDialog?: boolean; onCancel?: () => void }
   | { mode: 'edit'; stock: Stock; chains: readonly ChainChoice[]; inDialog?: boolean; onCancel?: () => void }
 
 type FormAlert =
@@ -59,6 +66,7 @@ type FormAlert =
   | { kind: 'listGone' }
   | { kind: 'network' }
   | { kind: 'saveFailed' }
+  | { kind: 'short'; text: string }
   | { kind: 'problems'; problems: { path: string; message: string }[] }
 type Focus = { target: FieldName | 'alert'; n: number }
 
@@ -69,6 +77,7 @@ function interpret(result: StockFormResult, mode: StockFormProps['mode']): { ale
   if (result.code === 'stock_exists' && result.existingStockId) {
     return { alert: { kind: 'exists', existingStockId: result.existingStockId }, focus: 'alert' }
   }
+  if (result.code === 'insufficient_cash' && result.short) return { alert: { kind: 'short', text: shortText(result.short) }, focus: 'alert' }
   if (result.status === 404) {
     return {
       alert: mode === 'edit' ? { kind: 'missing' } : { kind: 'listGone' },
@@ -117,6 +126,20 @@ export function StockForm(props: StockFormProps) {
   const buyPicked = values.held && values.heldMode === 'trade' ? choices.find((p) => p.id === values.buyPortfolioId) : undefined
   const buyProblem = buyPicked && buyPicked.currency === null ? buyPicked : null
   const ticker = stock?.ticker ?? values.ticker
+  // The first buy's cash (portfolio-cash FR-011): a new Main has none, an existing portfolio is read; the Deposit tops up what is missing.
+  const [typedDeposit, setTypedDeposit] = useState({ text: '', edited: false })
+  const buyInput = props.mode === 'create' ? firstBuyInput(values) : null
+  const buyingIn = props.mode === 'create' && values.held && values.heldMode === 'trade'
+  const isNewPortfolio = choices.length === 0
+  const cash = usePortfolioCash(props.mode === 'create' ? props.cashRead : undefined, buyingIn && values.buyPortfolioId ? [values.buyPortfolioId] : [])
+  const need = buyingIn ? depositNeed(buyInput, costCurrency, isNewPortfolio, values.buyPortfolioId ? cash.of(values.buyPortfolioId).read : null) : { shown: false, missing: '0.0000' }
+  const depositValue = depositText(need, typedDeposit)
+  const depositCheck = need.shown && buyInput ? checkDeposit(depositValue, need) : null
+  const depositError = depositCheck && !depositCheck.ok
+    ? depositCheck.problem === 'short'
+      ? t('trade.short', { ns: 'cash', currency: costCurrency ?? 'USD', amount: amountText(depositCheck.short ?? '0') })
+      : t('form.problem', { field: t('actions.deposit', { ns: 'cash' }), message: serverMessageText(depositCheck.problem === 'required' ? MESSAGES.required : MESSAGES.cashAmountFormat, t) })
+    : null
 
   const requestFocus = (target: FieldName | 'alert') => setFocus((f) => ({ target, n: (f?.n ?? 0) + 1 }))
 
@@ -170,11 +193,15 @@ export function StockForm(props: StockFormProps) {
       buyPortfolioRef.current?.focus()
       return
     }
+    if (depositError) {
+      formRef.current?.querySelector<HTMLElement>('#stock-buyDeposit')?.focus()
+      return
+    }
     setErrors({})
     setChainErrors({ rows: {} })
     const body = stock
       ? patchBody(checked.input, values, stock)
-      : createBody(checked.input, values, values.economicCycle !== '', checked.held)
+      : createBody(checked.input, values, values.economicCycle !== '', checked.held?.kind === 'trade' && depositCheck?.ok ? { kind: 'trade', body: { ...checked.held.body, deposit: depositCheck.amount } } : checked.held)
     if (stock && Object.keys(body).length === 0) {
       toast(t('form.noChanges'))
       return
@@ -210,6 +237,8 @@ export function StockForm(props: StockFormProps) {
                   {t('form.goToStocks')}
                 </Link>
               </>
+            ) : alert.kind === 'short' ? (
+              alert.text
             ) : alert.kind === 'problems' ? (
               alert.problems
                 .map((p) => `${p.path || t('form.request')} ${serverMessageText(p.message, t)}`)
@@ -548,6 +577,32 @@ export function StockForm(props: StockFormProps) {
                       <BuyInput name="buyShares" label={t('form.buyShares')} required decimal values={values} errors={errors} pending={pending} set={set} />
                       <BuyInput name="buyPrice" label={t('form.buyPrice')} required decimal addon={symbolOf(costCurrency)} values={values} errors={errors} pending={pending} set={set} />
                       <BuyInput name="buyFee" label={t('form.buyFee')} decimal addon={symbolOf(costCurrency)} values={values} errors={errors} pending={pending} set={set} />
+                      {need.shown ? (
+                        <Field data-invalid={depositError ? true : undefined}>
+                          <FieldLabel htmlFor="stock-buyDeposit">{t('actions.deposit', { ns: 'cash' })}</FieldLabel>
+                          <InputGroup>
+                            {symbolOf(costCurrency) ? (
+                              <InputGroupAddon>
+                                <span aria-hidden="true">{symbolOf(costCurrency)}</span>
+                              </InputGroupAddon>
+                            ) : null}
+                            <InputGroupInput
+                              id="stock-buyDeposit"
+                              type="text"
+                              inputMode="decimal"
+                              autoComplete="off"
+                              value={depositValue}
+                              disabled={pending}
+                              onChange={(e) => setTypedDeposit({ text: e.target.value, edited: true })}
+                              className="tabular-nums"
+                              aria-invalid={depositError ? true : undefined}
+                              aria-describedby={['stock-buyDeposit-hint', depositError ? 'stock-buyDeposit-error' : ''].filter(Boolean).join(' ')}
+                            />
+                          </InputGroup>
+                          <FieldDescription id="stock-buyDeposit-hint">{t('trade.depositHint', { ns: 'cash', name: choices.find((p) => p.id === values.buyPortfolioId)?.name ?? 'Main' })}</FieldDescription>
+                          {depositError ? <FieldError id="stock-buyDeposit-error">{depositError}</FieldError> : null}
+                        </Field>
+                      ) : null}
                       <div className={half}>
                         <BuyInput name="buyNote" label={t('form.buyNote')} values={values} errors={errors} pending={pending} set={set} />
                       </div>

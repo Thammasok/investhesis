@@ -164,6 +164,13 @@ function tradeValues(v: FormValues, today: string): TradeValues {
   return { ...emptyTrade(today), date: v.buyDate || today, time: v.buyTime, shares: v.buyShares, price: v.buyPrice, fee: v.buyFee, note: v.buyNote }
 }
 
+/** The first buy as the domain reads it, when the box is ticked with "I know the trade" and the trade is valid. */
+export function firstBuyInput(v: FormValues, today: string = localToday()) {
+  if (!v.held || v.heldMode !== 'trade') return null
+  const trade = checkTrade(tradeValues(v, today), today)
+  return trade.ok ? trade.input : null
+}
+
 /** What a ticked box sends: a first buy, or a held mark with no amount. */
 export type HeldChoice = { kind: 'trade'; body: Record<string, string> } | { kind: 'unknown' } | null
 

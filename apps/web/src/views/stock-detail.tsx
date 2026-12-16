@@ -31,7 +31,7 @@ export function Component() {
   const { t } = useTranslation('stocks')
   // The `:id` route loads the stock (it also gives the breadcrumb its ticker); this page loads the lists.
   const stock = useRouteLoaderData(STOCK_ROUTE_ID) as Stock
-  const { lists, theses, ceoYears, transactions, portfolios, relations, relationReads, financials, notes, noteReads } = useLoaderData() as StockDetailData
+  const { lists, theses, ceoYears, transactions, portfolios, relations, relationReads, financials, notes, noteReads, cashRead } = useLoaderData() as StockDetailData
   useBindOverlay(stock)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
@@ -119,7 +119,7 @@ export function Component() {
             <TabsTrigger value="financials" className="min-w-0 px-1 text-xs sm:px-1.5 sm:text-sm">{t('detail.tabs.financials')}</TabsTrigger>
           </TabsList>
         </div>
-        <TransactionsPanel stock={stock} transactions={transactions} portfolios={portfolios}>
+        <TransactionsPanel stock={stock} transactions={transactions} portfolios={portfolios} cashRead={cashRead}>
           <TabsContent value="overview" forceMount className={panel}>
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">

@@ -1,7 +1,7 @@
 import { MAX_PORTFOLIOS, PortfolioInput, type PortfolioSummary } from '@investhesis/domain'
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router'
 import { toast } from 'sonner'
-import { i18n } from '@/i18n/i18n'
+import { i18n, isLanguage } from '@/i18n/i18n'
 import { serverMessageText } from '@/i18n/messages'
 import { ApiError, type ApiClient } from '@/lib/api-client'
 import type { Settings } from '@/features/stock-filters/page-data'
@@ -86,6 +86,18 @@ export function checkPortfolio(input: { name: string; description: string }):
   return { ok: false, field, message: serverMessageText(issue?.message ?? '', i18n.t) }
 }
 
+/** What a delete refused for a portfolio that still holds something says: its trades and cash entries counted, or the plain text when the answer carries no counts. */
+function notEmptyText(b: Record<string, unknown>): string {
+  const [trades, cashEntries] = [Number(b.transactions), Number(b.cashEntries)]
+  if (!Number.isInteger(trades) || !Number.isInteger(cashEntries)) return i18n.t('portfolios:results.hasTrades')
+  const lng = isLanguage(i18n.language) ? i18n.language : 'en'
+  const parts = [
+    ...(trades > 0 ? [i18n.t('portfolios:card.trades', { count: trades })] : []),
+    ...(cashEntries > 0 ? [i18n.t('portfolios:results.cashEntries', { count: cashEntries })] : []),
+  ]
+  return parts.length === 0 ? i18n.t('portfolios:results.hasTrades') : i18n.t('portfolios:results.notEmpty', { what: new Intl.ListFormat(lng, { style: 'long', type: 'conjunction' }).format(parts) })
+}
+
 /** Failure of a write: the field problem, the existing name, a vanished portfolio, or a plain message. */
 function failure(intent: 'create' | 'edit' | 'delete' | 'restore' | 'move', error: ApiError, fallback: string): PortfolioActionResult {
   const b = bodyOf(error)
@@ -93,7 +105,7 @@ function failure(intent: 'create' | 'edit' | 'delete' | 'restore' | 'move', erro
   if (error.status === 409 && error.code === 'portfolio_exists' && typeof b.existingId === 'string')
     return { intent, ok: false, message: i18n.t('portfolios:dialog.exists', { name: str(b.existingName) }), field: 'name', exists: { id: b.existingId, name: str(b.existingName) } }
   if (error.status === 409 && error.code === 'portfolio_limit') return { intent, ok: false, message: i18n.t('portfolios:results.limit', { max: MAX_PORTFOLIOS }) }
-  if (error.status === 409 && error.code === 'portfolio_not_empty') return { intent, ok: false, message: i18n.t('portfolios:results.hasTrades') }
+  if (error.status === 409 && error.code === 'portfolio_not_empty') return { intent, ok: false, message: notEmptyText(b) }
   if (error.status === 409 && error.code === 'last_portfolio') return { intent, ok: false, message: i18n.t('portfolios:results.last') }
   if (error.status === 409 && error.code === 'portfolio_restore_exists') return { intent, ok: false, message: i18n.t('portfolios:results.nameTaken') }
   if (error.status === 409 && error.code === 'portfolio_currency_locked')
