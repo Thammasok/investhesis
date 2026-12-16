@@ -263,7 +263,7 @@ unit:
   ticker. Empty text when nothing is held. Covers FR-006..FR-008, FR-010.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: backlog
+- status: doing
 - size: M
 ```
 
