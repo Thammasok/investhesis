@@ -64,7 +64,7 @@ none is deleted or loosened.
   FR-006, FR-014, NFR-005.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: M
 - friction: this plan's 3000 id range was already in use by AI Providers v1.1 (committed tests, a report script that counts every file in the range); moved to 3200 (5c51de7)
 - friction: the ends of two T-002 id ranges were left at 3013 and 3015 by that move (a regex matched only `TC-U-` prefixes), fixed in the commit that moved T-007 to review
@@ -182,7 +182,7 @@ call it with the trade list it loads; keep the function free of the clock.
   it; schema.drift.test.ts must pass. Covers FR-001, FR-012, NFR-003.
 - agent: software-engineer-backend
 - depends_on: []
-- status: review
+- status: done
 - size: S
 - friction: design.md's check `(kind = 'conversion') = (rate is not null and amount_received is not null)` lets a deposit with only a rate through, which TC-U-3210 says must fail; the migration checks each column against kind (36175bc)
 - friction: app.cash_entries has no cascade from portfolios, so apps/api/test/db.ts deleteUserRows had to delete cash rows first or every DB test's cleanup would fail once a cash row exists (36175bc)
@@ -270,7 +270,7 @@ unit:
   85 %. Covers FR-001..FR-007, NFR-001..NFR-004.
 - agent: software-engineer-backend
 - depends_on: [T-001, T-002]
-- status: review
+- status: done
 - size: M
 - friction: settings.language.test.ts TC-A-1011 pins every path of the OpenAPI spec, so each new route breaks it; the plan did not list that test (87f7662)
 - friction: a log-privacy test that searched whole log lines for a digit string failed by chance, because a responseTime float (1.67349999999999) can contain any run of digits; match string values only (a68e08c)
@@ -382,7 +382,7 @@ unit:
   Covers FR-005, FR-006, FR-008, FR-011, FR-013, FR-014.
 - agent: software-engineer-backend
 - depends_on: [T-003]
-- status: review
+- status: done
 - friction: TC-U-3235 expected missing "400.0000" in the plan, which is a miscalculation (300 is right); the test uses 300 (cash.rules.test.ts)
 - friction: a trade alone can no longer create Main, since the new Main has no cash; 8 API tests (TC-U-2034, TC-U-1930, TC-A-1908, TC-A-1910, TC-A-2008 D10, TC-A-2015 and the retries of TC-A-1909, TC-A-2007 c) now create it through firstBuy.deposit, and TC-A-1605 P13 (cost about 1e28) is written by SQL (3e720ad)
 - friction: the plan's Changed behaviour paragraph did not list the E2E seeds that move a trade into another portfolio (a move checks the target's cash too) or delete the emptied one (a portfolio with a cash entry is not empty): apiAs.movePortfolio funds the target in both currencies and removeEmptied clears the entries first (e2e/lib/sl.ts)
@@ -490,7 +490,7 @@ unit:
   FR-004, FR-007..FR-009, FR-015, NFR-006, NFR-007.
 - agent: react-vite-developer
 - depends_on: [T-003]
-- status: review
+- status: done
 - size: L
 - friction: the plan and design.md say the entry budget is 136,000 B, but the test constant is 136,500 B (9517f76) and the entry was already 136,119 B before this task (chains-v2-cases-static.test.tsx)
 - friction: the plan listed TC-U-3240..3247 only, but ADR-010 also changed portfolio-panel.test.tsx TC-U-2252, portfolio-tabs.test.tsx TC-U-2301 and TC-U-2306 and the E2E specs pt-tabs, pt-keyboard and pt-thai (TC-E-2300, 2302, 2305), found only by test:quick (ddbbdef)
@@ -598,7 +598,7 @@ unit:
   entry count. Covers FR-010, FR-011, FR-013, ADR-005.
 - agent: react-vite-developer
 - depends_on: [T-004, T-005]
-- status: review
+- status: done
 - size: M
 - friction: the plan gives TC-U-3250 as "$310.25" with a same-day deposit, but the domain availableFrom returns $0.00 for it (it starts from the balance before the date); the web asks from the next day instead (trade-cash.ts), found only by running the test
 - friction: T-004's E2E workarounds said "until T-006" but only the first-buy specs (TC-E-1609, 2009, 414, 422) could go back to the Deposit path; TC-E-1641, 1622, 1607 and 2010 buy through the trade dialog and still fund first; a per-spec list would have saved the analysis
@@ -688,7 +688,7 @@ unit:
   §Accessibility Audit. Save as docs/features/portfolio-cash/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: M
 - friction: design.md REDACT_PATHS lacks `missing` and `date`, which appear in 409 bodies; NFR-004 forbids amounts in logs, so TC-A-3288 asserts none appear (test-cases.md TC-A-3288)
 - friction: requirements.md FR-001 does not say whether the 5,000 limit is per portfolio or per investor; only this plan implies per portfolio (test-cases.md R-1)
@@ -725,11 +725,13 @@ unit:
   409 codes, BackupV12, fundFor, commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007]
-- status: doing
+- status: review
 - size: L
 - friction: adding domain MESSAGES entries needs en and th entries in apps/web/src/i18n/locales/*/validation.ts (messages.test.ts TC-U-1034); the plan did not list it (ab7bf96)
 - friction: `pnpm test:quick` with its default ref `main` selects nothing on main after a commit ("nothing to test"), so the E2E part of a task gate is skipped silently; pass the commit before the task as ref (scripts/test-quick.mjs)
 - friction: packages/domain/src is in no e2e/quick-map.json entry, so a domain-only task always prints `shared code changed` and needs the full pnpm test:e2e (e2e/quick-map.json)
+- friction: a half-stopped local stack (a leftover supabase_analytics container, no db container) made `db:start` fail and 1,141 API tests fail with ECONNREFUSED; a gate script without a stop at the first failed step still printed OK (gate log 2026-12-16)
+- friction: pnpm build failed on a cash test helper under apps/api/src that the task gates had not caught (198c392)
 ```
 
 #### Acceptance criteria
