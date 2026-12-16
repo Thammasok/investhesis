@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { kit, type Res } from './cash.cases.kit.ts'
+import { kit, type Res } from '../../../test/cash-cases.ts'
 
 // Portfolio Cash v1.0 T-008: TC-A-3250..3273, decision table 2 (trades, stocks, portfolios), on the real database.
 let t: TestApp

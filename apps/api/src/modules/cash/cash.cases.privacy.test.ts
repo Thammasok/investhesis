@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadConfig } from '../../config/env.ts'
 import { buildTestApp, newUserId, testDatabaseUrl, type TestApp } from '../../../test/db.ts'
 import { baseEnv } from '../../../test/env.ts'
-import { kit, stringsOf, type Res } from './cash.cases.kit.ts'
+import { kit, stringsOf, type Res } from '../../../test/cash-cases.ts'
 
 // Portfolio Cash v1.0 T-008: TC-A-3285 (isolation), 3287 (OpenAPI), 3288 (no value in a log line), 3289 (one 409 body everywhere).
 const logs: string[] = []

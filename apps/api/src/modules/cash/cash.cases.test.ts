@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { kit, type Res } from './cash.cases.kit.ts'
+import { kit, type Res } from '../../../test/cash-cases.ts'
 
 // Portfolio Cash v1.0 T-008: TC-A-3200..3229 (entries, arithmetic, list, validation, same-day order) on the real database.
 // The clock is 2026-12-13, as in the test cases.

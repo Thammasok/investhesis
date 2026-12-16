@@ -1,7 +1,7 @@
 import { BackupV12 } from '@investhesis/domain'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { kit } from './cash.cases.kit.ts'
+import { kit } from '../../../test/cash-cases.ts'
 
 // Portfolio Cash v1.0 T-008: TC-A-3290..3293 (backup v12 and the unchanged CSV) and TC-A-3295 (exact arithmetic).
 let t: TestApp

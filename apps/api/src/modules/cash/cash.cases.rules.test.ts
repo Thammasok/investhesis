@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { kit, type Res } from './cash.cases.kit.ts'
+import { kit, type Res } from '../../../test/cash-cases.ts'
 
 // Portfolio Cash v1.0 T-008: TC-A-3230..3248, decision table 1 (the balance rule for cash entries), on the real database.
 let clock = new Date('2026-12-13T10:00:00Z')

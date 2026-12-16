@@ -61,4 +61,4 @@ Cash (portfolio-cash v1.0): migration `supabase/migrations/20261215000000_portfo
 
 ### Cash test cases (portfolio-cash T-008, part 1)
 
-`apps/api/src/modules/cash/cash.cases.*.test.ts` hold `TC-A-3200..3295` (ids in `docs/features/portfolio-cash/v1.0/test-cases.md`); `cash.cases.kit.ts` is their shared helper (SQL seeds `fund`/`trade`, fixtures F1 and F2, `Res`). Seeds set `created_at` explicitly: a restore is checked against the test clock (2026-12-13), and the column default is the real clock.
+`apps/api/src/modules/cash/cash.cases.*.test.ts` hold `TC-A-3200..3295` (ids in `docs/features/portfolio-cash/v1.0/test-cases.md`); `test/cash-cases.ts` is their shared helper (SQL seeds `fund`/`trade`, fixtures F1 and F2, `Res`). Seeds set `created_at` explicitly: a restore is checked against the test clock (2026-12-13), and the column default is the real clock.

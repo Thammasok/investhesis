@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildTestApp, newUserId, type TestApp } from '../../../test/db.ts'
-import { kit } from './cash.cases.kit.ts'
+import { kit } from '../../../test/cash-cases.ts'
 
 // Portfolio Cash v1.0 T-008: TC-A-3275..3281, parallel writes and the 5,000-entry limit, on the real database.
 let t: TestApp

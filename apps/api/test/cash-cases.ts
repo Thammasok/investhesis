@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
-import type { TestApp } from '../../../test/db.ts'
-import { seedStock } from '../../../test/seed.ts'
+import type { TestApp } from './db.ts'
+import { seedStock } from './seed.ts'
 
 /** Shared helpers of the Portfolio Cash TC-A cases (T-008): raw SQL seeds, so a case does not depend on the rule it is not testing. */
 export type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
