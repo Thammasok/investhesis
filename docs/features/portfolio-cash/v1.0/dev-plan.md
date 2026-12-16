@@ -1,6 +1,6 @@
 ---
 version: 1.0
-status: active
+status: done
 date: 2026-12-13
 requires: design.md
 ux-design: ux-design.md
@@ -725,7 +725,7 @@ unit:
   409 codes, BackupV12, fundFor, commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004, T-005, T-006, T-007]
-- status: review
+- status: done
 - size: L
 - friction: adding domain MESSAGES entries needs en and th entries in apps/web/src/i18n/locales/*/validation.ts (messages.test.ts TC-U-1034); the plan did not list it (ab7bf96)
 - friction: `pnpm test:quick` with its default ref `main` selects nothing on main after a commit ("nothing to test"), so the E2E part of a task gate is skipped silently; pass the commit before the task as ref (scripts/test-quick.mjs)
