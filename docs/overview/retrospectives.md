@@ -15,6 +15,7 @@ or rejected its row moves to the archive.
 
 | Id | Feature | Action (short) | Target | Verify by (next feature) | Status |
 |---|---|---|---|---|---|
+| (none) | | | | | |
 
 ## To verify
 
