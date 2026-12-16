@@ -67,7 +67,7 @@ The figures this dataset gives, in THB:
   never here). Covers FR-002..FR-009, NFR-002.
 - agent: react-vite-developer
 - depends_on: []
-- status: backlog
+- status: doing
 - size: M
 ```
 
@@ -332,7 +332,7 @@ unit:
   docs/features/portfolio-overview/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: backlog
+- status: doing
 - size: S
 ```
 
