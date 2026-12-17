@@ -219,6 +219,11 @@ Track coverage across dimensions before declaring done:
       behaviour neither states, do not guess and do not copy what the code does: raise it to the
       owner as a numbered question (`R-1`, `R-2`, ...), record the answer in `design.md`, then write
       the case. "Pinned as built" is only for behaviour the owner has seen and accepted. (AI-R3)
+- [ ] Was every expected value checked against what can exist: the API schema (limits such as a name's
+      maximum length), the catalogue texts, and the shared components (for example a pagination that
+      draws only a count for one page)? A case the app or schema cannot satisfy is fixed before the
+      cases are frozen, not in the automate-tests task. When the feature adds a block to an existing
+      page, list the page's old states it must keep (empty, first create, error) as cases. (OV-R1)
 
 ---
 
