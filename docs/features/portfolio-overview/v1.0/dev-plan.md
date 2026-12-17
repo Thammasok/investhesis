@@ -270,6 +270,7 @@ unit:
 - friction: TC-C-3158 expects `1–1 of 1` and `1–50 of 50` for one page, but the shared DataTablePagination draws only the count for one page; it was not changed (shared component, other screens)
 - friction: adding a stock-name column to /portfolios broke two tests of other slices (TC-U-3114 expected 2 tables, E2E TC-E-2022 allowed PTT but not its name); the plan did not list them, and test:quick found the E2E one only after 23 min
 - friction: ux-design says 'tables are not drawn' for a zero total without saying whether that includes the holdings card; it is hidden with the rings' empty text (isEmpty)
+- friction: the ticker link with the portfolio name stacked under it were two links under 24 px, so axe `target-size` failed on every overview state with a holding (found by TC-E-3189 in T-005, fixed in `combined-cells.tsx` with `min-h-6 leading-6`); the plan listed no axe run for T-003, only for the automate task
 ```
 
 #### Acceptance criteria

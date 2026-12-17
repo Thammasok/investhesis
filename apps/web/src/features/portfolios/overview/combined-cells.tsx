@@ -38,7 +38,8 @@ export function TickerCell({ row }: { row: CombinedRow }) {
   const { open, toggle, subId } = useCombined()
   const id = row.stock.id
   const link = (
-    <Link to={`/stocks/${id}`} className="underline-offset-4 hover:underline">
+    // Each link of the stacked pair is 24 px high (WCAG 2.2 target size: two smaller links one over the other overlap their 24 px circles).
+    <Link to={`/stocks/${id}`} className="inline-block min-h-6 leading-6 underline-offset-4 hover:underline">
       {row.stock.ticker}
     </Link>
   )
@@ -48,7 +49,7 @@ export function TickerCell({ row }: { row: CombinedRow }) {
       <div className="min-w-0">
         <div>{link}</div>
         {only ? (
-          <Link to={`/portfolios/${only.portfolioId}`} className="block truncate text-xs font-normal text-muted-foreground underline-offset-4 hover:underline">
+          <Link to={`/portfolios/${only.portfolioId}`} className="block min-h-6 truncate text-xs leading-6 font-normal text-muted-foreground underline-offset-4 hover:underline">
             {only.portfolioName}
           </Link>
         ) : null}
