@@ -142,6 +142,9 @@ The system SHALL [behaviour] when [condition]
    route or catalogue), the account menu and sidebar, the static scans (URLs, literals, import
    fences) and other features' E2E walks. Each touched surface becomes a line in a task's
    description in Phase 4, so its failing test is planned work, not a surprise. (AI-R1)
+   When the feature adds a block, column or heading to an existing page, search `apps/web/src` and
+   `e2e/` for that page's route and visible texts and name its existing tests (header text, heading
+   and table counts, English-leak allowlists) in the same list. (OV-R3)
    A design limit found at the feature gate costs a new plan version; found here it costs a spike.
 5. Produce: component diagram, data model, API contracts, key decisions
 6. Write `docs/features/[feature-name]/v[version]/design.md`
