@@ -23,6 +23,9 @@ differ.
    - the task is the plan's automate-tests task (the last one): it owns the feature gate of step 5,
      so its gate is the full suite with `final`, and it does not move to `review` until that is
      green on `HEAD`, unrelated failures included (retrospective action AI-R2).
+   A task that adds a screen, table or card also adds its states to the a11y walker (`STATES` in
+   `e2e/lib/states.ts`) and a `quick-map.json` entry that selects its `*-a11y` spec, so `test:quick`
+   runs axe in that task and its failures are fixed there, not found at the automate-tests task. (OV-R2)
    Everything run must pass, including tests the task did not touch (a failure that was already
    there is fixed too, since no baseline caught it). How to fix a failure:
    - Find the root cause; fix the product or the test, whichever is wrong. Never skip, delete,
