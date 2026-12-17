@@ -208,6 +208,9 @@ tests/
 - [ ] Has each new E2E spec passed `pnpm test:e2e <spec> --repeat-each=5` on the default 4 workers
       before the task goes to review? (`pnpm test:quick` repeats 3 times; a new spec gets 5.) A
       spec that fails once in the repeats is flaky: fix the wait, do not re-run.
+- [ ] Does a test that presses a control right after the address changed wait for the rendered state
+      first (the press acts on the previous render otherwise), and was each dataset helper run once
+      against the real API before the specs that use it were written? (OV-R4)
 - [ ] Is every wall-clock assertion in a quiet pass from the start: `*.timing.test.ts` (API),
       `TIMING_FILES` (web) or `FINAL_SPECS` (E2E)? (AI-R4)
 
