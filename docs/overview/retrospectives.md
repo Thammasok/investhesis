@@ -15,7 +15,10 @@ or rejected its row moves to the archive.
 
 | Id | Feature | Action (short) | Target | Verify by (next feature) | Status |
 |---|---|---|---|---|---|
-| (none) | | | | | |
+| OV-R1 | portfolio-overview v1.0 | Test design checks expected values against catalogues, schema and shared components; lists page states a new block must keep | software-tester-design | no case changed because the app or schema cannot do it | pending |
+| OV-R2 | portfolio-overview v1.0 | A task that adds UI runs its a11y walker in its own task gate | react-vite-developer, test-gate.md | no axe failure first found in the automate-tests task | pending |
+| OV-R3 | portfolio-overview v1.0 | Shared-surfaces row names the existing tests of a changed page | solution-planner | no `friction:` line about another slice's test the plan did not list | pending |
+| OV-R4 | portfolio-overview v1.0 | Wait for the rendered state after an address change; run dataset helpers once against the real API first | software-tester-automation | no test race first seen at the feature gate | pending |
 
 ## To verify
 
@@ -25,16 +28,11 @@ written in the archive. An action that came back did not reach the cause: propos
 
 | Id | Verify by | Applied |
 |---|---|---|
-| AI-R1 | no unplanned change to another feature's test or to a shared budget | `0e771e1` |
-| AI-R2 | the automate-tests task reaches review with the full gate green on that sha | `93f580d` |
 | AI-R3 | the test report has no "pinned as built" behaviour the owner has not seen | `d9eb0c2` |
 | AI-R4 | no new E2E spec is fixed for a race after its task went to review | `b041209` |
 | AI-R5 | no `fix` commit that only repairs lint or typing | `71af839` |
 | AI-R6 | no test race first seen at the feature gate | `6500d4b` |
 | AI-R7 | no gate run lost to sleep, or to Low Power Mode, without the warning having been printed | `51c28f7` |
-| PROC-R2 | no task brief asks for a full-suite run before the task | `8e37c04` |
-| PROC-R3 | no review stop after a single task of a dev plan | `8e37c04` |
-| PROC-R4 | task reports name the E2E specs run, or `full` | `41709a0` |
 | PROC-R5 | ux-design.md cites existing views and tokens, no missing file | `41709a0` |
 | PROC-R6 | no task or code proposes TanStack Router, TanStack Query or Zustand | `41709a0` |
 | PROC-R7 | no artifact names Cadence, Pacta or ADR-003 as this repo's | `41709a0` |
@@ -42,11 +40,7 @@ written in the archive. An action that came back did not reach the cause: propos
 | PROC-R13 | every hand-written UI component of a feature has a comment naming the shadcn parts considered; the owner finds none that shadcn covers; `native-allowlist.ts` gets no new "as built" entry | `ce05bd3` |
 | PROC-R10 | no feature needs it back | `dc0cc33` |
 | PROC-R11 | agents read the code-map section before changing an area; no convention is missed for lack of it | `5646be4` |
-| CASH-R1 | no task `friction:` line about a test, seed or alias the plan did not list | `59305a0` |
-| CASH-R3 | no `friction:` line about two id schemes | `66e2aa1` |
-| CASH-R4 | test design lists fewer than 3 cases blocked by owner questions | `a8213bd` |
 | CASH-R2 | no gate run lost to a half-stopped stack | `d79b098` |
-| CASH-R5 | no `friction:` line about test:quick selecting nothing | `eaab7e9` |
 
 ## Recurring themes
 
