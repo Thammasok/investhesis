@@ -4,6 +4,7 @@ import { formatMoney } from '@/lib/number-format'
 import { VALUE_SCALE } from '../portfolio-ring-model'
 import type { Overview } from './overview-model'
 import { ownMoney } from './overview-format'
+import { CombinedHoldingsTable } from './combined-holdings-table'
 import { OverviewSummary } from './overview-summary'
 import { SplitCard, type SplitRow } from './split-card'
 
@@ -59,7 +60,7 @@ export function OverviewSection({ overview }: { overview: Overview }) {
           isEmpty={isEmpty}
         />
       </div>
-      {/* Slot for the combined holdings card (portfolio-overview T-003). */}
+      {isEmpty ? null : <CombinedHoldingsTable rows={overview.holdings} />}
     </section>
   )
 }

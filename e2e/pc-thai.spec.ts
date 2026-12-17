@@ -4,7 +4,8 @@ import { openPc, seedPcA } from './lib/pc.ts'
 import { openStock, positionCard } from './lib/ss.ts'
 
 test.use({ locale: 'en-US' })
-const ALLOWED = [/USD|THB|Dime|Main|AAPL|PTT|NVDA|MU|CPALL|Apple|Inc|Corporation|PTT Public Company|Micron|Technology|Sold Out|CP All|Empty|Keys|NVIDIA/]
+// /portfolios now lists stock names in Combined holdings; a name is data, so its whole phrase is allowed (a string, which is matched before the pattern).
+const ALLOWED = ['PTT Public Company', /USD|THB|Dime|Main|AAPL|PTT|NVDA|MU|CPALL|Apple|Inc|Corporation|PTT Public Company|Micron|Technology|Sold Out|CP All|Empty|Keys|NVIDIA/]
 
 test.describe('Thai and language switch', () => {
   test('TC-E-2022: the portfolio and trade screens read in Thai', async ({ page }) => {

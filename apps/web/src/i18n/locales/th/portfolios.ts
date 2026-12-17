@@ -26,7 +26,25 @@ export default {
     "capPortfolio": "การแบ่งยอดรวมตามพอร์ต",
     "capCurrency": "การแบ่งยอดรวมตามสกุลเงินและตลาด",
     "empty": "ยังไม่มีอะไรให้แบ่ง",
-    "other_other": "อื่น ๆ ({{count}} พอร์ต)"
+    "other_other": "อื่น ๆ ({{count}} พอร์ต)",
+    "holdings": {
+      "title": "หุ้นที่ถือรวมทุกพอร์ต ({{count}})",
+      "caption": "หุ้นที่ถือรวมทุกพอร์ต",
+      "empty": "ยังไม่ได้ถือหุ้น",
+      "columns": {
+        "ticker": "ชื่อย่อ",
+        "name": "ชื่อ",
+        "market": "ตลาด",
+        "shares": "จำนวนหุ้น",
+        "averageCost": "ต้นทุนเฉลี่ย",
+        "costOwn": "ต้นทุน",
+        "costThb": "ต้นทุน ฿",
+        "weight": "สัดส่วน %"
+      },
+      "sortBy": "เรียงตาม{{column}}",
+      "show": "แสดงพอร์ตของ {{ticker}}",
+      "hide": "ซ่อนพอร์ตของ {{ticker}}"
+    }
   },
   "empty": {
     "title": "ยังไม่มีพอร์ต",

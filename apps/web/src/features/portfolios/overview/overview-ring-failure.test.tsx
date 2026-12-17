@@ -16,7 +16,8 @@ describe('overview rings', () => {
     renderApp('/portfolios', new StubApi({ 'GET /portfolios': { items: OV_A }, 'GET /stocks': { items: ovAStocks() }, 'GET /settings': { ...DEFAULT_SETTINGS, usdThbRate: '35' } }))
     const ov = within(await screen.findByRole('region', { name: 'Overview' }))
     expect(await ov.findAllByText('The chart could not load.')).toHaveLength(2)
-    expect(ov.getAllByRole('table')).toHaveLength(2)
+    // The two split tables and the combined holdings table (T-003).
+    expect(ov.getAllByRole('table')).toHaveLength(3)
     expect(ov.getAllByRole('button', { name: 'Try again' })).toHaveLength(2)
     const before = load.fn.mock.calls.length
     load.fn.mockImplementation(() => import('../components/ring/portfolio-ring'))

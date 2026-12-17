@@ -7,7 +7,7 @@ export const PAGE_SIZES = [25, 50, 100] as const
 export type PageSize = (typeof PAGE_SIZES)[number]
 export const DEFAULT_PAGE_SIZE: PageSize = 50
 
-export const TABLE_IDS = ['stocks', 'list', 'holdings', 'transactions', 'cash'] as const
+export const TABLE_IDS = ['stocks', 'list', 'holdings', 'transactions', 'cash', 'overview'] as const
 export type TableId = (typeof TABLE_IDS)[number]
 
 export type DataTablePrefs = {

@@ -29,7 +29,25 @@ export default {
     "capCurrency": "Split of the total by currency and market",
     "empty": "Nothing to split yet",
     "other_one": "Other ({{count}} portfolio)",
-    "other_other": "Other ({{count}} portfolios)"
+    "other_other": "Other ({{count}} portfolios)",
+    "holdings": {
+      "title": "Combined holdings ({{count}})",
+      "caption": "Combined holdings of all portfolios",
+      "empty": "No stocks held yet.",
+      "columns": {
+        "ticker": "Ticker",
+        "name": "Name",
+        "market": "Market",
+        "shares": "Shares",
+        "averageCost": "Avg cost",
+        "costOwn": "Cost",
+        "costThb": "Cost ฿",
+        "weight": "Weight %"
+      },
+      "sortBy": "Sort by {{column}}",
+      "show": "Show portfolios of {{ticker}}",
+      "hide": "Hide portfolios of {{ticker}}"
+    }
   },
   "empty": {
     "title": "No portfolios yet",

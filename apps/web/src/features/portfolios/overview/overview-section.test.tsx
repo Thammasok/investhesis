@@ -96,6 +96,6 @@ describe('overview section', () => {
     await i18n.changeLanguage('th')
     renderApp('/portfolios', api(null))
     await screen.findByRole('region', { name: 'ภาพรวม' })
-    await expectNoEnglish('overview', ['USD', 'THB', 'US', /Dime|Main/])
+    await expectNoEnglish('overview', ['USD', 'THB', 'US', /Dime|Main/, /(PTT|AAPL|ADBE)( Inc\.)?/])
   })
 })
