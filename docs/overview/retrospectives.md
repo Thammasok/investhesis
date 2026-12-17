@@ -15,7 +15,6 @@ or rejected its row moves to the archive.
 
 | Id | Feature | Action (short) | Target | Verify by (next feature) | Status |
 |---|---|---|---|---|---|
-| OV-R3 | portfolio-overview v1.0 | Shared-surfaces row names the existing tests of a changed page | solution-planner | no `friction:` line about another slice's test the plan did not list | accepted |
 | OV-R4 | portfolio-overview v1.0 | Wait for the rendered state after an address change; run dataset helpers once against the real API first | software-tester-automation | no test race first seen at the feature gate | accepted |
 
 ## To verify
@@ -39,6 +38,7 @@ written in the archive. An action that came back did not reach the cause: propos
 | PROC-R10 | no feature needs it back | `dc0cc33` |
 | PROC-R11 | agents read the code-map section before changing an area; no convention is missed for lack of it | `5646be4` |
 | CASH-R2 | no gate run lost to a half-stopped stack | `d79b098` |
+| OV-R3 | no `friction:` line about another slice's test the plan did not list | `8dae1f6` |
 | OV-R2 | no axe failure first found in the automate-tests task | `2624984` |
 | OV-R1 | no case changed because the app or schema cannot do it | `f779aab` |
 
