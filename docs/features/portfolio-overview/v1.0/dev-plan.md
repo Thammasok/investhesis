@@ -377,6 +377,11 @@ unit:
 - depends_on: [T-001, T-002, T-003, T-004]
 - status: doing
 - size: M
+- friction: the plan listed no test of creating the first portfolio from the empty page, so T-002's gate missed a blank dialog left open by the layout (found here by TC-C-3145, fixed in 9d8d5f7); a feature that adds a block to a page should name the states of the page it must keep (empty, first create) in its test cases
+- friction: axe `target-size` on two stacked links in a table cell failed every overview state with a holding; it was found only at this last task because T-003's gate ran no axe (fixed in 32b1629); run the a11y walker for a new table in the task that adds it
+- friction: three checks failed only under the coverage run or the whole-suite load (a domain `positionsOf` timing from before this feature, TC-C-3161 and TC-C-3142): a press right after the address changed acts on the previous render; the fixes wait for the rendered state before the next press, and each cost a full gate restart of about 40 minutes
+- friction: TC-C-3159, TC-C-3163 and TC-E-3187 asked for things the app does not do (aria-sort absent rather than `none`, a 100-character portfolio name when the API takes 60, `1–50 of 50` on one page); test-cases.md should be checked against the catalogues, the schema and the shared components before it is frozen
+- friction: the E2E specs written in parallel with the component tests needed several rounds of fixes (seed funding order, the ticker cell text carrying the portfolio name, locators hidden by an open modal), so a dataset helper should be run once against the real API before the specs that use it are written
 ```
 
 #### Acceptance criteria
