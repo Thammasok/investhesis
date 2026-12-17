@@ -167,6 +167,8 @@ describe('positionsOf properties', () => {
     const log = Array.from({ length: 1000 }, (_, i) =>
       t(`p${i % 10}`, i % 30 >= 20 ? 'sell' : 'buy', '1', String(10 + (i % 7)), { date: `2026-02-${String(1 + (i % 28)).padStart(2, '0')}` }),
     )
+    // The first call pays for the engine's compile of the function (68 ms once, under the load of the whole suite); the case is about the steady cost.
+    for (let i = 0; i < 3; i++) positionsOf(log)
     const t0 = performance.now()
     positionsOf(log)
     const ms = performance.now() - t0
