@@ -17,6 +17,21 @@ const totalOf = (ov: Awaited<ReturnType<typeof section>>) => ov.getAllByText(/^(
 const ownOf = (ov: Awaited<ReturnType<typeof section>>, label: string) => ov.getAllByText(label, { selector: 'dt' })[0]!.nextElementSibling!.textContent
 const countsLine = (ov: Awaited<ReturnType<typeof section>>) => ov.getByText(/ · .* · /, { selector: 'p' }).textContent
 
+describe('TC-C-3137 a portfolio with only uncounted USD is a row at 0.0 % and has no slice', () => {
+  it('TC-C-3137 OV-D: Total ฿50,000.00, Main 20.0 % and Dime THB 80.0 %, Dime (USD only, no rate) 0.0 %, two slices', async () => {
+    const dime = portfolio('dime', 'Dime', { currency: 'USD', costBasis: { USD: '100.0000', THB: null }, cash: { THB: '0.0000', USD: '50.0000' } })
+    const stocks = [thbStock('PTT', [['main', '1.0000', '10000.0000']]), thbStock('AOT', [['dimethb', '1.0000', '40000.0000']])]
+    renderApp('/portfolios', ovApi([thbPortfolio('main', 'Main', '10000.00'), thbPortfolio('dimethb', 'Dime THB', '40000.00'), dime], stocks, null))
+    const ov = await section()
+    expect(totalOf(ov)).toBe('฿50,000.00')
+    const rows = within(ov.getByRole('table', { name: 'Split of the total by portfolio' })).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))
+    const by = Object.fromEntries(rows.map((r) => [r[0], r.at(-1)]))
+    expect([by['Main'], by['Dime THB'], by['Dime']]).toEqual(['20.0 %', '80.0 %', '0.0 %'])
+    // The ring draws only the slices with a value: Dime has none.
+    expect(rows).toHaveLength(3)
+  })
+})
+
 describe('TC-C-3140 the counts line', () => {
   const line = async (portfolios: Parameters<typeof ovApi>[0], stocks: Parameters<typeof ovApi>[1]) => {
     renderApp('/portfolios', ovApi(portfolios, stocks))
