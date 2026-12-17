@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { conversionReceived } from '../packages/domain/src/index.ts'
+import { OV_SENTINEL } from './lib/ov.ts'
 
 // Runs last: it is in the `final` project, which starts after `parallel` and `serial` and runs its files in name order
 // on one worker, so the log holds everything the API printed while every other spec ran (TC-E-010 and TC-E-021 among
@@ -67,4 +68,15 @@ test('TC-E-3218: no cash note, amount or rate typed by an E2E run, nor the compu
     .join('\n')
   const received = conversionReceived('THB', '7777.7777', '35.123456')
   for (const sentinel of ['SENTINEL-NOTE-E3218', '7777.7777', '35.123456', received]) expect(log, sentinel).not.toContain(sentinel)
+})
+
+// Portfolio overview T-005: ov-privacy seeds a portfolio, a deposit, shares and a price with these values through the API and shows them on /portfolios;
+// after every spec has run, no log line holds them (NFR-003). The sentinels are `OV_SENTINEL` in lib/ov.ts.
+test('TC-E-3195: no portfolio name, deposit, share count or price of the overview data reaches the API or dev-server output', () => {
+  const log = readFileSync(join(__dirname, '.output/dev-server.log'), 'utf8')
+    .split('\n')
+    .filter((l) => !l.includes('[vite]'))
+    .join('\n')
+  expect(log.length).toBeGreaterThan(0)
+  for (const sentinel of Object.values(OV_SENTINEL)) expect(log, sentinel).not.toContain(sentinel)
 })

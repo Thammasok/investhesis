@@ -35,6 +35,7 @@
     "test:report:pw": "node scripts/portfolio-weights-report.mjs",
     "test:report:pt": "node scripts/portfolio-tabs-report.mjs",
     "test:report:cash": "node scripts/portfolio-cash-report.mjs",
+    "test:report:ov": "node scripts/portfolio-overview-report.mjs",
     "test:report:st": "node scripts/stock-detail-tabs-report.mjs",
     "test:report:fin": "node scripts/financials-report.mjs",
     "test:report:nt": "node scripts/stock-notes-report.mjs",

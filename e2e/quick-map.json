@@ -158,7 +158,16 @@
     "pw-*",
     "pt-*",
     "pwl-*",
-    "cash-trades*"
+    "cash-trades*",
+    "ov-*"
+  ],
+  "apps/web/src/features/portfolios/overview/": [
+    "ov-*",
+    "pf-portfolios*"
+  ],
+  "apps/web/src/views/portfolios.tsx": [
+    "ov-*",
+    "pf-portfolios*"
   ],
   "apps/api/src/modules/portfolios/": [
     "pf-portfolios*",
