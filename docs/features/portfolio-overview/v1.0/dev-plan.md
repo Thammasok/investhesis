@@ -375,7 +375,7 @@ unit:
   commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004]
-- status: doing
+- status: review
 - size: M
 - friction: the plan listed no test of creating the first portfolio from the empty page, so T-002's gate missed a blank dialog left open by the layout (found here by TC-C-3145, fixed in 9d8d5f7); a feature that adds a block to a page should name the states of the page it must keep (empty, first create) in its test cases
 - friction: axe `target-size` on two stacked links in a table cell failed every overview state with a holding; it was found only at this last task because T-003's gate ran no axe (fixed in 32b1629); run the a11y walker for a new table in the task that adds it
