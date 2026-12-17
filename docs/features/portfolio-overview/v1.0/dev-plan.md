@@ -67,7 +67,7 @@ The figures this dataset gives, in THB:
   never here). Covers FR-002..FR-009, NFR-002.
 - agent: react-vite-developer
 - depends_on: []
-- status: review
+- status: done
 - size: M
 ```
 
@@ -167,7 +167,7 @@ the cases was checked by hand against `percentOneDecimal` (one decimal, half up)
   owner. Covers FR-001..FR-005, FR-009, FR-011, FR-012, NFR-004..NFR-006.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: M
 - friction: the plan says the entry chunk is at most 136,000 B, but the repo budget is 136,500 B (owner decision 2026-12-14) and main was already at 136,096 B; the figure to hold should be named in the task (entry 136,111 B at T-002, catalogues 71,299 B)
 - friction: TC-U-3111 asks for a sort click in Combined holdings, which does not exist until T-003; it was covered with a query-only navigation, and T-005 owns the sort click
@@ -264,7 +264,7 @@ unit:
   ticker. Empty text when nothing is held. Covers FR-006..FR-008, FR-010.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: review
+- status: done
 - size: M
 - friction: R-5 and R-6 (sort across currencies, an expanded row after a sort) were open questions at build time; USD and THB rows sort as two groups and open rows stay open by stock id, both decided by the tool, not the owner
 - friction: TC-C-3158 expects `1–1 of 1` and `1–50 of 50` for one page, but the shared DataTablePagination draws only the count for one page; it was not changed (shared component, other screens)
@@ -344,7 +344,7 @@ unit:
   docs/features/portfolio-overview/v1.0/test-cases.md.
 - agent: software-tester-design
 - depends_on: []
-- status: review
+- status: done
 - size: S
 ```
 
@@ -375,7 +375,7 @@ unit:
   commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004]
-- status: review
+- status: done
 - size: M
 - friction: the plan listed no test of creating the first portfolio from the empty page, so T-002's gate missed a blank dialog left open by the layout (found here by TC-C-3145, fixed in 9d8d5f7); a feature that adds a block to a page should name the states of the page it must keep (empty, first create) in its test cases
 - friction: axe `target-size` on two stacked links in a table cell failed every overview state with a holding; it was found only at this last task because T-003's gate ran no axe (fixed in 32b1629); run the a11y walker for a new table in the task that adds it
