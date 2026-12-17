@@ -37,6 +37,8 @@ Follow `.claude/rules/test-gate.md`; it overrides this skill's workflow where th
    when it prints `shared code changed`, or for a one-off task outside a dev plan. Fix every
    failure, including ones that were already there (root cause, no skips or loosened assertions;
    unrelated fixes in their own commits), and re-run the whole task gate until all green.
+   A task that adds a screen, table or card adds its states to the a11y walker and a `quick-map.json`
+   entry for its `*-a11y` spec in that same task (OV-R2, `.claude/rules/test-gate.md` step 3).
 4. **Report back** the gate result (which E2E specs ran, or `full`) and move the task to `review`,
    then carry on. The full suite runs once per feature, at the feature gate, when every task is in
    `review`; the owner reviews then. Stop and ask at once only on a blocker. Only the owner marks a
