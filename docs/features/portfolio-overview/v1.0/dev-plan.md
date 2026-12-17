@@ -263,8 +263,12 @@ unit:
   ticker. Empty text when nothing is held. Covers FR-006..FR-008, FR-010.
 - agent: react-vite-developer
 - depends_on: [T-001]
-- status: doing
+- status: review
 - size: M
+- friction: R-5 and R-6 (sort across currencies, an expanded row after a sort) were open questions at build time; USD and THB rows sort as two groups and open rows stay open by stock id, both decided by the tool, not the owner
+- friction: TC-C-3158 expects `1–1 of 1` and `1–50 of 50` for one page, but the shared DataTablePagination draws only the count for one page; it was not changed (shared component, other screens)
+- friction: adding a stock-name column to /portfolios broke two tests of other slices (TC-U-3114 expected 2 tables, E2E TC-E-2022 allowed PTT but not its name); the plan did not list them, and test:quick found the E2E one only after 23 min
+- friction: ux-design says 'tables are not drawn' for a zero total without saying whether that includes the holdings card; it is hidden with the rings' empty text (isEmpty)
 ```
 
 #### Acceptance criteria
