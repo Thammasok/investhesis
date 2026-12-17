@@ -24,6 +24,7 @@ const TIMING_FILES = [
   'src/features/financials/financials-tab.test.tsx',
   'src/features/lists/list-detail.test.tsx',
   'src/features/notes/notes-cases-timing.test.tsx',
+  'src/features/portfolios/overview/overview-cases-timing.test.tsx',
   'src/features/portfolios/portfolio-detail-timing.test.tsx',
   'src/features/relations/relations-cases-dialogs.test.tsx',
   'src/features/stock-filters/filter-toolbar.test.tsx',
@@ -63,13 +64,13 @@ export default defineConfig({
       { extends: true, test: { name: 'web-timing', include: TIMING_FILES, fileParallelism: false, sequence: { groupOrder: 1 } } },
     ],
     // `pnpm test:coverage`: the auth feature must stay at or above 90 % of lines (user-auth T-008) and
-    // the features as a whole at or above 70 % (stock-lists T-013) and the i18n layer at or above 90 % (i18n T-008).
+    // the features as a whole at or above 70 % (stock-lists T-013), the portfolio overview at or above 90 % (portfolio-overview T-005) and the i18n layer at or above 90 % (i18n T-008).
     coverage: {
       provider: 'v8',
       include: ['src/features/**', 'src/i18n/**'],
       exclude: ['src/**/*.test.{ts,tsx}'],
       reporter: ['text'],
-      thresholds: { 'src/features/auth/**': { lines: 90 }, 'src/features/**': { lines: 70 }, 'src/i18n/**': { lines: 90 } },
+      thresholds: { 'src/features/auth/**': { lines: 90 }, 'src/features/**': { lines: 70 }, 'src/features/portfolios/overview/**': { lines: 90 }, 'src/i18n/**': { lines: 90 } },
     },
   },
 })
