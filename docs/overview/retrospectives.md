@@ -15,10 +15,10 @@ or rejected its row moves to the archive.
 
 | Id | Feature | Action (short) | Target | Verify by (next feature) | Status |
 |---|---|---|---|---|---|
-| OV-R1 | portfolio-overview v1.0 | Test design checks expected values against catalogues, schema and shared components; lists page states a new block must keep | software-tester-design | no case changed because the app or schema cannot do it | pending |
-| OV-R2 | portfolio-overview v1.0 | A task that adds UI runs its a11y walker in its own task gate | react-vite-developer, test-gate.md | no axe failure first found in the automate-tests task | pending |
-| OV-R3 | portfolio-overview v1.0 | Shared-surfaces row names the existing tests of a changed page | solution-planner | no `friction:` line about another slice's test the plan did not list | pending |
-| OV-R4 | portfolio-overview v1.0 | Wait for the rendered state after an address change; run dataset helpers once against the real API first | software-tester-automation | no test race first seen at the feature gate | pending |
+| OV-R1 | portfolio-overview v1.0 | Test design checks expected values against catalogues, schema and shared components; lists page states a new block must keep | software-tester-design | no case changed because the app or schema cannot do it | accepted |
+| OV-R2 | portfolio-overview v1.0 | A task that adds UI runs its a11y walker in its own task gate | react-vite-developer, test-gate.md | no axe failure first found in the automate-tests task | accepted |
+| OV-R3 | portfolio-overview v1.0 | Shared-surfaces row names the existing tests of a changed page | solution-planner | no `friction:` line about another slice's test the plan did not list | accepted |
+| OV-R4 | portfolio-overview v1.0 | Wait for the rendered state after an address change; run dataset helpers once against the real API first | software-tester-automation | no test race first seen at the feature gate | accepted |
 
 ## To verify
 
