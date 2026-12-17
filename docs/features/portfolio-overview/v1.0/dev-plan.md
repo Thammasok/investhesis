@@ -373,7 +373,7 @@ unit:
   commands) and docs/todo.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003, T-004]
-- status: backlog
+- status: doing
 - size: M
 ```
 
