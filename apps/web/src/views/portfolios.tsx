@@ -51,10 +51,12 @@ export function Component() {
     newButton
   )
 
-  if (portfolios.length === 0) {
-    return (
-      <section className="space-y-6">
-        <PageHeader title={t('title')} />
+  // One return, so the dialogs keep their place among the section's children whether or not there are portfolios: with
+  // two returns a first create from the empty state moved them one position and remounted the open dialog (blank, left open).
+  return (
+    <section className="space-y-6">
+      <PageHeader title={t('title')} actions={portfolios.length === 0 ? undefined : newWithLimit} />
+      {portfolios.length === 0 ? (
         <Card className="items-center gap-3 py-12 text-center">
           <BriefcaseIcon className="size-8 text-muted-foreground" aria-hidden="true" />
           <h2 className="font-heading text-lg font-semibold">{t('empty.title')}</h2>
@@ -62,22 +64,18 @@ export function Component() {
           {newWithLimit}
           <p className="text-sm text-muted-foreground">{t('empty.hint')}</p>
         </Card>
-        {actions.dialogs}
-      </section>
-    )
-  }
-
-  return (
-    <section className="space-y-6">
-      <PageHeader title={t('title')} actions={newWithLimit} />
-      <OverviewSection overview={overview} />
-      <ul aria-label={t('title')} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {portfolios.map((p) => (
-          <li key={p.id}>
-            <PortfolioCard portfolio={p} count={portfolios.length} rate={rate} onEdit={actions.openEdit} onSetCurrency={actions.openEdit} onMove={actions.openMove} onDelete={actions.openDelete} />
-          </li>
-        ))}
-      </ul>
+      ) : (
+        <>
+          <OverviewSection overview={overview} />
+          <ul aria-label={t('title')} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {portfolios.map((p) => (
+              <li key={p.id}>
+                <PortfolioCard portfolio={p} count={portfolios.length} rate={rate} onEdit={actions.openEdit} onSetCurrency={actions.openEdit} onMove={actions.openMove} onDelete={actions.openDelete} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {actions.dialogs}
     </section>
   )

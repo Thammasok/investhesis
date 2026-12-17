@@ -175,6 +175,7 @@ the cases was checked by hand against `percentOneDecimal` (one decimal, half up)
 - friction: ux-design gives By currency no tab stop, but axe (scrollable-region-focusable) needs a focusable scrolling box, so the table box is a focusable region (R-9 answered by the tool, not the owner)
 - friction: the rate text is `formatRate` (`35.00`), while TC-C-3149 wrote `฿35.0000`; T-005 should use the app's formatter
 - friction: existing tests (portfolios-page TC-U-1970/1971, TC-C-1900, E2E TC-E-1900) assumed card names were the only h2 and the header total line; the plan did not list them as tests to update
+- friction: OverviewSection put a second block between the header and the cards, which moved `actions.dialogs` one position in the section; creating the first portfolio from the empty state remounted the open dialog and left a blank one open (found by TC-C-3145 in T-005, fixed in `views/portfolios.tsx` with one return and TC-U-3109); no test of a first create from the empty page existed, so T-002's gate did not see it
 ```
 
 #### Acceptance criteria

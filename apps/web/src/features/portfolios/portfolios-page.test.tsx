@@ -78,6 +78,24 @@ describe('portfolios page', () => {
     expect(stub.callsTo('POST /portfolios')).toHaveLength(1)
   })
 
+  it('TC-U-3109: creating the first portfolio from the empty page closes the dialog (the dialogs keep their place when the page fills)', async () => {
+    let store: PortfolioSummary[] = []
+    const stub = api([])
+    stub.on('GET /portfolios', () => ({ items: store }))
+    stub.on('POST /portfolios', () => {
+      store = [pf('n', 'Nova')]
+      return store[0]
+    })
+    renderApp('/portfolios', stub)
+    await userEvent.click((await screen.findAllByRole('button', { name: 'New portfolio' }))[0] as HTMLElement)
+    const dialog = await screen.findByRole('dialog', { name: 'New portfolio' })
+    await userEvent.type(within(dialog).getByLabelText('Name'), 'Nova')
+    await pickCurrency(within(dialog), 'USD')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Nova' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
   it('TC-U-1972: a created portfolio appears and its menu takes focus', async () => {
     let store = [dime]
     const stub = api([])
