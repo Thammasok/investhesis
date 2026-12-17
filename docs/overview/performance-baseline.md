@@ -48,6 +48,9 @@ loader reads everything, the address holds the view, `revalidateOnSubmitOrPathCh
 | Chains regroup (scope, filter, search) | 200 stocks, 20 chains | median 54-83 ms, max 204 ms on a loaded run | 300 ms (was 200) | thin on max | TC-E-923, value-chains v1.0, test-speed v1.0 |
 | Managed chains regroup | 200 stocks, 20 chains | p95 40-50 ms | 200 ms | large | TC-E-1332, value-chains v2.0 |
 | Portfolio scope switch | 200 stocks | not recorded in the report | 200 ms (median of 10) | ? | TC-E-1926, portfolios v1.0 |
+| Overview: shown after its last read | 50 portfolios, 500 held stocks | p95 157 ms (median 91 ms), 10 visits | 200 ms | thin on p95 | TC-E-3194, portfolio-overview v1.0, 2026-12-17 |
+| Overview: sort / page / open row of the combined holdings (no request, pattern 1) | 500 rows | p95 59 / 43 / 13 ms, 20 presses after 3 warm-ups (the first sort pays 120 ms once) | 100 ms | thin on sort | TC-E-3194, portfolio-overview v1.0, 2026-12-17 |
+| `overviewOf` over 50 portfolios and 500 stocks (pure model, BigInt) | OV-BIG | median 0.9 ms, p95 1.0 ms | 100 ms | large | TC-C-3172, portfolio-overview v1.0, 2026-12-17 |
 
 **Where it stops:** the cost grows with the rows rendered, not with the computation (domain grouping
 of 200 stocks is under 15 ms in jsdom, TC-U-937). At 1,000 rows the data table is already at 82 % of
@@ -141,6 +144,7 @@ did) rather than one query per entry.
 | i18n catalogues (gzip) | 28.3 kB at i18n v2.0 | 60 kB (raised from 52) | TC-C-1041, financials T-006 |
 | Data table library in route chunks | - | 15 KB gzip | TC-C-2147 |
 | Ring chunk effect | - | entry +2 KB, `portfolio-detail` +5 KB | TC-C-2209 |
+| Entry chunk with the overview (gzip) | 136,122 B; catalogues 71,466 B | 136,500 B / 73,728 B | TC-C-3170, portfolio-overview v1.0, 2026-12-17 |
 
 **Where it stops:** both catalogues ship in the entry chunk, so every feature's text grows it; the
 budget has been raised three times. A feature with a large catalogue should plan a lazy namespace.
@@ -205,4 +209,4 @@ the design. A design limit found at the feature gate costs a new plan version.
 **Feature gate:** after the test report is written, update the rows the feature measured (new figure,
 date, source), add new patterns or findings, and move fixed findings out of the open table.
 
-Last updated: 2026-12-14 (from the test reports of stock-lists v1.0 through ai-providers v1.0).
+Last updated: 2026-12-17 (from the test reports of stock-lists v1.0 through portfolio-overview v1.0).
