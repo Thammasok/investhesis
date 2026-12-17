@@ -2,7 +2,7 @@
 feature: portfolio-overview v1.0
 date: 2026-12-17
 head: 5cd32c2
-status: proposed
+status: decided
 ---
 
 # Retrospective: Portfolio Overview v1.0
