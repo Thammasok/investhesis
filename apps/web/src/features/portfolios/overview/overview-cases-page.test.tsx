@@ -121,6 +121,8 @@ describe('TC-C-3142 nothing is sent after the three reads', () => {
     }
     await user.click(screen.getByRole('button', { name: 'Next page' }))
     await waitFor(() => expect(router.state.location.search).toContain('page=2'))
+    // Previous is disabled until the second page has rendered; a press before that does nothing.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Previous page' })).toBeEnabled())
     await user.click(await screen.findByRole('button', { name: 'Previous page' }))
     await waitFor(() => expect(router.state.location.search).not.toContain('page='))
     const open = await screen.findByRole('button', { name: 'Show portfolios of ADBE' }).catch(() => null)
