@@ -131,14 +131,21 @@ export const scopeBox = (page: Page) => page.getByRole('combobox', { name: 'Scop
  * opens the list, and the wait would count against the budget.
  */
 export async function pickScope(page: Page, option: string | RegExp, { settle = true }: { settle?: boolean } = {}) {
-  await scopeBox(page).click()
   const list = page.getByRole('listbox')
-  if (settle) {
+  if (!settle) {
+    await scopeBox(page).click()
+    await page.getByRole('option', { name: option }).click()
+    return
+  }
+  // A swallowed option click leaves the list open on the old pick (seen again at 29 min under the full run), so the
+  // whole step is retried: open the list only when it is closed, wait out its animation, click, expect it to close.
+  await expect(async () => {
+    if (!(await list.isVisible())) await scopeBox(page).click()
     await expect(list).toBeVisible()
     await expect.poll(() => list.evaluate((el) => el.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'))).toBe(true)
-  }
-  await page.getByRole('option', { name: option }).click()
-  if (settle) await expect(list).toBeHidden()
+    await page.getByRole('option', { name: option }).click()
+    await expect(list).toBeHidden({ timeout: 3000 })
+  }).toPass({ timeout: 20_000 })
 }
 
 /** The id of the chain whose name is `name`, read from a stock the API derived it for (the API names it by the first membership). */
