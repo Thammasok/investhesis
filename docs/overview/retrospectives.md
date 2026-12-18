@@ -15,6 +15,9 @@ or rejected its row moves to the archive.
 
 | Id | Feature | Action (short) | Target | Verify by (next feature) | Status |
 |---|---|---|---|---|---|
+| ADS-R1 | ai-providers v1.1 | Match decimal sentinels in logs as whole numbers | software-tester-automation | no test fails because a sentinel matched a timing or id | pending |
+| ADS-R2 | ai-providers v1.1 | Copy a failed spec's result folder before another Playwright run | test-gate.md | the next unexplained flake has a trace to read | pending |
+| ADS-R3 | ai-providers v1.1 | Make the battery warning visible at the top of an E2E run's log | `scripts/lib/power.ts`, `e2e/global-setup.ts` | a gate run started on battery prints the warning in the first 20 lines | pending |
 
 ## To verify
 
@@ -27,8 +30,6 @@ written in the archive. An action that came back did not reach the cause: propos
 | AI-R3 | the test report has no "pinned as built" behaviour the owner has not seen | `d9eb0c2` |
 | AI-R4 | no new E2E spec is fixed for a race after its task went to review | `b041209` |
 | AI-R5 | no `fix` commit that only repairs lint or typing | `71af839` |
-| AI-R6 | no test race first seen at the feature gate | `6500d4b` |
-| AI-R7 | no gate run lost to sleep, or to Low Power Mode, without the warning having been printed | `51c28f7` |
 | PROC-R5 | ux-design.md cites existing views and tokens, no missing file | `41709a0` |
 | PROC-R6 | no task or code proposes TanStack Router, TanStack Query or Zustand | `41709a0` |
 | PROC-R7 | no artifact names Cadence, Pacta or ADR-003 as this repo's | `41709a0` |
