@@ -158,6 +158,8 @@ fence.
 | `pnpm test:e2e`, 4 workers | 28.0 to 28.1 min (target under 30 min, owner decision 2026-12-15) | 2,056 tests, 161 spec files | 2026-12-15 | three green gates at `51c28f7`, `24e3d45`, `d192bd1` |
 | Whole gate (7 steps) | 33.5 min | the same | 2026-12-15 | the same runs |
 | `pnpm test` (domain, API, web, e2e-lib) | about 2 min 46 s | 4,300 tests | 2026-12-15 | the same runs |
+| `pnpm test:e2e` on a charged laptop, 4 workers | 34.8 min with `final` (over the 30 min target; the same run without `final` was 29.0 min on 2026-12-19) | 2,244 tests (2,104 passed, 140 skipped) | 2026-12-19 | AI Providers v1.1 gate at `97d3ac6`, `docs/features/ai-providers/v1.1/test-report.md` |
+| Dev secret generator (`node scripts/ai-dev-secret.mjs`), start of `pnpm dev:api` | median 38.9 ms of 10 runs (bare `node` start about 21 ms); budget 100 ms | 3 small file reads, no write when the file exists | 2026-12-19 | TC-A-3010 and the T-001 measurement; dev tooling, no pattern changed |
 | Cost of one E2E test | about 2.7 worker-seconds (median test 2.2 s) | | 2026-12-15 | `e2e/.output/report.json` of the run at `d192bd1` |
 | Earlier: `pnpm test:e2e` | median 641 to 665 s (old target 700 s, retired) | 840 tests, 57 spec files, about 3.0 worker-seconds a test | 2026-12-03 | `docs/features/test-speed/v1.0/timings.md` |
 
@@ -209,4 +211,4 @@ the design. A design limit found at the feature gate costs a new plan version.
 **Feature gate:** after the test report is written, update the rows the feature measured (new figure,
 date, source), add new patterns or findings, and move fixed findings out of the open table.
 
-Last updated: 2026-12-17 (from the test reports of stock-lists v1.0 through portfolio-overview v1.0).
+Last updated: 2026-12-19 (from the test reports of stock-lists v1.0 through ai-providers v1.1).
