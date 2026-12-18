@@ -30,9 +30,9 @@ test.describe('the overview by keyboard only', () => {
     await openOverview(page, seed.user)
     await page.getByRole('heading', { level: 1, name: 'Portfolios' }).evaluate((h) => (h as HTMLElement).focus())
 
-    // In order: New portfolio, the By portfolio links, Columns, the sort headers, the disclosure and the ticker, then the first card.
-    const seen = await tabTo(page, 'View Dime')
-    const where = ['New portfolio', 'Dime', 'Dime THB', 'Main', 'Columns', 'Sort by Ticker', 'Sort by Cost ฿', 'Show portfolios of ADBE', 'ADBE', 'View Dime'].map((n) => seen.indexOf(n))
+    // In order: New portfolio, the two tabs, the By portfolio links, Columns, the sort headers, the disclosure and the ticker (the cards are on the other tab, which Tab skips).
+    const seen = await tabTo(page, 'ADBE')
+    const where = ['New portfolio', 'Overview', 'Dime', 'Dime THB', 'Main', 'Columns', 'Sort by Ticker', 'Sort by Cost ฿', 'Show portfolios of ADBE', 'ADBE'].map((n) => seen.indexOf(n))
     expect(where.every((i) => i >= 0), seen.join(' > ')).toBe(true)
     expect([...where].sort((a, b) => a - b), seen.join(' > ')).toEqual(where)
     expect(seen.every((s) => s !== ''), 'every stop has a name').toBe(true)

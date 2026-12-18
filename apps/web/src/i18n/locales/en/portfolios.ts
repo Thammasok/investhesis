@@ -4,6 +4,11 @@ export default {
   "limit": "You can have up to {{max}} portfolios.",
   "count_one": "{{count}} portfolio",
   "count_other": "{{count}} portfolios",
+  "tabs": {
+    "label": "Portfolio sections",
+    "overview": "Overview",
+    "portfolios": "Portfolios"
+  },
   "overview": {
     "title": "Overview",
     "total": "Total",

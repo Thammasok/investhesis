@@ -20,6 +20,9 @@ import {
   seedOvD,
   seedOvE2,
   seedOvE3,
+  showOverview,
+  showPortfolios,
+  tabOfPortfolios,
   tickersOf,
   totalOf,
 } from './lib/ov.ts'
@@ -38,7 +41,8 @@ test.describe('the overview of /portfolios', () => {
     const seed = await seedOvA()
     await openOverview(page, seed.user)
 
-    await expect(section(page).getByRole('heading', { level: 2, name: 'Overview', exact: true })).toBeVisible()
+    // The tab already says Overview, so the section's own heading is for screen readers only (it names the region).
+    await expect(section(page).getByRole('heading', { level: 2, name: 'Overview', exact: true })).toHaveClass(/sr-only/)
     await expect(totalOf(page)).toHaveText('฿333,150.00')
     await expect(section(page).getByText('Invested at cost ฿314,150.00 · Cash ฿19,000.00')).toBeVisible()
     // Deviation: the rate is shown as the rate setting shows it (formatRate), `35.00`, not `35.0000`.
@@ -71,7 +75,9 @@ test.describe('the overview of /portfolios', () => {
     expect(rows[0]!.slice(3)).toEqual(['15', '$506.0000', '$7,590.00', '฿265,650.00', '84.6'])
     expect(rows.map((r) => r[7])).toEqual(['84.6', '11.0', '4.5'])
     await expect(holdings.getByText('KO')).toHaveCount(0)
-    // The cards stay below the overview.
+    // The cards are on the other tab: hidden here, shown after the switch.
+    await expect(cardOf(page, 'Dime')).toHaveCount(0)
+    await showPortfolios(page)
     await expect(cardOf(page, 'Dime')).toBeVisible()
     await expect(cardOf(page, 'Main')).toBeVisible()
     await expect(page.getByText(/across 3 portfolios/)).toHaveCount(0)
@@ -87,6 +93,7 @@ test.describe('the overview of /portfolios', () => {
       ['Dime THB', '฿34,500.00', '฿5,500.00 · $0.00'],
       ['Main', '฿104,650.00', '฿10,000.00 · $0.00'],
     ]
+    await showPortfolios(page)
     for (const [name, invested, cash] of cards) {
       const card = cardOf(page, name)
       await expect(card).toContainText(invested)
@@ -94,6 +101,7 @@ test.describe('the overview of /portfolios', () => {
       expect(rows.find((r) => r[0] === name)![1], `${name} invested`).toBe(invested)
     }
 
+    await showOverview(page)
     // Change the data elsewhere (the API): THB 1,000 cash, USD 200 cash and a buy of AAPL 1 @ 200 in Main.
     const { api, portfolios, stocks } = seed
     await api.fund(portfolios.Main.id, 'THB', '1000', '2026-11-10')
@@ -333,22 +341,27 @@ test.describe('the overview of /portfolios', () => {
     await openOverview(page, seed.user)
     await expect(section(page).getByText('3 portfolios · 3 held stocks · 8 trades')).toBeVisible()
 
+    await showPortfolios(page)
     await page.getByRole('button', { name: 'New portfolio' }).first().click()
     await newDialog(page).getByLabel('Name').fill('Nova')
     await pickCurrency(newDialog(page), 'USD')
     await newDialog(page).getByRole('button', { name: 'Create' }).click()
     await expect(cardOf(page, 'Nova')).toBeVisible()
     await page.reload()
+    await showOverview(page)
     await expect(section(page).getByText('4 portfolios · 3 held stocks · 8 trades')).toBeVisible()
     await expect(byPortfolio(page).getByRole('link', { name: 'Nova', exact: true })).toBeVisible()
 
+    await showPortfolios(page)
     const edit = await openEdit(page, 'Nova')
     await edit.getByLabel('Name').fill('Nova Two')
     await edit.getByRole('button', { name: 'Save' }).click()
     await expect(cardOf(page, 'Nova Two')).toBeVisible()
     await page.reload()
+    await showOverview(page)
     await expect(byPortfolio(page).getByRole('link', { name: 'Nova Two' })).toBeVisible()
 
+    await showPortfolios(page)
     await menuOf(page, 'Nova Two').click()
     await page.getByRole('menuitem', { name: /Delete…/ }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
@@ -357,12 +370,38 @@ test.describe('the overview of /portfolios', () => {
     await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Deleted Nova Two' })).toBeVisible()
     await expect(cardOf(page, 'Nova Two')).toHaveCount(0)
     await page.reload()
+    await showOverview(page)
     await expect(section(page).getByText('3 portfolios · 3 held stocks · 8 trades')).toBeVisible()
 
     // The detail page and its Weights ring (on the shared fold) still work.
+    await showPortfolios(page)
     await cardOf(page, 'Dime').getByRole('link', { name: /View/ }).click()
     await page.getByRole('tab', { name: 'Weights' }).click()
     await expect(page.getByRole('figure').locator('svg.recharts-surface')).toBeVisible()
+  })
+
+  test('TC-E-3317: the page has an Overview tab and a Portfolios tab; Overview is the default, the choice is in the address and a reload keeps it', async ({ page }) => {
+    const seed = await seedOvA()
+    await openOverview(page, seed.user)
+    await expect(page.getByRole('tablist', { name: 'Portfolio sections' }).getByRole('tab')).toHaveText(['Overview', 'Portfolios'])
+    await expect(tabOfPortfolios(page, 'Overview')).toHaveAttribute('aria-selected', 'true')
+    // Overview shows the figures and no card; the section's own heading is for screen readers only.
+    await expect(section(page).getByRole('heading', { level: 2, name: 'Overview', exact: true })).toHaveClass(/sr-only/)
+    await expect(cardOf(page, 'Dime')).toHaveCount(0)
+    await expect(page).not.toHaveURL(/tab=/)
+
+    await showPortfolios(page)
+    await expect(page).toHaveURL(/\/portfolios\?tab=portfolios$/)
+    await expect(cardOf(page, 'Dime')).toBeVisible()
+    await expect(section(page)).toHaveCount(0)
+    await page.reload()
+    await expect(tabOfPortfolios(page, 'Portfolios')).toHaveAttribute('aria-selected', 'true')
+    await expect(cardOf(page, 'Main')).toBeVisible()
+
+    // Back to Overview drops tab from the address.
+    await showOverview(page)
+    await expect(page).toHaveURL(/\/portfolios$/)
+    await expect(totalOf(page)).toHaveText('฿333,150.00')
   })
 
   test('TC-E-3199: without a session the page is the sign-in page, never a partial overview', async ({ page }) => {

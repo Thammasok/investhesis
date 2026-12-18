@@ -12,7 +12,7 @@ async function clean(page: Page, label: string) {
 }
 
 const PAGES = (ids: { dime: string; stock: string }) => [
-  ['cards', '/portfolios'],
+  ['cards', '/portfolios?tab=portfolios'],
   ['detail', `/portfolios/${ids.dime}`],
   ['stock page', `/stocks/${ids.stock}`],
   ['concentration scope', '/concentration?scope=portfolio:' + ids.dime],

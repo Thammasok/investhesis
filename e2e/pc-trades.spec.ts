@@ -45,7 +45,8 @@ test.describe('trades take the currency of their portfolio', () => {
     await expect(positionCard(page)).toContainText('฿123.4500')
     await expect(positionCard(page)).not.toContainText('$')
     await openPc(page, user)
-    await expect(page.getByText('฿3,870.35').first()).toBeVisible()
+    // The figure is also in the hidden Overview panel: look in the Portfolios panel, where openPc lands.
+    await expect(page.getByRole('tabpanel', { name: 'Portfolios' }).getByText('฿3,870.35').first()).toBeVisible()
   })
 
   const ROWS = [

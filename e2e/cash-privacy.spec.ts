@@ -19,7 +19,7 @@ test.describe('cash belongs to its investor', () => {
     await expect(page.getByText('12,500.00')).toHaveCount(0)
     await expect(page.getByText(CASH_NOTE_SENTINEL)).toHaveCount(0)
 
-    await openSignedIn(page, other, '/portfolios')
+    await openSignedIn(page, other, '/portfolios?tab=portfolios')
     await settled(page)
     await expect(page.getByText('฿123.45 · $0.00')).toBeVisible()
     await expect(page.getByText('12,500.00')).toHaveCount(0)

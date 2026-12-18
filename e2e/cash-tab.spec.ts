@@ -62,7 +62,7 @@ test.describe('the Cash tab: fund, convert, trade, dividend, see the log', () =>
     const log = await api.cash(dime.id)
     expect(log.balances).toEqual({ THB: '12500.0000', USD: '842.3091' })
 
-    await openSignedIn(page, user, '/portfolios')
+    await openSignedIn(page, user, '/portfolios?tab=portfolios')
     await settled(page)
     await expect(page.getByText('฿12,500.00 · $842.31')).toBeVisible()
   })

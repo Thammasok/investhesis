@@ -46,7 +46,7 @@ export async function seedPfA(user?: TestUser): Promise<PfSeed> {
   return { user: owner, api, portfolios, stocks }
 }
 
-export async function openPf(page: Page, user: TestUser, path = '/portfolios') {
+export async function openPf(page: Page, user: TestUser, path = '/portfolios?tab=portfolios') {
   await openSignedIn(page, user, path)
   await settled(page)
 }

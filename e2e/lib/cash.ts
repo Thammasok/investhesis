@@ -363,7 +363,7 @@ export const CASH_STATES: CashState[] = [
   {
     name: 'portfolio-card-balances',
     run: async (p, c) => {
-      await openSignedIn(p, c.user, '/portfolios')
+      await openSignedIn(p, c.user, '/portfolios?tab=portfolios')
       await settled(p)
       await expect(p.getByText('฿12,500.00 · $842.31')).toBeVisible()
     },

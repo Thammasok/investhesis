@@ -50,7 +50,7 @@ export function setCurrencyNull(portfolioId: string) {
   if (r.status !== 0) throw new Error(r.err)
 }
 
-export async function openPc(page: Page, user: TestUser, path = '/portfolios') {
+export async function openPc(page: Page, user: TestUser, path = '/portfolios?tab=portfolios') {
   await openSignedIn(page, user, path)
   await settled(page)
 }

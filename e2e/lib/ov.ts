@@ -224,6 +224,18 @@ export async function openOverview(page: Page, user: TestUser, { search = '', ri
   if (rings) await expect(ringSvgs(page)).toHaveCount(2)
 }
 
+/** The tab of `/portfolios` by name; both panels stay mounted, so a test must switch before it reads the other one. */
+export const tabOfPortfolios = (page: Page, name: 'Overview' | 'Portfolios'): Locator => page.getByRole('tablist', { name: 'Portfolio sections' }).getByRole('tab', { name })
+export async function showPortfolios(page: Page) {
+  await tabOfPortfolios(page, 'Portfolios').click()
+  await expect(tabOfPortfolios(page, 'Portfolios')).toHaveAttribute('aria-selected', 'true')
+}
+export async function showOverview(page: Page) {
+  await tabOfPortfolios(page, 'Overview').click()
+  await expect(tabOfPortfolios(page, 'Overview')).toHaveAttribute('aria-selected', 'true')
+  await expect(section(page)).toBeVisible()
+}
+
 /** The API calls (method and path without `/api`) the page sends from now on. */
 export function apiCalls(page: Page): () => string[] {
   const seen: string[] = []

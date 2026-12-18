@@ -178,7 +178,7 @@ test.describe('refused deletes on other pages', () => {
     const { user, api, dime } = await dimeFor('e2e-cash-delpf')
     await ok(api.addPortfolio({ name: 'Keep', currency: 'USD' }))
     const deposit = (await ok(api.addCash(dime.id, { kind: 'deposit', date: '2026-11-20', currency: 'USD', amount: '100' }))).entry
-    await openSignedIn(page, user, '/portfolios')
+    await openSignedIn(page, user, '/portfolios?tab=portfolios')
     await settled(page)
     const deletePortfolio = async () => {
       await page.getByRole('button', { name: 'Actions for Dime', exact: true }).click()

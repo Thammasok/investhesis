@@ -3,6 +3,11 @@ export default {
   "newPortfolio": "สร้างพอร์ตใหม่",
   "limit": "สร้างพอร์ตได้สูงสุด {{max}} พอร์ต",
   "count_other": "{{count}} พอร์ต",
+  "tabs": {
+    "label": "ส่วนของพอร์ต",
+    "overview": "ภาพรวม",
+    "portfolios": "พอร์ต"
+  },
   "overview": {
     "title": "ภาพรวม",
     "total": "รวมทั้งหมด",

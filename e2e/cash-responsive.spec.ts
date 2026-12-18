@@ -102,7 +102,7 @@ test.describe('the Cash tab at 360 px', () => {
     const rich = (await ok(api.addPortfolio({ name: 'Rich', currency: 'USD' }))) as SavedPortfolio
     await ok(api.addCash(rich.id, { kind: 'deposit', date: '2026-11-20', currency: 'THB', amount: '12345678901.23' }))
     await ok(api.addCash(rich.id, { kind: 'deposit', date: '2026-11-20', currency: 'USD', amount: '98765432109.87' }))
-    await openSignedIn(page, user, '/portfolios')
+    await openSignedIn(page, user, '/portfolios?tab=portfolios')
     await settled(page)
     const line = page.locator('p', { hasText: '฿12,345,678,901.23 · $98,765,432,109.87' })
     await expect(line).toBeVisible()

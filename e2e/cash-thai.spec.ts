@@ -86,10 +86,11 @@ test.describe('Thai', () => {
     await expect(page.getByRole('alertdialog')).toBeVisible()
     await expectNoEnglish(page, 'delete confirm (Thai)', ALLOWED)
     await page.getByRole('alertdialog').getByRole('button', { name: cash.delete.cancel, exact: true }).click()
-    await openThai(page, user, '/portfolios')
+    await openThai(page, user, '/portfolios?tab=portfolios')
     await expectNoEnglish(page, 'portfolio cards (Thai)', ALLOWED)
     await expect(page.getByText('฿12,500.00 · $842.31')).toBeVisible()
-    await expect(page.getByText(portfolios.card.cash, { exact: true }).first()).toBeVisible()
+    // The Overview panel is mounted but hidden and has a Cash column too: read the card's label from the Portfolios panel.
+    await expect(page.getByRole('tabpanel', { name: portfolios.tabs.portfolios }).getByText(portfolios.card.cash, { exact: true }).first()).toBeVisible()
 
     // Canonical data: the requests carry ASCII ISO dates and decimal strings, and the backup is the same as an English run would write.
     const sent = writes().filter((w) => w.method === 'POST')

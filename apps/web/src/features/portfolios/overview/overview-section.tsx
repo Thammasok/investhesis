@@ -36,7 +36,7 @@ export function OverviewSection({ overview }: { overview: Overview }) {
 
   return (
     <section aria-labelledby={titleId} className="grid gap-4">
-      <h2 id={titleId} className="font-heading text-lg font-semibold">
+      <h2 id={titleId} className="sr-only">
         {t('overview.title')}
       </h2>
       <OverviewSummary overview={overview} />
