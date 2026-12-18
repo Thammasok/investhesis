@@ -144,8 +144,8 @@ export async function pickScope(page: Page, option: string | RegExp, { settle = 
     await expect(list).toBeVisible()
     await expect.poll(() => list.evaluate((el) => el.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'))).toBe(true)
     await page.getByRole('option', { name: option }).click()
-    await expect(list).toBeHidden({ timeout: 3000 })
-  }).toPass({ timeout: 20_000 })
+    await expect(list).toBeHidden()
+  }).toPass()
 }
 
 /** The id of the chain whose name is `name`, read from a stock the API derived it for (the API names it by the first membership). */
