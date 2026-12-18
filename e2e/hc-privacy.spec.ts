@@ -166,6 +166,8 @@ test.describe('privacy and isolation in the browser', () => {
     const logFile = join(__dirname, '.output/dev-server.log')
     await expect.poll(() => readFileSync(logFile, 'utf8').includes(lastRequestId), { timeout: 10_000 }).toBe(true)
     const log = readFileSync(logFile, 'utf8')
-    for (const s of [SHARES, COST, RATE]) expect(log, s).not.toContain(s)
+    // Match each value as a whole number: a request's responseTime (36.48291700001573) once began with the rate's digits.
+    const escape = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    for (const s of [SHARES, COST, RATE]) expect(log, s).not.toMatch(new RegExp(`(?<![\\d.])${escape(s)}(?![\\d])`))
   })
 })
