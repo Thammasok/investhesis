@@ -41,7 +41,7 @@ Vite 8, React 19, TypeScript 7 (strict), Tailwind v4 (`@tailwindcss/vite`), shad
 
 Node 24+ running TypeScript natively (type stripping, no build in dev), Fastify 5, Zod 4 with `@fastify/type-provider-zod`, `@fastify/swagger` (spec at `/openapi.json`), Drizzle on `pg`, pino, oxlint, Vitest.
 
-- Setup: `cp apps/api/.env.example apps/api/.env`. Local Supabase (`supabase start`) listens on `127.0.0.1:54322`; without a database the API still starts, and `/ready` answers 503 `db`.
+- Setup: `cp apps/api/.env.example apps/api/.env`. AI providers (v1.1): `pnpm dev:api` makes the git-ignored `apps/api/.env.dev-secrets` (`AI_KEY_SECRET`, mode 0600) once, unless `AI_KEY_SECRET` is already set in the shell, `apps/api/.env` or the repo-root `.env` (precedence: shell, then `apps/api/.env`, then root `.env`, then the generated file); never delete it while AI keys are saved (they become unreadable). Production reads no env file and must set `AI_KEY_SECRET` itself. Local Supabase (`supabase start`) listens on `127.0.0.1:54322`; without a database the API still starts, and `/ready` answers 503 `db`.
 - `process.env` is read only in `src/config/env.ts` (`loadConfig`, Zod-validated, frozen `Config`).
 - `src/app.ts` `buildApp(deps)` wires plugins and routes; `src/main.ts` builds the config, the DB handle and the app, and installs graceful shutdown. Tests call `buildApp` with `app.inject` and a quiet `logStream`; `test/env.ts` has `baseEnv`.
 - `plugins/`: `request-id`, `security` (helmet, CORS, `cache-control: no-store` on every response), `error-handler` (RFC 7807 `application/problem+json` via `AppError`), `openapi`, `health` (`/health`, `/ready`), `authenticate`.
