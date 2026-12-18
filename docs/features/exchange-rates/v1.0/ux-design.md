@@ -37,7 +37,7 @@ mixed-currency figures on existing screens.
 │                                                         │
 │ USD to THB rate                     ← fieldset legend   │
 │ (●) Daily rate                                          │
-│     1 USD = 32.4150 THB · 17 Dec 2026                   │
+│     1 USD = 32.415 THB · 17 Dec 2026                   │
 │     Frankfurter · European Central Bank, updated daily  │
 │ ( ) My own rate                                         │
 │     1 USD = [ 36.25      THB]   ← disabled until chosen │
@@ -51,7 +51,7 @@ mixed-currency figures on existing screens.
 
 <pre>
 │ (●) Daily rate                                          │
-│     1 USD = 32.4150 THB · 10 Dec 2026  [Stale]          │
+│     1 USD = 32.415 THB · 10 Dec 2026  [Stale]          │
 │     The source has not sent a newer rate. The last one  │
 │     is still used.                                      │
 </pre>
@@ -69,7 +69,7 @@ mixed-currency figures on existing screens.
 
 <pre>
 │ ( ) Daily rate                                          │
-│     1 USD = 32.4150 THB · 17 Dec 2026                   │
+│     1 USD = 32.415 THB · 17 Dec 2026                   │
 │ (●) My own rate                                         │
 │     1 USD = [            THB]  ← aria-invalid, focused  │
 │     ⚠ Enter a rate, for example 36.25.                  │
@@ -90,8 +90,8 @@ mixed-currency figures on existing screens.
 ### Concentration summary line
 
 <pre>
-Threshold 40% · 1 USD = 32.42 THB, daily rate of 17 Dec 2026
-Threshold 40% · 1 USD = 32.42 THB, daily rate of 10 Dec 2026 (stale)
+Threshold 40% · 1 USD = 32.415 THB, daily rate of 17 Dec 2026
+Threshold 40% · 1 USD = 32.415 THB, daily rate of 10 Dec 2026 (stale)
 Threshold 40% · 1 USD = 36.25 THB, saved 23 Nov 2026           ← own rate, unchanged text
 Threshold 40% · No exchange rate saved  [Set rate]             ← no rate in use, unchanged text
 </pre>
@@ -123,7 +123,7 @@ Threshold 40% · No exchange rate saved  [Set rate]             ← no rate in u
 <pre>
 Total                        $41,230.55
 Invested at cost $35,100.00 · Cash $6,130.55
-at ฿32.42 per USD                                  ← rate line unchanged
+at ฿32.415 per USD                                  ← rate line unchanged
 ⚠ THB amounts are left out (no USD→THB rate).  [Set rate]   ← only with no rate in use
 </pre>
 
