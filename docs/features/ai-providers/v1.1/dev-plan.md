@@ -48,7 +48,7 @@ pins this, and the whole E2E run at the feature gate proves it.
   test:quick selects the ai-* specs (they start the API through this command).
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: review
 - size: M
 ```
 
@@ -200,7 +200,7 @@ the order fails the test.
   file while keys are saved) and CLAUDE.md (the apps/api setup line and the AI providers notes).
 - agent: software-engineer-backend
 - depends_on: []
-- status: doing
+- status: review
 - size: S
 ```
 
@@ -265,7 +265,7 @@ unit:
   the E2E servers). Keep the T-001/T-002 ids and add TC-C/E-30xx where needed.
 - agent: software-tester-design
 - depends_on: []
-- status: doing
+- status: review
 - size: S
 ```
 
@@ -292,8 +292,12 @@ unit:
   docs/features/ai-providers/v1.1/test-report.md.
 - agent: software-tester-automation
 - depends_on: [T-001, T-002, T-003]
-- status: backlog
+- status: review
 - size: S
+- friction: TC-E-414 failed at the gate because a responseTime began with the rate sentinel (`7dbb87f`)
+- friction: a gate run lost to a laptop that slept on battery (5.3 h, 108 timeouts, no battery warning found in the log), `gate2.log`
+- friction: TC-E-902 (Radix select swallowed a click) and TC-E-701 (Add dialog did not open, cause unknown) first failed at the gate, `97d3ac6`
+- friction: TC-A-1209 rejected an explicit timeout in the first fix for TC-E-902, so one more full-gate restart (`97d3ac6`)
 ```
 
 #### Acceptance criteria
