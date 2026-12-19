@@ -15,7 +15,6 @@ or rejected its row moves to the archive.
 
 | Id | Feature | Action (short) | Target | Verify by (next feature) | Status |
 |---|---|---|---|---|---|
-| ADS-R1 | ai-providers v1.1 | Match decimal sentinels in logs as whole numbers | software-tester-automation | no test fails because a sentinel matched a timing or id | pending |
 | ADS-R2 | ai-providers v1.1 | Copy a failed spec's result folder before another Playwright run | test-gate.md | the next unexplained flake has a trace to read | pending |
 | ADS-R3 | ai-providers v1.1 | Make the battery warning stop a gate run, not only print | `scripts/lib/power.ts`, `e2e/global-setup.ts` | no gate run is lost to battery power | pending |
 
@@ -42,6 +41,7 @@ written in the archive. An action that came back did not reach the cause: propos
 | OV-R3 | no `friction:` line about another slice's test the plan did not list | `8dae1f6` |
 | OV-R2 | no axe failure first found in the automate-tests task | `2624984` |
 | OV-R1 | no case changed because the app or schema cannot do it | `f779aab` |
+| ADS-R1 | no test fails because a sentinel matched a timing or id | `a732c67` |
 
 ## Recurring themes
 

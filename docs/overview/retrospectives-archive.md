@@ -38,3 +38,4 @@ each with its evidence.
 | OV-R2 | portfolio-overview v1.0 | A task that adds UI runs its a11y walker in its own task gate | react-vite-developer, test-gate.md | no axe failure first found in the automate-tests task | done (`2624984`) | not yet verified |
 | OV-R3 | portfolio-overview v1.0 | Shared-surfaces row names the existing tests of a changed page | solution-planner | no `friction:` line about another slice's test the plan did not list | done (`8dae1f6`) | not yet verified |
 | OV-R4 | portfolio-overview v1.0 | Wait for the rendered state after an address change; run dataset helpers once against the real API first | software-tester-automation | no test race first seen at the feature gate | done (`2f404d2`) | not yet verified |
+| ADS-R1 | ai-providers v1.1 | Match decimal sentinels in logs as whole numbers | software-tester-automation | no test fails because a sentinel matched a timing or id | done (`a732c67`) | not yet verified |
