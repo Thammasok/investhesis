@@ -26,7 +26,7 @@ export function AiSettingsPage() {
   return (
     <section className="space-y-6">
       <PageHeader title={t('ai:title')} description={t('ai:lead')} />
-      <div className="mx-auto w-full max-w-3xl space-y-4">
+      <div className="w-full max-w-3xl space-y-4">
         <Alert role="note">
           <InfoIcon aria-hidden="true" />
           <AlertDescription>{t('ai:notice')}</AlertDescription>
