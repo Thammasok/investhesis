@@ -73,11 +73,13 @@ export async function fillEntry(page: Page, spec: EntrySpec) {
 export async function openAdd(page: Page) {
   // Every action re-reads the list and remounts these buttons, so a click can land on a detached one. dispatchEvent
   // resolves the button afresh and does not wait for it to be stable, and the whole step is retried until the dialog shows.
+  // The two buttons are one locator: right after a save the section can still show its empty state ("Add first entry")
+  // for a moment, and a dispatchEvent aimed at that button alone waits for it with no timeout once the re-read has
+  // replaced it (TC-E-701 hung 56 s there). `or` waits for whichever of the two exists.
+  const add = addFirstEntry(page).or(addEntry(page))
   await expect(async () => {
     if (await entryDialog(page).isVisible()) return
-    const first = addFirstEntry(page)
-    if (await first.isVisible()) await first.dispatchEvent('click')
-    else await addEntry(page).dispatchEvent('click')
+    await add.dispatchEvent('click')
     await expect(entryDialog(page)).toBeVisible()
   }).toPass()
 }
