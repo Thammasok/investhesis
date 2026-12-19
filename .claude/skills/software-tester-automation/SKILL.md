@@ -168,6 +168,10 @@ expect(eventBus.published).toContainEqual(
 );
 ```
 
+A scan that searches a log, URL or body for a decimal sentinel (a privacy or leak check) matches it as a whole
+number: not preceded by a digit or a dot, not followed by a digit. A plain substring check failed on a request's
+`responseTime: 36.48291700001573` that began with the rate sentinel `36.482917` (TC-E-414). (ADS-R1)
+
 ---
 
 ## Test file placement conventions
