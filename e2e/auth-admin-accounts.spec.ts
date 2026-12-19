@@ -117,7 +117,7 @@ test.describe('admin-created accounts keep the v1.0 flows', () => {
     await signedInOk(page)
     await accountMenu(page).click()
     await page.getByRole('menuitem', { name: 'Account' }).click()
-    await expect(page).toHaveURL(/\/account$/)
+    await expect(page).toHaveURL(/\/settings\/account$/)
     await page.getByLabel('Current password', { exact: true }).fill('Temp-pass-1')
     await page.getByLabel('New password', { exact: true }).fill('correct-horse-3')
     await page.getByLabel('Confirm new password', { exact: true }).fill('correct-horse-3')

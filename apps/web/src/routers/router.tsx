@@ -8,13 +8,13 @@ import { loadCurrentUser, type AppLoaderData } from '@/features/auth/current-use
 import { createGuards, sessionEndedHandler } from '@/features/auth/guards'
 import { createAuthLoaders } from '@/features/auth/loaders'
 import { chainsRoute } from '@/features/chains/chains-routes'
-import { aiSettingsRoute } from '@/features/ai-providers/ai-routes'
 import { concentrationRoute } from '@/features/concentration/concentration-routes'
 import { importExportRoute } from '@/features/imports/imports-routes'
 import { portfoliosRoutes } from '@/features/portfolios/portfolios-routes'
 import { notesRoutes } from '@/features/notes/notes-routes'
 import { listsRoutes } from '@/features/lists/lists-routes'
 import { stocksRoutes } from '@/features/stocks/stocks-routes'
+import { settingsRoutes } from '@/features/settings/settings-routes'
 import { AccountSaverProvider } from '@/lib/account-saver'
 import { createAccountPreferencesSync } from '@/lib/sync-account-preferences'
 import { createApiClient, type ApiClient } from '@/lib/api-client'
@@ -115,12 +115,7 @@ export function createRoutes(
       children: [
         { index: true, loader: () => redirect('/stocks') },
         stocksRoutes(apiClient),
-        {
-          path: 'account',
-          handle: { crumb: 'common:crumbs.account' } satisfies RouteHandle,
-          lazy: () => import('@/views/account'),
-        },
-        aiSettingsRoute(apiClient),
+        ...settingsRoutes(apiClient),
         concentrationRoute(apiClient),
         chainsRoute(apiClient),
         listsRoutes(apiClient),

@@ -89,13 +89,13 @@ export function NavUser({ user }: { user: SidebarUser }) {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>
-                <Link to="/account">
+                <Link to="/settings/account">
                   <UserIcon />
                   {t('account')}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link to="/settings/ai">
+                <Link to="/settings/preferences">
                   <SettingsIcon />
                   {t('settings')}
                 </Link>

@@ -64,7 +64,7 @@ test.describe('360 px layout', () => {
 
   test('TC-E-026: the Account card is full width and its submit fills it at 360 px', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 })
-    await openSignedIn(page, await makeUser('e2e-26a'), '/account')
+    await openSignedIn(page, await makeUser('e2e-26a'), '/settings/account')
     const card = page.getByRole('region', { name: 'Change password' }).or(page.locator('form').filter({ hasText: 'Change password' })).first()
     const cardBox = await card.boundingBox()
     const button = await page.getByRole('button', { name: 'Change password' }).boundingBox()

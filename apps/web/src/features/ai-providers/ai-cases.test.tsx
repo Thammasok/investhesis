@@ -372,10 +372,10 @@ describe('card action cases', () => {
 })
 
 describe('account menu in Thai', () => {
-  it('TC-C-2935 the Settings item is "ตั้งค่า" in Thai and links to /settings/ai', async () => {
+  it('TC-C-2935 the Settings item is "ตั้งค่า" in Thai and links to /settings/preferences', async () => {
     await i18n.changeLanguage('th')
     await open(aiServer())
     await userEvent.click(screen.getByRole('button', { name: /เมนูบัญชี/ }))
-    expect(await screen.findByRole('menuitem', { name: 'ตั้งค่า' })).toHaveAttribute('href', '/settings/ai')
+    expect(await screen.findByRole('menuitem', { name: 'ตั้งค่า' })).toHaveAttribute('href', '/settings/preferences')
   })
 })

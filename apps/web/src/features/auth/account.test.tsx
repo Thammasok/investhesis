@@ -100,7 +100,7 @@ describe('account menu', () => {
     btn.focus()
     await userEvent.keyboard('{Enter}')
     const menu = await screen.findByRole('menu')
-    expect(within(menu).getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/account')
+    expect(within(menu).getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/settings/account')
     expect(within(menu).getByRole('menuitem', { name: 'Sign out' })).not.toHaveAttribute('href')
     expect(within(menu).queryByRole('link', { name: 'Sign out' })).not.toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
@@ -138,15 +138,15 @@ describe('account page', () => {
       within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', { name: 'Account' }),
     ).not.toBeInTheDocument()
     await userEvent.click(await trigger())
-    expect(screen.getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/account')
+    expect(screen.getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/settings/account')
   })
 
-  it('the menu Account item opens /account', async () => {
+  it('the menu Account item opens /settings/account', async () => {
     const { router } = renderApp(['/stocks'])
     await h1('Stocks')
     await userEvent.click(within(await openMenu()).getByRole('menuitem', { name: 'Account' }))
     expect(await h1('Account')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/account')
+    expect(router.state.location.pathname).toBe('/settings/account')
   })
 
   it('TC-C-046: a signed-out visitor is sent to sign-in with next', async () => {

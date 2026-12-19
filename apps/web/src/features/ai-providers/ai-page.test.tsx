@@ -36,8 +36,8 @@ describe('AI providers page', () => {
     expect(document.body.textContent).not.toMatch(/apiKey/)
   })
 
-  it('TC-C-2920: notice, h1 focus and the /settings redirect', async () => {
-    const { router } = await open(aiServer(), '/settings')
+  it('TC-C-2920: notice, h1 focus and the Settings breadcrumb', async () => {
+    const { router } = await open(aiServer(), '/settings/ai')
     expect(router.state.location.pathname).toBe('/settings/ai')
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
     expect(screen.getByRole('note')).toHaveTextContent(/your account and terms/)
@@ -390,7 +390,7 @@ describe('account menu and language', () => {
     const items = (await screen.findAllByRole('menuitem')).map((i) => i.textContent)
     const at = items.findIndex((t) => t === 'Settings')
     expect(items[at - 1]).toBe('Account')
-    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/settings/ai')
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/settings/preferences')
   })
 
   it('TC-C-2938: Thai in every state', async () => {

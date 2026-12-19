@@ -11,6 +11,18 @@ export default {
   "account": "Account",
   "signOut": "Sign out",
   "settings": "Settings",
+  "settingsNav": {
+    "label": "Settings",
+    "account": "Account",
+    "preferences": "Preferences",
+    "ai": "AI providers"
+  },
+  "preferences": {
+    "title": "Preferences",
+    "lead": "How Investhesis looks and reads for you. Saved to your account.",
+    "languageHint": "The language of menus, labels and messages. Your data stays as entered.",
+    "themeHint": "Light, dark, or follow this device."
+  },
   "ui": {
     "close": "Close",
     "more": "More",

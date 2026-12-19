@@ -106,7 +106,7 @@ export const SCREENS: Screen[] = [
     signedIn: true,
     submit: 'Change password',
     visit: async (page) => {
-      await page.goto('/account')
+      await page.goto('/settings/account')
       await expect(page.getByRole('button', { name: 'Change password' })).toBeVisible()
     },
   },

@@ -13,16 +13,18 @@ test.beforeAll(async () => {
 test.use({ locale: 'en-US', viewport: { width: 1280, height: 800 } })
 
 // NFR-004 in a real browser (wall-clock, so it runs in the final project after the other workers).
-test('TC-E-2940: the first card is visible within 1 s of opening AI providers from the app shell (p95 of 20)', async ({ page }) => {
+test('TC-E-2940: the first card is visible within 1 s of opening AI providers from the Settings menu (p95 of 20)', async ({ page }) => {
   test.setTimeout(240_000)
   const { user } = await seedAiA()
   await openSignedIn(page, user, '/stocks')
   await expect(accountMenu(page)).toBeVisible()
   const times: number[] = []
   for (let i = 0; i < 20; i++) {
+    // The account menu's Settings item opens Preferences; the timed step is the Settings menu's AI providers link.
     await accountMenu(page).click()
-    const item = page.getByRole('menuitem', { name: 'Settings' })
-    await expect(item).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Settings' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Preferences' })).toBeVisible()
+    const item = page.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name: 'AI providers' })
     const start = Date.now()
     await item.click()
     await expect(cardOf(page, 'anthropic')).toBeVisible({ timeout: 10_000 })

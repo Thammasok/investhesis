@@ -19,7 +19,7 @@ test.describe('account and API identity', () => {
     await openSignedIn(page, user)
     await accountMenu(page).click()
     await page.getByRole('menuitem', { name: 'Account' }).click()
-    await expect(page).toHaveURL(/\/account$/)
+    await expect(page).toHaveURL(/\/settings\/account$/)
     const current = page.getByLabel('Current password', { exact: true })
     const next = page.getByLabel('New password', { exact: true })
     const confirm = page.getByLabel('Confirm new password', { exact: true })

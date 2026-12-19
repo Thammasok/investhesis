@@ -196,7 +196,8 @@
     "nt-*"
   ],
   "apps/web/src/features/ai-providers/": [
-    "ai-*"
+    "ai-*",
+    "settings-*"
   ],
   "apps/api/src/modules/ai-connections/": [
     "ai-*"
@@ -215,5 +216,14 @@
   ],
   "apps/api/src/modules/cash/": [
     "cash-*"
+  ],
+  "apps/web/src/features/settings/": [
+    "settings-*",
+    "ai-providers*",
+    "ai-keyboard*",
+    "auth-account-api*"
+  ],
+  "apps/web/src/views/preferences.tsx": [
+    "settings-*"
   ]
 }
