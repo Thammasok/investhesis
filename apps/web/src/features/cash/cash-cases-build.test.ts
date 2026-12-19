@@ -8,8 +8,8 @@ import { resources } from '@/i18n/i18n'
 
 // TC-C-3251 (portfolio-cash T-008): what a production build ships for the cash slice. The build goes to a temp folder.
 // Budgets are the repo's own (owner decisions in chains-v2-cases-static.test.tsx and bundles.test.ts): entry 136,500 B, catalogues 72 kB.
-// test-cases.md says an entry at or under 136,000 B; the measured entry is above that (see the report), so the case's figure is
-// pinned as F-CASH-8 below (an `it.fails`: it turns red when the entry shrinks under 136,000 B, then remove it) and the repo budget is the passing assertion.
+// test-cases.md says an entry at or under 136,000 B. F-CASH-8 (136,096 B) closed on 2026-12-19 at 135,297 B: the Settings area's
+// Preferences page shares `LanguageSwitch`, so Rollup moved it out of the entry into a preloaded `language-switch-*.js` chunk.
 const WEB = join(import.meta.dirname, '..', '..', '..')
 const ENTRY_BUDGET = 136_500
 let out = ''
@@ -34,7 +34,7 @@ describe('TC-C-3251 sizes', () => {
     expect(catalogues).toBeLessThanOrEqual(72 * 1024)
   })
 
-  it.fails('TC-C-3251 [F-CASH-8] the entry chunk is at or under 136,000 B as the case says (measured 136,096 B)', () => {
+  it('TC-C-3251 the entry chunk is at or under 136,000 B as the case says', () => {
     expect(entrySize).toBeLessThanOrEqual(136_000)
   })
 })
