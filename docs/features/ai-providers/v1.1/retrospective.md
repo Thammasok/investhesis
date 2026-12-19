@@ -46,7 +46,7 @@ Last actions, answered from this feature's evidence:
 | Id | Action | Target file | Evidence | Verify by | Owner decision |
 |---|---|---|---|---|---|
 | ADS-R1 | Add to the automation skill: a test that searches a log or body for a decimal sentinel matches it as a whole number (not preceded or followed by a digit or a dot) | software-tester-automation | TC-E-414, 7dbb87f | no test fails because a sentinel matched a timing or id | done (`a732c67`, owner 2026-12-19) |
-| ADS-R2 | Say in `test-gate.md`: when a gate failure is not understood, copy `e2e/.output/results/<spec>` somewhere before any other Playwright run | test-gate.md | TC-E-701 has no trace left | the next unexplained flake has a trace to read | pending |
+| ADS-R2 | Say in `test-gate.md`: when a gate failure is not understood, copy `e2e/.output/results/<spec>` somewhere before any other Playwright run | test-gate.md | TC-E-701 has no trace left | the next unexplained flake has a trace to read | done (`1f06c68`, owner 2026-12-19) |
 | ADS-R3 | Make the battery warning stop a gate run, not only print: a run on battery asks for the charger before the E2E step (the warning printed in run 6 and was not read; run 2's log had none, so also check why) | `scripts/lib/power.ts`, `e2e/global-setup.ts` | AI-R7 came back, `gate2.log` | a gate run started on battery prints the warning in the first 20 lines of its log | pending |
 
 ## For the owner (also quoted in the gate report)
