@@ -31,6 +31,10 @@ differ.
    - Find the root cause; fix the product or the test, whichever is wrong. Never skip, delete,
      `.only`/`.skip`, loosen an assertion or add `it.fails` just to get green.
    - A flaky test counts as failing: fix the flakiness, don't re-run until it passes.
+   - Before running any other Playwright command, copy the failed specs' `e2e/.output/results/<spec>/`
+     folders (trace, screenshot, `error-context.md`) out of the way: every Playwright run empties that
+     folder, and TC-E-701's cause was found only because one trace survived. Read the trace first; a
+     reproduction that passes alone proves load, not the cause. (ADS-R2)
    - Environment problems (Docker down, port taken, missing Playwright browser) are fixed in the
      environment, not in the code.
    - A failure unrelated to the task is committed on its own (`fix(...)` / `test(...)`).
