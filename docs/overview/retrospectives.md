@@ -17,7 +17,7 @@ or rejected its row moves to the archive.
 |---|---|---|---|---|---|
 | ADS-R1 | ai-providers v1.1 | Match decimal sentinels in logs as whole numbers | software-tester-automation | no test fails because a sentinel matched a timing or id | pending |
 | ADS-R2 | ai-providers v1.1 | Copy a failed spec's result folder before another Playwright run | test-gate.md | the next unexplained flake has a trace to read | pending |
-| ADS-R3 | ai-providers v1.1 | Make the battery warning visible at the top of an E2E run's log | `scripts/lib/power.ts`, `e2e/global-setup.ts` | a gate run started on battery prints the warning in the first 20 lines | pending |
+| ADS-R3 | ai-providers v1.1 | Make the battery warning stop a gate run, not only print | `scripts/lib/power.ts`, `e2e/global-setup.ts` | no gate run is lost to battery power | pending |
 
 ## To verify
 
